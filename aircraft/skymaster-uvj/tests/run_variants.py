@@ -23,7 +23,7 @@ from run_tests import HERE, INIT, LOG, ev, run, col   # noqa: E402
 PILOT, FUEL = 180, 450
 LEAN16 = float(os.environ.get("LEAN16", "0.6"))   # best-power mixture at 16,000 ft (tests/engine_power.py)
 LEAN6 = 0.85                                        # best-power mixture at 6,000 ft
-LOGX = LOG + ["tests/phase", "propulsion/engine[0]/thrust-lbs", "propulsion/engine[1]/thrust-lbs", "inertia/weight-lbs",
+LOGX = LOG + ["tests/phase", "jet/nozzle-deg", "propulsion/engine[1]/pitch-angle-rad", "propulsion/engine[0]/thrust-lbs", "propulsion/engine[1]/thrust-lbs", "inertia/weight-lbs",
         "propulsion/engine[0]/power-hp", "propulsion/engine[1]/power-hp", "propulsion/engine[0]/map-inhg"]
 
 
@@ -87,18 +87,23 @@ def evc(name, conds, sets, delay=None):
     return '    <event name="%s">\n      <condition>\n%s      </condition>\n%s%s    </event>\n' % (name, c, d, st)
 
 
-def zgflip(n, T, REL, FULL, joint, elev):
+def zgflip(n, T, REL, FULL, joint, elev, vec=False, vertical=False):
+    """vertical: pull to 85 deg nose-up and ride the up-line at 0 g until 25 kt (a hammerhead-
+    style flip at almost no airspeed); otherwise flip over the top of a 70 deg zero-g arc."""
+    flipset = ([("tests/loop-on", 0), ("tests/phase", 3), ("tests/pitch-base", 1 if joint else 0),
+                ("tests/elev-base", -1 if elev else 0)] + ([("/controls/jet/vector-cmd-norm", 1)] if vec else []))
+    flips = [evc("flip", ["tests/phase eq 2", "attitude/theta-deg le 10"], flipset)]
+    if vertical:
+        flips.append(evc("flip_slow", ["tests/phase eq 2", "velocities/vc-kts le 25"], flipset))
     return [T, REL, FULL(18),
             ev(21, [("/controls/uvjoint/lock", 0 if joint else 1), ("tests/loop-use-joint", 0)]),
-            ev(22, [("tests/accum-t0", 22), ("tests/wl-on", 0), ("tests/nz-target", 3.0),
+            ev(22, [("tests/accum-t0", 22), ("tests/wl-on", 1 if vertical else 0), ("tests/nz-target", 3.0),
                     ("tests/loop-on", 1), ("tests/phase", 1)], "pull"),
-            evc("unload", ["tests/phase eq 1", "attitude/theta-deg ge 70"],
-                [("tests/nz-target", 0.0), ("tests/phase", 2)]),
-            evc("flip", ["tests/phase eq 2", "attitude/theta-deg le 10"],
-                [("tests/loop-on", 0), ("tests/phase", 3), ("tests/pitch-base", 1 if joint else 0),
-                 ("tests/elev-base", -1 if elev else 0)]),
+            evc("unload", ["tests/phase eq 1", "attitude/theta-deg ge %d" % (85 if vertical else 70)],
+                [("tests/nz-target", 0.0), ("tests/phase", 2), ("tests/wl-on", 0)])] + flips + [
             evc("recover", ["tests/phase eq 3"],
-                [("tests/pitch-base", 0), ("tests/elev-base", 0), ("tests/phase", 4),
+                [("tests/pitch-base", 0), ("tests/elev-base", 0), ("tests/phase", 4)]
+                + ([("/controls/jet/vector-cmd-norm", 0)] if vec else []) + [
                  ("/controls/uvjoint/lock", 1), ("tests/wl-on", 1), ("tests/ap-on", 1)], delay=12)]
 
 
@@ -130,6 +135,13 @@ def tests(vid, v):
     if vid in ("337", "337J"):
         S["zgflip_joint"] = ("V" + vid + "UVJ", "cruise150", 95, zgflip(n, T, REL, FULL, True, False))
         S["zgflip_elev"] = ("V" + vid + "UVJ", "cruise150", 95, zgflip(n, T, REL, FULL, False, True))
+    if vid == "337J":   # the vectoring nozzle: with the joint lifting the tail, and with the joint locked
+        S["zgflip_vector"] = ("V" + vid + "UVJ", "cruise150", 95, zgflip(n, T, REL, FULL, True, True, vec=True))
+        S["zgflip_vector_nojoint"] = ("V" + vid + "UVJ", "cruise150", 95, zgflip(n, T, REL, FULL, False, True, vec=True))
+        S["zgflip_vertical_vector"] = ("V" + vid + "UVJ", "cruise150", 95, zgflip(n, T, REL, FULL, True, True, vec=True, vertical=True))
+        S["zgflip_vertical_novector"] = ("V" + vid + "UVJ", "cruise150", 95, zgflip(n, T, REL, FULL, True, True, vertical=True))
+    if vid == "337":
+        S["zgflip_vertical"] = ("V" + vid + "UVJ", "cruise150", 95, zgflip(n, T, REL, FULL, True, True, vertical=True))
     want = os.environ.get("TESTS")
     if want:
         S = {k: x for k, x in S.items() if k in want.split(",")}

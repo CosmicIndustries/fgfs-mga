@@ -182,6 +182,24 @@ No factory 337J exists; this is a Cosmic Industries concept. `src/build_jet.py`:
   from 150 or 210 kt without an over-g; on the elevator it passes 4.4 to 5.0 g on the way
   down the back side and trips the over-g failure. Zero-g flip: 33 to 53 deg of rotation,
   no flip.
+- **Vectoring nozzle** (`Systems/jet-vector.xml`): the nozzle swivels in pitch from 30 deg
+  exhaust-down to 45 deg exhaust-up. Exhaust up pushes the tail down, which is the
+  back-flip direction. Keys: `y` / `Y` exhaust up / down, `o` back to cruise, `O` makes the
+  nozzle follow the yoke. The nozzle never points the plume into the stabiliser. Its up
+  limit follows the tail's pitch on the joint, which lifts the stabiliser out of the way:
+  -7 deg with the tail centred, 0 with the tail 5 deg up, +19 deg with it 20 deg up
+  (0.05 m clear, 7 deg plume spread). The jet without the joint can only vector down, plus
+  3 deg up from cruise. The tailpipe swivels in the 3D model.
+- **Vectored zero-g flip** (`tests/results/jet-vector.txt`): still no flip. With the joint
+  tail-up, full up elevator and the nozzle at its +19 deg limit, the jet rotates 61 deg over
+  the top of the zero-g arc (53 deg without the nozzle). Riding a vertical climb up to 35 kt
+  first gives 38 deg. The nozzle's 330 lbf of downward push at the tail can't beat the
+  airframe's nose-down pitching moment at high angle of attack, even at 35 to 70 kt.
+  Ignoring the stabiliser to find what it would take: 2,000 lbf with 19 deg gives 123 deg;
+  2,000 lbf with 45 deg gives 2.4 full flips in 12 s, staying between -0.7 and 2.8 g; 3,000
+  lbf with 45 deg flips too, but overstresses the wing (5.6 g). So a flipping jet 337 needs
+  about twice the thrust and an exhaust that can point 45 deg up without hitting the tail,
+  for example a longer tailpipe that ends behind the stabiliser.
 - Loads in FlightGear (`FG_AC=Cessna337J-UVJ tests/fg_insim.py ground`): the joint keys
   work, tail-down stops at 3.0 deg on the ground, no errors from the new files.
 
