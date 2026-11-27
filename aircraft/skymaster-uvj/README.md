@@ -7,10 +7,16 @@ universal (UV) joint in each tail boom, so the whole tail can swing sideways (fi
 or pitch (back-flip moments). It sits beside the stock Cessna337 package (FGAddon, GPL)
 and reuses its cockpit, sounds and systems. No stock file is changed.
 
+Also here: a jet 337 concept (`Cessna337J`, with and without the joint) and the Skymaster
+variant spread (336 to O-2, SA-550, Stolifter, Ampaire EEL), each with and without the
+joint, all flown through the same tests. Private: kept on the board, not pushed.
+
 ## Fly it
 
     bash aircraft/skymaster-uvj/install.sh      # builds from the stock Cessna337 and adds the new files
     fgfs-mga Cessna337-UVJ                       # any preset works, e.g. fgfs-mga Cessna337-UVJ fast
+    fgfs-mga Cessna337J-UVJ                      # the jet 337 (start the turbojet with J)
+    fgfs-mga Cessna337-T337-UVJ                  # any variant: Cessna337-<variant>[-UVJ], list below
     bash aircraft/skymaster-uvj/install.sh --undo   # removes only what install.sh added
 
 The joint starts **locked**. Keys:
@@ -95,19 +101,28 @@ build; level flight held for 20 s, then released hands-off):
   With wings held level the roll stays within 2.5 deg; hands-off it rolls up to 10 deg and
   wanders 14 deg off heading. It costs about 550 ft over a minute of fishtailing (drag).
   Joint yaw load: up to 13,700 lb-ft at 20 deg.
-- **Back flip: not achieved.** No run completed 360 deg of pitch:
-  - Full joint snapped in at 150 or 180 kt pitches about 30% faster than full yoke
-    (90 vs 71 deg/s), but drives the wing past stall (36 deg alpha, 60 deg with yoke too),
-    tops out at 60 to 73 deg of rotation and mushes back down. Every snap pull, joint or
-    yoke, passes 3.9 g, which trips the 337's over-g failure (a crash in FlightGear).
-  - Flown like a loop (hold 3.5 g, never past 12 deg alpha) the joint and the elevator
-    both get about 200 deg round from 150 to 180 kt. From 210 kt the joint gets 283 deg
-    (inverted and past the top) and the elevator 266 deg, then both run out of airspeed
-    (16 to 50 kt) on the back side. The joint version stayed under the g limit; the
-    elevator one tripped it on the initial pull.
-  - The limit is energy (two 210 hp engines, 3,300 to 4,000 lb), not pitch authority. The
-    joint gives plenty of authority: a 10 deg tail-up step for 3 s at 120 kt took the nose
-    to 72 deg up.
+- **Loops work, flips don't.** (Test pilot fixed 2026-11-27: it used to hold the wings level
+  all the way round, which rolled the plane upright when it went inverted and spoiled the
+  earlier loop numbers.)
+  - Flown as a loop (pilot holds 3 g, never past 12 deg alpha), the 337 goes all the way
+    round from 150 or 180 kt in about 30 s, on the joint or on the elevator alike, peaking
+    at 3.3 to 3.7 g with no over-g failure. The joint is no better at loops than the
+    elevator, and it puts about 7,500 lb-ft on the pitch hinge.
+  - A snap back flip (full joint, full yoke or both, at 150 or 180 kt) passes 4.7 to 5.8 g
+    after only 60 to 70 deg of rotation. That trips the 337's over-g failure (a crash in
+    FlightGear).
+  - **Zero-g back flip** (`zgflip` in `tests/run_variants.py`): pull to 70 deg nose-up, push
+    to 0 g, and as the nose comes back over the top (about 50 kt) put in full tail-up on
+    the joint, full up elevator, or both, for 12 s. No over-g anywhere, but no flip: the
+    337 rotates 20 deg on the joint or the elevator alone, and 44 deg with both. With both
+    it pitches to about 60 deg alpha and settles into a flat, deep stall at 36 deg alpha,
+    falling about 50 ft/s, which the recovery pilot could not break. At 50 kt there is too
+    little air over the tail to turn the plane, and with no air force the joint cannot
+    rotate the plane by itself (whatever the tail swings one way, the fuselage swings back).
+    A real zero-g flip needs a force that does not depend on airspeed: the rear
+    propeller's slipstream blowing over the stabiliser (real, but not in the stock flight
+    model), or a vectored jet nozzle. Treat the high-alpha part with caution: the stock
+    model has no reliable data past about 25 deg alpha.
 - **FlightGear** (`tests/fg_insim.py`): loads as `Cessna337-UVJ` with no errors from the
   new files; starts locked; keys `u` + 5x `e` gave 10.0 deg of yaw; full commands gave
   20.0 deg yaw and 20.0 deg tail up; tail down stopped at 5.0 deg on the ground; relocking
@@ -147,6 +162,81 @@ So the best station in this model is the farthest aft that still leaves room for
 hardware, about 4.4 m, just ahead of the stabiliser and fins. At that point the "boom joint"
 works like an all-moving tail on a short stub.
 
+## Jet 337 (concept): `Cessna337J`, `Cessna337J-UVJ`
+
+No factory 337J exists; this is a Cosmic Industries concept. `src/build_jet.py`:
+
+- **Front:** turbocharged TSIO-360 (210 hp held to altitude, the T337's engine).
+- **Rear:** the IO-360 and propeller come out (-225 lb net) and a 1,000 lbf turbojet
+  sits in their place (start it with `J`). Its nozzle is **canted 10 deg down**, so the
+  exhaust plume passes under the horizontal stabiliser: 0.17 m clear at its leading edge
+  and 0.22 m at its trailing edge, counting a 7 deg plume spread
+  (`tests/results/jet-plume.txt`). The straight nozzle it replaced put the plume into the
+  stabiliser. The canted thrust line tilts the thrust 10 deg up (1.5% less forward thrust).
+- **Joint on the jet:** tail-down pitch is limited to 3 deg (`Systems/uvjoint-jet.xml`),
+  because at the 2.2 m joint station more than about 3 deg tail-down puts the stabiliser
+  back in the plume. With the joint at 4.4 m the limit could be about 8 deg.
+- **Results:** 235 kt level at 6,000 ft and 213 kt at 16,000 ft (piston 337: 171 and
+  119). That is past the real 337's speed limit, so a real airframe would need its
+  structure and flutter margins checked first. Fishtail +/-16 deg/s. It loops on the joint
+  from 150 or 210 kt without an over-g; on the elevator it passes 4.4 to 5.0 g on the way
+  down the back side and trips the over-g failure. Zero-g flip: 33 to 53 deg of rotation,
+  no flip.
+- Loads in FlightGear (`FG_AC=Cessna337J-UVJ tests/fg_insim.py ground`): the joint keys
+  work, tail-down stops at 3.0 deg on the ground, no errors from the new files.
+
+## The Skymaster spread: every variant, with and without the joint
+
+`src/build_variants.py` builds each as `Cessna337-<id>` and `Cessna337-<id>-UVJ`. They are
+parameter changes to the same stock flight model (engine power, turbocharging, gear,
+weights, a STOL lift increment, stores drag), not separately tuned models. Values with no
+source found are marked assumed in each set file and in `tests/results/variants.txt`.
+
+| id | What it is | Changes in the model |
+|---|---|---|
+| 336 | 1964, fixed gear | 2 x 195 hp IO-360-A, gear fixed down, 3,900 lb |
+| 337C | 337B to 337E | 2 x 210 hp, 4,400 lb |
+| 337G | 337F to 337H, Reims F337 | 2 x 210 hp, 4,630 lb |
+| T337 | turbo | 2 x 210 hp TSIO-360, 4,630 lb |
+| P337 | pressurised | 2 x 225 hp TSIO-360-C, 4,700 lb (assumed) |
+| FTB337G | Reims Milirole | Robertson-type STOL wing (+0.25 CLmax), 2 pods on pylons (drag, 260 lb assumed) |
+| O-2A | forward air control | 2,848 lb empty, 5,400 lb gross, 4 pylons with pods (drag, 420 lb assumed) |
+| O-2B | loudspeaker psy-ops | 2,848 lb empty, 5,400 lb gross, speakers (180 lb, small drag, assumed) |
+| SA550 | Spectrum SA-550 | front engine out, rear PT6A-27 550 shp, 4,800 lb, STOL wing |
+| Stolifter | Conroy Stolifter | rear engine out, front TPE331 (575 shp assumed), STOL wing |
+| EEL | Ampaire Electric EEL | front 160 kW electric motor, rear IO-360, 400 lb battery (assumed) |
+
+Summit Sentry O2-337 flies like the O-2A here. The RevCon gyroplane and AVE Mizar flying car
+are left out. The turboprops are modelled as constant-power shafts (JSBSim's electric
+engine) with a 2 s spool-up lag: no fuel burn and no altitude lapse.
+
+Results (`tests/run_variants.py`, `tests/results/variants.txt`). Top speed is level, full
+power, best-power mixture; light = pilot and half fuel:
+
+| id | 6,000 ft light | 6,000 ft gross | 16,000 ft | Fishtail | Loop on the joint | Zero-g flip |
+|---|---|---|---|---|---|---|
+| 337 | 171 kt | 156 | 119 | +/-12.3 deg/s | 30 s, 3.6 g | 44 deg |
+| 336 | 156 | 150 | 115 | 12.2 | 32 s, 3.6 g | 42 deg |
+| 337C / 337G | 171 | 153 / 150 | 119 | 12.3 | 30 s, 3.6 g | 44 deg |
+| T337 | 175 | 166 | 161 | 14.0 | 30 s, 3.7 g | 52 deg |
+| P337 | 179 | 169 | 166 | 14.6 | 30 s, 3.8 g | 54 deg |
+| FTB337G | 148 | 139 | 111 | 11.9 | 33 s, 3.6 g | 40 deg |
+| O-2A | 143 | 130 | 107 | 11.8 | 353 deg, stalled at the top | 37 deg |
+| O-2B | 157 | 137 | 114 | 12.2 | 358 deg | 41 deg |
+| SA550 | 198 | 195 | 177 | 14.2 | 23 s, 4.1 g, over-g | 90 deg |
+| Stolifter | 202 | 192 | 177 | 15.8 | 22 s, 4.1 g | rolled off in the pull-up (prop torque), never got there |
+| EEL | 173 | 166 | 138 | 12.7 | 29 s, 3.5 g, over-g (heavier) | 46 deg |
+| 337J | 235 | 226 | 213 | 16.0 | 24 s, 4.1 g | 53 deg |
+
+- The fishtail works the same on every variant (12 to 16 deg/s); it scales with airspeed.
+- Loops: the 337's over-g failure is a fixed 13,000 lb wing load, so the heavier versions
+  (EEL with its battery) trip it at a lower g; the powerful ones (SA-550) build speed down
+  the back side and overshoot.
+- No variant does a zero-g back flip. The SA-550 comes closest (90 deg), because it is
+  still doing 73 kt over the top.
+- The turbochargers hold power to altitude: T337 and P337 lose only 9 to 13 kt between
+  6,000 and 16,000 ft, the normally aspirated ones about 50.
+
 ## Known gaps
 
 - The stock 337 flight model is an early (ALPHA) coefficient model: nothing past about
@@ -158,3 +248,8 @@ works like an all-moving tail on a short stub.
   CG in the sim (about 2 cm). The structure is rigid: no boom flex, flutter or joint play.
 - No cockpit indicator for the joint yet (the on-screen message shows the command), no
   actuator sound, and other multiplayer pilots see the tail centred.
+- Variants: the O-2 pylons and pods, the STOL wing cuffs and the SA-550 / Stolifter nose
+  shapes are not drawn in 3D (the removed engine's propeller is hidden). The turboprops and
+  the electric motor use the stock piston sounds and gauges. Engine power is calibrated
+  against the stock IO-360 (about 217 hp per engine at sea level in this model).
+- Single-engine conversions yaw with their one big propeller: hold the ball with rudder.

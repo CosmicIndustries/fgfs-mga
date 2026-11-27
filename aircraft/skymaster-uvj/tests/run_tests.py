@@ -8,7 +8,7 @@ Builds a JSBSim root in WORK_DIR with:
   C337UVJ  the UVJ flight model + the test-only driver system (tests/uvjtest.xml)
 then flies each scenario, writes WORK_DIR/<scenario>.csv and prints a summary.
 """
-import csv, math, os, shutil, subprocess, sys
+import csv, math, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DT = 1.0 / 120
@@ -35,8 +35,12 @@ INIT = """<?xml version="1.0"?>
 
 def setup(stock, built, work):
     shutil.rmtree(os.path.join(work, "aircraft"), ignore_errors=True)
-    for ac, fdm, extra in (("C337", os.path.join(stock, "Cessna337-JSBSim.xml"), False),
-                           ("C337UVJ", os.path.join(built, "Cessna337-UVJ-JSBSim.xml"), True)):
+    variants = [("C337", os.path.join(stock, "Cessna337-JSBSim.xml"), False),
+                ("C337UVJ", os.path.join(built, "Cessna337-UVJ-JSBSim.xml"), True)]
+    if os.path.exists(os.path.join(built, "Cessna337J-JSBSim.xml")):
+        variants += [("C337J", os.path.join(built, "Cessna337J-JSBSim.xml"), False),
+                     ("C337JUVJ", os.path.join(built, "Cessna337J-UVJ-JSBSim.xml"), True)]
+    for ac, fdm, extra in variants:
         d = os.path.join(work, "aircraft", ac)
         os.makedirs(os.path.join(d, "Systems"))
         x = open(fdm).read()
@@ -44,13 +48,17 @@ def setup(stock, built, work):
         shutil.copy(os.path.join(HERE, "fgprops.xml"), os.path.join(d, "Systems"))
         shutil.copy(os.path.join(HERE, "uvjtest.xml"), os.path.join(d, "Systems"))
         if extra:   # test driver first, then the joint system
-            x = x.replace('<system file="uvjoint"/>', '<system file="uvjtest"/>\n<system file="uvjoint"/>', 1)
-            shutil.copy(os.path.join(built, "Systems/uvjoint.xml"), os.path.join(d, "Systems"))
+            x = re.sub(r'(<system file="uvjoint[^"]*"/>)', '<system file="uvjtest"/>\\n\\1', x, 1)
+            [shutil.copy(os.path.join(built, "Systems", f), os.path.join(d, "Systems")) for f in os.listdir(os.path.join(built, "Systems"))]
         else:       # stock: same driver (level hold, wing leveler), after its flight controls
             x = x.replace("</flight_control>", '</flight_control>\n<system file="uvjtest"/>', 1)
         open(os.path.join(d, ac + ".xml"), "w").write(x)
         shutil.copy(os.path.join(stock, "Systems/crash-detect.xml"), os.path.join(d, "Systems"))
-        os.symlink(os.path.join(stock, "Engines"), os.path.join(d, "Engines"))
+        os.makedirs(os.path.join(d, "Engines"))
+        for src in (os.path.join(stock, "Engines"), os.path.join(built, "Engines")):
+            if os.path.isdir(src):
+                for f in os.listdir(src):
+                    shutil.copy(os.path.join(src, f), os.path.join(d, "Engines"))
         for name, kts, alt, gamma in (("cruise150", 150, 6000, 0), ("cruise120", 120, 6000, 0),
                                       ("cruise180", 180, 6000, 0), ("fast210", 210, 6000, 0)):
             open(os.path.join(d, name + ".xml"), "w").write(INIT % locals())
@@ -100,7 +108,7 @@ def scenarios():
             evs = [T, REL,
                    ev(18, [("fcs/throttle-cmd-norm[0]", 1), ("fcs/throttle-cmd-norm[1]", 1)]),
                    ev(21, [("/controls/uvjoint/lock", 0 if joint else 1)]),
-                   ev(22, [("tests/accum-t0", 22), ("tests/pitch-base", joint)]
+                   ev(22, [("tests/accum-t0", 22), ("tests/wl-on", 0), ("tests/pitch-base", joint)]
                        + ([("tests/elev-base", -1)] if yoke else []), "pull"),
                    ev(52, [("tests/pitch-base", 0), ("tests/elev-base", 0)], "let go")]
             S["flip_%s_%s" % (ic, tag)] = ("C337UVJ", ic, 65, evs)
@@ -112,7 +120,7 @@ def scenarios():
                 T, REL,
                 ev(18, [("fcs/throttle-cmd-norm[0]", 1), ("fcs/throttle-cmd-norm[1]", 1)]),
                 ev(21, [("/controls/uvjoint/lock", 0 if uj else 1), ("tests/loop-use-joint", uj)]),
-                ev(22, [("tests/accum-t0", 22), ("tests/loop-on", 1)], "pull"),
+                ev(22, [("tests/accum-t0", 22), ("tests/wl-on", 0), ("tests/loop-on", 1)], "pull"),
                 ev(55, [("tests/loop-on", 0)], "let go")])
     # 3c. loop from 210 kt (near the 337's never-exceed speed), pull 2 s after start
     for tag, uj in (("joint", 1), ("elevator", 0)):
@@ -120,8 +128,28 @@ def scenarios():
             ev(0, START + [("tests/wl-on", 1), ("tests/ap-on", 1), ("fcs/throttle-cmd-norm[0]", 1),
                            ("fcs/throttle-cmd-norm[1]", 1)], "start"),
             ev(1, [("tests/ap-on", 0), ("/controls/uvjoint/lock", 0 if uj else 1), ("tests/loop-use-joint", uj)]),
-            ev(2, [("tests/accum-t0", 2), ("tests/loop-on", 1)], "pull"),
+            ev(2, [("tests/accum-t0", 2), ("tests/wl-on", 0), ("tests/loop-on", 1)], "pull"),
             ev(40, [("tests/loop-on", 0)], "let go")])
+    # 5. the spread: piston vs jet, with and without the joint
+    for pre, base, uvj in (("piston", "C337", "C337UVJ"), ("jet", "C337J", "C337JUVJ")):
+        S["%s_topspeed" % pre] = (base, "cruise150", 120, [
+            T, ev(5, [("fcs/throttle-cmd-norm[0]", 1), ("fcs/throttle-cmd-norm[1]", 1)])])
+        S["%s_fishtail" % pre] = (uvj, "cruise150", 70, [
+            T, REL, ev(22, [("/controls/uvjoint/lock", 0)]),
+            ev(25, [("tests/ft-t0", 25), ("tests/ft-amp", 1.0), ("tests/ft-hz", 0.5), ("tests/ft-on", 1)]),
+            ev(45, [("tests/ft-on", 0)]), ev(50, [("/controls/uvjoint/lock", 1)])])
+        for ic in ("cruise150", "fast210"):
+            for tag, uj in (("joint", 1), ("elevator", 0)):
+                ac = uvj
+                start = 22 if ic == "cruise150" else 2
+                evs = ([T, REL, ev(18, [("fcs/throttle-cmd-norm[0]", 1), ("fcs/throttle-cmd-norm[1]", 1)])]
+                       if ic == "cruise150" else
+                       [ev(0, START + [("tests/wl-on", 1), ("tests/ap-on", 1), ("fcs/throttle-cmd-norm[0]", 1),
+                                        ("fcs/throttle-cmd-norm[1]", 1)], "start"), ev(1, [("tests/ap-on", 0)])])
+                evs += [ev(start - 1, [("/controls/uvjoint/lock", 0 if uj else 1), ("tests/loop-use-joint", uj)]),
+                        ev(start, [("tests/accum-t0", start), ("tests/wl-on", 0), ("tests/loop-on", 1)], "pull"),
+                        ev(start + 38, [("tests/loop-on", 0)], "let go")]
+                S["%s_loop_%s_%s" % (pre, ic, tag)] = (ac, ic, start + 48, evs)
     # 4. joint authority at 120 kt: 10 deg steps in yaw, then pitch
     S["steps120"] = ("C337UVJ", "cruise120", 60, [
         T, REL, ev(21, [("/controls/uvjoint/lock", 0)]),
@@ -176,7 +204,16 @@ def summary(name, rows):
         out["yaw hinge lbft"] = rng("uvjoint/yaw-hinge-moment-lbft", 25, 65)
         out["joint yaw 72-90"] = rng("uvjoint/yaw-deg", 72, 90)
         out["locked end"] = rows[-1][col(rows, "uvjoint/locked")]
-    elif name.startswith("flip") or name.startswith("loop"):
+    elif name.endswith("_topspeed"):
+        out["level speed after 120 s, full power, kts"] = rows[-1][col(rows, "velocities/vc-kts")]
+        out["alt"] = rng("position/h-sl-ft", 60, 120)
+    elif name.endswith("_fishtail"):
+        hd = [((r[col(rows, "attitude/psi-deg")] + 180) % 360) - 180 for r in rows if 25 <= r[T] <= 45]
+        out["heading swing deg"] = (min(hd), max(hd))
+        out["r dps"] = tuple(x * 57.3 for x in rng("velocities/r-rad_sec", 27, 45))
+        out["beta"] = rng("aero/beta-deg", 27, 45)
+        out["kts 25-45"] = rng("velocities/vc-kts", 25, 45)
+    elif name.startswith("flip") or "loop" in name:
         acc = g("tests/pitch-accum-deg")
         tt = g("Time")
         full = next((tt[i] for i, a in enumerate(acc) if a >= 360), None)
@@ -189,6 +226,8 @@ def summary(name, rows):
         out["alt 22-65"] = rng("position/h-sl-ft", t0, t0 + 40)
         out["pitch hinge lbft"] = rng("uvjoint/pitch-hinge-moment-lbft", t0, t0 + 30)
         out["q max dps"] = max(g("velocities/q-rad_sec")) * 57.3
+        ph = [abs(r[col(rows, "attitude/phi-deg")]) for r in rows if t0 <= r[T] <= t0 + 30]
+        out["max |roll| deg (180 = inverted)"] = max(ph)
         fail = [r[T] for r in rows if r[col(rows, "systems/crash-detect/over-g-failure")] > 0.5]
         out["over-g failure (FG crash)"] = ("YES at %.1f s" % fail[0]) if fail else "no"
     else:

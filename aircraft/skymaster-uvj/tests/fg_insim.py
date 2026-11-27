@@ -26,7 +26,8 @@ if subprocess.run(["pgrep", "-x", "fgfs"], capture_output=True).returncode == 0:
 extra = ["--telnet=%d" % PORT, "--timeofday=noon", "--disable-real-weather-fetch"]
 if mode == "air":
     extra += ["--in-air", "--altitude=8000", "--vc=140", "--heading=200", "--enable-freeze"]
-cmd = [os.path.expanduser("~/.local/bin/fgfs-mga"), "Cessna337-UVJ", "fast", "--no-ffb",
+AC = os.environ.get("FG_AC", "Cessna337-UVJ")      # any UVJ aircraft, e.g. Cessna337J-UVJ
+cmd = [os.path.expanduser("~/.local/bin/fgfs-mga"), AC, "fast", "--no-ffb",
        "--no-terrasync", "--no-photoscenery", "--input", "off", "--"] + extra
 fg = subprocess.Popen(cmd, stdout=logf, stderr=subprocess.STDOUT, start_new_session=True)
 

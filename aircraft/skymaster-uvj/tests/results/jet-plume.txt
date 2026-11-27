@@ -1,0 +1,4 @@
+jet plume vs stabiliser: 0.17 m clear at its leading edge, 0.22 m at its trailing edge
+  with the UV joint at 2.2 m, tail pitched: -15 deg HITS (-0.66 m) | -5 deg HITS (-0.08 m) | +0 deg 0.17 m clear | +10 deg 0.60 m clear | +20 deg 1.01 m clear
+  with the UV joint at 4.4 m, tail pitched: -15 deg HITS (-0.09 m) | -5 deg 0.11 m clear | +0 deg 0.17 m clear | +10 deg 0.22 m clear | +20 deg 0.27 m clear
+jet variants built into built/Cessna337
