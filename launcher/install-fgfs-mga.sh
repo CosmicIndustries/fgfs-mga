@@ -872,9 +872,14 @@ if [[ "$MODE" == raw ]]; then
   run_fgfs "${ARGS[@]}"
 fi
 
+# In the launcher window the plane picked there has to win: an --aircraft-dir/--aircraft from here
+# overrides it, so every Fly loaded the default warrior. Only pass a plane named on the command line.
+AIRCRAFT_GIVEN=0; [[ -n "$AIRCRAFT" ]] && AIRCRAFT_GIVEN=1
 [[ -n "$AIRCRAFT" ]] || AIRCRAFT="$DEFAULT_AIRCRAFT"
 [[ -n "$PRESET" ]] || PRESET="$DEFAULT_PRESET"
-if ! resolve_aircraft "$AIRCRAFT"; then
+if (( LAUNCHER && ! AIRCRAFT_GIVEN )); then
+  AC_DIR=""; AC_ID=""
+elif ! resolve_aircraft "$AIRCRAFT"; then
   if (( LAUNCHER )); then   # a fresh install: open the launcher window anyway, its Aircraft page installs aircraft
     warn "$AIRCRAFT isn't installed yet, so the launcher opens without it (pick or install one on its Aircraft page)"
   elif fleet_map "$AIRCRAFT" >/dev/null; then
@@ -956,7 +961,8 @@ drop_empty_props
 
 LW=""; (( LAUNCHER )) && LW=" (plus the ones the launcher window loads)"
 resolve_sink; set_quantum
-say "fgfs-mga: ${AC_ID:-no aircraft yet} at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARGS[@]} add-on(s)$LW, input $INPUT$PHOTO$RADIO_NOTE$SINK_NOTE$FFB_NOTE"
+AC_LABEL="${AC_ID:-no aircraft yet}"; (( LAUNCHER && ! AIRCRAFT_GIVEN )) && AC_LABEL="the aircraft you pick in the launcher"
+say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARGS[@]} add-on(s)$LW, input $INPUT$PHOTO$RADIO_NOTE$SINK_NOTE$FFB_NOTE"
 if (( DRY )); then print_cmd "${ARGS[@]}"; exit 0; fi
 controls_check
 wake_output
