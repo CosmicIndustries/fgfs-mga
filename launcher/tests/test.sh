@@ -115,6 +115,9 @@ out="$(OPENAL_DEVICE_TEST=1 fgfs-mga --prop:/sim/foo= -n 2>&1)"; has "$out" "lef
 out="$(fgfs-mga --launcher -n 2>&1)"
 hasnt "$out" "Logbook" "launcher window's add-on not doubled"; has "$out" "Addons/PAR" "disabled launcher add-on still passed"
 has "$out" "SpokenATC" "other add-ons passed with --launcher"
+hasnt "$out" "--aircraft=" "launcher window: its own aircraft pick isn't overridden"
+hasnt "$out" "--aircraft-dir=" "launcher window: no aircraft folder forced"
+out="$(fgfs-mga warrior --launcher -n 2>&1)"; has "$out" "--aircraft=PA28-161-160" "launcher window with a named plane preselects it"
 out="$(fgfs-mga --input off --no-photoscenery -n 2>&1)"; has "$out" "no-event-input=true" "input off"; hasnt "$out" "photoscenery/enabled" "no-photoscenery"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "no 2024.1.7 build" "missing 2024.1.7 build: warns"; has "$out" "flightgear/build/src/Main/fgfs" "and falls back to the older build"
 mk_fgfs "$HOME/builds/flightgear-2024.1.7/build/src/Main/fgfs" new-source; mk_fgfs "$HOME/builds/flightgear-2024.1.7/build-aeonwave/src/Main/fgfs" new-aeon
