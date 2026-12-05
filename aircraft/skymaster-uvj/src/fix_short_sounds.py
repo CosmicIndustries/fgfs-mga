@@ -114,6 +114,56 @@ def main():
         if t2 != t:
             open(p, "w", encoding="utf-8").write(t2)
             print("sound file set for", name)
+    real_sounds(c337, fgroot, out)
+
+
+# Engine kinds per plane for the real-recording sounds (aircraft/real-sounds). Index = JSBSim engine number.
+def _variant_engines():
+    import build_variants as bv
+    kind = {"stock": "piston", "io360a_195": "piston", "tsio360_210": "piston", "tsio360_225": "piston",
+            "pt6a27_550": "turboprop", "tpe331_575": "turboprop", "electric_160kw": "none"}
+    out = {}
+    for v in bv.VARIANTS:
+        kept = [kind[e] for e in v["engines"] if e]
+        out[v["id"]] = list(enumerate(kept))
+    return out
+
+
+def real_sounds(c337, fgroot, out):
+    """Give every 337 its own sound file built from real recordings, when the pack is installed."""
+    acroot = os.path.dirname(os.path.abspath(c337))
+    gen_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "real-sounds", "src")
+    if not os.path.isdir(os.path.join(c337, "Sounds", "real")) or not os.path.isdir(gen_dir):
+        print("real-sounds pack not installed: keeping the stock engine sounds"); return
+    sys.path.insert(0, gen_dir)
+    import gen_sounds as gs
+    import shutil
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    # the jet loop and its credits are ours alone, kept out of the shared pack
+    shutil.copy(os.path.join(here, "Sounds", "turbojet.wav"), os.path.join(c337, "Sounds", "real", "turbojet.wav"))
+    shutil.copy(os.path.join(here, "SOUND-CREDITS.md"), os.path.join(c337, "Sounds", "real", "SOUND-CREDITS-UVJ.md"))
+    stock = os.path.join(c337, "Cessna337-sound.xml")
+    drop = ("Engine_Continental", "cranking.wav", "engstart.wav", "coughing.wav", "turbojet_fan")
+    plans = {"": [(0, "piston"), (1, "piston")], "J": [(0, "piston"), (1, "turbojet")]}
+    plans.update(_variant_engines())
+    for name in sorted(os.listdir(out)):
+        m = re.match(r"Cessna337(J?)(?:-(.+?))?(?:-UVJ)?-set\.xml$", name)
+        if not m:
+            continue
+        key = "J" if m.group(1) else (m.group(2) or "")
+        if key == "UVJ":
+            key = ""
+        engines = plans.get(key, plans[""])
+        sname = "Cessna337%s-real-sound.xml" % ("-" + key if key else "-twin")
+        sp = os.path.join(out, sname)
+        if not os.path.exists(sp):
+            txt = gs.sound_xml(engines, stock, PREFIX.rstrip("/"), drop, "Cessna337")
+            txt, fixed = gs.lengthen_short(txt, acroot, fgroot, "Cessna337")
+            open(sp, "w", encoding="utf-8").write(txt)
+            print("real sounds %-34s engines %s" % (sname, engines))
+        p = os.path.join(out, name)
+        t = open(p, encoding="utf-8").read()
+        open(p, "w", encoding="utf-8").write(gs.set_sound_path(t, PREFIX + sname))
 
 
 if __name__ == "__main__":
