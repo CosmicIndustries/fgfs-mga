@@ -1,12 +1,12 @@
 <?xml version="1.0"?>
-<!-- American Champion 7GCAA Citabria (rough). Cosmic Industries fleet round 2026-11-26. -->
+<!-- American Champion 7ECA Citabria (rough). Cosmic Industries fleet round 2026-11-26. -->
 <PropertyList>
 	<sim>
 		<sound>
 			<path>Aircraft/Cosmic-Citabria/citabria-sound.xml</path>
 		</sound>
-		<description>American Champion 7GCAA Citabria (rough)</description>
-		<long-description>Tandem two-seat taildragger used for MGA's tailwheel endorsement. Rough model sized from published specs: 33 ft 5 in span, 165 sq ft wing, 1,037 lb empty, 1,650 lb gross, 150 hp Lycoming O-320 with a fixed-pitch prop.</long-description>
+		<description>American Champion 7ECA Citabria (rough)</description>
+		<long-description>Tandem two-seat taildragger used for MGA's tailwheel endorsement (N701HG, a 1997 7ECA). Rough model sized from published specs: 33 ft 5 in span, 165 sq ft wing, 1,100 lb empty, 1,650 lb gross, 115 hp Lycoming O-235-K2C with a fixed-pitch Sensenich prop.</long-description>
 		<author>Cosmic Industries (rough model, generated)</author>
 		<status>alpha</status>
 		<aircraft-version>0.1</aircraft-version>

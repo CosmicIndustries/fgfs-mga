@@ -40,6 +40,12 @@
 			<tag>tailwheel</tag>
 			<tag>single-engine</tag>
 		</tags>
+		<flaps>
+			<setting>0</setting>
+			<setting>0.333</setting>
+			<setting>0.667</setting>
+			<setting>1</setting>
+		</flaps>
 	</sim>
 	<controls>
 		<engines>
@@ -57,4 +63,21 @@
 			<tank n="1"><selected type="bool">true</selected></tank>
 		</fuel>
 	</consumables>
+	<nasal>
+		<cosmic_ag>
+			<file>Aircraft/Cosmic-AT502B/Nasal/ag.nas</file>
+		</cosmic_ag>
+	</nasal>
+	<input>
+		<keyboard>
+			<key n="74">
+				<name>J</name>
+				<desc>Hopper dump on/off</desc>
+				<binding>
+					<command>property-toggle</command>
+					<property>/controls/ag/dump</property>
+				</binding>
+			</key>
+		</keyboard>
+	</input>
 </PropertyList>

@@ -8,7 +8,9 @@ They are sized from published specs and tuned to book numbers, not detailed repl
 | `arrow` | Piper Arrow (PA-28R-201) | `PA28/PA28R-201` | JSBSim, PA28 FDM + IO-360 200 hp, constant-speed prop, retractable gear |
 | `seminole` | Piper Seminole (PA-44-180) | `SenecaII/PA44-180` | JSBSim, Seneca FDM resized + O-360 180 hp x2, T-tail overlay |
 | `decathlon` | American Champion 8KCAB Decathlon | `Cosmic-Decathlon/decathlon` | YASim, 180 hp, constant-speed |
-| `citabria` | American Champion 7GCAA Citabria | `Cosmic-Citabria/citabria` | YASim, 150 hp, fixed pitch |
+| `citabria` | American Champion 7ECA Citabria (MGA N701HG) | `Cosmic-Citabria/citabria` | YASim, 115 hp, fixed pitch |
+| `archer` | Piper Archer TX (PA-28-181), MGA G1000 panel | `PA28/PA28-181-MGA` | JSBSim, PA28 package 180 hp FDM |
+| `archer-trainer` | Archer TX with G1000 plus small six-pack | `PA28/PA28-181-MGA-trainer` | JSBSim, as `archer` |
 | `at502b` | Air Tractor AT-502B | `Cosmic-AT502B/at502b` | YASim, PT6A-34AG 750 shp |
 | `at802` | Air Tractor AT-802 | `Cosmic-AT802/at802` | YASim, PT6A-67AG 1350 shp |
 
@@ -104,3 +106,71 @@ The four Cosmic planes get a real cockpit submodel in place of the round-1 box p
   texture errors in the logs.
 - Known gaps: the Citabria flight model still uses the 150 hp 7GCAA numbers (MGA's is a 115 hp
   7ECA); the Arrow and Seminole keep the stock steam-gauge panels, while MGA's have Garmin G500 NXi.
+
+## Round 3 (2026-12-05): glass panels, Archer TX and trainer, control schemes, gear, overlaps
+
+Everything below was installed on the board, tested at KEZM through `fgfs-mga` one FlightGear at a time, and
+backed up first. Scripts are in `tools/round3/`.
+
+### MGA glass panels
+
+FlightGear has no G500 NXi or G1000 NXi, so these use the FG1000 (fgdata's G1000: GDU 1040 bezels running the
+PFD and MFD software). FlightGear only runs `<nasal>` from the aircraft's top model, so the FG1000 is started by
+`Models/Cosmic-G500/glass.nas`, loaded from each `-set.xml`; it reports `/cosmic/glass/status` (`ok` on all
+three in the sim).
+
+- **Arrow (`arrow`)**: six-pack and VOR heads hidden, G500 stand-in (FG1000 PFD at 85%) where the six-pack was,
+  G5 standby in the old VOR1 hole, blanking plate over VOR2.
+- **Seminole (`seminole`)**: the Seneca's six-pack hidden, G500 stand-in at 77% between the clock and ADF and
+  the radar altimeter, clear of the gear placard and annunciators.
+- **Archer TX (`archer`, `PA28/PA28-181-MGA`)**: MGA's 18 Archers (N261MG-N268MG, N278MG, N279MG, N280HG,
+  N290MG-N292MG, N297MG, N298MG, N1075R, N718KT). PA28 package's 180 hp airframe and flight model unchanged;
+  G1000 PFD and MFD at 85%, G5 standby and GMA 1347 audio panel on a dark sub-panel between them; the sound
+  pack's piston recordings (Arrow sound file, read only).
+- **Archer trainer (`archer-trainer`, `PA28/PA28-181-MGA-trainer`)**: same airframe, G1000 PFD and MFD at 78%
+  with a small mechanical six-pack (the PA28's own ASI, AI, altimeter, turn coordinator, DG and VSI at 62%) on
+  the sub-panel between them; the PA28 engine gauges stay. Its own launcher entry and control scheme.
+- Bezels sit 2 mm in front of the panel face (the PA28 hole rims at x -1.7245 showed through the screens at
+  first). The launcher's `archer` now opens the MGA Archer TX.
+
+### No overlapping instruments
+
+`tools/round3/overlap_check.py` checks every pair of bezels (and the radio stack) in the generated cockpits.
+The Decathlon and Citabria six-packs overlapped by up to 5.8 mm; `gen_cockpit.py`'s `GA_LAYOUT` is respaced
+(six-pack 70 mm on 82 mm centres, engine gauges 44 mm on 51 mm), smallest gap now 1.6 mm on all four. Every
+cockpit was checked again in the sim from the pilot's seat: Archer TX, trainer, Arrow, Seminole, Decathlon,
+Citabria, AT-502B, AT-802.
+
+### Control schemes, AeonWave
+
+- `set_schemes.py` writes a scheme per type into `~/.config/fgfs-mga/controls.json` through
+  `fgfs-mga-controls`' own `write_all()` (old Input/Event XML backed up): deadzone, expo and smoothing per axis,
+  split rudder, prop and mixture smoothing on the twins, eased turbine power on the Air Tractors, spray on the
+  Cyborg 3D trigger. Archer TX and trainer share the Arrow's yoke feel.
+- Deflections from TCDS where found: Decathlon A21CE (aileron 20/20, elevator 30/30, rudder 30), Citabria
+  A-759 7ECA (aileron 27.5 up / 19 down, elevator 24/24, rudder 25); YASim trim authority set to +-0.55
+  elevator, +-0.15 aileron and rudder (the solver needs about 0.5 to trim for approach).
+- Air Tractors: flap notches 0, 1/3, 2/3 and full, hopper spray and dump (`J`) draining `/sim/weight[1]` (rates are
+  estimates), mixture lever drives the condition lever.
+- `r3_test.sh`: AeonWave backend on every plane, no sound errors; surfaces move full travel both ways on all
+  eight; each stick curve matches the scheme exactly.
+- Citabria corrected to MGA's 1997 7ECA (115 hp O-235, 1,650 lb gross); it was a 150 hp 7GCAA.
+
+### Retractable gear (Arrow, Seminole)
+
+`tools/round3/gear/gear_test.sh` starts each in the air, cycles the gear with an in-sim autopilot holding
+altitude, and takes side and underside shots: both retract and extend fully (position 0 and 1 on all three
+legs), three greens only when down and locked, gear-up warning on at idle with the gear up and off with it down.
+The Seminole's main wheels sit 23 mm inside the wing skin when up (`tuck_check.py`).
+
+### Known gaps (round 3)
+
+- The Arrow's sound file has no gear-up horn sound (the warning property works; sound files belong to the
+  sound thread).
+- G500 NXi and GTN 650/750 are stand-ins: FG1000 PFD only, the GNS530 stays as the PA28 package draws it.
+- No published AT-802 control deflections were found; the Air Tractors keep 20/25/25 degrees.
+- The PA28 package's shared flight controls differ from the Arrow's TCDS throws (stabilator 16 up / 2 down,
+  rudder 28); not changed, because the Warrior and Archer use the same file.
+- Flight tests against the POH are in progress; results and any tuning come in the next commit.
+
+In-sim views: `docs/round3-glass-panels.jpg` (Archer TX, trainer MFD side, Arrow, Seminole), `docs/round3-steam-panels.jpg` (Decathlon, Citabria, AT-502B, AT-802), `docs/round3-gear.jpg` (Arrow and Seminole gear up and down).

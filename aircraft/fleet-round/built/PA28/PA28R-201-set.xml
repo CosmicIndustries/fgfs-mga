@@ -33,4 +33,20 @@
 		</engines>
 	</controls>
 
+	<options>
+		<attitude-indicator type="string">Garmin G5</attitude-indicator>
+		<radio-setup type="string">GNS530</radio-setup>
+	</options>
+
+	<cosmic>
+		<glass>
+			<mfd type="bool">false</mfd>
+		</glass>
+	</cosmic>
+	<nasal>
+		<cosmic_glass>
+			<file>Aircraft/PA28/Models/Cosmic-G500/glass.nas</file>
+		</cosmic_glass>
+	</nasal>
+
 </PropertyList>

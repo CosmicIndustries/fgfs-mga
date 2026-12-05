@@ -14,4 +14,15 @@
 			<path>Aircraft/SenecaII/Models/PA44-180.xml</path>
 		</model>
 	</sim>
+	<cosmic>
+		<glass>
+			<mfd type="bool">false</mfd>
+		</glass>
+	</cosmic>
+	<nasal>
+		<cosmic_glass>
+			<file>Aircraft/SenecaII/Models/Cosmic-G500/glass.nas</file>
+		</cosmic_glass>
+	</nasal>
+
 </PropertyList>
