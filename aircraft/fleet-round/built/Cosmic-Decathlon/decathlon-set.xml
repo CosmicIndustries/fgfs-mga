@@ -2,6 +2,9 @@
 <!-- American Champion 8KCAB Decathlon (rough). Cosmic Industries fleet round 2026-11-26. -->
 <PropertyList>
 	<sim>
+		<sound>
+			<path>Aircraft/Cosmic-Decathlon/decathlon-sound.xml</path>
+		</sound>
 		<description>American Champion 8KCAB Decathlon (rough)</description>
 		<long-description>Aerobatic tandem two-seat taildragger used for MGA's upset recovery and aerobatics courses. Rough model sized from published specs: 32 ft span, 169 sq ft wing, 1,340 lb empty, 1,950 lb gross, 180 hp Lycoming AEIO-360 with a constant-speed prop.</long-description>
 		<author>Cosmic Industries (rough model, generated)</author>

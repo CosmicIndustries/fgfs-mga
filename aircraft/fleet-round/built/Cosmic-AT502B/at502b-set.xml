@@ -2,6 +2,9 @@
 <!-- Air Tractor AT-502B (rough). Cosmic Industries fleet round 2026-11-26. -->
 <PropertyList>
 	<sim>
+		<sound>
+			<path>Aircraft/Cosmic-AT502B/at502b-sound.xml</path>
+		</sound>
 		<description>Air Tractor AT-502B (rough)</description>
 		<long-description>Single-seat turboprop ag plane. Rough model sized from published specs: 52 ft span, 288 sq ft wing, 4,650 lb empty, 10,480 lb max (ag), 750 shp PT6A-34AG, 3-blade 9 ft 3 in prop, 500 gal hopper.</long-description>
 		<author>Cosmic Industries (rough model, generated)</author>

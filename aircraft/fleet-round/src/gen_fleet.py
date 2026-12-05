@@ -697,6 +697,9 @@ def set_xml(s):
 		<model>
 			<path>Aircraft/%s/Models/%s.xml</path>
 		</model>
+		<sound>
+			<path>Aircraft/%s/%s-sound.xml</path>
+		</sound>
 		<view n="0">
 			<internal archive="y">true</internal>
 			<config>
@@ -724,6 +727,7 @@ def set_xml(s):
 	</consumables>
 </PropertyList>
 """ % (s["name"], s["name"], s["desc"], s["aircraft_id"], s["folder"], s["folder"],
+       s["folder"], s["aircraft_id"],   # sound file written by aircraft/real-sounds/install.sh
        c["eye"][1], c["eye"][2], c["eye"][0], w,
        "agricultural" if s["fdm"]["hopper"] else "aerobatic", eng_state)
 
