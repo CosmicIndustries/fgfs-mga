@@ -30,7 +30,7 @@ What's where once it's installed:
 | Path | What |
 |---|---|
 | `~/.local/bin/fgfs-mga` | the launcher (`fgfs-mga --launcher` opens FlightGear's launcher window with the MGA pages) |
-| `~/.local/share/fgfs-mga/tools/` | the tools behind `fgfs-mga gui`, `controller`, `controls`, `ffb`, `joystick-test`, `event-input`, `update`, `scenery-audit`, `aeonwave-test`, plus the TerraSync and ArcGIS scenery downloaders and `fgfs-mga-photo-dds` (compressed photo scenery) |
+| `~/.local/share/fgfs-mga/tools/` | the tools behind `fgfs-mga gui`, `controller`, `controls`, `ffb`, `joystick-test`, `event-input`, `update`, `scenery-audit`, `aeonwave-test`, plus the TerraSync and ArcGIS scenery downloaders and `fgfs-mga-photo-dds` (compressed photo scenery) and `fgfs-mga-photo-season-fix` (see Photo scenery below) |
 | `~/.fgfs/fgfs-mga-addons/mga-launcher-extras/` | the add-on the launcher's Assists & start state options use |
 | `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-checklist/` | the in-flight checklist (Ctrl-K, or the Checklist menu): lines go green as you set each control |
 | `~/.config/fgfs-mga/config` | your settings (never overwritten) |
@@ -44,6 +44,17 @@ fgfs-mga --aeonwave          # FlightGear 2024.1.7 with AeonWave sound, PA28-161
 fgfs-mga --old               # the older 2024.1.1 build, if the new one misbehaves
 fgfs-mga controls gui        # stick setup: dead zones, curves, limits, force feedback
 ```
+
+## Photo scenery
+
+Photo scenery (`~/.fgfs/Scenery-Addons/Orthophotos`) around KEZM looked like FlightGear's generic yellow crop fields in the autumn and winter months, while the same setup looked right at PAHO. The photos were loading; FlightGear's ALS terrain shaders then applied their "autumn colours" tint on top, masked by the generic landclass texture underneath, which repainted the photo in that texture's field pattern. Run this once after installing the FlightGear data:
+
+```
+~/.local/share/fgfs-mga/tools/fgfs-mga-photo-season-fix          # patch the three ALS terrain shaders (backup in ~/.fgfs/backups)
+~/.local/share/fgfs-mga/tools/fgfs-mga-photo-season-fix --undo   # put the originals back
+```
+
+Where a photo texel is drawn, the tint is skipped, since the photo already shows the real season. Terrain without photos keeps the seasonal colours.
 
 ## Release binaries
 

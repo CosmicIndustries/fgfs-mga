@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""fgfs-mga-photo-season-fix [--undo] [FG_ROOT]   (FG_ROOT defaults to ~/.fgfs/fgdata_2024_1)
+
+Photo scenery looked like generic crop fields around KEZM (Eastman, GA) in winter months.
+Cause: the ALS terrain shaders draw the satellite photo, then apply their "autumn colours"
+tint. That tint is masked by the alpha channel of the generic landclass texture underneath,
+so it repaints the photo yellow/orange in the generic crop-field pattern. In Alaska (PAHO)
+the season value and textures hide it, so photo scenery there looked right.
+
+Fix: where a photo texel is drawn, skip the autumn tint (the photo already shows the real
+season). Patches terrain-ALS-detailed.frag, terrain-ALS-ultra.frag and airfield-ALS.frag.
+Backs up the originals first; --undo puts them back. Safe to run twice.
+"""
+import os, shutil, sys, time
+
+MARK = "photo_texel"
+FILES = ["terrain-ALS-detailed.frag", "terrain-ALS-ultra.frag", "airfield-ALS.frag"]
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+root = args[0] if args else os.path.expanduser("~/.fgfs/fgdata_2024_1")
+shaders = os.path.join(root, "Shaders")
+bdir_root = os.path.expanduser("~/.fgfs/backups")
+
+if "--undo" in sys.argv:
+    cands = sorted(d for d in os.listdir(bdir_root) if d.startswith("photoscenery-season-fix-")) if os.path.isdir(bdir_root) else []
+    if not cands:
+        sys.exit("no backup found in ~/.fgfs/backups")
+    b = os.path.join(bdir_root, cands[-1])
+    for f in FILES:
+        if os.path.exists(os.path.join(b, f)):
+            shutil.copy2(os.path.join(b, f), os.path.join(shaders, f)); print("restored", f, "from", b)
+    sys.exit(0)
+
+todo = []
+for f in FILES:
+    p = os.path.join(shaders, f)
+    s = open(p).read()
+    if MARK in s:
+        print("already patched:", f); continue
+    a = "if (orthophotoAvailable) {"
+    b = "texel.rgb = sat_texel.rgb;"
+    c = "float autumn_factor = season * 2.0 * (1.0 - local_autumn_factor) ;"
+    if s.count(a) != 1 or s.count(b) != 1 or s.count(c) != 1:
+        sys.exit(f"{f}: shader text not as expected ({s.count(a)},{s.count(b)},{s.count(c)}); nothing changed")
+    s = s.replace(a, "bool photo_texel = false;\n    " + a)
+    s = s.replace(b, b + "\n            photo_texel = true;")
+    s = s.replace(c, "// photo scenery already shows the real season: no autumn tint over it\n"
+                     "if (photo_texel) {local_autumn_factor = 1.0;}\n" + c)
+    todo.append((f, p, s))
+
+if todo:
+    b = os.path.join(bdir_root, "photoscenery-season-fix-" + time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(b, exist_ok=True)
+    for f, p, s in todo:
+        shutil.copy2(p, os.path.join(b, f))
+    for f, p, s in todo:
+        open(p, "w").write(s); print("patched", f)
+    print("backup:", b)
