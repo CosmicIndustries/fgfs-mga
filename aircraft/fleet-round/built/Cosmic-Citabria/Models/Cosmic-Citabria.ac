@@ -1,7 +1,7 @@
 AC3Db
 MATERIAL "paint_(0.94, 0.94, 0.92)" rgb 0.940 0.940 0.920 amb 0.30 0.30 0.30 emis 0.000 0.000 0.000 spec 0.45 0.45 0.45 shi 50 trans 0.00
 MATERIAL "trim_(0.66, 0.07, 0.08)" rgb 0.660 0.070 0.080 amb 0.30 0.30 0.30 emis 0.000 0.000 0.000 spec 0.40 0.40 0.40 shi 30 trans 0.00
-MATERIAL "glass" rgb 0.550 0.650 0.720 amb 0.20 0.20 0.20 emis 0.000 0.000 0.000 spec 0.90 0.90 0.90 shi 100 trans 0.60
+MATERIAL "glass" rgb 0.820 0.880 0.920 amb 0.20 0.20 0.20 emis 0.000 0.000 0.000 spec 0.50 0.50 0.50 shi 100 trans 0.90
 MATERIAL "dark" rgb 0.100 0.100 0.110 amb 0.30 0.30 0.30 emis 0.000 0.000 0.000 spec 0.30 0.30 0.30 shi 30 trans 0.00
 MATERIAL "metal" rgb 0.620 0.630 0.650 amb 0.30 0.30 0.30 emis 0.000 0.000 0.000 spec 0.70 0.70 0.70 shi 60 trans 0.00
 MATERIAL "tyre" rgb 0.060 0.060 0.060 amb 0.30 0.30 0.30 emis 0.000 0.000 0.000 spec 0.10 0.10 0.10 shi 30 trans 0.00

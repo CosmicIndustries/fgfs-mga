@@ -18,7 +18,7 @@ def mats(paint, trim):
     return dict(
         PAINT=mat("paint_" + str(paint), paint, spec=0.45, shi=50),
         TRIM=mat("trim_" + str(trim), trim, spec=0.4),
-        GLASS=mat("glass", (0.55, 0.65, 0.72), amb=0.2, spec=0.9, shi=100, trans=0.6),
+        GLASS=mat("glass", (0.82, 0.88, 0.92), amb=0.2, spec=0.5, shi=100, trans=0.9),
         DARK=mat("dark", (0.10, 0.10, 0.11), spec=0.3),
         METAL=mat("metal", (0.62, 0.63, 0.65), spec=0.7, shi=60),
         TYRE=mat("tyre", (0.06, 0.06, 0.06), spec=0.1),
