@@ -2,6 +2,9 @@
 <!-- Air Tractor AT-802 (rough). Cosmic Industries fleet round 2026-11-26. -->
 <PropertyList>
 	<sim>
+		<sound>
+			<path>Aircraft/Cosmic-AT802/at802-sound.xml</path>
+		</sound>
 		<description>Air Tractor AT-802 (rough)</description>
 		<long-description>Single-seat turboprop ag plane. Rough model sized from published specs: 59 ft 3 in span, 401 sq ft wing, 6,505 lb empty, 16,000 lb max, 1,350 shp PT6A-67AG, 800 gal hopper.</long-description>
 		<author>Cosmic Industries (rough model, generated)</author>
