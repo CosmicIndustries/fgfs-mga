@@ -27,21 +27,33 @@
 		<type>rotate</type>
 		<object-name>LeftAileron</object-name>
 		<property>surface-positions/left-aileron-pos-norm</property>
-		<factor>20</factor>
+		<interpolation>
+			<entry><ind>-1</ind><dep>-20</dep></entry>
+			<entry><ind>0</ind><dep>0</dep></entry>
+			<entry><ind>1</ind><dep>20</dep></entry>
+		</interpolation>
 		<axis><x1-m>2.702</x1-m><y1-m>0</y1-m><z1-m>0.860</z1-m><x2-m>2.702</x2-m><y2-m>-5</y2-m><z2-m>0.947</z2-m></axis>
 	</animation>
 	<animation>
 		<type>rotate</type>
 		<object-name>RightAileron</object-name>
 		<property>surface-positions/right-aileron-pos-norm</property>
-		<factor>-20</factor>
+		<interpolation>
+			<entry><ind>-1</ind><dep>20</dep></entry>
+			<entry><ind>0</ind><dep>0</dep></entry>
+			<entry><ind>1</ind><dep>-20</dep></entry>
+		</interpolation>
 		<axis><x1-m>2.702</x1-m><y1-m>0</y1-m><z1-m>0.860</z1-m><x2-m>2.702</x2-m><y2-m>5</y2-m><z2-m>0.947</z2-m></axis>
 	</animation>
 	<animation>
 		<type>rotate</type>
 		<object-name>Elevator</object-name>
 		<property>surface-positions/elevator-pos-norm</property>
-		<factor>25</factor>
+		<interpolation>
+			<entry><ind>-1</ind><dep>-30</dep></entry>
+			<entry><ind>0</ind><dep>0</dep></entry>
+			<entry><ind>1</ind><dep>30</dep></entry>
+		</interpolation>
 		<center><x-m>6.372</x-m><y-m>0</y-m><z-m>0.220</z-m></center>
 		<axis><x>0</x><y>1</y><z>0</z></axis>
 	</animation>
@@ -49,7 +61,7 @@
 		<type>rotate</type>
 		<object-name>Rudder</object-name>
 		<property>surface-positions/rudder-pos-norm</property>
-		<factor>25</factor>
+		<factor>30</factor>
 		<axis><x1-m>6.450</x1-m><y1-m>0</y1-m><z1-m>0.300</z1-m><x2-m>6.620</x2-m><y2-m>0</y2-m><z2-m>1.550</z2-m></axis>
 	</animation>
 	<animation>

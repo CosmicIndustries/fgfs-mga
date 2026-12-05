@@ -14,7 +14,7 @@
 			<entry><ind>2000.0000</ind><dep>24.00</dep></entry>
 			<entry><ind>2700.0000</ind><dep>54.00</dep></entry>
 		</interpolation>
-		<center><x-m>1.5800</x-m><y-m>-0.2620</y-m><z-m>0.4350</z-m></center>
+		<center><x-m>1.5800</x-m><y-m>-0.2680</y-m><z-m>0.4350</z-m></center>
 		<axis><x>-1</x><y>0</y><z>0</z></axis>
 	</animation>
 	<animation>
@@ -28,7 +28,7 @@
 			<entry><ind>2400.0000</ind><dep>40.00</dep></entry>
 			<entry><ind>2700.0000</ind><dep>44.00</dep></entry>
 		</interpolation>
-		<center><x-m>1.5800</x-m><y-m>-0.2120</y-m><z-m>0.4410</z-m></center>
+		<center><x-m>1.5800</x-m><y-m>-0.2170</y-m><z-m>0.4410</z-m></center>
 		<axis><x>-1</x><y>0</y><z>0</z></axis>
 	</animation>
 	<animation>
@@ -39,7 +39,7 @@
 			<entry><ind>0.0000</ind><dep>-120.00</dep></entry>
 			<entry><ind>120.0000</ind><dep>120.00</dep></entry>
 		</interpolation>
-		<center><x-m>1.5800</x-m><y-m>-0.2620</y-m><z-m>0.3790</z-m></center>
+		<center><x-m>1.5800</x-m><y-m>-0.2680</y-m><z-m>0.3790</z-m></center>
 		<axis><x>-1</x><y>0</y><z>0</z></axis>
 	</animation>
 	<animation>
@@ -50,7 +50,7 @@
 			<entry><ind>0.0000</ind><dep>-120.00</dep></entry>
 			<entry><ind>120.0000</ind><dep>120.00</dep></entry>
 		</interpolation>
-		<center><x-m>1.5800</x-m><y-m>-0.2120</y-m><z-m>0.3850</z-m></center>
+		<center><x-m>1.5800</x-m><y-m>-0.2170</y-m><z-m>0.3850</z-m></center>
 		<axis><x>-1</x><y>0</y><z>0</z></axis>
 	</animation>
 	<animation>
@@ -62,7 +62,7 @@
 			<entry><ind>900.0000</ind><dep>57.00</dep></entry>
 			<entry><ind>2700.0000</ind><dep>63.00</dep></entry>
 		</interpolation>
-		<center><x-m>1.5800</x-m><y-m>-0.2620</y-m><z-m>0.3250</z-m></center>
+		<center><x-m>1.5800</x-m><y-m>-0.2680</y-m><z-m>0.3250</z-m></center>
 		<axis><x>-1</x><y>0</y><z>0</z></axis>
 	</animation>
 	<animation>
@@ -73,7 +73,7 @@
 			<entry><ind>34.7590</ind><dep>-150.00</dep></entry>
 			<entry><ind>191.1747</ind><dep>150.00</dep></entry>
 		</interpolation>
-		<center><x-m>1.5800</x-m><y-m>-0.1400</y-m><z-m>0.4430</z-m></center>
+		<center><x-m>1.5800</x-m><y-m>-0.1460</y-m><z-m>0.4430</z-m></center>
 		<axis><x>-1</x><y>0</y><z>0</z></axis>
 	</animation>
 	<animation>
@@ -84,7 +84,7 @@
 			<entry><ind>0.0000</ind><dep>-135.00</dep></entry>
 			<entry><ind>3500.0000</ind><dep>135.00</dep></entry>
 		</interpolation>
-		<center><x-m>1.5800</x-m><y-m>-0.1400</y-m><z-m>0.3590</z-m></center>
+		<center><x-m>1.5800</x-m><y-m>-0.1460</y-m><z-m>0.3590</z-m></center>
 		<axis><x>-1</x><y>0</y><z>0</z></axis>
 	</animation>
 	<animation>
@@ -182,23 +182,23 @@
 
 	<model>
 		<path>Aircraft/Instruments-3d/ai/ai.xml</path>
-		<offsets><x-m>1.5860</x-m><y-m>-0.0600</y-m><z-m>0.4470</z-m></offsets>
-		<overlay><animation><type>scale</type><x-offset>0.950</x-offset><y-offset>0.950</y-offset><z-offset>0.950</z-offset></animation></overlay>
+		<offsets><x-m>1.5860</x-m><y-m>-0.0640</y-m><z-m>0.4470</z-m></offsets>
+		<overlay><animation><type>scale</type><x-offset>0.875</x-offset><y-offset>0.875</y-offset><z-offset>0.875</z-offset></animation></overlay>
 	</model>
 	<model>
 		<path>Aircraft/Instruments-3d/alt/alt.xml</path>
-		<offsets><x-m>1.5860</x-m><y-m>0.0200</y-m><z-m>0.4430</z-m></offsets>
-		<overlay><animation><type>scale</type><x-offset>0.950</x-offset><y-offset>0.950</y-offset><z-offset>0.950</z-offset></animation></overlay>
+		<offsets><x-m>1.5860</x-m><y-m>0.0180</y-m><z-m>0.4430</z-m></offsets>
+		<overlay><animation><type>scale</type><x-offset>0.875</x-offset><y-offset>0.875</y-offset><z-offset>0.875</z-offset></animation></overlay>
 	</model>
 	<model>
 		<path>Aircraft/Instruments-3d/tc/tc.xml</path>
-		<offsets><x-m>1.5860</x-m><y-m>-0.0600</y-m><z-m>0.3630</z-m></offsets>
-		<overlay><animation><type>scale</type><x-offset>0.950</x-offset><y-offset>0.950</y-offset><z-offset>0.950</z-offset></animation></overlay>
+		<offsets><x-m>1.5860</x-m><y-m>-0.0640</y-m><z-m>0.3630</z-m></offsets>
+		<overlay><animation><type>scale</type><x-offset>0.875</x-offset><y-offset>0.875</y-offset><z-offset>0.875</z-offset></animation></overlay>
 	</model>
 	<model>
 		<path>Aircraft/Instruments-3d/vsi/vsi.xml</path>
-		<offsets><x-m>1.5860</x-m><y-m>0.0200</y-m><z-m>0.3590</z-m></offsets>
-		<overlay><animation><type>scale</type><x-offset>0.950</x-offset><y-offset>0.950</y-offset><z-offset>0.950</z-offset></animation></overlay>
+		<offsets><x-m>1.5860</x-m><y-m>0.0180</y-m><z-m>0.3590</z-m></offsets>
+		<overlay><animation><type>scale</type><x-offset>0.875</x-offset><y-offset>0.875</y-offset><z-offset>0.875</z-offset></animation></overlay>
 	</model>
 	<model>
 		<path>Aircraft/Instruments-3d/mp/mp.xml</path>
