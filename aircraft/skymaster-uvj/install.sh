@@ -27,6 +27,8 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 python3 "$HERE/src/build_uvj.py" "$AC" "$TMP"
 python3 "$HERE/src/build_jet.py" "$AC" "$TMP"
 python3 "$HERE/src/build_variants.py" "$AC" "$TMP"
+# AeonWave can't load WAVs under ~4 KB (the starter and button clicks): give the new planes lengthened copies.
+python3 "$HERE/src/fix_short_sounds.py" "$AC" "${FG_ROOT:-$HOME/.fgfs/fgdata_2024_1}" "$TMP"
 rm -f "$TMP/variants.json"
 FILES="$(cd "$TMP" && find . -type f | sed 's#^\./##' | sort)"
 BK="$HOME/.fgfs/backups/skymaster-uvj-$(date +%Y%m%d-%H%M%S)"
