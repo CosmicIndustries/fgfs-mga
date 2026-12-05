@@ -71,3 +71,36 @@ The KEZM start spot has about 1.8 deg of roll in every aircraft, so that comes f
 No aircraft errors in the logs. Every start except the Arrow's also logged a canvas GUI error from fgdata
 (`Nasal/canvas/gui/Widget.nas` line 153). It comes from the GUI layer, not from these aircraft files.
 Not done yet: flying each plane against book climb and cruise numbers in the sim.
+
+## Round 2 (2026-12-05): cockpits
+
+The four Cosmic planes get a real cockpit submodel in place of the round-1 box panel.
+
+- `src/gen_cockpit.py OUTROOT [plane ...]` writes `<folder>/Models/cockpit/` (`cockpit.ac`, `cockpit.xml`,
+  textures). `src/gen_fleet.py` (`NEW_COCKPIT = True`) now leaves the old CockpitInterior, Stick and
+  ThrottleLever out of the exterior model and includes `Models/cockpit/cockpit.xml`.
+- **AT-802 and AT-502B**: black panel with six-pack (stock attitude, altimeter, turn coordinator, heading,
+  VSI; own ASI in mph), turbine column (torque, ITT, Ng, Np, fuel flow, oil pressure and temperature,
+  left/right fuel), hopper gauge, volts, clock, annunciator row (oil, generator, fuel, beta lights wired),
+  GPS/COM/NAV/transponder stack, labelled switch panel with the red dump handle, breaker panel,
+  power/prop/condition levers, stick, pedals, harness, canopy bows. The AT-802 has an LED lightbar,
+  the AT-502B a guidance display and flap lever. Yellow interior, restricted-category placard.
+- **Decathlon (MGA N700MG)**: ASI marked from MGA's tailwheel guide (green 54-160, yellow 160-200,
+  red 200 mph), tach, MP, G-meter, oil, left/right fuel (2 x 20 gal), volts, ACROBATIC placard, white
+  with navy belly and wingtips.
+- **Citabria (MGA N701HG, 7ECA)**: ASI green 50-120, yellow 120-162, red 162 mph; no panel fuel
+  gauges (float sight gauges in the wing roots, as on the real 7ECA); white with red wings and trim.
+- Needles: ASI, tach, torque, Ng, Np, fuel flow, fuel, hopper, G read live properties; ITT, oil and
+  volts are faked from Ng or rpm (YASim has no such properties).
+- `src/render_view.py` draws a pilot's-eye preview offline; `REFERENCES.md` lists what was looked at.
+- Exterior geometry is unchanged apart from removing the old cockpit boxes (vertex check), and the
+  YASim files are identical, so the ground sweep is the same as round 1: tailwheel touches at
+  12.5 / 12 / 11.5 / 11 deg and nothing else touches first.
+- Air Tractors: the fuselage skin is left open under the bubble canopy (it hid the top of the panel
+  from the pilot's eye in the first in-sim test); `fleetlib.loft_mat` skips a quad when its material
+  function returns None. In-sim views: `docs/round2-insim-cockpits.jpg`.
+- Tested 2026-12-05 at KEZM through fgfs-mga, one FlightGear at a time: pitch on the ground 13.0 /
+  12.3 / 12.0 / 11.5 deg (tailwheel down, all three wheels loaded), engines running, no model or
+  texture errors in the logs.
+- Known gaps: the Citabria flight model still uses the 150 hp 7GCAA numbers (MGA's is a 115 hp
+  7ECA); the Arrow and Seminole keep the stock steam-gauge panels, while MGA's have Garmin G500 NXi.
