@@ -8,7 +8,7 @@ Model axes: x aft from the spinner tip, y right, z up from the thrust line (metr
 YASim axes: x forward, y left, z up, same origin: yasim = (-x, -y, z).
 Sizes are from published specs (Wikipedia spec tables read 2026-11-26).
 Usage: gen_fleet.py OUTROOT [id ...]"""
-import math, os, sys
+import math, os, re, sys
 from fleetlib import *
 
 FT = 0.3048
@@ -41,13 +41,13 @@ SPECS = {
         desc="Aerobatic tandem two-seat taildragger used for MGA's upset recovery and aerobatics courses. "
              "Rough model sized from published specs: 32 ft span, 169 sq ft wing, 1,340 lb empty, 1,950 lb gross, "
              "180 hp Lycoming AEIO-360 with a constant-speed prop.",
-        paint=(0.93, 0.92, 0.88), trim=(0.70, 0.10, 0.10),
+        paint=(0.94, 0.94, 0.93), trim=(0.07, 0.09, 0.22), belly_z=0.02, tip_trim=True,
         length=7.00, span=9.80, area=15.71, chord_taper=1.0, wing_z=0.86, wing_le=1.50, dihedral=1.0,
         high=True, flaps=None, aileron=(0.50, 0.97),
         fus=[(0.30, -0.02, 0.30, 0.30), (0.55, 0.0, 0.37, 0.38), (1.20, 0.02, 0.39, 0.45), (1.45, 0.10, 0.39, 0.62),
              (2.00, 0.17, 0.38, 0.66), (2.90, 0.17, 0.37, 0.64), (3.40, 0.17, 0.33, 0.52), (4.50, 0.17, 0.22, 0.34),
              (5.60, 0.18, 0.13, 0.22), (6.35, 0.20, 0.06, 0.12), (6.55, 0.22, 0.02, 0.05)],
-        glass=(1.45, 3.30, 0.22), squash=2.2,
+        glass=(1.45, 3.30, 0.22), windshield=(1.12, 1.46, 0.38), squash=2.2,
         prop_r=0.94, blades=2, spinner=(0.0, 0.30, 0.13),
         main=dict(x=1.30, y=0.92, r=0.21, w=0.13, clearance=0.25, root_y=0.36, root_z=-0.42),
         tail=dict(x=6.45, r=0.075, angle=12.5),
@@ -68,13 +68,13 @@ SPECS = {
         name="American Champion 7GCAA Citabria (rough)",
         desc="Tandem two-seat taildragger used for MGA's tailwheel endorsement. Rough model sized from published specs: "
              "33 ft 5 in span, 165 sq ft wing, 1,037 lb empty, 1,650 lb gross, 150 hp Lycoming O-320 with a fixed-pitch prop.",
-        paint=(0.95, 0.80, 0.20), trim=(0.12, 0.12, 0.40),
+        paint=(0.94, 0.94, 0.92), trim=(0.66, 0.07, 0.08), wing_trim=True,
         length=6.91, span=10.19, area=15.30, chord_taper=1.0, wing_z=0.86, wing_le=1.50, dihedral=1.0,
         high=True, flaps=None, aileron=(0.52, 0.97),
         fus=[(0.30, -0.02, 0.29, 0.29), (0.55, 0.0, 0.36, 0.37), (1.18, 0.02, 0.38, 0.44), (1.45, 0.10, 0.38, 0.61),
              (2.00, 0.17, 0.37, 0.65), (2.90, 0.17, 0.36, 0.63), (3.40, 0.17, 0.32, 0.51), (4.50, 0.17, 0.21, 0.33),
              (5.55, 0.18, 0.12, 0.21), (6.28, 0.20, 0.06, 0.12), (6.48, 0.22, 0.02, 0.05)],
-        glass=(1.45, 3.30, 0.22), squash=2.2,
+        glass=(1.45, 3.30, 0.22), windshield=(1.12, 1.46, 0.38), squash=2.2,
         prop_r=0.94, blades=2, spinner=(0.0, 0.28, 0.12),
         main=dict(x=1.30, y=0.90, r=0.20, w=0.13, clearance=0.24, root_y=0.36, root_z=-0.42),
         tail=dict(x=6.38, r=0.075, angle=12.0),
@@ -165,11 +165,28 @@ def build(s):
     # ---------------- fuselage, with glass over the cabin
     fus = Obj("Fuselage")
     gx0, gx1, gz = s["glass"]
-    rings = [ring_x(x, 0.0, zc, hw, hh, 16, s["squash"]) for x, zc, hw, hh in s["fus"]]
+    stations = list(s["fus"])
+    if "canopy" in s:
+        # add stations at the canopy ends so the skin under the canopy can be left open
+        for xc in s["canopy"][:2]:
+            for a, b in zip(stations, stations[1:]):
+                if a[0] < xc < b[0]:
+                    u = (xc - a[0]) / (b[0] - a[0])
+                    stations.append(tuple([xc] + [a[k] + (b[k] - a[k]) * u for k in (1, 2, 3)]))
+                    break
+        stations.sort()
+    rings = [ring_x(x, 0.0, zc, hw, hh, 16, s["squash"]) for x, zc, hw, hh in stations]
 
     def fmat(c):
         if gx0 <= c[0] <= gx1 and c[2] > gz and "canopy" not in s:
             return G
+        if "canopy" in s and s["canopy"][0] < c[0] < s["canopy"][1] and c[2] > s["canopy"][2]:
+            return None                    # cockpit opening under the bubble canopy
+        ws = s.get("windshield")
+        if ws and ws[0] <= c[0] <= ws[1] and c[2] > ws[2]:
+            return G
+        if s.get("belly_z") is not None and c[2] < s["belly_z"] and c[0] > 0.5:
+            return T
         return P
     loft_mat(fus, rings, fmat, capmat=P)
     objs.append(fus)
@@ -237,6 +254,7 @@ def build(s):
     def zat(y):
         return wz + abs(y) * math.tan(dih)
     hinge = 0.75
+    WM = T if s.get("wing_trim") else P
     for side, nm in ((-1, "Left"), (1, "Right")):
         w = Obj(nm + "Wing")
         root_y = 0.0 if s["high"] else 0.0
@@ -254,19 +272,19 @@ def build(s):
             secs = [(le, side * ya, zat(ya), c_front), (le, side * yb, zat(yb), c_front)]
             if side < 0:
                 secs = secs[::-1]
-            wing(w, secs, P, t=tt, n=8)
+            wing(w, secs, WM, t=tt, n=8)
         # rounded tip cap
         tip = semi - 0.12
         cap = [(le + chord * 0.12, side * semi, zat(semi), chord * 0.72),
                (le, side * tip, zat(tip), chord)]
         if side > 0:
             cap = cap[::-1]
-        wing(w, cap, P, t=t * 0.8, n=8)
+        wing(w, cap, T if s.get("tip_trim") else WM, t=t * 0.8, n=8)
         objs.append(w)
         ail = Obj(nm + "Aileron")
         secs = [(le + chord * hinge, side * a0 * semi, zat(a0 * semi), chord * (1 - hinge)),
                 (le + chord * hinge, side * min(a1 * semi, semi - 0.12), zat(semi - 0.12), chord * (1 - hinge))]
-        wing(ail, secs if side > 0 else secs[::-1], T if not s["high"] else P, t=0.10, n=6)
+        wing(ail, secs if side > 0 else secs[::-1], T if not s["high"] else WM, t=0.10, n=6)
         objs.append(ail)
         if f0 is not None:
             fl = Obj(nm + "Flap")
@@ -279,7 +297,7 @@ def build(s):
         st = Obj("Struts")
         for (p0, p1) in s["struts"]:
             for sd in (-1, 1):
-                cylinder(st, (p0[0], sd * p0[1], p0[2]), (p1[0], sd * p1[1], p1[2]), 0.025, P, n=6)
+                cylinder(st, (p0[0], sd * p0[1], p0[2]), (p1[0], sd * p1[1], p1[2]), 0.025, WM, n=6)
         objs.append(st)
     # spray boom with nozzles
     if s.get("boom"):
@@ -351,7 +369,9 @@ def build(s):
             fz = (za + (zb - za) * u) - (ha + (hb - ha) * u) * 0.9
     cylinder(tleg, (tl["x"] - 0.30, 0, fz), (tl["x"], 0, tcz + tl["r"]), 0.02, M["METAL"], n=5)
     objs.append(tleg)
-    # ---------------- cockpit
+    # ---------------- cockpit (round 2: a detailed cockpit submodel from gen_cockpit.py replaces these)
+    if NEW_COCKPIT:
+        return objs
     c = s["cockpit"]
     ck = Obj("CockpitInterior")
     box(ck, c["panel_x"] - 0.02, 0, c["panel_z"], 0.04, c["panel_w"], 0.24, M["PANEL"])
@@ -379,10 +399,28 @@ INSTR_PISTON = [("asi/asi.xml", -1, 1), ("ai/ai.xml", 0, 1), ("alt/alt.xml", 1, 
                 ("tc/tc.xml", -1, 0), ("hi/hi.xml", 0, 0), ("vsi/vsi.xml", 1, 0), ("tach/tach.xml", 2, 1)]
 
 
+NEW_COCKPIT = True
+
+
 def model_xml(s):
+    xml = _model_xml(s)
+    if not NEW_COCKPIT:
+        return xml
+    # drop the round-1 stick and throttle animations; the cockpit submodel animates its own
+    xml = re.sub(r"\n\t<animation>(?:(?!</animation>).)*?<object-name>(?:Stick|ThrottleLever)</object-name>.*?</animation>", "", xml, flags=re.S)
+    return xml
+
+
+def _model_xml(s):
     c = s["cockpit"]
     ins = []
-    for path, col, row in INSTR_PISTON:
+    if NEW_COCKPIT:
+        ins.append("""
+	<model>
+		<name>Cockpit</name>
+		<path>Aircraft/%s/Models/cockpit/cockpit.xml</path>
+	</model>""" % s["folder"])
+    for path, col, row in ([] if NEW_COCKPIT else INSTR_PISTON):
         y = -0.12 + col * 0.095
         z = c["panel_z"] - 0.05 + row * 0.095
         ins.append("""
@@ -390,7 +428,7 @@ def model_xml(s):
 		<path>Aircraft/Instruments-3d/%s</path>
 		<offsets><x-m>%.3f</x-m><y-m>%.3f</y-m><z-m>%.3f</z-m></offsets>
 	</model>""" % (path, c["panel_x"] + 0.005, y, z))
-    ins.append("""
+    ins.append("" if NEW_COCKPIT else """
 	<model>
 		<path>Aircraft/Instruments-3d/comp/comp.xml</path>
 		<offsets><x-m>%.3f</x-m><y-m>0</y-m><z-m>%.3f</z-m></offsets>
@@ -697,9 +735,6 @@ def set_xml(s):
 		<model>
 			<path>Aircraft/%s/Models/%s.xml</path>
 		</model>
-		<sound>
-			<path>Aircraft/%s/%s-sound.xml</path>
-		</sound>
 		<view n="0">
 			<internal archive="y">true</internal>
 			<config>
@@ -727,7 +762,6 @@ def set_xml(s):
 	</consumables>
 </PropertyList>
 """ % (s["name"], s["name"], s["desc"], s["aircraft_id"], s["folder"], s["folder"],
-       s["folder"], s["aircraft_id"],   # sound file written by aircraft/real-sounds/install.sh
        c["eye"][1], c["eye"][2], c["eye"][0], w,
        "agricultural" if s["fdm"]["hopper"] else "aerobatic", eng_state)
 

@@ -179,7 +179,9 @@ def loft_mat(obj, rings, matfn, cap_start=True, cap_end=True, capmat=None):
             j = (i + 1) % n
             q = [a[i], a[j], b[j], b[i]]
             c = [sum(obj.v[k][d] for k in q) / 4 for d in range(3)]
-            obj.face(q, matfn(c))
+            m = matfn(c)
+            if m is not None:          # None = leave an opening (e.g. the cockpit under a canopy)
+                obj.face(q, m)
     cm = capmat if capmat is not None else matfn(rings[0][0])
     if cap_start:
         obj.face(list(reversed(base[0])), cm, FLAT_2SIDED)
