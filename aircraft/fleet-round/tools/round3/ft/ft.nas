@@ -37,12 +37,24 @@ var st = { trim: 0, si: 0, ai: 0, pi: 0, thr: 0.8, t0: 0, lat0: 0, lon0: 0, v0: 
 
 var setall = func(p, v) { foreach (var e; eng) setprop("/controls/engines/engine[" ~ e ~ "]/" ~ p, v); };
 
-var pitch_to = func(dt, cmd) {
+# v14 (2026-12-06): an angle-of-attack guard. The Archer's stall recovery started in "speed" mode with the
+# trim still at the stall's full-aft stick, saw the nose 35 deg low and pulled harder: it sat in a steady
+# 19 deg alpha, 4,000 fpm mush to the ground. Above alpha-max the stick now goes forward first (unload), as a
+# pilot would; the stall entry itself (guard 0) is the only place allowed past it.
+var pitch_to = func(dt, cmd, guard = 1) {
     var th = g("/orientation/pitch-deg");
     var q = g("/orientation/pitch-rate-degps");
     var e = cmd - th;
     st.trim = clamp(st.trim - 0.03 * e * dt, -0.9, 0.9);
-    setprop("/controls/flight/elevator", clamp(st.trim - 0.07 * e + 0.025 * q, -1, 1));
+    var el = clamp(st.trim - 0.07 * e + 0.025 * q, -1, 1);
+    var a = g("/orientation/alpha-deg");
+    var amax = g(F ~ "alpha-max", 13);
+    if (guard and a > amax) {
+        st.trim = math.max(st.trim, -0.15);
+        el = math.max(el, clamp(0.08 * (a - amax), 0, 0.6));
+        setprop(F ~ "alpha-guard", 1);
+    } else setprop(F ~ "alpha-guard", 0);
+    setprop("/controls/flight/elevator", el);
 };
 var wings = func(dt) {
     var bank = clamp(1.5 * wrap(g(F ~ "hdg") - g("/orientation/heading-deg")), -15, 15);
@@ -189,7 +201,7 @@ var step = func {
             var ea = st.a0 - g("/position/altitude-ft");
             var vs = g("/velocities/vertical-speed-fps") * 60;
             st.si = clamp(st.si + 0.004 * ea * dt, -5, 25);
-            pitch_to(dt, clamp(2 + 0.05 * ea - 0.01 * vs + st.si, -5, 30));
+            pitch_to(dt, clamp(2 + 0.05 * ea - 0.01 * vs + st.si, -5, 30), 0);
             wings(dt);
             if (st.a0 - g("/position/altitude-ft") > 100 or g("/velocities/vertical-speed-fps") * 60 < -800) {
                 setprop(F ~ "stall-done", 1);
@@ -204,8 +216,8 @@ var step = func {
     var now = g("/sim/time/elapsed-sec");
     if (now - st.logt >= 1.0) {
         st.logt = now;
-        printf("FTLOG t=%.1f mode=%s ias=%.1f alpha=%.1f pitch=%.1f roll=%.1f vs=%.0f elev=%.2f ail=%.2f rud=%.2f thr=%.2f rpm=%.0f wow=%s fx_gear=%.0f fx_aero=%.0f fx_prop=%.0f xtk=%.0f",
-            now, mode, g(asi), g("/orientation/alpha-deg"), g("/orientation/pitch-deg"), g("/orientation/roll-deg"),
+        printf("FTLOG t=%.1f mode=%s guard=%d ias=%.1f alpha=%.1f pitch=%.1f roll=%.1f vs=%.0f elev=%.2f ail=%.2f rud=%.2f thr=%.2f rpm=%.0f wow=%s fx_gear=%.0f fx_aero=%.0f fx_prop=%.0f xtk=%.0f",
+            now, mode, g(F ~ "alpha-guard"), g(asi), g("/orientation/alpha-deg"), g("/orientation/pitch-deg"), g("/orientation/roll-deg"),
             g("/velocities/vertical-speed-fps") * 60, g("/controls/flight/elevator"), g("/controls/flight/aileron"),
             g("/controls/flight/rudder"), g("/controls/engines/engine/throttle"), g("/engines/engine/rpm"), wowstr(),
             g("/fdm/jsbsim/forces/fbx-gear-lbs"), g("/fdm/jsbsim/forces/fbx-aero-lbs"), g("/fdm/jsbsim/forces/fbx-prop-lbs"), g(F ~ "xtk-ft"));

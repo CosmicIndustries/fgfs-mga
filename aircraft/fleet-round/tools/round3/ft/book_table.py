@@ -8,7 +8,7 @@ D = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/cosmic-fleet/rou
 MPH = 0.868976
 # plane: runs to merge, oldest first
 RUNS = {
-    "archer": ["ft-archer.gross1.jsonl", "ft-archer.to-centre.jsonl", "ft-archer.jsonl"],
+    "archer": ["ft-archer.gross1.jsonl", "ft-archer.to-centre.jsonl", "ft-archer.pre-stall2.jsonl", "ft-archer.stall2.jsonl"],
     "arrow": ["ft-arrow.gross2.jsonl", "ft-arrow.jsonl"],
     "seminole": ["ft-seminole.jsonl"],
     "decathlon": ["ft-decathlon.jsonl"],
