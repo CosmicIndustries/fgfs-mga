@@ -174,7 +174,7 @@ weight over the seats. `book_table.py` builds this table from the runs:
 
 | Plane | Weight lb | Ground roll ft | Vy climb fpm | Cruise KTAS | Stall Vs1 / Vs0 KIAS |
 |---|---|---|---|---|---|
-| archer | 2550 | 1,562 vs 1,135 (+38%) | 618 vs 600 (+3%) | 130 vs 125 (+4%) | 44 / - vs 50 / 45 |
+| archer | 2550 | 1,563 vs 1,135 (+38%) | 645 vs 600 (+8%) | 132 vs 125 (+6%) | 47 / 41 vs 50 / 45 |
 | arrow | 2750 | 1,346 | 782 vs 831 (-6%) | 137 vs 137 (+0%) | 56 / 46 vs 60 / 55 |
 | seminole | 3800 | 1,138 vs 880 (+29%) | 1,339 vs 1,340 (+0%) | 156 vs 158 (-1%) | 60 / 57 vs 57 / 55 |
 | decathlon | 1800 | 483 vs 580 (-17%) | 1,342 vs 1,130 (+19%) | 118 vs 123 (-4%) | 48 / 49 vs 50 / - |
@@ -201,7 +201,8 @@ Fixes from the tests:
   `PA44-180-jsbsim.xml`: climb 1,339 fpm against the book's 1,340, cruise 156 KTAS on 72% power.
 - **G5 standby** (Arrow, Archer): the PA28 package's settings dialog restored a saved "standard" option, which
   froze the G5 on its "G5 sim" splash, and it waited for its own power button. `glass.nas` now keeps it in G5
-  mode and boots it when the avionics bus comes up, like the real one.
+  mode and boots it when the avionics bus comes up, like the real one. Since fd43d73 it also boots with the
+  avionics master while the sim is still paused (the launcher starts paused), and the trainer has one too.
 
 Notes on the table:
 
@@ -209,9 +210,14 @@ Notes on the table:
   book at gross. The Archer's ground roll is long: it lifts off about 5 kt above the book's 60 KIAS and the KEZM
   test runway climbs about 1%. Long earlier rolls (2,190 ft) were the test steering off the pavement, not the
   model.
-- The PA28s stall below the book: Archer clean 44 vs 50 KIAS, Arrow in landing configuration 46 vs 55. Not
-  tuned (the indicated-speed error near the stall isn't modelled). The Archer's landing-configuration stall
-  didn't break before the test's time limit.
+- The PA28s stall a few knots below the book: Archer 47 / 41 vs 50 / 45 KIAS, Arrow 56 / 46 vs 60 / 55. Not
+  tuned (the indicated-speed error near the stall isn't modelled).
+- The Archer's landing-configuration stall was missing at first because of the test pilot, not the plane:
+  after the clean stall, `ft.nas` began its recovery with the stick still full aft, saw the nose 35 deg low and
+  pulled harder, so the Archer sat in a steady 19 deg angle-of-attack, 4,000 fpm mush down to the ground. `ft.nas`
+  v14 has an angle-of-attack guard (13 deg; the stall entry itself is exempt) that unloads first, as a pilot
+  would. Re-flown at 2,550 lb on 2026-12-06: both stalls broke and recovered, and the Archer's whole row above
+  is from that flight.
 - The Seminole's roll is 29% over Plane & Pilot's 880 ft but within the 1,100 ft other spec sheets give.
 - The Decathlon and Citabria have no flaps, so their second stall figure is a repeat of the clean one. The
   Decathlon was flown before the tailwheel steering fix (it held its heading anyway).
