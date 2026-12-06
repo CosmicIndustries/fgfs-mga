@@ -9,7 +9,7 @@ echo "queued $* $(date +%T)" > $S
 while true; do
   q=0
   while [ $q -lt 3 ]; do
-    if [ -e $L ] || pgrep -x fgfs >/dev/null || pgrep -f "install4.sh|shot2.sh|r3_test.sh" >/dev/null; then q=0; else q=$((q+1)); fi
+    if [ -e $L ] || pgrep -x fgfs >/dev/null || pgrep -f scenery_test.sh >/dev/null || pgrep -f "install4.sh|shot2.sh|r3_test.sh" >/dev/null; then q=0; else q=$((q+1)); fi
     sleep 1
   done
   if ( set -o noclobber; echo "fleet-models $(date +%T)" > $L ) 2>/dev/null; then break; fi

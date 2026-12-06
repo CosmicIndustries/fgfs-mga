@@ -693,7 +693,7 @@ def yasim_xml(s):
     <control-input axis="/controls/gear/brake-parking" control="BRAKE"/>
   </gear>
   <gear %s compression="0.06" spring="0.6" damp="1.5" sfric="0.8" dfric="0.6">
-    <control-input axis="/controls/flight/rudder" control="STEER" square="true" src0="-1" src1="1" dst0="-0.45" dst1="0.45"/>
+    <control-input axis="/controls/flight/rudder" control="STEER" square="true" src0="-1" src1="1" dst0="0.45" dst1="-0.45"/>  <!-- tailwheel: behind the CG, so right rudder steers it left (round 3 fix; was reversed) -->
   </gear>
 
   <tank %s capacity="%d"/>

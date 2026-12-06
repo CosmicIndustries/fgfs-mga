@@ -1047,6 +1047,15 @@
                 </product>
             </function>
 
+            <function name="aero/coefficient/CD-cosmic">
+                <description>COSMIC: Seminole parasite-drag correction from the round 3 flight tests (Seneca datcom base)</description>
+                <product>
+                    <property>aero/function/ground-effect-factor-drag</property>
+                    <property>aero/qbar-area</property>
+                    <value>-0.0106</value>
+                </product>
+            </function>
+
             <function name="aero/coefficient/CDDf">
                 <description>Delta_drag_due_to_flap_deflection</description>
                 <product>

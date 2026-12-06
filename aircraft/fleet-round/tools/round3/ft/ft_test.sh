@@ -3,12 +3,14 @@
 # Each plane: ground start at KEZM (AeonWave build, sticks off so nothing fights the script), then
 # ft_probe.py flies takeoff, Vy/Vx climbs, cruise and two stalls. JSON lines in ~/cosmic-fleet/round3/ft-NAME.jsonl.
 # Aborts a start if MemAvailable < 250 MB during load.
+ulimit -c unlimited   # FlightGear has been dying without a word mid-test: keep a core (in ~/cosmic-fleet/round3/cores) to get a backtrace
+mkdir -p ~/cosmic-fleet/round3/cores; cd ~/cosmic-fleet/round3/cores
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; S=$R/ft-status.txt; port=5511
 echo "queued $* $(date +%T)" > $S
 while true; do
   q=0
   while [ $q -lt 3 ]; do
-    if [ -e $L ] || pgrep -x fgfs >/dev/null || pgrep -f "install4.sh|shot2.sh|r3_test.sh|panel_shot.sh" >/dev/null; then q=0; else q=$((q+1)); fi
+    if [ -e $L ] || pgrep -x fgfs >/dev/null || pgrep -f scenery_test.sh >/dev/null || pgrep -f "install4.sh|shot2.sh|r3_test.sh|panel_shot.sh" >/dev/null; then q=0; else q=$((q+1)); fi
     sleep 1
   done
   if ( set -o noclobber; echo "fleet-models $(date +%T)" > $L ) 2>/dev/null; then break; fi
@@ -18,7 +20,7 @@ for n in "$@"; do
   res=$R/ft-$n.jsonl; log=$R/ft-$n.log
   echo "start $n $(date +%T)" >> $S
   setsid ~/.local/bin/fgfs-mga "$n" fast --build aeonwave --no-ffb --no-terrasync --no-photoscenery --input off -- \
-    --telnet=$port --prop:/nasal/cosmic_ft/file=$R/ft/ft.nas --timeofday=noon --disable-real-weather-fetch > "$log" 2>&1 &
+    --telnet=$port --prop:/nasal/cosmic_ft/file=$R/ft/ft.nas --timeofday=noon --disable-real-weather-fetch --disable-sound --turbulence=0.0 --wind=0@0 > "$log" 2>&1 &
   lp=$!; t0=$(date +%s); ok=0; : > $res
   while [ $(( $(date +%s) - t0 )) -lt 360 ]; do
     sleep 5

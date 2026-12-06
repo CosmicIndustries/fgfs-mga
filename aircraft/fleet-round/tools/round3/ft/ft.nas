@@ -18,7 +18,8 @@ var g = func(p, d = 0) {
     if (num(v) != nil) return num(v);
     return v == "true" ? 1 : 0;
 };
-var clamp = func(x, a, b) { if (x < a) return a; if (x > b) return b; return x; };
+# NaN-safe: a NaN from the FDM must not be fed back into the controls
+var clamp = func(x, a, b) { if (x != x) return 0.5 * (a + b); if (x < a) return a; if (x > b) return b; return x; };
 var wrap = func(a) { return math.mod(a + 540, 360) - 180; };
 # looked up on first use: the FDM's properties may not exist yet when this file loads
 var asi = "/velocities/airspeed-kt";
@@ -32,7 +33,7 @@ var probe = func {
     setprop(F ~ "engines", size(eng));
     setprop(F ~ "asi-prop", asi);
 };
-var st = { trim: 0, si: 0, ai: 0, pi: 0, thr: 0.8, t0: 0, lat0: 0, lon0: 0, v0: 0, a0: 0 };
+var st = { trim: 0, si: 0, ai: 0, pi: 0, thr: 0.8, t0: 0, lat0: 0, lon0: 0, v0: 0, a0: 0, logt: 0, pp: 0.6, rwy: nil };
 
 var setall = func(p, v) { foreach (var e; eng) setprop("/controls/engines/engine[" ~ e ~ "]/" ~ p, v); };
 
@@ -72,7 +73,10 @@ var power = func(dt) {
     elsif (m == "mp") {
         var mp = getprop("/engines/engine/mp-osi"); if (mp == nil) mp = g("/engines/engine/mp-inhg");
         st.thr += 0.02 * (tgt - mp) * dt;
-        setall("propeller-pitch", clamp((g(F ~ "rpm-target", 2400) - 2000) / 700.0, 0, 1));
+        # hold the rpm with the prop lever in closed loop: the lever-to-rpm mapping differs per governor
+        # (the PA28R's 0.57 gives 2400 rpm, the Seneca's gives 1843)
+        st.pp = clamp(st.pp + 0.0004 * (g(F ~ "rpm-target", 2400) - g("/engines/engine/rpm")) * dt, 0, 1);
+        setall("propeller-pitch", st.pp);
     }
     st.thr = clamp(st.thr, m == "thr" ? 0 : 0.15, 1.0);
     setall("throttle", st.thr);
@@ -81,6 +85,16 @@ var dist = func {
     var a = geo.Coord.new().set_latlon(st.lat0, st.lon0);
     var b = geo.Coord.new().set_latlon(g("/position/latitude-deg"), g("/position/longitude-deg"));
     return a.distance_to(b) * 3.28084;
+};
+# which ground contacts touch (gear[0..]), e.g. "1110000": a structure point on the ground shows up here
+var wowstr = func {
+    var w = "";
+    for (var i = 0; i < 8; i += 1) {
+        var v = getprop("/gear/gear[" ~ i ~ "]/wow");
+        if (v == nil) break;
+        w ~= (v ? "1" : "0");
+    }
+    return w;
 };
 var last_mode = "";
 var step = func {
@@ -96,6 +110,23 @@ var step = func {
             st.t0 = g("/sim/time/elapsed-sec");
             st.lat0 = g("/position/latitude-deg"); st.lon0 = g("/position/longitude-deg");
             setprop(F ~ "liftoff", 0);
+            # track the runway centreline, not the heading the plane happened to sit at: the PA28s start a few
+            # degrees off the runway line, and holding that heading ran them off the paved surface on long rolls
+            st.rwy = nil;
+            call(func {
+                var h0 = g("/orientation/heading-deg");
+                var apt = airportinfo();
+                var bd = 30;
+                foreach (var id; keys(apt.runways)) {
+                    var rw = apt.runways[id];
+                    var d = abs(wrap(rw.heading - h0));
+                    if (d < bd) { bd = d; st.rwy = rw; }
+                }
+            }, nil, nil, nil, []);
+            if (st.rwy != nil) {
+                setprop(F ~ "rwy-id", st.rwy.id);
+                setprop(F ~ "rwy-hdg", st.rwy.heading);
+            }
         }
         if (mode == "stall") {
             st.t0 = g("/sim/time/elapsed-sec");
@@ -107,13 +138,28 @@ var step = func {
         if (mode == "takeoff" or mode == "speed" or mode == "alt") st.trim = g("/controls/flight/elevator");
     }
     if (mode == "takeoff") {
+        if (st.rwy != nil) {
+            var thr = geo.Coord.new().set_latlon(st.rwy.lat, st.rwy.lon);
+            var pos = geo.Coord.new().set_latlon(g("/position/latitude-deg"), g("/position/longitude-deg"));
+            var xtk = thr.distance_to(pos) * math.sin((thr.course_to(pos) - st.rwy.heading) * D2R) * 3.28084;
+            setprop(F ~ "xtk-ft", xtk);                       # + = right of the centreline
+            setprop(F ~ "hdg", st.rwy.heading - clamp(0.15 * xtk, -6, 6));
+        }
         var e = wrap(g(F ~ "hdg") - g("/orientation/heading-deg"));
         var r = g("/orientation/yaw-rate-degps");
-        setprop("/controls/flight/rudder", clamp(0.10 * e - 0.10 * r, -1, 1));
+        var kr = g(F ~ "to-rudder-gain", 0.10);
+        setprop("/controls/flight/rudder", clamp(kr * e - kr * r, -1, 1));
         var v = g(asi);
         setprop(F ~ "roll-ft", dist());
         setprop(F ~ "roll-s", g("/sim/time/elapsed-sec") - st.t0);
-        if (v < g(F ~ "vr")) {
+        if (v < g(F ~ "vr") and v > g(F ~ "tail-up-kias", 999)) {
+            # taildragger: raise the tail and roll on the mains, as the book has it, so the rudder can steer
+            pitch_to(dt, g(F ~ "tail-up-pitch", 2));
+            # progressively, not a shove: limit forward stick so the nose can't dig in
+            setprop("/controls/flight/elevator", clamp(g("/controls/flight/elevator"), -0.5, g(F ~ "tail-up-max-elev", 0.35)));
+            st.trim = clamp(st.trim, -0.5, g(F ~ "tail-up-max-elev", 0.35));
+            setprop("/controls/flight/aileron", clamp(-0.03 * g("/orientation/roll-deg"), -1, 1));
+        } elsif (v < g(F ~ "vr")) {
             setprop("/controls/flight/elevator", 0);
             setprop("/controls/flight/aileron", clamp(-0.03 * g("/orientation/roll-deg"), -1, 1));
         } else {
@@ -149,13 +195,34 @@ var step = func {
                 setprop(F ~ "stall-done", 1);
                 setprop(F ~ "stall-alt-lost", st.a0 - g("/position/altitude-ft"));
             }
+        } else {
+            pitch_to(dt, -3);
+            wings(dt);
         }
     }
     if (mode != "stall") power(dt);
-    setprop(F ~ "alive", g("/sim/time/elapsed-sec"));
+    var now = g("/sim/time/elapsed-sec");
+    if (now - st.logt >= 1.0) {
+        st.logt = now;
+        printf("FTLOG t=%.1f mode=%s ias=%.1f alpha=%.1f pitch=%.1f roll=%.1f vs=%.0f elev=%.2f ail=%.2f rud=%.2f thr=%.2f rpm=%.0f wow=%s fx_gear=%.0f fx_aero=%.0f fx_prop=%.0f xtk=%.0f",
+            now, mode, g(asi), g("/orientation/alpha-deg"), g("/orientation/pitch-deg"), g("/orientation/roll-deg"),
+            g("/velocities/vertical-speed-fps") * 60, g("/controls/flight/elevator"), g("/controls/flight/aileron"),
+            g("/controls/flight/rudder"), g("/controls/engines/engine/throttle"), g("/engines/engine/rpm"), wowstr(),
+            g("/fdm/jsbsim/forces/fbx-gear-lbs"), g("/fdm/jsbsim/forces/fbx-aero-lbs"), g("/fdm/jsbsim/forces/fbx-prop-lbs"), g(F ~ "xtk-ft"));
+    }
+    setprop(F ~ "alive", now);
 };
 var t = maketimer(0, step);
 t.simulatedTime = 1;
 t.start();
+
+# On-screen banner for test runs on the board's monitor, so a paused or scripted sim isn't mistaken for a bug.
+# A script sets /cosmic/test/banner; empty clears it.
+var banner_set = func(n) {
+    var m = n.getValue() or "";
+    if (m != "") gui.popupTip(m, 600);
+    else gui.popdown();
+};
+setlistener("/cosmic/test/banner", banner_set, 0, 0);
 setprop(F ~ "loaded", 1);
 print("Cosmic flight-test autopilot loaded");
