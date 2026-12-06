@@ -163,6 +163,62 @@ altitude, and takes side and underside shots: both retract and extend fully (pos
 legs), three greens only when down and locked, gear-up warning on at idle with the gear up and off with it down.
 The Seminole's main wheels sit 23 mm inside the wing skin when up (`tuck_check.py`).
 
+### Flight tests against the book
+
+`tools/round3/ft/`: `ft_test.sh` starts each plane at KEZM (one FlightGear at a time, sound off, no wind or
+turbulence) and `ft.nas` flies it every frame while `ft_probe4.py` sets the targets over telnet and times
+everything in sim seconds: takeoff ground roll (book takeoff flaps, rotate at book Vr, runway centreline
+tracked), Vy and Vx climbs, cruise at the book's power, then power-off stalls clean and in landing
+configuration (held at altitude nose-up until the break). Book-weight runs (`FT_GROSS=1`) spread the extra
+weight over the seats. `book_table.py` builds this table from the runs:
+
+| Plane | Weight lb | Ground roll ft | Vy climb fpm | Cruise KTAS | Stall Vs1 / Vs0 KIAS |
+|---|---|---|---|---|---|
+| archer | 2550 | 1,562 vs 1,135 (+38%) | 618 vs 600 (+3%) | 130 vs 125 (+4%) | 44 / - vs 50 / 45 |
+| arrow | 2750 | 1,346 | 782 vs 831 (-6%) | 137 vs 137 (+0%) | 56 / 46 vs 60 / 55 |
+| seminole | 3800 | 1,138 vs 880 (+29%) | 1,339 vs 1,340 (+0%) | 156 vs 158 (-1%) | 60 / 57 vs 57 / 55 |
+| decathlon | 1800 | 483 vs 580 (-17%) | 1,342 vs 1,130 (+19%) | 118 vs 123 (-4%) | 48 / 49 vs 50 / - |
+| citabria | 1650 | 656 vs 650 (+1%) | 682 vs 740 (-8%) | 97 vs 100 (-3%) | 47 / 48 vs 45 / - |
+| at502b | 5710 | 809 | 1,388 | 121 | 66 / 68 vs ? / - |
+| at802 | 7715 | 928 | 2,418 | 183 | 69 / 63 vs ? / - |
+
+- archer: MGA Archer POH packet (climb ~600 fpm at 2,000 ft, 2,550 lb; 75% cruise 125 KTAS; Vs 50, Vso 45); roll: Plane & Pilot, Archer III
+- arrow: MGA Arrow packet speeds; 75% cruise 137 KTAS; climb 831 fpm (spec sheets); roll not sourced
+- seminole: MGA Seminole packet (Vs 57, Vso 55; 162 KTAS at 75%, so about 158 at the 72% the test could reach); climb and roll: Plane & Pilot (1979, 3,800 lb)
+- decathlon: American Champion figures, mph converted (Wikipedia gives 1,280 fpm climb)
+- citabria: American Champion 7ECA figures, mph converted
+- at502b: no book figures found
+- at802: no book figures found
+
+Fixes from the tests:
+
+- **Tailwheel steering was reversed** on the Citabria, Decathlon, AT-502B and AT-802 (`gen_fleet.py`): a
+  tailwheel sits behind the CG, so the rudder must steer it the other way from a nosewheel. Right rudder turned
+  them left on the ground, and the loaded Citabria ground-looped. Now the Citabria at gross rolls 656 ft
+  (book 650) and the Air Tractors track straight.
+- **Seminole drag**: its FDM came from the Seneca II datcom file (CD 0.036 at zero alpha) and cruised about 12%
+  slow. `tools/round3/tune/seminole_drag.py` adds a constant -0.0106 drag coefficient in
+  `PA44-180-jsbsim.xml`: climb 1,339 fpm against the book's 1,340, cruise 156 KTAS on 72% power.
+- **G5 standby** (Arrow, Archer): the PA28 package's settings dialog restored a saved "standard" option, which
+  froze the G5 on its "G5 sim" splash, and it waited for its own power button. `glass.nas` now keeps it in G5
+  mode and boots it when the avionics bus comes up, like the real one.
+
+Notes on the table:
+
+- The Archer and Arrow are the PA28 package's flight models, unchanged: climb and cruise land within 6% of the
+  book at gross. The Archer's ground roll is long: it lifts off about 5 kt above the book's 60 KIAS and the KEZM
+  test runway climbs about 1%. Long earlier rolls (2,190 ft) were the test steering off the pavement, not the
+  model.
+- The PA28s stall below the book: Archer clean 44 vs 50 KIAS, Arrow in landing configuration 46 vs 55. Not
+  tuned (the indicated-speed error near the stall isn't modelled). The Archer's landing-configuration stall
+  didn't break before the test's time limit.
+- The Seminole's roll is 29% over Plane & Pilot's 880 ft but within the 1,100 ft other spec sheets give.
+- The Decathlon and Citabria have no flaps, so their second stall figure is a repeat of the clean one. The
+  Decathlon was flown before the tailwheel steering fix (it held its heading anyway).
+- No book figures were found for the Air Tractors; they fly empty (ferry) weights.
+- FlightGear 2024.1.7 died without a message five times during the day's tests, in different phases and planes
+  (no out-of-memory kill). `ft_test.sh` now keeps a core file in `cores/` so the next one can be traced.
+
 ### Known gaps (round 3)
 
 - The Arrow's sound file has no gear-up horn sound (the warning property works; sound files belong to the
@@ -171,6 +227,5 @@ The Seminole's main wheels sit 23 mm inside the wing skin when up (`tuck_check.p
 - No published AT-802 control deflections were found; the Air Tractors keep 20/25/25 degrees.
 - The PA28 package's shared flight controls differ from the Arrow's TCDS throws (stabilator 16 up / 2 down,
   rudder 28); not changed, because the Warrior and Archer use the same file.
-- Flight tests against the POH are in progress; results and any tuning come in the next commit.
 
 In-sim views: `docs/round3-glass-panels.jpg` (Archer TX, trainer MFD side, Arrow, Seminole), `docs/round3-steam-panels.jpg` (Decathlon, Citabria, AT-502B, AT-802), `docs/round3-gear.jpg` (Arrow and Seminole gear up and down).

@@ -17,16 +17,17 @@ cp $A/PA28/PA28R-201-set.xml $A/PA28/PA28-181-MGA-set.xml $A/PA28/PA28-181-MGA-t
 mkdir -p $B/PA28/Models/Cosmic-G500 $B/SenecaII/Models/Cosmic-G500
 cp $A/PA28/Models/Cosmic-G500/* $B/PA28/Models/Cosmic-G500/
 cp $A/SenecaII/Models/PA44-180.xml $B/SenecaII/Models/
-cp $A/SenecaII/PA44-180-set.xml $B/SenecaII/
+cp $A/SenecaII/PA44-180-set.xml $A/SenecaII/PA44-180-jsbsim.xml $B/SenecaII/
 cp $A/SenecaII/Models/Cosmic-G500/* $B/SenecaII/Models/Cosmic-G500/
 cp ~/cosmic-fleet/round2/gen_fleet.py ~/cosmic-fleet/round2/gen_cockpit.py $F/src/
 for dir in Cosmic-Decathlon Cosmic-Citabria; do cp $A/$dir/Models/cockpit/* $B/$dir/Models/cockpit/; done
 # round 3 tools
-T=$F/tools/round3; mkdir -p $T/g500 $T/ft $T/gear
+T=$F/tools/round3; mkdir -p $T/g500 $T/ft $T/gear $T/tune
 cp $R/apply3.sh $R/spec_patch.py $R/set_schemes.py $R/ctl_probe3.py $R/r3_test.sh $R/ag.nas $R/gen_fleet-spec.patch \
    $R/gen_fleet-7eca.patch $R/citabria_7eca.sh $R/stage_commit.sh $R/overlap_check.py $R/ga_layout_fix.py $T/
-cp $R/g500/*.py $R/g500/*.sh $R/g500/*.xmlfrag $T/g500/
-cp $R/ft/ft.nas $R/ft/ft_probe4.py $R/ft/ft_test.sh $T/ft/
+cp $R/g500/*.py $R/g500/*.sh $R/g500/*.xmlfrag $R/g500/*.nas $T/g500/
+cp $R/ft/ft.nas $R/ft/ft_probe4.py $R/ft/ft_test.sh $R/ft/book_table.py $R/ft/GROSS_PLANES $T/ft/
+cp $R/tune/seminole_drag.py $T/tune/
 cp $R/gear/gear_test.sh $R/gear/gear_probe.py $R/gear/tuck_check.py $T/gear/
 # launcher fleet map: archer -> MGA Archer TX, new archer-trainer entry
 L=$W/launcher/src/fgfs-mga

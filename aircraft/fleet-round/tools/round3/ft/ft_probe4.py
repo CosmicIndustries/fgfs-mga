@@ -31,7 +31,12 @@ def cmd(c):
     if not c.startswith("get"):
         return None
     while b"\n" not in buf:
-        buf += s.recv(65536)
+        chunk = s.recv(65536)
+        if not chunk:
+            # FlightGear closed the connection: it has exited, so stop instead of spinning forever.
+            print(json.dumps({"test": "fg_exited", "plane": plane, "wall": time.strftime("%H:%M:%S")}), flush=True)
+            sys.exit(3)
+        buf += chunk
     line, buf = buf.split(b"\n", 1)
     return line.decode(errors="replace").strip()
 
@@ -93,6 +98,9 @@ def power(v):
         setp("/controls/engines/engine[%d]/throttle" % e, v)
 
 
+hot_started = []
+
+
 def start_engines():
     for p, v in (("/controls/electrical/switches/battery", 1), ("/controls/electrical/switches/alternator", 1),
                  ("/controls/electric/battery-switch", 1), ("/controls/switches/master-bat", 1),
@@ -109,25 +117,61 @@ def start_engines():
             continue
         setp("/controls/engines/engine[%d]/throttle" % e, 0.2)
         setp("/controls/engines/engine[%d]/magnetos-switch" % e, 4)
+        setp("/controls/electric/circuitbreaker/cb_0_2", 0)
+        setp("/controls/engines/engine[%d]/starter-switch" % e, 1)
         setp("/controls/engines/engine[%d]/starter" % e, 1)
         wait(15, lambda: get("/engines/engine[%d]/running" % e) > 0.5 or get("/engines/engine[%d]/rpm" % e) > 900, 0.5)
         wait(2)
+        setp("/controls/engines/engine[%d]/starter-switch" % e, 0)
         setp("/controls/engines/engine[%d]/starter" % e, 0)
+        if get("/engines/engine[%d]/running" % e) < 0.5:
+            # same as the aircraft's own Hot Start tutorial
+            setp("/engines/engine[%d]/running" % e, 1)
+            hot_started.append(e)
         setp("/controls/engines/engine[%d]/magnetos-switch" % e, 3)
         setp("/controls/engines/engine[%d]/throttle" % e, 0.0)
 
 
+setp("/sim/sound/enabled", "false")   # tests run silent, nothing on the board speaker
+setp("/sim/sound/volume", 0)
 setp("/sim/freeze/clock", 0)
+setp("/cosmic/test/banner", "COSMIC TEST FLIGHT: scripted POH test, hands off")
 w0, st0 = time.time(), simt()
 time.sleep(5)
 out(test="sim_rate", sim_per_wall=round((simt() - st0) / (time.time() - w0), 3), fps=get("/sim/frame-rate"))
 start_engines()
-out(test="engines", running=[get("/engines/engine[%d]/running" % e) for e in eng],
+out(test="engines", hot_started=hot_started, running=[get("/engines/engine[%d]/running" % e) for e in eng],
     rpm=[round(get("/engines/engine[%d]/rpm" % e)) for e in eng])
 if plane.startswith("at"):
     setp("/sim/weight[1]/weight-lb", 0)          # empty hopper for the book's ferry numbers
 wt = get("/fdm/jsbsim/inertia/weight-lbs", 0) or get("/yasim/gross-weight-lbs", 0)
-out(test="weight", gross_lb=round(wt), fuel_lb=round(get("/consumables/fuel/total-fuel-lbs")))
+BOOK_GROSS = {"archer": 2550, "archer-trainer": 2550, "arrow": 2750, "seminole": 3800,
+              "decathlon": 1800, "citabria": 1650}
+GROSS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "GROSS_PLANES")
+at_gross = bool(os.environ.get("FT_GROSS")) or (os.path.exists(GROSS_FILE) and plane in open(GROSS_FILE).read().split())
+if at_gross and plane in BOOK_GROSS and wt > 0:
+    # Load up to the book's gross weight, since the book's climb and takeoff figures are at gross. The extra weight
+    # is spread over the first four seats (as four people would sit), not piled on the pilot seat: that put the CG
+    # so far forward the Archer couldn't rotate (2,485 ft roll).
+    need = BOOK_GROSS[plane] - wt
+    if need > 0:
+        jsb = get("/fdm/jsbsim/inertia/weight-lbs", 0) > 0
+        slots = []
+        for i in range(4):
+            sw = "/sim/weight[%d]/weight-lb" % i
+            pm = "/fdm/jsbsim/inertia/pointmass-weight-lbs[%d]" % i
+            has_sw, has_pm = get(sw, -1) >= 0, jsb and get(pm, -1) >= 0
+            if has_sw or has_pm:
+                # FlightGear copies /sim/weight[n] into JSBSim's pointmasses when the set file defines them
+                slots.append([q for q, h in ((sw, has_sw), (pm, has_pm)) if h])
+        share = need / max(1, len(slots))
+        for qs in slots:
+            for q in qs:
+                setp(q, round(get(q) + share, 1))
+        wait(2)
+        wt = get("/fdm/jsbsim/inertia/weight-lbs", 0) or get("/yasim/gross-weight-lbs", 0)
+out(test="weight", gross_lb=round(wt), fuel_lb=round(get("/consumables/fuel/total-fuel-lbs")),
+    at_book_gross=at_gross, cg_x_in=round(get("/fdm/jsbsim/inertia/cg-x-in", 0), 1))
 setp("/controls/flight/flaps", P["to_flaps"])
 setp("/controls/flight/elevator-trim", 0)
 setp("/controls/gear/brake-parking", 1)
@@ -137,6 +181,13 @@ rwy = get("/orientation/heading-deg")
 setp(F + "hdg", "%.2f" % rwy)
 setp(F + "vr", P["vr"])
 setp(F + "rotate-pitch", 8)
+if P.get("to_rud") and not os.environ.get("FT_TO_RUD"):
+    setp(F + "to-rudder-gain", P["to_rud"])   # taildragger: firmer heading hold on the roll
+if os.environ.get("FT_TO_RUD"):
+    setp(F + "to-rudder-gain", float(os.environ["FT_TO_RUD"]))   # experiment: nosewheel steering effect on the roll
+if P.get("tail_up"):
+    setp(F + "tail-up-kias", P["tail_up"][0])
+    setp(F + "tail-up-pitch", P["tail_up"][1])
 for b in ("brake-parking", "brake-left", "brake-right"):
     setp("/controls/gear/" + b, 0)
 setp(F + "mode", "takeoff")
@@ -173,7 +224,8 @@ def climb_test(v, name, secs):
     wait(secs, lambda: sp.append(get(asi)) and False, 2.0)
     fpm = (get("/position/altitude-ft") - a0) / max(1e-3, simt() - t0) * 60
     out(test=name, target_kias=v, mean_kias=round(sum(sp) / max(1, len(sp)), 1), climb_fpm=round(fpm),
-        from_ft=round(a0), to_ft=round(get("/position/altitude-ft")), oat_c=round(get("/environment/temperature-degc"), 1))
+        from_ft=round(a0), to_ft=round(get("/position/altitude-ft")), oat_c=round(get("/environment/temperature-degc"), 1),
+            hp=round(get("/fdm/jsbsim/propulsion/engine[0]/power-hp", 0), 1))
 
 
 climb_test(P["vy"], "climb_vy", 45)
@@ -202,7 +254,8 @@ wait(40, lambda: ktas.append(get(tas_prop)) and False, 2.0)
 mp = cmd("get /engines/engine[0]/mp-osi") or cmd("get /engines/engine[0]/mp-inhg")
 out(test="cruise", setting=list(c), ktas=round(sum(ktas) / max(1, len(ktas)), 1), kias=round(get(asi), 1),
     alt_ft=round(get("/position/altitude-ft")), rpm=round(get("/engines/engine[0]/rpm")), mp=mp,
-    throttle=round(get("/controls/engines/engine[0]/throttle"), 3), tas_source=tas_prop)
+    throttle=round(get("/controls/engines/engine[0]/throttle"), 3), tas_source=tas_prop,
+    hp=round(get("/fdm/jsbsim/propulsion/engine[0]/power-hp", 0), 1), oat_c=round(get("/environment/temperature-degc"), 1))
 
 
 def stall(name, flaps, gear_down):
