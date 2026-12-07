@@ -1,0 +1,12 @@
+{
+  "schema_version": "0.2",
+  "lessons": [
+    {
+      "id": "primary-flight-instruments-001",
+      "title": "Primary flight instruments",
+      "scope": "aircraft-agnostic",
+      "objective": "Recognize the primary purpose of common flight instruments.",
+      "status": "starter"
+    }
+  ]
+}

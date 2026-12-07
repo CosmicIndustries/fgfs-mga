@@ -1,0 +1,106 @@
+# Panel Studio v0.5.5 — Flight Asset Foundry, visual trainer, systems graph, live telemetry, and Livery Studio
+
+Panel Studio is a universal FlightGear cockpit engineering environment. PSIR remains the canonical panel project representation; source aircraft files are read-only unless the user deliberately applies an exported livery texture.
+
+## Update the existing ROCK 5B installation
+
+Extract the project update into the existing project directory. The archive/project root contains `main.py`, `backend/`, `qml/`, `tests/`, and `vendor/`.
+
+Preserve the existing virtual environment:
+
+```bash
+cd ~/Downloads/panel_studio_app/panel_studio_app
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+./run.sh --aircraft-root "$HOME/.fgfs/Aircraft" --fg-root "$HOME/.fgfs/fgdata_2024_1"
+```
+
+## v0.5.5 workspaces
+
+### Flight Asset Foundry integration
+- Uses the installed Flight Asset Foundry package as the vector asset library and export pipeline.
+- The Foundry integration keeps original sources untouched and stores generated masters plus manifests in its export library.
+- Livery registration decals are generated as genuine SVG path outlines and filed into Foundry as validated vector masters.
+- Explicit VTracer mode can be used on selected cockpit instrument artwork; it is an approximation and requires visual QA. Auto mode remains conservative.
+
+### Cockpit loading performance
+- Cockpit XML is parsed promptly and the instrument/component layout appears immediately.
+- Texture and instrument artwork rendering runs in a single background worker; it no longer blocks Qt's UI thread.
+- A busy indicator and rendering status are shown while the static artwork is prepared.
+- Render results are cached by panel XML, instrument XML, source modification times, and component dimensions. Reopening unchanged panels reuses the cached artwork.
+- New aircraft/project selections invalidate stale background results so an older render cannot overwrite the current cockpit.
+
+### FlightGear 3D cockpit import
+- Aircraft selection discovers `*-set.xml` model profiles and follows `PropertyList include` inheritance plus indexed `<model n="…">` overrides.
+- The 3D profile selector exposes the installed PA-28 variants, including the MGA Archer TX and MGA Archer trainer.
+- Model XML traversal resolves nested model references, placements, rotations and static scales.
+- AC3D cockpit geometry, UVs, materials and referenced textures are assembled into a local OBJ/MTL asset, then converted by Qt Quick 3D Balsam into a native Quick 3D scene.
+- Mesh assembly and Balsam conversion run in a background worker; the viewport itself renders on the GPU through Qt Quick 3D/OpenGL RHI.
+- The viewport supports interactive orbit/zoom controls. The ROCK 5B launcher removes the desktop's inherited `QT_QUICK_BACKEND=software` override and selects the OpenGL RHI backend for Mali-G610 acceleration.
+- The preview imports static geometry/materials. It does not execute FlightGear animations, interactive hotspots, or runtime-generated avionics displays such as the G1000 screens.
+
+### Cockpit Studio and instrument catalogue
+- Indexes FlightGear instrument XML definitions from shared data and aircraft folders.
+- Reads dimensions, layers, textures, switches, actions, and property references.
+- Resolves and displays static FlightGear instrument artwork in the cockpit editor.
+- Supports PSIR positioning, geometry edits, duplicate/delete, undo/redo, and JSON save.
+- The Foundry button in the component inspector can generate an editable SVG candidate for a selected XML instrument.
+
+### Panel Trainer
+- Loads six real FlightGear instrument illustrations: airspeed, attitude, altimeter, heading, turn coordinator, and vertical speed.
+- Each visual lesson explains the instrument principle and gives specific features to inspect.
+- Includes an interactive pitch/bank attitude-indicator lab and a knowledge-check reveal.
+
+### Systems Graph
+- Extracts property references from selected instrument XML definitions.
+- Scans aircraft `Systems/` XML and `Nasal/` scripts for exact property writers/readers.
+- Draws discovered system, property, transform, and cockpit-indication relationships.
+- Leaves unmatched inputs unresolved instead of inventing dependencies.
+
+### Live Preview
+- Listens for read-only FlightGear UDP telemetry on `127.0.0.1:5621`.
+- Tracks 17 core channels and property references discovered from the cockpit graph.
+- Generates a managed FlightGear generic-protocol XML under `$FG_ROOT/Protocol/panel-studio-live.xml`.
+- It does not send control commands to FlightGear. After preparing the protocol, restart FlightGear with the displayed `--generic=socket,out,...` argument.
+
+### Livery Studio
+- Opens FlightGear texture files and previews the complete UV texture.
+- Edits registration text, X/Y placement, font size, and color.
+- Supports direct drag placement on the UV preview; both mirrored decals move together, with sliders available for fine adjustment.
+- Produces transparent SVG path outlines for the two mirrored call-sign decals; the glyphs are paths, not raster text or font-dependent SVG text.
+- Exports a PNG delivery texture without changing the selected source.
+- **Apply to PA-28 aircraft** creates a timestamped backup beside the original PNG before replacing it.
+- The MGA PA-28 default texture is `PA28/Models/Liveries/MGA-N0MGA.png`.
+
+## MGA PA-28 livery correction in v0.5.5
+
+The default registration offset is now −16 texture pixels. That moves both `N0MGA` decals 8 additional pixels upward from the previous −8 px placement, toward the fuselage stripe. The two mirrored projections remain linked. The source texture is 2048×2048 RGBA; original shading, paint stripes, and the remaining UV artwork are retained.
+
+A backup of the pre-edit texture is stored beside the live file with a `.pre-livery-editor-YYYYMMDD-HHMMSS` suffix. The editable call-sign master is also stored in Flight Asset Foundry under `exports/typography_placard/`.
+
+## Render fidelity and limitations
+
+- 2D `Panels/*.xml` aircraft use the 2D panel importer. Aircraft such as the custom PA-28, whose cockpit is declared through 3D model XML and AC3D meshes, use the separate 3D model-profile importer.
+- The 3D preview is geometry/material based, not a running FlightGear instance. Dynamic needles, switches, property-driven animations, pick actions and runtime-generated G1000 display content are not evaluated in this offline preview.
+
+Panel artwork rendering is design-time/static. The application does not yet execute the full FlightGear property tree or every runtime behavior:
+- Property-driven needle rotations and shifts are not animated in the static editor preview.
+- Conditions and property-dependent switch states use a neutral/first-branch preview.
+- Interactive hotspots are catalogued but not executed.
+- The 3D mesh/texture import and GPU viewport are implemented; FlightGear runtime animations, live avionics screen content, and cockpit interaction are not yet evaluated by the offline editor.
+
+VTracer tracing is an approximation, never lossless vectorization. Photographs and detailed aircraft textures should remain raster. The MGA registration decal is different: its glyph outlines are generated as true vector paths.
+
+## GPU viewport requirements
+
+- PySide6/Qt 6 with the `QtQuick3D`, `QtQuick3D.Helpers`, and `QtQuick3D.AssetUtils` QML modules.
+- The PySide6 Balsam asset converter shipped in the PySide6 installation.
+- A working Qt Quick 3D graphics backend. On the ROCK 5B, Panel Studio selects the OpenGL RHI backend so rendering uses the Mali-G610 instead of CPU software rendering.
+- The 2D-only editor and trainer still use Qt Quick; aircraft 3D preview is enabled when the selected aircraft provides FlightGear model profiles and AC3D assets.
+
+## Source handling
+
+- Original aircraft XML, model files, and artwork are not modified by browsing or previewing.
+- Livery PNG export does not modify the aircraft.
+- Applying a livery is explicit and creates an adjacent timestamped backup first.
+- The Foundry stores its SVG masters and manifests separately from aircraft source files.
