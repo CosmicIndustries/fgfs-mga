@@ -3,6 +3,11 @@
 # Loaded from the aircraft's -set.xml, because FlightGear only runs <nasal> of the top-level model XML, not
 # of sub-models. The set file says whether there is an MFD with /cosmic/glass/mfd. The screens are on
 # whenever the sim runs (no avionics-bus model). Reports /cosmic/glass/status = "ok" or the error.
+# Readability (2026-12-09): FG1000 makes its screens with mipmapping off, so at cockpit distance the small
+# text shimmered and broke up. The screens are made here instead, the same size, with mipmapping on.
+var cosmic_g1000_canvas = func(name) {
+    return canvas.new({"name": name, "size": [1024, 768], "view": [1024, 768], "mipmapping": 1});
+};
 var cosmic_glass_err = [];
 call(func {
     var nasal_dir = getprop("/sim/fg-root") ~ "/Aircraft/Instruments-3d/FG1000/Nasal/";
@@ -15,11 +20,11 @@ call(func {
     var ic = fg1000.GenericInterfaceController.getOrCreateInstance();
     ic.start();
     var sys = fg1000.FG1000.getOrCreateInstance();
-    sys.addPFD(1);
+    sys.addPFD(1, cosmic_g1000_canvas("PFD Canvas"));
     sys.display(1);
     sys.show(1);
     if (getprop("/cosmic/glass/mfd")) {
-        sys.addMFD(2);
+        sys.addMFD(2, cosmic_g1000_canvas("MFD Canvas"));
         sys.display(2);
         sys.show(2);
     }
