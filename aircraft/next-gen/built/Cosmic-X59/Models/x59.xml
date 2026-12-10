@@ -37,5 +37,14 @@
     <z-factor>0.3</z-factor> <z-offset>0.7</z-offset>
     <center> <x-m>29.200</x-m> <y-m>0.000</y-m> <z-m>0.800</z-m> </center>
   </animation>
+  <animation>
+    <type>material</type>
+    <object-name>ab_plume_0</object-name>
+    <emission>
+      <red-prop>/sim/cosmic/ab/plume-r[0]</red-prop>
+      <green-prop>/sim/cosmic/ab/plume-g[0]</green-prop>
+      <blue-prop>/sim/cosmic/ab/plume-b[0]</blue-prop>
+    </emission>
+  </animation>
 
 </PropertyList>

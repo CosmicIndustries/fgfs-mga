@@ -2,6 +2,7 @@
 var S = "/sim/cosmic/sonic/";
 var BOOM_SCALE = 1.00;
 var HEAT = 0;
+var NOZ = [0, 1];
 var was_ahead = 0; var last_view = -1; var t_boom = -100; var t_view = 0; var ahead_s = 0; var last_vw = nil;
 setprop(S ~ "silent", 0); setprop(S ~ "boom", 0); setprop(S ~ "boom-vol", 0); setprop(S ~ "booms", 0);
 var glow = [[800, 0, 0, 0], [950, 0.18, 0.02, 0], [1100, 0.45, 0.07, 0.01], [1300, 0.80, 0.20, 0.04], [1500, 1.0, 0.38, 0.10], [1800, 1.0, 0.60, 0.30]];
@@ -54,6 +55,12 @@ var tick = func {
   ahead_s = (ahead and now - t_view >= 1.0) ? ahead_s + 0.05 : 0;
   was_ahead = ahead; last_view = view;
   setprop(S ~ "silent", ahead);
+  foreach (var i; NOZ) {
+    var b = getprop("/fdm/jsbsim/fcs/burner-pos-" ~ i) or 0;
+    setprop("/sim/cosmic/ab/plume-r[" ~ i ~ "]", 0.55 + 0.45 * b);
+    setprop("/sim/cosmic/ab/plume-g[" ~ i ~ "]", 0.50 + 0.12 * b);
+    setprop("/sim/cosmic/ab/plume-b[" ~ i ~ "]", 1.00 - 0.65 * b);
+  }
   if (HEAT) {
     var T = (getprop("/environment/temperature-degc") or 15) + 273.15;
     var Tw = 0.8 * T * (1 + 0.2 * m * m);
