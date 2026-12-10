@@ -116,7 +116,8 @@
           3000 0.2
         </tableData> </table>
       </product> </function> </fcs_function>
-      <summer name="fcs/elevator-sum"> <input>fcs/pitch-trim-sum</input> <input>fcs/pitch-damper</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
+      <summer name="fcs/elevator-direct"> <input>fcs/pitch-trim-sum</input> <input>fcs/pitch-damper</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
+      <summer name="fcs/elevator-sum"> <input>fcs/elevator-direct</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
       <aerosurface_scale name="fcs/elevator-control"> <input>fcs/elevator-sum</input> <range><min>-0.4000</min><max>0.4000</max></range> <output>fcs/elevator-pos-rad</output> </aerosurface_scale>
       <aerosurface_scale name="fcs/elevator-normalizer"> <input>fcs/elevator-pos-rad</input> <domain><min>-0.4000</min><max>0.4000</max></domain> <range><min>-1</min><max>1</max></range> <output>fcs/elevator-pos-norm</output> </aerosurface_scale>
     </channel>

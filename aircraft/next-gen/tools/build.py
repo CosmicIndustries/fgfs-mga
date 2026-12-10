@@ -213,7 +213,7 @@ def b21():
                         k=[(0, 1 / (math.pi * A * 0.85)), (0.9, 1.1 / (math.pi * A * 0.85)), (1.2, 0.3)],
                         CDgear=0.012, CDsb=0.02, CDdr=0.03, static_margin=0.05, Cm0=0.0, Cmq=-8.0, Cmde=-0.45,
                         CYb=-0.08, Clb=-0.05, Clp=-0.45, Clr=0.10, Clda=0.10, Cnb=0.012, Cnr=-0.06, Cndr=-0.025, Cnda=-0.002)
-    spec["fcs"] = dict(kq=0.9, kp=0.6, kr=2.5, kb=1.5, de_max=0.45)
+    spec["fcs"] = dict(kq=0.9, kp=0.6, kr=2.5, kb=1.5, gmax=3.0, gmin=-1.0, qmax=0.25, de_max=0.45)
     spec["vr_kt"] = 155; spec["cruise"] = (40000, 0.80); spec["top"] = (40000, 0.85, "dry")
     spec["notes"] = dict(planform=(S, mac, xmac, A))
     return spec, objs
@@ -257,7 +257,7 @@ def rq180():
                         k=[(0, 1 / (math.pi * A * 0.85)), (0.8, 1.1 / (math.pi * A * 0.85)), (1.0, 0.2)],
                         CDgear=0.015, CDsb=0.02, CDdr=0.03, static_margin=0.06, Cm0=0.01, Cmq=-9.0, Cmde=-0.5,
                         CYb=-0.08, Clb=-0.06, Clp=-0.55, Clr=0.12, Clda=0.12, Cnb=0.015, Cnr=-0.07, Cndr=-0.03, Cnda=-0.002)
-    spec["fcs"] = dict(kq=0.9, kp=0.6, kr=2.5, kb=1.5, de_max=0.45)
+    spec["fcs"] = dict(kq=0.9, kp=0.6, kr=2.5, kb=1.5, gmax=3.0, gmin=-1.0, qmax=0.25, de_max=0.45)
     spec["vr_kt"] = 105; spec["cruise"] = (60000, 0.60); spec["top"] = (40000, 0.75, "dry")
     spec["notes"] = dict(planform=(S, mac, xmac, A))
     return spec, objs
@@ -316,7 +316,7 @@ def f47():
                         CDgear=0.02, CDsb=0.04, CDdr=0.02, static_margin=0.03, Cm0=0.0, Cmq=-5.0, Cmde=-0.75,
                         CYb=-0.5, Clb=-0.06, Clp=-0.35, Clr=0.08, Clda=0.08, Cnb=0.025, Cnr=-0.12, Cndr=-0.05, Cnda=-0.003,
                         mach_tuck=0.15)
-    spec["fcs"] = dict(kq=0.8, kp=0.5, kr=2.0, kb=1.2, de_max=0.45)
+    spec["fcs"] = dict(kq=0.8, kp=0.5, kr=2.0, kb=1.2, gmax=9.0, gmin=-3.0, de_max=0.45)
     spec["vr_kt"] = 145; spec["cruise"] = (40000, 0.9); spec["top"] = (40000, 2.0, "burner")
     spec["notes"] = dict(planform=(S, mac, xmac, 14.0 ** 2 / S))
     return spec, objs
@@ -369,7 +369,7 @@ def sr72():
                         CDgear=0.02, CDsb=0.03, static_margin=0.03, Cm0=0.0, Cmq=-4.0, Cmde=-0.45,
                         CYb=-0.6, Clb=-0.05, Clp=-0.30, Clr=0.06, Clda=0.06, Cnb=0.10, Cnr=-0.20, Cndr=-0.06, Cnda=-0.002,
                         mach_tuck=0.10)
-    spec["fcs"] = dict(kq=0.7, kp=0.5, kr=1.0, kb=0.0, de_max=0.40)
+    spec["fcs"] = dict(kq=0.7, kp=0.5, kr=1.0, kb=0.0, gmax=3.0, gmin=-1.0, qmax=0.20, fbw_w=30.0, fbw_ki=10.0, de_max=0.40)
     spec["vr_kt"] = 175; spec["cruise"] = (80000, 6.0); spec["top"] = (60000, 3.0, "burner")
     spec["notes"] = dict(planform=(S, mac, xmac, 18.0 ** 2 / S))
     return spec, objs
@@ -410,7 +410,7 @@ def fury():
                         k=[(0, 1 / (math.pi * A * 0.8)), (0.9, 1.1 / (math.pi * A * 0.8)), (1.05, 0.25)],
                         CDgear=0.025, CDsb=0.03, static_margin=0.08, Cm0=0.0, Cmq=-12.0, Cmde=-1.0,
                         CYb=-0.6, Clb=-0.08, Clp=-0.35, Clr=0.08, Clda=0.08, Cnb=0.12, Cnr=-0.25, Cndr=-0.08, Cnda=-0.002)
-    spec["fcs"] = dict(kq=0.6, kp=0.4, kr=1.0, kb=0.0, de_max=0.40)
+    spec["fcs"] = dict(kq=0.6, kp=0.4, kr=1.0, kb=0.0, gmax=9.0, gmin=-3.0, de_max=0.40)
     spec["vr_kt"] = 125; spec["cruise"] = (30000, 0.80); spec["top"] = (25000, 0.90, "dry")
     spec["notes"] = dict(planform=(S, mac, xmac, A))
     return spec, objs
@@ -455,7 +455,7 @@ def yfq42():
                         k=[(0, 1 / (math.pi * A * 0.82)), (0.9, 1.1 / (math.pi * A * 0.82)), (1.1, 0.25)],
                         CDgear=0.022, CDsb=0.03, static_margin=0.06, Cm0=0.0, Cmq=-10.0, Cmde=-0.8,
                         CYb=-0.5, Clb=-0.07, Clp=-0.40, Clr=0.08, Clda=0.09, Cnb=0.08, Cnr=-0.18, Cndr=-0.06, Cnda=-0.002)
-    spec["fcs"] = dict(kq=0.7, kp=0.5, kr=1.2, kb=0.0, de_max=0.40)
+    spec["fcs"] = dict(kq=0.7, kp=0.5, kr=1.2, kb=0.0, gmax=9.0, gmin=-3.0, de_max=0.40)
     spec["vr_kt"] = 150; spec["cruise"] = (35000, 0.80); spec["top"] = (30000, 0.90, "dry")
     spec["notes"] = dict(planform=(S, mac, xmac, A))
     return spec, objs
@@ -505,7 +505,7 @@ def faxx():
                         CDgear=0.022, CDsb=0.04, CDdr=0.02, static_margin=0.03, Cm0=0.0, Cmq=-5.0, Cmde=-0.75, Cmflap=-0.02,
                         CYb=-0.5, Clb=-0.06, Clp=-0.35, Clr=0.08, Clda=0.08, Cnb=0.025, Cnr=-0.12, Cndr=-0.05, Cnda=-0.003,
                         mach_tuck=0.15)
-    spec["fcs"] = dict(kq=0.8, kp=0.5, kr=2.0, kb=1.2, de_max=0.45)
+    spec["fcs"] = dict(kq=0.8, kp=0.5, kr=2.0, kb=1.2, gmax=7.5, gmin=-3.0, de_max=0.45)
     spec["vr_kt"] = 140; spec["cruise"] = (40000, 0.85); spec["top"] = (40000, 1.8, "burner")
     spec["notes"] = dict(planform=(S, mac, xmac, 14.5 ** 2 / S))
     return spec, objs
@@ -556,7 +556,7 @@ def x59():
                         CDgear=0.015, CDsb=0.02, static_margin=0.05, Cm0=0.0, Cmq=-8.0, Cmde=-0.9,
                         CYb=-0.5, Clb=-0.06, Clp=-0.30, Clr=0.06, Clda=0.06, Cnb=0.10, Cnr=-0.25, Cndr=-0.06, Cnda=-0.002,
                         mach_tuck=0.10)
-    spec["fcs"] = dict(kq=0.7, kp=0.5, kr=1.0, kb=0.0, de_max=0.40)
+    spec["fcs"] = dict(kq=0.7, kp=0.5, kr=1.0, kb=0.0, gmax=5.0, gmin=-2.0, qmax=0.40, de_max=0.40)
     spec["vr_kt"] = 175; spec["cruise"] = (30000, 0.80); spec["top"] = (45000, 1.42, "burner"); spec["top_start"] = 1.2
     spec["notes"] = dict(planform=(S, mac, xmac, A))
     return spec, objs
@@ -596,7 +596,7 @@ def vectis():
                         k=[(0, 1 / (math.pi * A * 0.82)), (0.9, 1.1 / (math.pi * A * 0.82)), (1.1, 0.25)],
                         CDgear=0.02, CDsb=0.02, CDdr=0.03, static_margin=0.05, Cm0=0.0, Cmq=-7.0, Cmde=-0.5,
                         CYb=-0.10, Clb=-0.05, Clp=-0.40, Clr=0.08, Clda=0.10, Cnb=0.012, Cnr=-0.06, Cndr=-0.03, Cnda=-0.002)
-    spec["fcs"] = dict(kq=0.8, kp=0.6, kr=2.5, kb=1.5, de_max=0.45)
+    spec["fcs"] = dict(kq=0.8, kp=0.6, kr=2.5, kb=1.5, gmax=9.0, gmin=-3.0, de_max=0.45)
     spec["vr_kt"] = 140; spec["cruise"] = (35000, 0.80); spec["top"] = (30000, 0.88, "dry")
     spec["notes"] = dict(planform=(S, mac, xmac, A))
     return spec, objs
@@ -706,7 +706,7 @@ def x66():
                         CDgear=0.015, CDsb=0.03, static_margin=0.12, Cm0=0.02, Cmq=-25.0, Cmde=-1.3,
                         CYb=-0.8, Clb=-0.08, Clp=-0.50, Clr=0.15, Clda=0.12, Cnb=0.10, Cnr=-0.18, Cndr=-0.08, Cnda=-0.004,
                         mach_tuck=0.0)
-    spec["fcs"] = dict(kq=0.8, kp=0.5, kr=1.5, kb=0.0, de_max=0.40)
+    spec["fcs"] = dict(kq=0.8, kp=0.5, kr=1.5, kb=0.0, gmax=2.5, gmin=-1.0, qmax=0.20, de_max=0.40)
     spec["vr_kt"] = 135; spec["cruise"] = (35000, 0.80); spec["top"] = (35000, 0.82, "dry")
     spec["notes"] = dict(planform=(S, mac, xmac, A))
     return spec, objs

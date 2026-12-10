@@ -99,6 +99,19 @@ class AP:
         else:
             tv = vs if vs is not None else max(-60, min(60, 0.1 * (alt - f["position/h-sl-ft"])))
             e = tv - f["velocities/h-dot-fps"]; kp, ki = 0.004, 0.0015
+        fc = SPEC["fcs"]
+        if fc.get("gmax") and not f["gear/unit[0]/WOW"]:
+            # fly-by-wire types: the stick commands pitch rate, so fly the attitude / flight path
+            qmax = fc.get("qmax", 0.6); V = max(100.0, f["velocities/vt-fps"])
+            if theta is not None: qd = 0.6 * math.radians(e)
+            else:
+                if vs is None:   # gentler altitude capture when fast: the g limits cap how quickly the flight path can bend
+                    e = max(-60, min(60, 0.1 * min(1.0, 1500.0 / V) * (alt - f["position/h-sl-ft"]))) - f["velocities/h-dot-fps"]
+                self.i = max(-0.05, min(0.05, self.i + 0.02 * (e / V) * dt))
+                qd = 0.5 * (e / V) + self.i
+            qd = max(-qmax, min(qmax, qd))
+            f["fcs/elevator-cmd-norm"] = max(-1, min(1, -qd / (qmax if qd > 0 else 0.6 * qmax)))
+            f.run(); return
         self.i = max(-1, min(1, self.i - ki * e * dt))
         f["fcs/elevator-cmd-norm"] = max(-1, min(1, self.i - kp * e + 0.8 * q))
         f.run()

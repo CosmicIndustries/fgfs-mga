@@ -11,10 +11,10 @@ brakes off, idle 60 s              PASS  rolls to 8.9 kt
 hands-off 3000 ft 189 kt gear down PASS  trimmed, 30 s hands-off: altitude +3 ft, 0.98 g. After a 1 s aileron+rudder kick: max bank 8 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
 hands-off 3000 ft 266 kt           PASS  trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 9 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
 hands-off 40000 ft M0.8            PASS  trimmed, 30 s hands-off: altitude +14 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 11 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
-takeoff (full burner), rotate 140 kt PASS  airborne at 200 kt after 1842 ft of runway at 8.3 deg pitch (max 8.3 on the runway); anything but wheels touched: no; 15 s later 1185 ft
+takeoff (full burner), rotate 140 kt PASS  airborne at 212 kt after 2063 ft of runway at 7.6 deg pitch (max 7.6 on the runway); anything but wheels touched: no; 15 s later 1187 ft
 cruise 40000 ft Mach 0.85          PASS  holds it at 68% throttle, 4643 lb/h; with 85% of 19000 lb fuel: about 3.5 h, 1690 nm (no climb or reserve)
 top speed at 40000 ft (burner)     PASS  reaches Mach 2.20; target about 1.80
-service ceiling (half fuel)        PASS  still climbing 100 ft/min at 66467 ft; target 50000 ft or more
-catapult launch, full weight (63000 lb) PASS  launch bar down, shuttle 175400 lbf: off the end at 158 kt after 309 ft in 2.2 s, peak 3.6 g; sank 3 ft below the deck (water at 60 ft); 25 s after the shot +1989 ft and climbing 9788 ft/min; anything but wheels touched: no
+service ceiling (half fuel)        PASS  still climbing 100 ft/min at 66466 ft; target 50000 ft or more
+catapult launch, full weight (63000 lb) PASS  launch bar down, shuttle 175400 lbf: off the end at 158 kt after 309 ft in 2.2 s, peak 3.6 g; sank 5 ft below the deck (water at 60 ft); 25 s after the shot +1995 ft and climbing 9720 ft/min; anything but wheels touched: no
 arrested landing, 140 kt approach, 49700 lb PASS  trimmed on the glide slope; touchdown at 14.4 ft/s sink, 140 kt, 5.3 deg pitch; wire run-out 313 ft in 2.7 s, peak 2.8 g; anything but wheels touched: no
 ALL PASS
