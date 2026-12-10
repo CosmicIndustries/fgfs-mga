@@ -61,12 +61,12 @@
       <spring_coeff unit="LBS/FT"> 126000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 31500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="TAIL_END"> <location unit="IN"> <x> 771.65 </x> <y> -19.51 </y> <z> -20.69 </z> </location>
+    <contact type="STRUCTURE" name="TAIL_END"> <location unit="IN"> <x> 771.65 </x> <y> -29.80 </y> <z> -20.39 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 126000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 31500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="AFT_LOW"> <location unit="IN"> <x> 662.83 </x> <y> -0.87 </y> <z> -25.91 </z> </location>
+    <contact type="STRUCTURE" name="AFT_LOW"> <location unit="IN"> <x> 665.03 </x> <y> -0.87 </y> <z> -25.91 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 126000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 31500 </damping_coeff>
@@ -81,17 +81,17 @@
       <spring_coeff unit="LBS/FT"> 126000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 31500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="FIRST_TOUCH_L"> <location unit="IN"> <x> 771.65 </x> <y> -31.67 </y> <z> -20.69 </z> </location>
+    <contact type="STRUCTURE" name="FIRST_TOUCH_L"> <location unit="IN"> <x> 771.65 </x> <y> -29.80 </y> <z> -20.39 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 126000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 31500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="FIRST_TOUCH_R"> <location unit="IN"> <x> 771.65 </x> <y> 31.67 </y> <z> -20.69 </z> </location>
+    <contact type="STRUCTURE" name="FIRST_TOUCH_R"> <location unit="IN"> <x> 771.65 </x> <y> 29.80 </y> <z> -20.39 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 126000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 31500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 497.67 </x> <y> 0.00 </y> <z> 886.75 </z> </location>
+    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 497.67 </x> <y> 0.00 </y> <z> 886.67 </z> </location>
       <static_friction> 0 </static_friction> <dynamic_friction> 0 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 1 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 0 </damping_coeff>
@@ -102,7 +102,7 @@
       <direction> <x>0.952</x> <y>0</y> <z>0.308</z> </direction> </force>
     <force name="holdback" frame="BODY"> <location unit="IN"> <x> 185.08 </x> <y> 0.00 </y> <z> -88.19 </z> </location>
       <direction> <x>-1</x> <y>0</y> <z>0</z> </direction> </force>
-    <force name="hook" frame="BODY"> <location unit="IN"> <x> 662.72 </x> <y> 0.00 </y> <z> -24.41 </z> </location>
+    <force name="hook" frame="BODY"> <location unit="IN"> <x> 664.89 </x> <y> 0.00 </y> <z> -24.41 </z> </location>
       <direction> <x>-1</x> <y>0</y> <z>0.1</z> </direction> </force>
   </external_reactions>
   <propulsion>
@@ -122,11 +122,11 @@
       <capacity unit="LBS"> 9500 </capacity> <contents unit="LBS"> 9500 </contents> </tank>
   </propulsion>
   <system name="maritime">
-    <property value="662.72">systems/hook/tailhook-offset-x-in</property>
+    <property value="664.89">systems/hook/tailhook-offset-x-in</property>
     <property value="0.00">systems/hook/tailhook-offset-y-in</property>
     <property value="-24.41">systems/hook/tailhook-offset-z-in</property>
     <property value="7.073">systems/hook/tailhook-length-ft</property>
-    <property value="-4.2">systems/hook/tailhook-pos-min-deg</property>
+    <property value="-5.3">systems/hook/tailhook-pos-min-deg</property>
     <property value="63.5">systems/hook/tailhook-pos-max-deg</property>
     <property value="0">systems/hook/tailhook-cmd-norm</property>
     <property value="0">systems/hook/arrestor-wire-engaged-hook</property>

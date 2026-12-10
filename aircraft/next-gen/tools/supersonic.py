@@ -55,7 +55,7 @@ def heat_objs():
         cylinder(edges, (12.98, s * 2.0, -0.1), (27.98, s * 9.0, -0.1), 0.045, HOTEDGE, n=6)
         y0 = s * 2.0; y1 = s * (2.0 + 2.9 * math.tan(math.radians(15)))
         cylinder(edges, (24.98, y0, 0.7), (29.18, y1, 3.6), 0.035, HOTEDGE, n=6)
-    cylinder(edges, (8.98, -1.1, -0.95), (8.98, 1.1, -0.95), 0.04, HOTEDGE, n=6)
+    cylinder(edges, (9.36, -1.12, -1.19), (9.36, 1.12, -1.19), 0.04, HOTEDGE, n=6)   # inlet cowl lip
     return [nose, edges]
 
 

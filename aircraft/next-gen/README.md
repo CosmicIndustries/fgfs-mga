@@ -149,3 +149,13 @@ For the F-47, F/A-XX, X-59 and SR-72 (tools/supersonic.py, switched off with COS
 - The first checks showed a false boom when switching views, a plume on the SR-72's shut-down turbines, and a bright spot where the plume cone closed; all three are fixed.
 - The F-22 is a separate model (f22/) and isn't covered yet.
 - Outside views (helicopter, chase, tower, fly-by) now look at the centre of gravity instead of the nose. Before, the chase camera sat over a jet's spine with the tail and exhaust out of frame. This applies to all eleven jets.
+
+## Intakes and nozzles (Dec 10 2026, design pass 1)
+
+The first models had box intakes and capped tubes for nozzles. tools/detail.py now draws real engine ends, generic engineering shapes sized from each jet's existing layout:
+- **Intakes:** a lip with real thickness, a cowl that runs back into the skin, and a dark duct that turns toward the engine and ends at a fan face with a hub. The F-47 and F/A-XX get raked caret inlets, the Fury a chin scoop, and the YFQ-42A a dorsal scoop. The Vectis gets a flush slot. The SR-72 gets a 2D chin inlet whose upper ramp runs ahead of the cowl lip. The X-59's top inlet now opens the nacelle instead of sitting on a nose cone.
+- **Nozzles:** the round ones (F-47, F/A-XX, Fury, X-59) have a heat-tinted liner down to the throat, the turbine face and tail cone beyond it, and saw-tooth petals on the stealthy jets. The YFQ-42A, Vectis and SR-72 get 2D nozzles with a short upper flap. The tails were shortened to end at the nozzle roots, so the nozzles stand proud and overall lengths are unchanged.
+- **Flying wings:** the B-21 and RQ-180 get flush dorsal inlets, and their exhaust runs into top-surface trenches with a heat-tinted deck that follows the wing.
+- **X-66A:** open nacelles with an inlet lip, fan face and spinner, and bypass and core nozzles with a plug.
+
+Checks: all eleven flight-test suites pass (tools/tests.py). The ground-attitude tests are in results/; tail clearance is unchanged or up to 1.4 degrees better. The carrier jets' hook roots moved 5 to 16 cm aft and their catapult and trap tests still pass. tools/shade.py renders close-ups from the generator; see results/engines-faxx.png and results/engines-x66.png.
