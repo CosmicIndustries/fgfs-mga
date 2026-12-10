@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aclib import *          # noqa: F401,F403  (Obj, loft, body_of_revolution, cylinder, box, write_ac, materials)
 import fdmgen
 import cockpit as cockpitlib
+import neonui
 
 # ------------------------------------------------------------------ geometry helpers
 def lerp_pts(pts, y):
@@ -853,7 +854,7 @@ def cockpit(name, spec, objs):
     ex = spec["eye"][0]
     if name in OPENING:
         for o in objs:
-            if o.name == OPENING[name]: cut_opening(o, ex, spec["eye"][2])
+            if o.name == OPENING[name][0]: cut_opening(o, ex, spec["eye"][2], OPENING[name][1])
     if name in CULL:
         for o in objs:
             if o.name == CULL[name]: see_through_from_inside(o, ex)
@@ -861,10 +862,50 @@ def cockpit(name, spec, objs):
         if COCKPIT[name] != "fighter":          # fighters see out through the canopy, no walls or ceiling
             flight_deck_walls(P.plain, spec, COCKPIT[name], half)
     objs += P.objs
+    clear_sightlines(objs, spec, P)
+
+
+GLASSY = ("canopy", "windows", "cockpit_windows", "side_windows")
+
+
+def clear_sightlines(objs, spec, P):
+    """Drop hull faces that still stand between the eye and the cockpit (rays from the eye to points
+    on every cockpit object). Glass and the one-sided see-through shells are left alone."""
+    import numpy as np
+    eye = np.array(spec["eye"], float)
+    targets = []
+    for o in P.objs:
+        V = np.array(o.v, float)
+        for fl, m, ix in o.f:
+            targets.append(V[ix].mean(0))
+    targets = np.array([t for t in targets if t[0] < eye[0] - 0.15 and t[2] < eye[2]])   # panel and consoles ahead and below
+    skip = set(P.select) | {"cockpit"} | set(GLASSY) | {CULL.get(spec["name"], "")}
+    for o in objs:
+        if o.name in skip or not o.f: continue
+        V = np.array(o.v, float)
+        keep = []
+        for fl, m, ix in o.f:
+            hit = False
+            for k in range(1, len(ix) - 1):
+                v0, v1, v2 = V[ix[0]], V[ix[k]], V[ix[k + 1]]
+                e1, e2 = v1 - v0, v2 - v0
+                D = targets - eye; L = np.linalg.norm(D, axis=1); D = D / L[:, None]
+                h = np.cross(D, e2); a = h @ e1
+                ok = np.abs(a) > 1e-12; f = np.where(ok, 1 / np.where(ok, a, 1), 0)
+                s = eye - v0; u = f * (h @ s); q = np.cross(s, e1); v = f * (D @ q); t = f * (e2 @ q)
+                if np.any(ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0.02) & (t < L - 0.02)):
+                    hit = True; break
+            if not hit: keep.append((fl, m, ix))
+        if len(keep) != len(o.f):
+            spec.setdefault("sightline_cuts", {})[o.name] = len(o.f) - len(keep)
+            o.f = keep
 
 
 CULL = dict(b21="cockpit_hump", x66="fuselage", x57="fuselage")
-OPENING = dict(faxx="fuselage")   # F/A-XX: the spine skin ran through the cockpit; cut the canopy opening
+# Hull skin that ran through the cockpit (found by rays from the eye to the displays): cut the opening
+# under the canopy (fighters) or under the cockpit hump (B-21's blended wing). name: (object, half width)
+OPENING = dict(f47=("fuselage", 0.40), faxx=("fuselage", 0.40), x59=("fuselage", 0.40), sr72=("fuselage", 0.40),
+               b21=("wing", 1.10))
 
 
 def cut_opening(obj, ex, ez, half_w=0.40):
@@ -981,6 +1022,7 @@ def extras_xml(spec):
     mods = []
     if r: mods.append("<aar> <file>Aircraft/Generic/aar.nas</file> </aar>")
     if spec.get("cockpit"): mods.append("<cosmic_displays> <file>Aircraft/%s/Nasal/cockpit-displays.nas</file> </cosmic_displays>" % spec["folder"])
+    mods.append("<cosmic_neon> <file>Aircraft/%s/Nasal/neon-ui.nas</file> </cosmic_neon>" % spec["folder"])
     if mods: out += "\n  <nasal> %s </nasal>" % " ".join(mods)
     if spec.get("maritime"):
         keys = []
@@ -1040,7 +1082,7 @@ def set_xml(spec):
         <z-offset-m archive="y">%.2f</z-offset-m>
         <pitch-offset-deg>%d</pitch-offset-deg>%s
       </config>
-    </view>%s%s
+    </view>%s%s%s
   </sim>
   <controls>
     <gear> <brake-parking>1</brake-parking> </gear>
@@ -1054,6 +1096,7 @@ def set_xml(spec):
        spec["cockpit"]["view"][0] if spec.get("cockpit") else -8,
        ("\n        <default-field-of-view-deg type=\"double\">%d</default-field-of-view-deg>" % spec["cockpit"]["view"][1]) if spec.get("cockpit") else "",
        ("\n    <hud> <path n=\"1\">Huds/default.xml</path> <visibility n=\"1\">true</visibility> </hud>" if (spec["name"] in HUD_TYPES and spec["name"] not in cockpitlib.HMD) or spec.get("hud") else ""),
+       neonui.style_xml(),
        ("\n    <systems> <property-rule n=\"100\"> <name>maritime-controls</name> <path>Aircraft/%s/Systems/maritime-controls.xml</path> </property-rule> </systems>" % spec["folder"]) if spec.get("maritime") else "",
        engines,
        "\n  <fdm> <jsbsim> <propulsion> <refuel type=\"bool\">true</refuel> </propulsion> </jsbsim> </fdm>" if spec.get("electric") else "",
@@ -1078,6 +1121,8 @@ def build(outdir, name):
     open(os.path.join(d, "Engines", "direct.xml"), "w").write(
         '<?xml version="1.0"?>\n<direct name="Direct"> </direct>\n')
     open(os.path.join(d, spec["name"] + "-set.xml"), "w").write(set_xml(spec))
+    os.makedirs(os.path.join(d, "Nasal"), exist_ok=True)
+    open(os.path.join(d, "Nasal", "neon-ui.nas"), "w").write(neonui.nasal())
     c = spec.get("cockpit")
     if c:
         for fn, im in c["tex"].items():
