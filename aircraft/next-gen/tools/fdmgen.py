@@ -168,13 +168,19 @@ def maritime_xml(p):
     sets systems/hook/arrestor-wire-engaged-hook and the pull direction; this system supplies the pull
     (systems/hook/force) as a Mk 7-style constant run-out set from the speed at engagement. Catapult: a
     shuttle force on the launch bar for a fixed stroke, fired with the launch bar down and the nose wheel
-    on the deck; it is latched, so it runs the whole stroke once fired."""
+    on the deck; it is latched, so it runs the whole stroke once fired. Holdback: with the launch bar down on
+    the deck and the shot not yet fired, a holdback bar takes the engine thrust so the jet can sit at full
+    power on the catapult; it lets go when the catapult fires. Speeds for the stroke and the wire are read
+    from the wheels (gear/unit[n]/wheel-speed-fps), which JSBSim measures against the deck, so a moving
+    carrier does not count as aircraft speed."""
     mt = p["maritime"]; hx, hy, hz = mt["hook_root"]; bx, by, bz = mt["lb_tip"]
     ca, sa = math.cos(math.radians(mt["lb_angle_deg"])), math.sin(math.radians(mt["lb_angle_deg"]))
     run2 = 2 * mt["runout_ft"]
     ext = ['  <external_reactions>',
            '    <force name="catapult" frame="BODY"> %s' % loc(None, bx, 0, bz),
            '      <direction> <x>%.3f</x> <y>0</y> <z>%.3f</z> </direction> </force>' % (ca, sa),   # along the launch bar: forward and down
+           '    <force name="holdback" frame="BODY"> %s' % loc(None, bx, 0, bz),
+           '      <direction> <x>-1</x> <y>0</y> <z>0</z> </direction> </force>',
            '    <force name="hook" frame="BODY"> %s' % loc(None, hx, hy, hz),
            '      <direction> <x>-1</x> <y>0</y> <z>0.1</z> </direction> </force>',
            '  </external_reactions>']
@@ -199,8 +205,9 @@ def maritime_xml(p):
             '      <switch name="systems/hook/engage-speed-fps">',
             '        <default value="systems/hook/engage-speed-fps"/>',
             '        <test value="0"> systems/hook/arrestor-wire-engaged-hook LT 0.5 </test>',
-            '        <test logic="AND" value="velocities/vg-fps"> systems/hook/engage-speed-fps LT 1',
-            '          systems/hook/arrestor-wire-engaged-hook GE 0.5 </test>',
+            '        <test logic="AND" value="gear/unit[1]/wheel-speed-fps"> systems/hook/engage-speed-fps LT 1',
+            '          systems/hook/arrestor-wire-engaged-hook GE 0.5',
+            '          gear/unit[1]/WOW GE 1 </test>',
             '      </switch>',
             '      <fcs_function name="systems/hook/force"> <function> <product>',
             '        <property>systems/hook/arrestor-wire-engaged-hook</property>',
@@ -209,7 +216,7 @@ def maritime_xml(p):
             '            <property>systems/hook/engage-speed-fps</property> </product> <value>%.0f</value> </quotient>' % run2,
             '          <max> <value>0</value> <property>forces/fbx-prop-lbs</property> </max>',
             '        </sum>',
-            '        <table> <independentVar>velocities/vg-fps</independentVar> <tableData>',
+            '        <table> <independentVar>gear/unit[1]/wheel-speed-fps</independentVar> <tableData>',
             '          0 0.0',
             '          2 0.0',
             '          8 1.0',
@@ -227,6 +234,7 @@ def maritime_xml(p):
             '          gear/unit[0]/WOW GE 1',
             '          systems/catapult/stroke-ft LT 1 </test>',
             '        <test logic="AND" value="1"> systems/catapult/launch GE 0.5',
+            '          gear/unit[0]/WOW GE 1',
             '          systems/catapult/stroke-ft LT systems/catapult/stroke-max-ft </test>',
             '      </switch>',
             '      <switch name="systems/catapult/reset">',
@@ -235,12 +243,23 @@ def maritime_xml(p):
             '          systems/catapult/launch LT 0.5 </test>',
             '      </switch>',
             '      <fcs_function name="systems/catapult/stroke-rate"> <function> <product>',
-            '        <property>systems/catapult/launch</property> <property>velocities/vg-fps</property> </product> </function> </fcs_function>',
+            '        <property>systems/catapult/launch</property> <property>gear/unit[0]/wheel-speed-fps</property> </product> </function> </fcs_function>',
             '      <integrator name="systems/catapult/stroke-ft"> <input>systems/catapult/stroke-rate</input> <c1>1</c1>',
             '        <trigger>systems/catapult/reset</trigger> </integrator>',
             '      <fcs_function name="systems/catapult/force"> <function> <product>',
             '        <property>systems/catapult/launch</property> <property>systems/catapult/force-lbs</property> </product> </function>',
             '        <output>external_reactions/catapult/magnitude</output> </fcs_function>',
+            '      <switch name="systems/holdback/holding">',
+            '        <default value="0"/>',
+            '        <test logic="AND" value="1"> systems/launchbar/pos-norm GE 0.9',
+            '          gear/unit[0]/WOW GE 1',
+            '          systems/catapult/cmd LT 0.5',
+            '          systems/catapult/launch LT 0.5 </test>',
+            '      </switch>',
+            '      <fcs_function name="systems/holdback/force"> <function> <product>',
+            '        <property>systems/holdback/holding</property>',
+            '        <max> <value>0</value> <property>forces/fbx-prop-lbs</property> </max>',
+            '      </product> </function> <output>external_reactions/holdback/magnitude</output> </fcs_function>',
             '    </channel>',
             '  </system>']
     return ext, sysx

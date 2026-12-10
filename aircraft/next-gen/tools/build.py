@@ -1012,6 +1012,18 @@ def probe_xml(spec):
     <condition> <greater-than> <property>systems/refuel/probe-pos-norm</property> <value>0.02</value> </greater-than> </condition> </animation>""" % (-r["stroke"], r["stroke"])
 
 
+CARRIER_NAS = r'''# Carrier start (Cosmic Industries). FlightGear trims a JSBSim jet on the deck while the carrier's deck is
+# not yet in the ground cache, which leaves the jet nose-high on the catapult. Once the deck is there, trim
+# again on the ground so the jet sits level on all three wheels.
+setlistener("/sim/signals/fdm-initialized", func(n) {
+    if (!n.getBoolValue()) return;
+    var c = getprop("/sim/presets/carrier");
+    if (c == nil or c == "" or !getprop("/sim/presets/onground")) return;
+    settimer(func setprop("/fdm/jsbsim/simulation/do_simple_trim", 2), 0.5);
+}, 0, 0);
+'''
+
+
 PROBE_NAS = r'''# Retractable refuelling probe (Cosmic Industries). Stowed at start; Cosmic > Refuel probe out/in
 # moves it in 3 s. Refuelling (FlightGear's aar.nas) only works with the probe fully out.
 setprop("/systems/refuel/probe-pos-norm", 0);
@@ -1050,6 +1062,7 @@ def extras_xml(spec):
     if r and r["type"] == "probe": mods.append("<cosmic_probe> <file>Aircraft/%s/Nasal/refuel-probe.nas</file> </cosmic_probe>" % spec["folder"])
     if spec.get("cockpit"): mods.append("<cosmic_displays> <file>Aircraft/%s/Nasal/cockpit-displays.nas</file> </cosmic_displays>" % spec["folder"])
     mods.append("<cosmic_neon> <file>Aircraft/%s/Nasal/neon-ui.nas</file> </cosmic_neon>" % spec["folder"])
+    if spec.get("maritime"): mods.append("<cosmic_carrier> <file>Aircraft/%s/Nasal/carrier-start.nas</file> </cosmic_carrier>" % spec["folder"])
     if mods: out += "\n  <nasal> %s </nasal>" % " ".join(mods)
     if spec.get("maritime"):
         keys = []
@@ -1159,6 +1172,8 @@ def build(outdir, name):
     open(os.path.join(d, "Nasal", "neon-ui.nas"), "w").write(neonui.nasal())
     if spec.get("refuel", {}).get("type") == "probe":
         open(os.path.join(d, "Nasal", "refuel-probe.nas"), "w").write(PROBE_NAS)
+    if spec.get("maritime"):
+        open(os.path.join(d, "Nasal", "carrier-start.nas"), "w").write(CARRIER_NAS)
     c = spec.get("cockpit")
     if c:
         for fn, im in c["tex"].items():

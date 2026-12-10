@@ -95,6 +95,8 @@
   <external_reactions>
     <force name="catapult" frame="BODY"> <location unit="IN"> <x> 185.08 </x> <y> 0.00 </y> <z> -88.19 </z> </location>
       <direction> <x>0.952</x> <y>0</y> <z>0.308</z> </direction> </force>
+    <force name="holdback" frame="BODY"> <location unit="IN"> <x> 185.08 </x> <y> 0.00 </y> <z> -88.19 </z> </location>
+      <direction> <x>-1</x> <y>0</y> <z>0</z> </direction> </force>
     <force name="hook" frame="BODY"> <location unit="IN"> <x> 662.72 </x> <y> 0.00 </y> <z> -24.41 </z> </location>
       <direction> <x>-1</x> <y>0</y> <z>0.1</z> </direction> </force>
   </external_reactions>
@@ -135,8 +137,9 @@
       <switch name="systems/hook/engage-speed-fps">
         <default value="systems/hook/engage-speed-fps"/>
         <test value="0"> systems/hook/arrestor-wire-engaged-hook LT 0.5 </test>
-        <test logic="AND" value="velocities/vg-fps"> systems/hook/engage-speed-fps LT 1
-          systems/hook/arrestor-wire-engaged-hook GE 0.5 </test>
+        <test logic="AND" value="gear/unit[1]/wheel-speed-fps"> systems/hook/engage-speed-fps LT 1
+          systems/hook/arrestor-wire-engaged-hook GE 0.5
+          gear/unit[1]/WOW GE 1 </test>
       </switch>
       <fcs_function name="systems/hook/force"> <function> <product>
         <property>systems/hook/arrestor-wire-engaged-hook</property>
@@ -145,7 +148,7 @@
             <property>systems/hook/engage-speed-fps</property> </product> <value>640</value> </quotient>
           <max> <value>0</value> <property>forces/fbx-prop-lbs</property> </max>
         </sum>
-        <table> <independentVar>velocities/vg-fps</independentVar> <tableData>
+        <table> <independentVar>gear/unit[1]/wheel-speed-fps</independentVar> <tableData>
           0 0.0
           2 0.0
           8 1.0
@@ -163,6 +166,7 @@
           gear/unit[0]/WOW GE 1
           systems/catapult/stroke-ft LT 1 </test>
         <test logic="AND" value="1"> systems/catapult/launch GE 0.5
+          gear/unit[0]/WOW GE 1
           systems/catapult/stroke-ft LT systems/catapult/stroke-max-ft </test>
       </switch>
       <switch name="systems/catapult/reset">
@@ -171,12 +175,23 @@
           systems/catapult/launch LT 0.5 </test>
       </switch>
       <fcs_function name="systems/catapult/stroke-rate"> <function> <product>
-        <property>systems/catapult/launch</property> <property>velocities/vg-fps</property> </product> </function> </fcs_function>
+        <property>systems/catapult/launch</property> <property>gear/unit[0]/wheel-speed-fps</property> </product> </function> </fcs_function>
       <integrator name="systems/catapult/stroke-ft"> <input>systems/catapult/stroke-rate</input> <c1>1</c1>
         <trigger>systems/catapult/reset</trigger> </integrator>
       <fcs_function name="systems/catapult/force"> <function> <product>
         <property>systems/catapult/launch</property> <property>systems/catapult/force-lbs</property> </product> </function>
         <output>external_reactions/catapult/magnitude</output> </fcs_function>
+      <switch name="systems/holdback/holding">
+        <default value="0"/>
+        <test logic="AND" value="1"> systems/launchbar/pos-norm GE 0.9
+          gear/unit[0]/WOW GE 1
+          systems/catapult/cmd LT 0.5
+          systems/catapult/launch LT 0.5 </test>
+      </switch>
+      <fcs_function name="systems/holdback/force"> <function> <product>
+        <property>systems/holdback/holding</property>
+        <max> <value>0</value> <property>forces/fbx-prop-lbs</property> </max>
+      </product> </function> <output>external_reactions/holdback/magnitude</output> </fcs_function>
     </channel>
   </system>
   <flight_control name="FCS">

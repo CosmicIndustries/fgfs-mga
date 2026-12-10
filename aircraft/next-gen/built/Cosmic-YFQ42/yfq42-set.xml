@@ -84,7 +84,7 @@
       <max-fuel-transfer-lbs-min type="double">2000</max-fuel-transfer-lbs-min>
     </refuel>
   </systems>
-  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> <cosmic_probe> <file>Aircraft/Cosmic-YFQ42/Nasal/refuel-probe.nas</file> </cosmic_probe> <cosmic_neon> <file>Aircraft/Cosmic-YFQ42/Nasal/neon-ui.nas</file> </cosmic_neon> </nasal>
+  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> <cosmic_probe> <file>Aircraft/Cosmic-YFQ42/Nasal/refuel-probe.nas</file> </cosmic_probe> <cosmic_neon> <file>Aircraft/Cosmic-YFQ42/Nasal/neon-ui.nas</file> </cosmic_neon> <cosmic_carrier> <file>Aircraft/Cosmic-YFQ42/Nasal/carrier-start.nas</file> </cosmic_carrier> </nasal>
   <input>
     <keyboard>
       <key n="67"> <name>C</name> <desc>Catapult launch (hold until the shuttle fires)</desc>
