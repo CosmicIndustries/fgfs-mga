@@ -50,7 +50,7 @@ H=/tmp/fgcheck-home; rm -rf $H; mkdir -p $H
 t0=$SECONDS
 FGFS_MGA_CONF=/tmp/fgfs-mga-cockpit.conf timeout 125 fgfs-mga f22-cosmic fast --airport KEZM --no-addons --no-photoscenery \
   --no-terrasync --input off --no-ffb --no-memprotect --no-tune --window 1280x720 --disable-sound \
-  -- --in-air --altitude=3000 --mach=1.2 --heading=270 --prop:/sim/paths/screenshot-dir=$OUT > $OUT/run.log 2>&1 &
+  -- --in-air --altitude=3000 --mach=1.2 --heading=270 $F22TEST_EXTRA --prop:/sim/paths/screenshot-dir=$OUT > $OUT/run.log 2>&1 &
 while [ $((SECONDS - t0)) -lt 118 ]; do sleep 1; done
 pkill -x fgfs; sleep 3; pkill -9 -x fgfs; sleep 2
 cp /tmp/f22test-nas.bak "$NAS"
