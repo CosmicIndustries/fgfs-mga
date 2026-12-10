@@ -1076,10 +1076,10 @@ var demo_catapult = func {
     settimer(func { setthr(1.0); say("Full power. Wipe out the controls."); }, 3);
     settimer(func { setprop("/controls/gear/catapult-launch-cmd", 1); say("Shoot!"); }, 7);
     settimer(func { setprop("/controls/gear/catapult-launch-cmd", 0); setprop("/controls/gear/launchbar", 0); }, 7.5);
-    # once the nose wheel leaves the deck after the shot, fly the climb-out (the launch bar's fired latch
+    # once all the wheels leave the deck after the shot, fly the climb-out (the launch bar's fired latch
     # resets when the bar comes up at 7.5 s, before the end of the stroke, so it can't be the trigger)
     var w = maketimer(0.05, func {
-        if (getprop("/fdm/jsbsim/gear/unit[0]/WOW")) return;
+        if (getprop("/fdm/jsbsim/gear/unit[0]/WOW") or getprop("/fdm/jsbsim/gear/unit[1]/WOW") or getprop("/fdm/jsbsim/gear/unit[2]/WOW")) return;
         w.stop(); climb_out();
     });
     settimer(func w.start(), 7.2);
