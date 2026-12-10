@@ -30,10 +30,10 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     var snap = func(w) { fgcommand("screen-capture"); print("SSSHOT " ~ w); };
     at(t, 1, func { setprop("/sim/hud/visibility[1]", 0); setprop("/controls/gear/gear-down", 0); });
     if (MODE == "boom") {
-      at(t, 2, func cam(1, 90, -6));
-      at(t, 12, func snap("side burner"));
-      at(t, 13, func cam(1, 40, -10));
-      at(t, 16, func snap("rear quarter burner"));
+      at(t, 2, func cam(1, 25, -8));
+      at(t, 12, func snap("rear quarter burner"));
+      at(t, 13, func cam(2, 35, -4));
+      at(t, 16, func snap("chase rear quarter burner"));
       at(t, 18, func setprop("/sim/current-view/view-number", 6));
       at(t, 30, func snap("fly-by"));
     } else {
