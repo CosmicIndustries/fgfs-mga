@@ -872,11 +872,13 @@ fi
 if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
   if [[ "$(cat "$SKY_OVERLAY/fgdata-version" 2>/dev/null)" == "$(cat "$FG_ROOT_DIR/version" 2>/dev/null)" ]]; then
     ARGS+=("--data=$SKY_OVERLAY"); PHOTO="$PHOTO, sky"
-    # Aurora where and when it would really show, from the latest observed planetary Kp (NOAA SWPC).
+    # Aurora where and when it would really show, from the latest observed planetary Kp (NOAA SWPC), and
+    # the sun with today's sunspots (NASA SDO; shown only by a FlightGear built with the fgfs-mga sun patch).
     if (( LIVE_SKY )) && [[ -f "$SKY_OVERLAY/mga-aurora.nas" && -f "$SKY_OVERLAY/space-weather.py" ]]; then
       ARGS+=("--prop:/nasal/mgaaurora/file=$SKY_OVERLAY/mga-aurora.nas")
       if (( ! DRY )); then
-        sw="$(timeout 15 python3 "$SKY_OVERLAY/space-weather.py" "$HOME/.cache/fgfs-mga" 2>/dev/null)" || sw=""
+        sw="$(timeout 20 python3 "$SKY_OVERLAY/space-weather.py" "$HOME/.cache/fgfs-mga" \
+              "$FG_ROOT_DIR/Textures/Sky/sun.png" "$SKY_OVERLAY/Textures/Sky/sun.png" 2>/dev/null)" || sw=""
         for a in $sw; do ARGS+=("$a"); done
         [[ "$sw" == *kp=* ]] && PHOTO="$PHOTO, live Kp ${sw#*kp=}" && PHOTO="${PHOTO%% --prop*}"
       fi

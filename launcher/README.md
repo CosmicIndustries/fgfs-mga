@@ -75,8 +75,13 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   while the sim clock is within 3 hours of real time. The overlay aims it at the magnetic pole (FlightGear drew it
   toward the sun's azimuth) and draws it 3.5x brighter, like the stars, so it shows on a small screen.
   Southern-hemisphere aurora isn't drawn yet. `--no-live-sky` or LIVE_SKY=0 turns it off.
-- Sunspots: not shown. FlightGear draws the sun as a saturated white disc, so a real sunspot image (space-weather.py
-  can make one from NASA SDO) doesn't show, and the eye can't see them at that brightness either.
+- Sunspots: today's, from NASA SDO's latest visible-light image (HMI intensitygram, cached 6 h; offline the last
+  one stays). space-weather.py turns it into the sun texture (FlightGear's size and colour, a clean round edge,
+  lifted toward white because a screen can't show the sun's brightness). It needs the FlightGear patch
+  `flightgear-2024.1.7/flightgear-sky-texture-path.patch`, which lets the overlay supply the sky textures (it links
+  FlightGear's own). FlightGear's glare quads still draw over the disc, so the spots are easiest to see when the sun
+  is low and dim, and at a narrow field of view.
+- Not changed: the low sun is still nearly white at sunset (the real one is orange).
 - Sun and moon sizes: FlightGear drew them at their mean sizes (0.533 and 0.518 deg) every day.
   `flightgear-2024.1.7/flightgear-sky-sun-moon-distance.patch` (src/Viewer/renderer.cxx) places them at the real
   distance for the date from FlightGear's own ephemeris, so the moon goes 0.49 to 0.57 deg and the sun 0.524 to
