@@ -235,3 +235,23 @@ Notes on the table:
   rudder 28); not changed, because the Warrior and Archer use the same file.
 
 In-sim views: `docs/round3-glass-panels.jpg` (Archer TX, trainer MFD side, Arrow, Seminole), `docs/round3-steam-panels.jpg` (Decathlon, Citabria, AT-502B, AT-802), `docs/round3-gear.jpg` (Arrow and Seminole gear up and down).
+
+## Round 4 (2026-12-10): Air Tractor spray system
+
+The AT-502B and AT-802 now spray like the real airplanes work, not on a timer.
+
+- **Flow controller:** holds the set rate in gallons per acre as ground speed changes (GPM = GPA x swath ft x mph / 495). Default 2.0 GPA; 0.5 to 10 from the Air Tractor menu.
+- **Wind-driven pump:** pressure available grows with airspeed squared (about 70 psi at 110 KIAS, 75 psi cap). The nozzles are sized for 2 GPA at 40 psi and working speed, so a slow pass can't hold a high rate and the screen shows the rate actually going out. Nozzle check valves open at 7 psi, so nothing comes out on the ground.
+- **Hopper:** mix weighed as water, 8.34 lb/gal, from /sim/weight[1]. A full AT-502B hopper (500 gal) lasts about 13.6 minutes at 2 GPA, an AT-802 (800 gal) about 17. The boom shuts itself off when the hopper is empty. Dump gate: about 6 s for a full hopper (estimate). Loading only works on the ground, stopped.
+- **Swath guidance:** the first time the boom opens, the A-B line is set along the ground track. The screen shows swath number, cross-track error from the nearest swath centre, actual and set rate, GPM, PSI, gallons and acres. The lightbar steers you: fly toward the lit LEDs, 1.5 ft per LED, green centre within one LED. It flips correctly on the reciprocal pass. Clear the line from the menu.
+- **What you see:** boom mist along the whole boom while the valve is open, and a dump plume under the hopper gate.
+- **Controls:** spray on the stick trigger, dump on J, and an Air Tractor menu (load hopper, rate up/down, clear A-B line, boom on/off).
+
+Swath (65 ft AT-502B, 75 ft AT-802), design speeds (140 and 155 mph), pump curve and dump time are working estimates for the model, not one operator's calibration.
+
+Build and install: `tools/round4/make_round4.py OUT` writes ag.nas, spray-fx.xml and the cockpits; `tools/round4/install-round4.sh FLEET_ROUND_DIR` backs up both installed Air Tractors and hooks it all in; `tools/round4/agtest.sh at502b|at802` is the 2-minute in-air check.
+
+2-minute checks on the ROCK 5B+ (2024.1.7, fgfs-mga fast preset, KEZM):
+- AT-802: held 2.0 GPA at 173 to 186 kt (60 to 64 GPM, 66 to 73 psi), 28 acres in about 60 s, swath count and lightbar followed a 10 degree drift off the line, dump took 376 gal in about 3 s. No Nasal errors.
+- AT-502B: same system; started in a fast dive (a test-start quirk, not the airplane), where the pump hit its 75 psi cap and the screen honestly showed 1.1 to 1.6 GPA going out against 2.0 set.
+- The guidance screen first used FlightGear's led.txf font, which has no M or W; it now uses courier-bold.txf.
