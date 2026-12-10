@@ -868,7 +868,7 @@ def cockpit(name, spec, objs):
         for dy in (-0.13, 0.13):
             box(screens, xp + 0.002, s + dy, ez - 0.34, 0.006, w, 0.16, SCREEN)
         for i, (g, path) in enumerate(GAUGES):                # standby gauges down the middle of each panel
-            col = [(0, -0.25), (0, -0.34), (0, -0.43), (0, -0.52), (0.09, -0.43)][i]
+            col = [(0, -0.23), (0, -0.335), (0, -0.44), (0, -0.53), (0.09, -0.44)][i]   # ADI is 114 mm, the rest 80 mm
             placements.append((g, path, xp + 0.004, s + col[0] * (1 if s >= 0 else -1), ez + col[1]))
         if kind in ("fighter", "sidebyside"):                  # side-stick on the right console / centre stick
             st = Obj("stick" if s == seats[0] else "stick_r")

@@ -349,35 +349,35 @@
      "Aircraft/Instruments-3d/asi300/asi300-3d.xml",
      3.4840000000000004,
      0,
-     0.53
+     0.55
     ],
     [
      "adi",
      "Aircraft/Instruments-3d/attitude-indicator.xml",
      3.4840000000000004,
      0,
-     0.44
+     0.445
     ],
     [
      "alt",
      "Aircraft/Instruments-3d/alt/alt.xml",
      3.4840000000000004,
      0,
-     0.35000000000000003
+     0.34
     ],
     [
      "hdg",
      "Aircraft/Instruments-3d/hi/hi.xml",
      3.4840000000000004,
      0,
-     0.26
+     0.25
     ],
     [
      "vsi",
      "Aircraft/Instruments-3d/vsi/vsi.xml",
      3.4840000000000004,
      0.09,
-     0.35000000000000003
+     0.34
     ]
    ],
    "movers": [
