@@ -10,6 +10,10 @@
     <aero>rq180</aero>
     <startup> <splash-texture>Aircraft/Cosmic-RQ180/splash.png</splash-texture> </startup>
     <sound> <path>Aircraft/Cosmic-RQ180/Sounds/engines-sound.xml</path> </sound>
+    <thumbnail>thumbnail.jpg</thumbnail>
+    <long-description>A long-endurance stealth reconnaissance drone reported to be flying for the US Air Force; almost nothing about it is public, so this flying-wing model is an informed guess. Every number the makers have not published is an estimate (see README.md).</long-description>
+    <tags><tag>uav</tag><tag>jet</tag><tag>military</tag><tag>stealth</tag><tag>reconnaissance</tag><tag>twin-engine</tag><tag>flying-wing</tag><tag>retractable-gear</tag><tag>tricycle</tag></tags>
+    <rating> <FDM type="int">3</FDM> <systems type="int">2</systems> <cockpit type="int">1</cockpit> <model type="int">2</model> </rating>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

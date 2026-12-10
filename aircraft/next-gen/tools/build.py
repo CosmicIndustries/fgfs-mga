@@ -1283,6 +1283,63 @@ def maritime_rules_xml(spec):
     return '<?xml version="1.0"?>\n<!-- Carrier controls to JSBSim (Cosmic Industries). -->\n<PropertyList>\n%s\n</PropertyList>\n' % f
 
 
+# Aircraft selector (FlightGear launcher): one paragraph each, what the real aircraft is and what this model has.
+SELECTOR = {
+    "b21": ("Northrop Grumman's stealth bomber for the US Air Force, which first flew in November 2023. Flying-wing concept "
+            "model from public figures, two non-afterburning engines, boom refuelling receptacle.",
+            "bomber jet military stealth twin-engine flying-wing retractable-gear tricycle"),
+    "rq180": ("A long-endurance stealth reconnaissance drone reported to be flying for the US Air Force; almost nothing about it "
+              "is public, so this flying-wing model is an informed guess.",
+              "uav jet military stealth reconnaissance twin-engine flying-wing retractable-gear tricycle"),
+    "f47": ("Boeing's sixth-generation fighter for the US Air Force (NGAD), awarded in March 2025. Concept model with fly-by-wire, "
+            "afterburners, a full cockpit with helmet display, and boom refuelling.",
+            "fighter jet military stealth supersonic twin-engine afterburner retractable-gear tricycle"),
+    "sr72": ("Lockheed Martin Skunk Works' proposed Mach 6 reconnaissance aircraft. Concept model with turbine engines for takeoff "
+             "and a scramjet that takes over above Mach 2.5.",
+             "jet military reconnaissance hypersonic supersonic scramjet afterburner retractable-gear tricycle"),
+    "fury": ("Anduril's Collaborative Combat Aircraft for the US Air Force. Small uncrewed jet with one FJ44-class engine; this "
+             "concept model adds carrier gear (catapult launch, arrested landing) and a refuelling probe.",
+             "uav jet military single-engine carrier retractable-gear tricycle"),
+    "yfq42": ("General Atomics' Collaborative Combat Aircraft for the US Air Force. Uncrewed jet; this concept model adds carrier "
+              "gear (catapult launch, arrested landing) and a refuelling probe.",
+              "uav jet military single-engine carrier retractable-gear tricycle"),
+    "faxx": ("The US Navy's sixth-generation carrier fighter. Concept model with fly-by-wire, afterburners, a full cockpit with "
+             "helmet display, carrier gear on Nimitz-class specs, an automatic carrier landing and a refuelling probe.",
+             "fighter jet military stealth supersonic twin-engine afterburner carrier retractable-gear tricycle"),
+    "x59": ("NASA and Lockheed Martin's quiet supersonic X-plane, built to turn the sonic boom into a soft thump. Long thin nose, "
+            "one F414 with afterburner. The real jet has no forward window; its pilot sees ahead through a camera system.",
+            "experimental jet supersonic single-engine afterburner nasa retractable-gear tricycle"),
+    "vectis": ("Lockheed Martin Skunk Works' Collaborative Combat Aircraft concept, shown in 2025. Concept model with carrier "
+               "gear (catapult launch, arrested landing) and a refuelling probe.",
+               "uav jet military stealth single-engine carrier retractable-gear tricycle"),
+    "x57": ("NASA's all-electric X-plane, built from a Tecnam P2006T with two wingtip cruise motors. Concept model of the final "
+            "Mod IV layout, with electric motors and batteries.",
+            "experimental electric twin-engine nasa propeller retractable-gear tricycle"),
+    "x66": ("Boeing and NASA's Transonic Truss-Braced Wing demonstrator, a long thin wing held up by a strut to burn less fuel. "
+            "Concept model with two high-bypass turbofans.",
+            "experimental jet airliner twin-engine nasa retractable-gear tricycle"),
+}
+
+
+def selector_xml(spec):
+    long_desc, tags = SELECTOR.get(spec["name"], ("", ""))
+    o = ["    <thumbnail>thumbnail.jpg</thumbnail>"]
+    if long_desc: o.append("    <long-description>%s Every number the makers have not published is an estimate (see README.md).</long-description>" % long_desc)
+    if tags: o.append("    <tags>%s</tags>" % "".join("<tag>%s</tag>" % t for t in tags.split()))
+    o.append("    <rating> <FDM type=\"int\">3</FDM> <systems type=\"int\">2</systems> <cockpit type=\"int\">%d</cockpit> <model type=\"int\">2</model> </rating>"
+             % (2 if spec.get("cockpit") else 1))
+    return "\n".join(o)
+
+
+def write_thumbnail(d):
+    """The launcher's 171 x 128 thumbnail, cut from the middle of the splash picture."""
+    from PIL import Image
+    im = Image.open(os.path.join(d, "splash.png")).convert("RGB")
+    w, h = im.size; tw = int(h * 4 / 3)
+    im = im.crop(((w - tw) // 2, 0, (w - tw) // 2 + tw, h)).resize((171, 128), Image.LANCZOS)
+    im.save(os.path.join(d, "thumbnail.jpg"), quality=90)
+
+
 def sound_xml(spec):
     """Engine sound from FlightGear's own sound files, per engine, driven by the engine's own N1 and N2 so it
     spools up and down with the engine: turbine whine on N2, fan on N1, jet roar rising with N1 (quieter in the
@@ -1341,6 +1398,7 @@ def set_xml(spec):
     <aero>%s</aero>
     <startup> <splash-texture>Aircraft/%s/splash.png</splash-texture> </startup>
     <sound> <path>Aircraft/%s/Sounds/engines-sound.xml</path> </sound>
+%s
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>
@@ -1362,7 +1420,7 @@ def set_xml(spec):
 %s
   </engines>%s%s
 </PropertyList>
-""" % (spec["title"], spec["title"], spec["name"], spec["folder"], spec["folder"], spec["folder"], spec["name"],
+""" % (spec["title"], spec["title"], spec["name"], spec["folder"], spec["folder"], selector_xml(spec), spec["folder"], spec["name"],
        ("\n      <name>%s</name>" % spec["view_name"]) if spec.get("view_name") else "", ey, ez, ex,
        spec["cockpit"]["view"][0] if spec.get("cockpit") else -8,
        ("\n        <default-field-of-view-deg type=\"double\">%d</default-field-of-view-deg>" % spec["cockpit"]["view"][1]) if spec.get("cockpit") else "",
@@ -1393,6 +1451,7 @@ def build(outdir, name):
         '<?xml version="1.0"?>\n<direct name="Direct"> </direct>\n')
     os.makedirs(os.path.join(d, "Sounds"), exist_ok=True)
     open(os.path.join(d, "Sounds", "engines-sound.xml"), "w").write(sound_xml(spec))
+    if os.path.exists(os.path.join(d, "splash.png")): write_thumbnail(d)
     sx = set_xml(spec)
     items = []                                             # Cosmic menu, inside the existing <sim>
     if spec.get("refuel", {}).get("type") == "probe":
