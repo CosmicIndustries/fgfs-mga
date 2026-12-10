@@ -490,8 +490,8 @@ def approach_xml(p):
          '      <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>',
          '        <product> <value>0.2</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0</min><max>1</max></clipto> </fcs_function>']
     for i in range(n):
-        o.append('      <switch name="ap/throttle-%d"> <default value="fcs/throttle-cmd-norm[%d]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5'
-                 ' ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[%d]</output> </switch>' % (i, i, i))
+        o.append('      <switch name="ap/throttle-%d"> <default value="fcs/throttle-cmd-norm[%d]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5\n'
+                 '          ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[%d]</output> </switch>' % (i, i, i))
     o.append('    </channel>')
     return o
 
