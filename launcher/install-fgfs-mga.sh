@@ -461,9 +461,15 @@ run_tool() {
     [[ -x "$f" ]] && exec "$f" "$@"
     exec bash "$f" "$@"
   fi
-  if [[ "$sub" == gui ]]; then          # no fg-rock5b: open FlightGear's own launcher
-    DRY=${DRY:-0}; pick_binary system; export FG_HOME="$FG_HOME_DIR"
-    exec "$BIN" --launcher "$@"
+  if [[ "$sub" == gui ]]; then          # native launcher on the same AeonWave stack as flight sessions
+    DRY=${DRY:-0}
+    pick_binary aeonwave
+    export FG_HOME="$FG_HOME_DIR"
+    # Keep the spatial-audio backend, output device and PipeWire quantum when
+    # the native launcher later starts the simulator from its Fly button.
+    exec "$BIN" --launcher \
+      --prop:/sim/sound/backend=aeonwave \
+      --sound-device="$AEONWAVE_DEVICE" "$@"
   fi
   die "the $sub tool ($(tool_file "$sub")) isn't on this machine"
 }
@@ -1376,7 +1382,16 @@ def evdev_mod():
         import evdev  # noqa: F401
         return evdev
     except ImportError:
-        sys.exit("python3-evdev is missing: sudo apt install python3-evdev")
+        # Debian's python3-evdev installs into system dist-packages. A venv
+        # hides that directory even when it uses the same CPython ABI.
+        system_packages = "/usr/lib/python3/dist-packages"
+        if os.path.isdir(system_packages) and system_packages not in sys.path:
+            sys.path.append(system_packages)
+        try:
+            import evdev  # noqa: F401
+            return evdev
+        except ImportError:
+            sys.exit("python3-evdev is missing for this Python ABI: sudo apt install python3-evdev")
 
 
 SYS_INPUT = os.environ.get("FGFS_MGA_SYS_INPUT", "/sys/class/input")
@@ -4188,7 +4203,14 @@ class Stick:
     """The Evo Force through evdev. Each effect is uploaded once and then updated in place."""
 
     def __init__(self, path=NODE):
-        import evdev
+        try:
+            import evdev
+        except ImportError:
+            # Reuse Debian's python3-evdev package when launched from a venv.
+            system_packages = "/usr/lib/python3/dist-packages"
+            if os.path.isdir(system_packages) and system_packages not in sys.path:
+                sys.path.append(system_packages)
+            import evdev
         from evdev import ecodes, ff
         self.E, self.ff = ecodes, ff
         self.dev = evdev.InputDevice(path)

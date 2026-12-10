@@ -331,9 +331,15 @@ run_tool() {
     [[ -x "$f" ]] && exec "$f" "$@"
     exec bash "$f" "$@"
   fi
-  if [[ "$sub" == gui ]]; then          # no fg-rock5b: open FlightGear's own launcher
-    DRY=${DRY:-0}; pick_binary system; export FG_HOME="$FG_HOME_DIR"
-    exec "$BIN" --launcher "$@"
+  if [[ "$sub" == gui ]]; then          # native launcher on the same AeonWave stack as flight sessions
+    DRY=${DRY:-0}
+    pick_binary aeonwave
+    export FG_HOME="$FG_HOME_DIR"
+    # Keep the spatial-audio backend, output device and PipeWire quantum when
+    # the native launcher later starts the simulator from its Fly button.
+    exec "$BIN" --launcher \
+      --prop:/sim/sound/backend=aeonwave \
+      --sound-device="$AEONWAVE_DEVICE" "$@"
   fi
   die "the $sub tool ($(tool_file "$sub")) isn't on this machine"
 }
