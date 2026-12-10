@@ -89,7 +89,8 @@ Built by `tools/cockpit.py` (layout, live displays) and `tools/pitart.py` (panel
 - **Hull skin in the way:** on the F-47, F/A-XX, X-59 and SR-72 the spine skin ran through the cockpit, and on the B-21 the blended wing did. The opening under the canopy is now cut out, and any hull face still between the eye and the panel is dropped (rays from the eye to every cockpit part, `clear_sightlines` in build.py). The cockpit shows through the canopy from outside on the fighters.
 - **Hull around the crew** (B-21, X-66A, X-57) is drawn one-sided so it looks solid from outside and the crew sees out; a bulkhead, side walls and ceiling frame the flight deck.
 - **Drones** (Fury, YFQ-42A, RQ-180, Vectis) have no cockpit, as the real ones have none: view 0 is a nose camera with the HUD.
-- **Neon UI theme** on all 11 jets (`tools/neonui.py`): FlightGear's menus and dialogs in glowing lime and cyan with hot-pink highlights on near-black seafoam. The jet carries it as GUI style 20 and switches to it on load; your own style comes back when FlightGear closes, so other aircraft keep theirs.
+- **Military neon UI theme** on all 11 jets (`tools/neonui.py`): FlightGear's menus and dialogs in night-vision phosphor green on near-black olive, with amber for what is selected. The jet carries it as GUI style 20 and switches to it on load; your own style comes back when FlightGear closes, so other aircraft keep theirs.
+- **Refuelling probe** (F/A-XX, Fury, YFQ-42A, Vectis) is stowed in its bay at start, as on Navy jets, and slides out in 3 s from **Cosmic > Refuel probe out/in**. Refuelling only works with it fully out.
 - Flight models are unchanged (the generated FDM files are identical to round 4).
 - Pilot's-eye check renders: `results/cockpit-r5-*.png`.
 - Walker: with `aircraft/aquila-walker` installed, the walker steps out beside each crewed jet in the Aquila flight suit, wearing the Aquila jet helmet on the F-47, F/A-XX, X-59, SR-72 and B-21.

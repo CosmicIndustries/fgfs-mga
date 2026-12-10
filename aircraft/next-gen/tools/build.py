@@ -753,7 +753,8 @@ def fit_out(name, spec, objs):
         tip = (nose_x - 0.45 * sc, yp, zp + 0.10 * sc)
         cylinder(o, (xb, yp, zp), tip, 0.045 * sc, METAL, n=8)
         cylinder(o, (tip[0] - 0.22 * sc, yp, tip[2]), (tip[0] + 0.02, yp, tip[2]), 0.085 * sc, METAL, n=10)
-        objs.append(o); spec["refuel"] = dict(type="probe", pos=tuple(round(c, 2) for c in tip))
+        objs.append(o); spec["refuel"] = dict(type="probe", pos=tuple(round(c, 2) for c in tip),
+                                              stroke=round(xb - tip[0] + 0.25, 2))   # slides aft into its bay when stowed
     if name not in MARITIME:
         return
     objs[:] = [o for o in objs if o.name != "tailhook"]          # F/A-XX's fixed hook is replaced by the moving one
@@ -997,7 +998,31 @@ def model_xml(spec):
   </animation>
 %s
 </PropertyList>
-""" % (spec["title"], spec["name"], "\n    <object-name>launchbar</object-name>" if spec.get("maritime") else "", anim_xml(spec) + cockpit_xml(spec))
+""" % (spec["title"], spec["name"], "\n    <object-name>launchbar</object-name>" if spec.get("maritime") else "", anim_xml(spec) + cockpit_xml(spec) + probe_xml(spec))
+
+
+def probe_xml(spec):
+    """Retractable refuelling probe: stowed in its bay unless the pilot puts it out (Cosmic menu)."""
+    r = spec.get("refuel")
+    if not r or r["type"] != "probe": return ""
+    return """
+  <animation> <type>translate</type> <object-name>refuel_probe</object-name> <property>systems/refuel/probe-pos-norm</property>
+    <factor>%.2f</factor> <offset-m>%.2f</offset-m> <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>
+  <animation> <type>select</type> <object-name>refuel_probe</object-name>
+    <condition> <greater-than> <property>systems/refuel/probe-pos-norm</property> <value>0.02</value> </greater-than> </condition> </animation>""" % (-r["stroke"], r["stroke"])
+
+
+PROBE_NAS = r'''# Retractable refuelling probe (Cosmic Industries). Stowed at start; Cosmic > Refuel probe out/in
+# moves it in 3 s. Refuelling (FlightGear's aar.nas) only works with the probe fully out.
+setprop("/systems/refuel/probe-pos-norm", 0);
+setprop("/systems/refuel/serviceable", 0);
+setlistener("/controls/refuel/probe-cmd", func(n) {
+    interpolate("/systems/refuel/probe-pos-norm", n.getBoolValue() ? 1 : 0, 3);
+}, 0, 0);
+setlistener("/systems/refuel/probe-pos-norm", func(n) {
+    setprop("/systems/refuel/serviceable", n.getValue() > 0.98);
+}, 0, 0);
+'''
 
 
 KEYS = [(67, "C", "Catapult launch (hold until the shuttle fires)", "/controls/gear/catapult-launch-cmd", "bool", True),
@@ -1015,12 +1040,14 @@ def extras_xml(spec):
   <systems>
     <refuel>
       <type>%s</type>
-      <serviceable type="bool">true</serviceable>
+      <serviceable type="bool">%s</serviceable>
       <max-fuel-transfer-lbs-min type="double">%d</max-fuel-transfer-lbs-min>
     </refuel>
-  </systems>""" % (r["type"], 6000 if r["type"] == "boom" else 2000)
+  </systems>""" % (r["type"], "true" if r["type"] == "boom" else "false", 6000 if r["type"] == "boom" else 2000)
+
     mods = []
     if r: mods.append("<aar> <file>Aircraft/Generic/aar.nas</file> </aar>")
+    if r and r["type"] == "probe": mods.append("<cosmic_probe> <file>Aircraft/%s/Nasal/refuel-probe.nas</file> </cosmic_probe>" % spec["folder"])
     if spec.get("cockpit"): mods.append("<cosmic_displays> <file>Aircraft/%s/Nasal/cockpit-displays.nas</file> </cosmic_displays>" % spec["folder"])
     mods.append("<cosmic_neon> <file>Aircraft/%s/Nasal/neon-ui.nas</file> </cosmic_neon>" % spec["folder"])
     if mods: out += "\n  <nasal> %s </nasal>" % " ".join(mods)
@@ -1120,9 +1147,18 @@ def build(outdir, name):
         open(os.path.join(d, "Engines", pr["name"] + ".xml"), "w").write(fdmgen.prop_xml(pr))
     open(os.path.join(d, "Engines", "direct.xml"), "w").write(
         '<?xml version="1.0"?>\n<direct name="Direct"> </direct>\n')
-    open(os.path.join(d, spec["name"] + "-set.xml"), "w").write(set_xml(spec))
+    sx = set_xml(spec)
+    if spec.get("refuel", {}).get("type") == "probe":      # Cosmic menu and the stowed probe, inside the existing <sim> and <controls>
+        sx = sx.replace("  </sim>\n", """    <menubar> <default> <menu n="91"> <label>Cosmic</label> <enabled type="bool">true</enabled>
+      <item> <label>Refuel probe out/in</label> <binding> <command>property-toggle</command> <property>/controls/refuel/probe-cmd</property> </binding> </item>
+    </menu> </default> </menubar>
+  </sim>\n""", 1)
+        sx = sx.replace("  <controls>\n", "  <controls>\n    <refuel> <probe-cmd type=\"bool\">false</probe-cmd> </refuel>\n", 1)
+    open(os.path.join(d, spec["name"] + "-set.xml"), "w").write(sx)
     os.makedirs(os.path.join(d, "Nasal"), exist_ok=True)
     open(os.path.join(d, "Nasal", "neon-ui.nas"), "w").write(neonui.nasal())
+    if spec.get("refuel", {}).get("type") == "probe":
+        open(os.path.join(d, "Nasal", "refuel-probe.nas"), "w").write(PROBE_NAS)
     c = spec.get("cockpit")
     if c:
         for fn, im in c["tex"].items():
