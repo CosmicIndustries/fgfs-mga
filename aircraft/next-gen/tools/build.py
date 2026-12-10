@@ -1130,7 +1130,8 @@ var demo_trap = func {
             return;
         }
         # the hook tip, not the nose, flies the glide slope down to the deck at the aim point
-        var th = math.max(0, math.min(12, getprop("/orientation/pitch-deg") or 6)) * D2R;
+        # at the on-speed pitch, not the live pitch: a live pitch would feed back (nose up, target up, nose up more)
+        var th = math.max(0, (getprop("/fdm/jsbsim/ap/alpha-cmd-deg") or 8) - 3.0) * D2R;
         var hb = (-hookz + hookx * math.sin(th)) * 3.28084 + 0.85 * hookl;
         var h = getprop("/position/altitude-ft"); var hdes = deck + hb + D * 3.28084 * math.tan(3.5 * D2R);
         # 3.5 deg to the deck, which steams away: a shallower path through the air
