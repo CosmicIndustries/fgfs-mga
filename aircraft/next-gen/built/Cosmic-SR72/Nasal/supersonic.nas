@@ -2,7 +2,7 @@
 var S = "/sim/cosmic/sonic/";
 var BOOM_SCALE = 1.00;
 var HEAT = 1;
-var was_ahead = 0; var last_view = -1; var t_boom = -100; var t_view = 0; var ahead_s = 0;
+var was_ahead = 0; var last_view = -1; var t_boom = -100; var t_view = 0; var ahead_s = 0; var last_vw = nil;
 setprop(S ~ "silent", 0); setprop(S ~ "boom", 0); setprop(S ~ "boom-vol", 0); setprop(S ~ "booms", 0);
 var glow = [[800, 0, 0, 0], [950, 0.18, 0.02, 0], [1100, 0.45, 0.07, 0.01], [1300, 0.80, 0.20, 0.04], [1500, 1.0, 0.38, 0.10], [1800, 1.0, 0.60, 0.30]];
 var interp = func(T, k) {
@@ -33,6 +33,14 @@ var tick = func {
     }
   }
   if (view != last_view) t_view = now;
+  # a moving eye (chase and helicopter views ride along with the jet; fly-by jumps to its next spot) is
+  # not a listener on the ground the shock can sweep over, so it never hears a boom; it can still be ahead
+  var vw_now = geo.viewer_position();
+  if (last_vw != nil) {
+    var vms = math.sqrt(math.pow(getprop("/velocities/speed-north-fps") or 0, 2) + math.pow(getprop("/velocities/speed-east-fps") or 0, 2)) * 0.3048;
+    if (last_vw.direct_distance_to(vw_now) > 0.3 * vms * 0.05 + 1) t_view = now;
+  }
+  last_vw = vw_now;
   # a boom needs the viewer to have been ahead of the cone for a moment in a settled view, so a view
   # switch (whose first frames can put the eye anywhere) never fakes one; a chase view never hears one
   if (was_ahead and !ahead and ahead_s >= 0.3 and now - t_view >= 1.0 and m > 1.0 and !internal and now - t_boom > 2) {
