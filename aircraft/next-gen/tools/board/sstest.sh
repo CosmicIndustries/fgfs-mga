@@ -1,13 +1,15 @@
 #!/bin/bash
-# sstest.sh boom|glow: one 2-minute supersonic check through fgfs-mga (temporary FG_HOME, board lock, sound off).
+# sstest.sh boom|glow|takeoff: one 2-minute supersonic check through fgfs-mga (temporary FG_HOME, board lock, sound off).
 #   boom: F/A-XX at Mach 1.25 and 3,000 ft in full burner. Chase shot of the plume and diamonds, then the fly-by
 #         view: logs when the outside listener is ahead of the Mach cone (engine sound cut) and each boom.
+#   takeoff: F-47 from the runway in full burner; pulls at 145 kt to about 10 deg and logs liftoff speed.
 #   glow: SR-72 at Mach 5.8 and 80,000 ft. Logs edge temperature and glow colour; shots outside and in.
 MODE=${1:-boom}
 case "$MODE" in boom) JET=faxx; A=Cosmic-FAXX; ARGS="--altitude=3000 --mach=1.25 --heading=270";;
                 glow) JET=sr72; A=Cosmic-SR72; ARGS="--altitude=80000 --mach=5.8 --heading=270";;
                 pit-faxx) JET=faxx; A=Cosmic-FAXX; ARGS="--carrier=Nimitz --carrier-position=FLOLS --offset-distance=6 --altitude=2000 --vc=280";;
-                pit-x59) JET=x59; A=Cosmic-X59; ARGS="--altitude=30000 --mach=0.9 --heading=270";; *) exit 2;; esac
+                pit-x59) JET=x59; A=Cosmic-X59; ARGS="--altitude=30000 --mach=0.9 --heading=270";;
+                takeoff) JET=f47; A=Cosmic-F47; ARGS="";; *) exit 2;; esac
 OUT=$HOME/cosmic-fleet/supersonic/test-$MODE
 mkdir -p "$OUT"; rm -f "$OUT"/*.png "$OUT"/*.log
 NAS=$HOME/.fgfs/Aircraft-eval/$A/Nasal/supersonic.nas
@@ -31,7 +33,14 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     var cam = func(v, h, p) { setprop("/sim/current-view/view-number", v); setprop("/sim/current-view/heading-offset-deg", h); setprop("/sim/current-view/pitch-offset-deg", p); };
     var snap = func(w) { fgcommand("screen-capture"); print("SSSHOT " ~ w); };
     at(t, 1, func { setprop("/sim/hud/visibility[1]", 0); setprop("/controls/gear/gear-down", 0); });
-    if (substr(MODE, 0, 3) == "pit") {
+    if (MODE == "takeoff") {
+      at(t, 1, func { setprop("/controls/gear/gear-down", 1); setprop("/controls/gear/brake-parking", 0); cam(2, 0, 0); });
+      var kt = getprop("/velocities/airspeed-kt") or 0; var pa = getprop("/orientation/pitch-deg") or 0;
+      var mains = (getprop("/gear/gear[1]/wow") or 0) or (getprop("/gear/gear[2]/wow") or 0);
+      setprop("/controls/flight/elevator", (kt >= 145 and mains and pa < 10) ? -0.6 : ((kt >= 145 and pa < 10) ? -0.15 : 0));
+      if (!mains and kt > 100 and !done["lift"]) { done["lift"] = 1; printf("SSLIFTOFF kt=%.0f pitch=%.1f t=%.1f", kt, pa, t); snap("liftoff"); }
+      printf("SSTO t=%.1f kt=%.0f pitch=%.1f mains=%d elev=%.2f", t, kt, pa, mains, getprop("/controls/flight/elevator") or 0);
+    } elsif (substr(MODE, 0, 3) == "pit") {
       at(t, 3, func cam(0, 0, -12));
       at(t, 10, func snap("cockpit"));
       at(t, 11, func cam(0, 0, -25));

@@ -457,6 +457,20 @@ def fdm_xml(p):
     o += ['    </axis>', '    <axis name="DRAG">']
     o += coef("DRAG", "CD0", "Zero-lift drag vs Mach", QS, table1("velocities/mach", a["CD0"]))
     o += coef("DRAG", "CDi", "Induced drag", QS + ["aero/cl-squared"], table1("velocities/mach", a["k"]))
+    if a.get("korn"):
+        # Wave drag that grows with lift (Cosmic Dec 10 2026): the higher the lift coefficient, the lower the Mach number
+        # where the shocks on the wing start (Korn equation, Mcrit = mcrit0 - kcl * CL), and Lock's 20 (M - Mcrit)^4
+        # rise past it. Only the part above the cruise lift coefficient is added, because the CD0 table already holds the
+        # cruise drag rise. Without it a high-aspect wing kept climbing at Mach 0.8 to lift coefficients near 1.
+        kn = a["korn"]
+        def wave(cl): return ('<pow> <max> <value>0</value> <difference> <property>velocities/mach</property> <difference> <value>%.4f</value> %s </difference> </difference> </max> <value>4</value> </pow>'
+                              % (kn["mcrit0"], cl))
+        clnow = '<product> <value>%.4f</value> <pow> <property>aero/cl-squared</property> <value>0.5</value> </pow> </product>' % kn["kcl"]
+        clref = '<value>%.4f</value>' % (kn["kcl"] * kn["cl_ref"])
+        o += ['      <function name="aero/coefficient/CDwave-cl"> <description>Wave drag above the cruise lift coefficient</description> <product>',
+              '        <property>aero/qbar-psf</property> <property>metrics/Sw-sqft</property> <value>20</value>',
+              '        <max> <value>0</value> <difference> %s %s </difference> </max>' % (wave(clnow), wave(clref)),
+              '      </product> </function>']
     o += coef("DRAG", "CDgear", "Gear drag", QS + ["gear/gear-pos-norm"], "        <value>%.4f</value>" % a.get("CDgear", 0.02))
     o += coef("DRAG", "CDflap", "Flap drag", QS + ["fcs/flap-pos-norm"], "        <value>%.4f</value>" % a.get("CDflap", 0.02))
     o += coef("DRAG", "CDsb", "Speedbrake / split drag rudders open", QS + ["fcs/speedbrake-pos-norm"], "        <value>%.4f</value>" % a.get("CDsb", 0.03))

@@ -724,7 +724,10 @@ def x66():
                         k=[(0, 1 / (math.pi * A * 0.80)), (0.8, 1.1 / (math.pi * A * 0.80)), (0.95, 0.06)],
                         CDgear=0.015, CDsb=0.03, static_margin=0.12, Cm0=0.02, Cmq=-25.0, Cmde=-1.3,
                         CYb=-0.8, Clb=-0.08, Clp=-0.50, Clr=0.15, Clda=0.12, Cnb=0.10, Cnr=-0.18, Cndr=-0.08, Cnda=-0.004,
-                        mach_tuck=0.0)
+                        mach_tuck=0.0,
+                        # Korn: supercritical section (0.95), 15 deg sweep, 11.8% thick, so drag divergence is about Mach 0.80
+                        # at CL 0.5 (estimated; Boeing's numbers are not public). Caps the ceiling near 43,000 ft.
+                        korn=dict(mcrit0=0.7485, kcl=0.111, cl_ref=0.35))
     spec["fcs"] = dict(kq=0.8, kp=0.5, kr=1.5, kb=0.0, gmax=2.5, gmin=-1.0, qmax=0.20, de_max=0.40)
     spec["vr_kt"] = 135; spec["cruise"] = (35000, 0.80); spec["top"] = (35000, 0.82, "dry")
     spec["notes"] = dict(planform=(S, mac, xmac, A))
