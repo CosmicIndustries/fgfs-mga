@@ -205,3 +205,7 @@ out at Mach 2.45, so the burner thrust at Mach 2.2 to 2.4 was retuned to give Ma
 reported figure; before, it had been tuned against a run that zoomed). The full-burner climb test now ends on
 fuel at 53,000 ft instead of zooming to 68,000. Standalone tests: 14 of 14 pass, including two new ones (hands
 off at Mach 1.15 and 3,000 ft, and a held full pull). The change is in `f22/f22-fcs-highq-2026-12-10.patch`.
+FlightGear check (`f22/results/fg-check-3/`, 3,000 ft, Mach 1.2, full burner, hands off): the shaking is gone; g
+stayed between 0.87 and 0.92 for the rest of the 2 minutes. The first 4 seconds after FlightGear's in-air start
+still threw the jet around in roll (swings past 90 degrees) before it settled. After that it held the bank it was
+left in, which is how a rate-command fly-by-wire behaves hands off. That start kick isn't explained yet.
