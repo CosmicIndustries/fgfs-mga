@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Standalone JSBSim tests for the Cosmic concept aircraft (no FlightGear needed).
 Usage: tests.py AIRCRAFT_ROOT name [test ...]   (AIRCRAFT_ROOT holds Cosmic-<X>/ folders)
-Tests: ground trim takeoff cruise top ceiling hyper"""
+Tests: ground trim takeoff cruise top ceiling hyper carrier (catapult + arrested landing, maritime types)"""
 import math, os, pickle, sys
 import jsbsim
 
@@ -244,6 +244,94 @@ def hyper():
     return best, t6, f["position/h-sl-ft"], f["propulsion/total-fuel-lbs"]
 
 
+def catapult():
+    """Catapult launch at full weight from a 60 ft deck: launch bar down, full power on the brakes, fire."""
+    mt = SPEC["maritime"]
+    f = new(); ground_ic(f); f.run_ic(); engines(f, 0)
+    f["fcs/left-brake-cmd-norm"] = 1; f["fcs/right-brake-cmd-norm"] = 1
+    f["systems/launchbar/cmd-norm"] = 1
+    while f.get_sim_time() < 3: f.run()
+    throttle(f, 1.0)
+    while f.get_sim_time() < 6: f.run()
+    lb = f["systems/launchbar/pos-norm"]; nose = f["gear/unit[0]/WOW"]
+    f["fcs/left-brake-cmd-norm"] = 0; f["fcs/right-brake-cmd-norm"] = 0
+    f["systems/catapult/cmd"] = 1
+    h0 = f["position/h-sl-ft"]; t0 = f.get_sim_time(); dist = 0.0; end = None; edge = None; peak = 0; minh = 0; strike = False
+    ap = AP(); tgt = None; maxn = 0
+    while f.get_sim_time() < t0 + 25:
+        dt = f.get_delta_t()
+        if f.get_sim_time() > t0 + 0.5: f["systems/catapult/cmd"] = 0          # key released; the shot is latched
+        firing = f["systems/catapult/launch"] > 0.5
+        if firing or end is None:
+            f.run()
+        elif tgt is None and f["attitude/theta-deg"] < 9:
+            f["fcs/elevator-cmd-norm"] = -0.8; f.run()            # catapult trim / FCS rotation off the end of the stroke
+        else:
+            tgt = 12.0; ap(f, theta=tgt)
+        dist += f["velocities/vg-fps"] * dt
+        if firing: peak = max(peak, f["accelerations/udot-ft_sec2"] / 32.174)
+        if end is None and not firing and f.get_sim_time() > t0 + 0.3:
+            end = (f["velocities/vc-kts"], dist, f.get_sim_time() - t0)
+        if edge is None and dist > mt["stroke_ft"] + 40:
+            edge = f.get_sim_time(); f["position/terrain-elevation-asl-ft"] = -60.0
+        if os.environ.get("CATDBG") and int(f.get_sim_time() * 4) != int((f.get_sim_time() - dt) * 4) and f.get_sim_time() < t0 + 10:
+            print("   t %.2f dist %.0f kt %.0f theta %.1f alpha %.1f h %.1f vs %.0f elev %.2f wow %s" % (f.get_sim_time() - t0, dist, f["velocities/vc-kts"],
+                  f["attitude/theta-deg"], f["aero/alpha-deg"], f["position/h-sl-ft"] - h0, f["velocities/h-dot-fps"], f["fcs/elevator-cmd-norm"], wow(f)))
+        if edge is not None:
+            minh = min(minh, f["position/h-sl-ft"] - h0)
+            if f.get_sim_time() > edge + 2: f["gear/gear-cmd-norm"] = 0
+        hit = [u for u in wow(f) if u >= 3]
+        if hit and not strike:
+            strike = True; print("   structure contact %s at t=%.1f s, %.0f ft, theta %.1f, firing %d" % (
+                [SPEC["gear"]["structure"][u - 3][0] for u in hit], f.get_sim_time() - t0, dist, f["attitude/theta-deg"], firing))
+    vs = f["velocities/h-dot-fps"]; h = f["position/h-sl-ft"] - h0
+    ok = (end is not None and end[0] >= SPEC["vr_kt"] and minh > -20 and vs > 0 and h > 0 and peak <= 5 and not strike
+          and lb > 0.9 and nose)
+    return report("catapult launch, full weight (%.0f lb)" % mt["Wmax_lb"], ok,
+                  "launch bar %s, shuttle %.0f lbf: off the end at %.0f kt after %.0f ft in %.1f s, peak %.1f g; sank %.0f ft below the deck "
+                  "(water at 60 ft); 25 s after the shot %+.0f ft and climbing %.0f ft/min; anything but wheels touched: %s" % (
+                      "down" if lb > 0.9 else "NOT DOWN", mt["cat_force_lbf"], end[0] if end else 0, end[1] if end else 0,
+                      end[2] if end else 0, peak, -minh, h, vs * 60, "yes" if strike else "no"))
+
+
+def trap():
+    """Arrested landing: trimmed on a 3.5 deg glide slope, no flare, hook down, wire caught at touchdown,
+    full power at touchdown as the Navy does, idle once stopped. Landing weight: empty + payload + 30% fuel."""
+    mt = SPEC["maritime"]; vapp = SPEC["vr_kt"] * 1.0
+    f = new()
+    for i, (pos, cap) in enumerate(SPEC["mass"]["tanks"]): f["propulsion/tank[%d]/contents-lbs" % i] = 0.3 * cap
+    f["ic/terrain-elevation-ft"] = 0.0; f["ic/h-agl-ft"] = 60; f["ic/vc-kts"] = vapp; f["ic/gamma-deg"] = -3.5
+    f["ic/psi-true-deg"] = 90; f["gear/gear-cmd-norm"] = 1
+    if SPEC["aero"].get("CLflap"): f["fcs/flap-cmd-norm"] = 1.0
+    f.run_ic(); engines(f, 0.7)
+    for i, (pos, cap) in enumerate(SPEC["mass"]["tanks"]): f["propulsion/tank[%d]/contents-lbs" % i] = 0.3 * cap
+    f["systems/hook/tailhook-cmd-norm"] = 1
+    ok_trim = trim(f)
+    t0 = f.get_sim_time(); td = None; sink = 0; strike = False; peak = 0; x_eng = None; stop = None; W = f["inertia/weight-lbs"]
+    while f.get_sim_time() < t0 + 40:
+        f.run(); w = wow(f)
+        if td is None:
+            sink = -f["velocities/h-dot-fps"]
+            if 1 in w or 2 in w:
+                td = (f.get_sim_time(), sink, f["velocities/vc-kts"], f["attitude/theta-deg"])
+                f["systems/hook/arrestor-wire-engaged-hook"] = 1; x_eng = 0.0; throttle(f, 0.98)
+        else:
+            x_eng += f["velocities/vg-fps"] * f.get_delta_t()
+            peak = max(peak, -f["accelerations/udot-ft_sec2"] / 32.174)
+            if any(u >= 3 for u in w): strike = True
+            if f["velocities/vg-fps"] < 25: throttle(f, 0.0)        # pilot pulls power as the wire stops the jet
+            if stop is None and f["velocities/vg-fps"] < 3:
+                stop = (x_eng, f.get_sim_time() - td[0]); throttle(f, 0.0)
+            if stop and f.get_sim_time() > td[0] + stop[1] + 3: break
+    if td is None:
+        return report("arrested landing", False, "never touched down in 40 s")
+    ok = stop is not None and stop[0] <= 350 and peak <= 5 and not strike and td[1] < 20
+    return report("arrested landing, %.0f kt approach, %.0f lb" % (vapp, W), ok,
+                  "%s; touchdown at %.1f ft/s sink, %.0f kt, %.1f deg pitch; wire run-out %s, peak %.1f g; anything but wheels touched: %s" % (
+                      "trimmed on the glide slope" if ok_trim else "TRIM FAILED", td[1], td[2], td[3],
+                      ("%.0f ft in %.1f s" % stop) if stop else "DID NOT STOP", peak, "yes" if strike else "no"))
+
+
 if __name__ == "__main__":
     which = sys.argv[3:] or ["ground", "trim", "takeoff", "cruise", "top"] + (["hyper"] if NAME == "sr72" else ["ceiling"])
     print("== %s ==" % SPEC["title"])
@@ -265,6 +353,8 @@ if __name__ == "__main__":
         m = f["velocities/mach"]
         report("design cruise, Mach 1.42 at 55,000 ft", m >= 1.40, "after 3 min on full burner holding 55,000 ft: Mach %.2f, %.0f lb/h" % (
             m, 3600 * f["propulsion/engine[0]/fuel-flow-rate-pps"]))
+    if "carrier" in which or ("maritime" in SPEC and not sys.argv[3:]):
+        catapult(); trap()
     if "hyper" in which:
         b, t6, h, fu = hyper()
         report("scramjet run to Mach 6 at 80,000 ft", b >= 5.9, "reaches Mach %.2f%s; altitude %.0f ft; %.0f lb fuel left" % (

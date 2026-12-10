@@ -22,6 +22,7 @@
         <pitch-offset-deg>-8</pitch-offset-deg>
       </config>
     </view>
+    <systems> <property-rule n="100"> <name>maritime-controls</name> <path>Aircraft/Cosmic-YFQ42/Systems/maritime-controls.xml</path> </property-rule> </systems>
   </sim>
   <controls>
     <gear> <brake-parking>1</brake-parking> </gear>
@@ -29,4 +30,29 @@
   <engines>
       <engine n="0"> <running>true</running> </engine>
   </engines>
+  <systems>
+    <refuel>
+      <type>probe</type>
+      <serviceable type="bool">true</serviceable>
+      <max-fuel-transfer-lbs-min type="double">2000</max-fuel-transfer-lbs-min>
+    </refuel>
+  </systems>
+  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> </nasal>
+  <input>
+    <keyboard>
+      <key n="67"> <name>C</name> <desc>Catapult launch (hold until the shuttle fires)</desc>
+        <binding> <command>property-assign</command> <property>/controls/gear/catapult-launch-cmd</property> <value type="bool">true</value> </binding> <mod-up> <binding> <command>property-assign</command> <property>/controls/gear/catapult-launch-cmd</property> <value type="bool">false</value> </binding> </mod-up>
+      </key>
+      <key n="79"> <name>O</name> <desc>Arresting hook down</desc>
+        <binding> <command>property-assign</command> <property>/controls/gear/tailhook</property> <value type="double">1.0</value> </binding> 
+      </key>
+      <key n="111"> <name>o</name> <desc>Arresting hook up</desc>
+        <binding> <command>property-assign</command> <property>/controls/gear/tailhook</property> <value type="double">0.0</value> </binding> 
+      </key>
+      <key n="76"> <name>L</name> <desc>Launch bar down/up</desc>
+        <binding> <command>property-toggle</command> <property>/controls/gear/launchbar</property> </binding>
+      </key>
+    </keyboard>
+  </input>
+  <!-- Carrier keys: L launch bar down/up, C catapult (hold), O/o hook down/up. -->
 </PropertyList>

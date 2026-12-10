@@ -11,10 +11,10 @@ anything without a source is an estimate, not manufacturer data.
 | RQ-180 | `Cosmic-RQ180/rq180` | 15.21 x 39.60 x 2.96 | 9 of 9 pass | wing trailing edge at 14.2 deg |
 | F-47 | `Cosmic-F47/f47` | 20.35 x 14.00 x 3.52 | 9 of 9 pass | nozzles at 16.8 deg |
 | SR-72 | `Cosmic-SR72/sr72` | 32.10 x 18.00 x 6.60 | 10 of 10 pass (Mach 6.93 at 80,000 ft) | aft fuselage at 13.1 deg |
-| F/A-XX | `Cosmic-FAXX/faxx` | 19.60 x 14.50 x 3.51 | 9 of 9 pass | nozzles at 16.4 deg |
-| YFQ-44A Fury | `Cosmic-YFQ44/fury` | 6.20 x 5.20 x 2.40 | 9 of 9 pass | nozzle at 16.9 deg |
-| YFQ-42A | `Cosmic-YFQ42/yfq42` | 11.07 x 9.00 x 3.20 | 9 of 9 pass | aft fuselage at 14.0 deg |
-| Vectis | `Cosmic-Vectis/vectis` | 10.43 x 11.60 x 1.86 | 9 of 9 pass | aft fuselage at 16.1 deg |
+| F/A-XX | `Cosmic-FAXX/faxx` | 19.60 x 14.50 x 3.51 | 11 of 11 pass (incl. catapult, trap) | nozzles at 16.4 deg |
+| YFQ-44A Fury | `Cosmic-YFQ44/fury` | 6.20 x 5.20 x 2.40 | 11 of 11 pass (incl. catapult, trap) | stowed hook at 16.3 deg |
+| YFQ-42A | `Cosmic-YFQ42/yfq42` | 11.07 x 9.00 x 3.20 | 11 of 11 pass (incl. catapult, trap) | aft fuselage at 14.0 deg |
+| Vectis | `Cosmic-Vectis/vectis` | 10.43 x 11.60 x 1.86 | 11 of 11 pass (incl. catapult, trap) | aft fuselage at 16.1 deg |
 | X-59 Quesst | `Cosmic-X59/x59` | 30.40 x 9.00 x 5.84 | 10 of 10 pass (Mach 1.43 at 55,000 ft) | aft fuselage at 10.3 deg |
 | X-57 Maxwell | `Cosmic-X57/x57` | 8.80 x 11.52 x 3.09 | 9 of 9 pass (battery ~32 min at 149 kt) | aft fuselage at 13.2 deg |
 | X-66A | `Cosmic-X66/x66` | 46.80 x 52.00 x 10.35 | 9 of 9 pass | aft fuselage at 9.4 deg |
@@ -58,5 +58,15 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
 - RQ-180 endurance comes out about 16 h against reported figures near 24 h.
 - F-47 and F/A-XX lift off above 200 kt.
 - The X-66A model has no buffet limit, so it climbs to about 58,000 ft.
-- Refuelling ports and carrier gear (launch bar, catapult, arresting hook) are being added; the code is in
-  `build.py` behind `COSMIC_FITOUT=1` and is not tested yet, so the built aircraft do not include them.
+- The hook and launch-bar animations, the carrier keys and air refuelling are not checked inside FlightGear yet.
+
+## Refuelling and carrier gear
+
+- Boom receptacle on the spine: B-21, RQ-180, F-47, SR-72. Refuelling probe on the nose (fixed out): F/A-XX,
+  Fury, YFQ-42A, Vectis. Both use FlightGear's generic `aar.nas` with AI or multiplayer tankers.
+- Carrier gear on F/A-XX, Fury, YFQ-42A and Vectis: nose-gear launch bar and catapult (L bar down/up, C fire,
+  300 ft stroke), arresting hook (O down, o up) using FlightGear's own JSBSim wire catching, stiffer nose gear.
+- Standalone tests: full-weight catapult launches end at 139 to 160 kt and sink at most 7 ft off a 60 ft deck;
+  arrested landings from a 3.5 deg glide slope at 13 to 15 ft/s stop in 313 to 317 ft at 2.2 to 3.1 g, nothing
+  but wheels touching. Run `python3 tools/tests.py OUTDIR faxx carrier`.
+- `COSMIC_FITOUT=0 python3 tools/build.py OUTDIR` rebuilds the models without these additions.

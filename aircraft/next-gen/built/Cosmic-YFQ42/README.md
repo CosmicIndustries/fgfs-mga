@@ -44,3 +44,13 @@ First touch, by part: fuselage at 14.0 deg, nozzle at 15.6 deg, v_tails at 20.9 
 16 deg: SCRAPES: fuselage, nozzle | clearance (m): fuselage -0.18, nozzle -0.04, v_tails 0.43, wing 0.90, dorsal_inlet 1.45
 20 deg: SCRAPES: fuselage, nozzle | clearance (m): fuselage -0.56, nozzle -0.42, v_tails 0.08, wing 0.75, dorsal_inlet 1.30
 ```
+
+## Refuelling and carrier gear (Dec 10, 2026)
+
+- Air refuelling: fixed refuelling probe on the right side of the nose (tip at x -0.25 m), for probe-and-drogue tankers through the generic `aar.nas` (up to 2,000 lb/min). It is always out; there is no retract yet. Position is an estimate.
+- Catapult launch bar on the nose gear, 25 deg down to the shuttle. Keys: L lowers or raises it, C fires the catapult (hold it until the shot starts; once fired it runs the whole 300 ft stroke). Shuttle force 64,000 lbf, set so a full-weight launch ends about 165 kt. The catapult fires wherever the nose wheel is on the ground with the bar down; it does not lock onto a carrier's catapult track.
+- Arresting hook: 1.47 m long, hinged under the aft fuselage, swings -4 to 72 deg. Keys: O hook down, o hook up. FlightGear's JSBSim interface finds the carrier wire and the pull direction; this flight model supplies the pull as a constant run-out of about 320 ft from the speed at engagement (`systems/hook/force`).
+- Nose gear is three times stiffer than the land version, for catapult and trap loads.
+- Tests (standalone JSBSim): catapult launch, full weight (17600 lb) PASS launch bar down, shuttle 64000 lbf: off the end at 160 kt after 309 ft in 2.3 s, peak 3.8 g; sank 6 ft below the deck (water at 60 ft); 25 s after the shot +811 ft and climbing 3916 ft/min; anything but wheels touched: no
+- arrested landing, 150 kt approach, 13540 lb PASS trimmed on the glide slope; touchdown at 15.4 ft/s sink, 150 kt, 6.9 deg pitch; wire run-out 317 ft in 2.5 s, peak 3.1 g; anything but wheels touched: no
+- The hook and launch-bar animations and the key bindings are not checked inside FlightGear yet.

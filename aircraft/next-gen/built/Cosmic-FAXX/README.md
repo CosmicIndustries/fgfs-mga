@@ -43,3 +43,13 @@ First touch, by part: nozzles at 16.4 deg, tailhook at 16.6 deg, fuselage at 17.
 16 deg: nothing scrapes | clearance (m): nozzles 0.04, tailhook 0.06, fuselage 0.14, wing 0.70, inlets 3.43, canards 3.86, canopy 4.48
 20 deg: SCRAPES: nozzles, tailhook, fuselage | clearance (m): nozzles -0.39, tailhook -0.31, fuselage -0.30, wing 0.34, inlets 3.86, canards 4.13, canopy 4.87
 ```
+
+## Refuelling and carrier gear (Dec 10, 2026)
+
+- Air refuelling: fixed refuelling probe on the right side of the nose (tip at x -0.44 m), for probe-and-drogue tankers through the generic `aar.nas` (up to 2,000 lb/min). It is always out; there is no retract yet. Position is an estimate.
+- Catapult launch bar on the nose gear, 18 deg down to the shuttle. Keys: L lowers or raises it, C fires the catapult (hold it until the shot starts; once fired it runs the whole 300 ft stroke). Shuttle force 175,400 lbf, set so a full-weight launch ends about 155 kt. The catapult fires wherever the nose wheel is on the ground with the bar down; it does not lock onto a carrier's catapult track.
+- Arresting hook: 2.16 m long, hinged under the aft fuselage, swings -4 to 64 deg. Keys: O hook down, o hook up. FlightGear's JSBSim interface finds the carrier wire and the pull direction; this flight model supplies the pull as a constant run-out of about 320 ft from the speed at engagement (`systems/hook/force`).
+- Nose gear is three times stiffer than the land version, for catapult and trap loads.
+- Tests (standalone JSBSim): catapult launch, full weight (63000 lb) PASS launch bar down, shuttle 175400 lbf: off the end at 158 kt after 309 ft in 2.2 s, peak 3.6 g; sank 3 ft below the deck (water at 60 ft); 25 s after the shot +1989 ft and climbing 9788 ft/min; anything but wheels touched: no
+- arrested landing, 140 kt approach, 49700 lb PASS trimmed on the glide slope; touchdown at 14.4 ft/s sink, 140 kt, 5.3 deg pitch; wire run-out 313 ft in 2.7 s, peak 2.8 g; anything but wheels touched: no
+- The hook and launch-bar animations and the key bindings are not checked inside FlightGear yet.

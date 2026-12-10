@@ -49,3 +49,7 @@ First touch, by part: nozzles at 16.8 deg, fuselage at 18.0 deg, wing at 25.8 de
 16 deg: nothing scrapes | clearance (m): nozzles 0.09, fuselage 0.21, wing 0.82, elevon_L 0.83, elevon_R 0.83, inlets 3.63, canard_L 4.16, canard_R 4.16, canopy 4.75
 20 deg: SCRAPES: nozzles, fuselage | clearance (m): nozzles -0.35, fuselage -0.22, wing 0.49, elevon_L 0.50, elevon_R 0.50, inlets 4.09, canard_L 4.48, canard_R 4.48, canopy 5.20
 ```
+
+## Refuelling and carrier gear (Dec 10, 2026)
+
+- Air refuelling: boom receptacle on the spine at x 5.32 m, with painted lead-in lines. Works with FlightGear's AI and multiplayer boom tankers through the generic `aar.nas` (`/systems/refuel/type` = boom, up to 6,000 lb/min). Position is an estimate.

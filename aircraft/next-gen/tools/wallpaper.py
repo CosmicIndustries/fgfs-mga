@@ -28,7 +28,8 @@ ROLE = dict(f22="air dominance fighter", b21="stealth strategic bomber", rq180="
             yfq42="collaborative combat aircraft", vectis="collaborative combat aircraft", x59="low-boom supersonic X-plane",
             x57="all-electric X-plane", x66="truss-braced wing X-plane")
 FRIENDLY = {"wing": "wing trailing edge", "nozzles": "engine nozzles", "nozzle": "engine nozzle", "fuselage": "aft fuselage",
-            "t_tail": "T-tail", "tail": "tail cone", "stabilators": "stabilators", "elevon_out_L": "outer elevon", "exhaust": "exhaust"}
+            "t_tail": "T-tail", "tail": "tail cone", "stabilators": "stabilators", "elevon_out_L": "outer elevon", "exhaust": "exhaust",
+            "arresting_hook": "stowed hook"}
 
 BG0, BG1 = "#04101f", "#0f2d55"
 CY, DIM, AMB, RED, WH = "#9fe6ff", "#5b9fd1", "#ffb347", "#ff6464", "#e9f6ff"
@@ -51,7 +52,7 @@ def load(name):
     body = [o for o in objs if o.name != "landing_gear"]; gear = [o for o in objs if o.name == "landing_gear"]
     def polys(os_, i, j):
         return [[(o.v[k][i], o.v[k][j]) for k in ix] for o in os_ for _, m, ix in o.f]
-    allv = [v for o in body for v in o.v]
+    allv = [v for o in body if o.name not in ("refuel_probe", "launchbar") for v in o.v]   # length without the probe
     zg = spec["z_ground"]
     xs = [v[0] for v in allv]; ys = [v[1] for v in allv]; zs = [v[2] for v in allv]
     main = spec["gear"]["wheels"][1][1]

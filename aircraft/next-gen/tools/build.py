@@ -729,7 +729,10 @@ def fit_out(name, spec, objs):
     V = [v for o in body for v in o.v]
     L = spec["length_m"]; sc = min(1.3, max(0.45, L / 20.0)); zg = spec["z_ground"]
     def near(x, dx, ymax, ymin=None):
-        return [v for v in V if abs(v[0] - x) < dx and abs(v[1]) < ymax and (ymin is None or v[1] > ymin)]
+        for k in (1, 2, 4, 8):                    # widen the window until the mesh has points there
+            pts = [v for v in V if abs(v[0] - x) < dx * k and abs(v[1]) < ymax and (ymin is None or v[1] > ymin)]
+            if pts: return pts
+        return []
     def top_z(x): return max(v[2] for v in near(x, 0.35 * sc, 0.35 * sc))
     def bot_z(x):
         pts = near(x, 0.35 * sc, 0.5 * sc); return min(v[2] for v in pts) if pts else None
@@ -755,13 +758,16 @@ def fit_out(name, spec, objs):
     body = [o for o in objs if o.name != "landing_gear"]
     # launch bar: hinged on the nose strut, drawn down (tip on the deck ahead of the nose wheel)
     nx = spec["gear"]["wheels"][0][1][0]; rn = spec["wheel_r"] * 0.75
-    hinge = (nx - 0.05, 0, zg + 2.0 * rn); lb_len = max(0.45, 2.6 * rn)
-    a = math.asin(min(0.95, (hinge[2] - (zg + 0.06)) / lb_len))
+    lb_len = max(0.45, 3.5 * rn); cgx, cgz = spec["cg"][0], spec["cg"][2]
+    # bar angle so the pull's downward part holds the nose down against the pitch-up from pulling low (1.2x margin)
+    a = math.atan(1.2 * (cgz - (zg + 0.06)) / (cgx - nx + lb_len)); a = max(math.radians(12), min(math.radians(40), a))
+    hinge = (nx - 0.05, 0, zg + 0.06 + lb_len * math.sin(a))
     lb_tip = (hinge[0] - lb_len * math.cos(a), 0, hinge[2] - lb_len * math.sin(a))
     lb = Obj("launchbar"); cylinder(lb, hinge, lb_tip, 0.05 * max(0.6, rn / 0.3), METAL, n=6)
     box(lb, lb_tip[0], 0, lb_tip[2] + 0.04, 0.14, 0.22 * max(0.6, rn / 0.3), 0.08, HIVIS)
     objs.append(lb)
     # arresting hook: root under the aft fuselage, drawn straight aft (0 deg); FG/JSBSim turns it down
+    V = [v for o in objs if o.name in ("fuselage",) for v in o.v] or V   # hook hangs from the fuselage itself
     xm = spec["gear"]["wheels"][1][1][0]
     x_aft = max(v[0] for v in V if abs(v[1]) < 0.6 * sc)
     xh = xm + 0.55 * (x_aft - xm); zh = bot_z(xh)
@@ -770,19 +776,27 @@ def fit_out(name, spec, objs):
     fi_max = math.degrees(math.asin(drop / hl))
     zb = bot_z(min(xh + hl, x_aft - 0.05)); zb = zh if zb is None else zb
     fi_min = math.degrees(math.asin(max(-0.9, min(0.9, (zh - zb) / hl)))) - 1.0
-    hk = Obj("arresting_hook")
-    cylinder(hk, (xh, 0, zh), (xh + hl, 0, zh), 0.045 * max(0.6, sc), METAL, n=6)
-    box(hk, xh + hl - 0.08, 0, zh - 0.03, 0.16, 0.16 * max(0.6, sc), 0.07, HIVIS)
+    hk = Obj("arresting_hook")                                   # drawn stowed (fi_min); turned by (angle - fi_min)
+    cf, sf = math.cos(math.radians(fi_min)), math.sin(math.radians(fi_min))
+    ht = (xh + hl * cf, 0, zh - hl * sf)
+    cylinder(hk, (xh, 0, zh), ht, 0.045 * max(0.6, sc), METAL, n=6)
+    box(hk, ht[0] - 0.08 * cf, 0, ht[2] - 0.03, 0.16, 0.16 * max(0.6, sc), 0.07, HIVIS)
     objs.append(hk)
-    spec["anims"] = spec.get("anims", []) + [("arresting_hook", ((xh, -1.0, zh), (xh, 1.0, zh)), "hook"),
+    hook_expr = ("<difference> <property>fdm/jsbsim/systems/hook/tailhook-pos-deg</property> <value>%.2f</value> </difference>" % fi_min)
+    spec["anims"] = spec.get("anims", []) + [("arresting_hook", ((xh, -1.0, zh), (xh, 1.0, zh)), hook_expr),
                                               ("launchbar", ((hinge[0], -1.0, hinge[2]), (hinge[0], 1.0, hinge[2])), "launchbar")]
     Wmax = spec["mass"]["empty_lb"] + sum(t[1] for t in spec["mass"]["tanks"]) + spec["mass"].get("payload_lb", 0)
     d = spec["engine_defs"][0]; n_eng = len(spec["engines"]); T = n_eng * d.get("max", d["mil"])
-    v_end = (spec["vr_kt"] + 10) * 1.68781; stroke = 300.0
-    f_cat = max(0.0, Wmax / 32.174 * v_end ** 2 / (2 * stroke) - 0.85 * T)
+    v_end = (spec["vr_kt"] + 15) * 1.68781; stroke = 300.0
+    f_cat = max(0.0, Wmax / 32.174 * v_end ** 2 / (2 * stroke) - 0.75 * T)
     spec["maritime"] = dict(hook_root=(xh, 0, zh), hook_len_m=hl, fi_min=fi_min, fi_max=fi_max, hinge=hinge, lb_len=lb_len,
-                            cat_force_lbf=round(f_cat, -2), stroke_ft=stroke, runout_ft=320.0, v_end_kt=spec["vr_kt"] + 10,
+                            cat_force_lbf=round(f_cat, -2), stroke_ft=stroke, runout_ft=320.0, v_end_kt=spec["vr_kt"] + 15,
+                            lb_tip=lb_tip, lb_angle_deg=math.degrees(a),
                             Wmax_lb=Wmax)
+    # strike points again, now with the stowed hook and the probe (the launch bar rides on the deck by design)
+    spec["gear"]["structure"] = auto_structure([o for o in objs if o.name != "launchbar"],
+                                               pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    spec["gear"]["nose_stiff"] = 3.0          # carrier nose gear: about 3x a land nose gear, for catapult and trap loads
 
 
 # ------------------------------------------------------------------ FlightGear files
@@ -806,7 +820,7 @@ def anim_xml(spec):
     <object-name>%s</object-name>
     <expression> %s </expression>
     <axis> <x1-m>%.3f</x1-m> <y1-m>%.3f</y1-m> <z1-m>%.3f</z1-m> <x2-m>%.3f</x2-m> <y2-m>%.3f</y2-m> <z2-m>%.3f</z2-m> </axis>
-  </animation>""" % (name, EXPR[kind], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]))
+  </animation>""" % (name, kind if kind.startswith("<") else EXPR[kind], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]))
     return "\n".join(out)
 
 
@@ -921,7 +935,7 @@ def set_xml(spec):
 
 def build(outdir, name):
     spec, objs = BUILDERS[name]()
-    if os.environ.get("COSMIC_FITOUT") == "1":   # refuel ports + carrier gear: in progress, off by default
+    if os.environ.get("COSMIC_FITOUT", "1") == "1":   # refuel ports + carrier gear (set COSMIC_FITOUT=0 for the Dec 9 models)
         fit_out(name, spec, objs)
     d = os.path.join(outdir, spec["folder"])
     os.makedirs(os.path.join(d, "Models"), exist_ok=True); os.makedirs(os.path.join(d, "Engines"), exist_ok=True)
