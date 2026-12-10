@@ -100,7 +100,7 @@ class AP:
             tv = vs if vs is not None else max(-60, min(60, 0.1 * (alt - f["position/h-sl-ft"])))
             e = tv - f["velocities/h-dot-fps"]; kp, ki = 0.004, 0.0015
         fc = SPEC["fcs"]
-        if fc.get("gmax") and not f["gear/unit[0]/WOW"]:
+        if fc.get("gmax") and not (f["gear/unit[1]/WOW"] or f["gear/unit[2]/WOW"]):   # FBW pitch-rate mode once the mains are off
             # fly-by-wire types: the stick commands pitch rate, so fly the attitude / flight path
             qmax = fc.get("qmax", 0.6); V = max(100.0, f["velocities/vt-fps"])
             if theta is not None: qd = 0.6 * math.radians(e)
@@ -160,10 +160,18 @@ def takeoff():
     throttle(f, full, scram=0.0)
     vr = SPEC["vr_kt"]; th = dict(b21=11, rq180=11, f47=12, sr72=10, fury=10, yfq42=10, faxx=12, x59=9, vectis=10, x57=8, x66=8)[NAME]
     t0 = f.get_sim_time(); lift = None; maxth = 0; strike = False; ap = AP()
+    fbw = bool(SPEC["fcs"].get("gmax")); ri = -0.3
     while f.get_sim_time() < t0 + 90:
         v = f["velocities/vc-kts"]
+        # Rotation as a pilot flies it (Cosmic Dec 10 2026): a firm pull at Vr for about 4 deg/s, easing off near the takeoff
+        # attitude, then hold it once the mains are off. Before, an attitude hold chased a slowly ramping target and the
+        # stick inputs were so small that the fast-accelerating fighters lifted off at 205 to 230 kt.
         if v < vr: f["fcs/elevator-cmd-norm"] = 0; f.run(); tgt = f["attitude/theta-deg"]
-        else: tgt = min(th, tgt + 3.0 * f.get_delta_t()); ap(f, theta=tgt)
+        elif lift is None and fbw and (f["gear/unit[1]/WOW"] or f["gear/unit[2]/WOW"]):
+            q = math.degrees(f["velocities/q-aero-rad_sec"]); want = max(0.0, min(4.0, th - f["attitude/theta-deg"]))
+            ri = max(-1.0, min(0.3, ri - 0.3 * (want - q) * f.get_delta_t()))
+            f["fcs/elevator-cmd-norm"] = max(-1.0, min(1.0, ri - 0.08 * (want - q))); f.run(); tgt = f["attitude/theta-deg"]
+        else: tgt = min(th, max(tgt, f["attitude/theta-deg"]) + 4.0 * f.get_delta_t()); ap(f, theta=tgt)
         maxth = max(maxth, f["attitude/theta-deg"])
         w = wow(f)
         if any(u >= 3 for u in w): strike = True

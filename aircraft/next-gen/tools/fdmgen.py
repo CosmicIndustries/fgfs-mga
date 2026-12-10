@@ -565,7 +565,9 @@ def fbw_pitch_xml(p, iyy, S_ft2, c_ft):
     the type's g limits and an AoA limit, then dynamic inversion on Cmde plus an
     integrator. Pitch trim (what JSBSim's trim routine moves) adds straight to the
     elevator so the model trims; the stick alone commands pitch rate. Direct stick below ~65 kt and while the nose wheel is on the
-    ground (takeoff rotation, landing rollout), fly-by-wire once it lifts. The X-57 has no gmax and keeps direct stick, like the real one."""
+    ground (takeoff rotation, landing rollout), fly-by-wire once it lifts. The X-57 has no gmax and keeps direct stick, like the real one.
+    The pull-rate cap is (gmax - 1) g0 / V, the rate that holds gmax in a level pull; it was (gmax - 0.6), which let a
+    held full pull settle about 0.3 g over the limit (3.3 g on the 3 g bombers, 2.8 on the 2.5 g X-66A; Dec 10 2026)."""
     f = p["fcs"]; a = p["aero"]
     if not f.get("gmax"): return []
     gmax, gmin = f["gmax"], f.get("gmin", -3.0)
@@ -577,7 +579,7 @@ def fbw_pitch_xml(p, iyy, S_ft2, c_ft):
         '      <lag_filter name="fcs/fbw-stick"> <input>%s</input> <c1>6</c1> </lag_filter>' % ("fcs/pitch-input" if p.get("maritime") else "fcs/elevator-cmd-norm"),
         '      <fcs_function name="fcs/fbw-q-cmd"> <function> <max> <min>',
         '        <product> <property>fcs/fbw-stick</property> <table> <independentVar>fcs/fbw-stick</independentVar> <tableData> -1 %.4f\n 0 %.4f\n 1 %.4f </tableData> </table> </product>' % (-qmax, -qmax, -0.6 * qmax),
-        '        <quotient> <value>%.3f</value> %s </quotient>' % ((gmax - 0.6) * 32.174, V),
+        '        <quotient> <value>%.3f</value> %s </quotient>' % ((gmax - 1.0) * 32.174, V),
         '        <table> <independentVar>aero/alpha-deg</independentVar> <tableData> %.1f %.4f\n %.1f 0\n %.1f -0.3 </tableData> </table>' % (amax - 4, qmax, amax, amax + 6),
         '      </min>',
         '        <quotient> <value>%.3f</value> %s </quotient>' % ((gmin - 1.0) * 32.174, V),
@@ -585,12 +587,16 @@ def fbw_pitch_xml(p, iyy, S_ft2, c_ft):
         '      </max> </function> </fcs_function>',
         '      <summer name="fcs/fbw-q-error"> <input>fcs/fbw-q-cmd</input> <input>-velocities/q-aero-rad_sec</input> </summer>',
         '      <fcs_function name="fcs/fbw-reset"> <function> <ifthen> <or> <lt> <property>velocities/vc-kts</property> <value>55</value> </lt>'
-        ' <eq> <property>gear/unit[0]/WOW</property> <value>1</value> </eq> <eq> <property>simulation/sim-time-sec</property> <property>fcs/fbw-last-time</property> </eq> </or> <value>1</value> <value>0</value> </ifthen> </function> </fcs_function>',
+        ' <eq> <max> <property>gear/unit[1]/WOW</property> <property>gear/unit[2]/WOW</property> </max> <value>1</value> </eq> <eq> <property>simulation/sim-time-sec</property> <property>fcs/fbw-last-time</property> </eq> </or> <value>1</value> <value>0</value> </ifthen> </function> </fcs_function>',
         '      <integrator name="fcs/fbw-integrator"> <input>fcs/fbw-q-error</input> <c1>%.3f</c1> <trigger>fcs/fbw-reset</trigger> <clipto><min>-1</min><max>1</max></clipto> </integrator>' % ki,
         '      <fcs_function name="fcs/fbw-elevator"> <function> <difference> <product> <value>%.3f</value> <property>fcs/fbw-q-error</property>' % (-K),
         '        <quotient> <value>1</value> <max> <value>25</value> <property>aero/qbar-psf</property> </max> </quotient>'
         ' <table> <independentVar>velocities/mach</independentVar> <tableData> 0 1\n 0.9 1\n 1.2 1.333\n 2.0 1.818\n 4.0 2.857\n 8.0 4.0 </tableData> </table> </product> <sum> <property>fcs/fbw-integrator</property> <product> <value>-1</value> <property>fcs/pitch-trim-cmd-norm</property> </product> </sum> </difference> </function>',
         '        <clipto><min>-1</min><max>1</max></clipto> </fcs_function>',
         '      <fcs_function name="fcs/fbw-last-time"> <function> <property>simulation/sim-time-sec</property> </function> </fcs_function>',  # unchanged time = JSBSim trim running: keep the integrator at zero
-        '      <fcs_function name="fcs/fbw-weight"> <function> <product> <difference> <value>1</value> <property>gear/unit[0]/WOW</property> </difference>'
+        # Ground mode until the main wheels leave the runway (Cosmic Dec 10 2026), as fighter flight controls switch on weight on
+        # the mains: the stick moves the tail directly through the rotation, and the pitch-rate loop takes over at liftoff.
+        # Before, the loop took over when the nose wheel lifted, from a reset integrator, and the rotation stalled for about a
+        # second while the jet gained 20 kt, so the F-47 and F/A-XX lifted off above 200 kt.
+        '      <fcs_function name="fcs/fbw-weight"> <function> <product> <difference> <value>1</value> <max> <property>gear/unit[1]/WOW</property> <property>gear/unit[2]/WOW</property> </max> </difference>'
         ' <table> <independentVar>velocities/vc-kts</independentVar> <tableData> 55 0\n 75 1 </tableData> </table> </product> </function> </fcs_function>']

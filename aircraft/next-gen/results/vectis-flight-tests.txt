@@ -11,10 +11,10 @@ brakes off, idle 60 s              PASS  rolls to 1.7 kt
 hands-off 3000 ft 189 kt gear down PASS  trimmed, 30 s hands-off: altitude +3 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 10 deg, bank 0 deg 30 s later, sideslip settles under 0.1 deg
 hands-off 3000 ft 266 kt           PASS  trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 12 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
 hands-off 35000 ft M0.8            PASS  trimmed, 30 s hands-off: altitude +13 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 13 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
-takeoff (full dry power), rotate 140 kt PASS  airborne at 165 kt after 2945 ft of runway at 6.1 deg pitch (max 6.1 on the runway); anything but wheels touched: no; 15 s later 508 ft
+takeoff (full dry power), rotate 140 kt PASS  airborne at 151 kt after 2385 ft of runway at 6.9 deg pitch (max 6.9 on the runway); anything but wheels touched: no; 15 s later 426 ft
 cruise 35000 ft Mach 0.80          PASS  holds it at 84% throttle, 955 lb/h; with 85% of 4700 lb fuel: about 4.2 h, 1950 nm (no climb or reserve)
 top speed at 30000 ft (dry)        PASS  reaches Mach 0.87; target about 0.88
 service ceiling (half fuel)        PASS  still climbing 100 ft/min at 57490 ft; target 45000 ft or more
-catapult launch, full weight (14000 lb) PASS  launch bar down, shuttle 44000 lbf: off the end at 152 kt after 308 ft in 2.4 s, peak 3.4 g; sank 1 ft below the deck (water at 60 ft); 25 s after the shot +1122 ft and climbing 4255 ft/min; anything but wheels touched: no
-arrested landing, 140 kt approach, 10710 lb PASS  trimmed on the glide slope; touchdown at 14.4 ft/s sink, 140 kt, 2.3 deg pitch; wire run-out 314 ft in 2.7 s, peak 2.8 g; anything but wheels touched: no
+catapult launch, full weight (14000 lb) PASS  C-13-1, 310 ft power stroke, launch bar down, shuttle 42500 lbf: off the end at 150 kt after 319 ft in 2.6 s, peak 3.2 g; sank 1 ft below the deck (water at 60 ft); 25 s after the shot +1096 ft and climbing 4214 ft/min; anything but wheels touched: no
+arrested landing, 140 kt approach, 10710 lb PASS  trimmed on the glide slope; 0 kt wind over the deck; touchdown at 14.4 ft/s sink, 140 kt airspeed, 140 kt engaging (Mk 7 Mod 3: 130 kt at 50,000 lb), 9.3 M ft-lb (limit 47.5 M), 2.3 deg pitch; wire run-out 321 ft in 2.8 s (deck pendant run-out 344 ft), peak 2.7 g; anything but wheels touched: no
 ALL PASS
