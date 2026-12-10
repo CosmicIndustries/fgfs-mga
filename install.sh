@@ -271,6 +271,15 @@ if (( WITH_FGDATA )); then
   fi
 fi
 
+# ---------------- 4b. sky overlay (made from the FlightGear data's own shaders) ----------------
+if [[ -f "$fgdata/version" ]]; then
+  say "== sky overlay (thin-air haze and the ground past the drawn scenery at altitude)"
+  if (( DRY )); then say "  [dry-run] would write $SHARE/sky-overlay from $fgdata/Shaders"
+  elif ( set -o pipefail; python3 "$HERE/launcher/sky/make-sky-overlay.py" "$fgdata" "$SHARE/sky-overlay" | sed "s/^/  /" ); then :
+  else say "  sky overlay not made (FlightGear's shaders changed?); fgfs-mga flies with FlightGear's own sky"
+  fi
+fi
+
 # ---------------- 5. what's still missing ----------------
 say "== check"
 missing_pk=""
