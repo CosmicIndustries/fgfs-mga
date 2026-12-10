@@ -74,16 +74,21 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
 - Carrier start (`--carrier=Nimitz --parkpos=cat-1`): FlightGear trims the jet before the deck is loaded, which
   left it 35 deg nose-up; `Nasal/carrier-start.nas` trims again once the main wheels are on the deck.
 - Approach mode (`ap/approach-engage`), in the flight controls at 120 Hz, in the spirit of Precision Landing
-  Mode with the approach power compensator: holds a flight path angle (`ap/gamma-cmd-deg`) and a bank angle
-  (`ap/roll-cmd-deg`), and the autothrottle holds on-speed AoA. It drops out at touchdown. Nothing drives it yet
-  but the carrier test script; a pilot-facing control comes later.
+  Mode with the approach power compensator: holds a flight path angle (`ap/gamma-cmd-deg`), a glide-slope height
+  handed over as a reference and its rate (`ap/glide-*`, extrapolated in the FCS so frame rate doesn't matter),
+  a bank angle (`ap/roll-cmd-deg`), and the autothrottle holds on-speed AoA. It drops out at touchdown.
+  Standalone: glide slope held within 2 ft, AoA within 0.8 deg, on all four carrier jets.
+- Carrier demos, in the jet (Cosmic menu) or from the launcher (`fgfs-mga demo catapult|trap [jet]`):
+  catapult launch with holdback, shot, hands-off climb-out to 1,500 ft; and an automatic landing from 1.5 nm
+  (like ACLS mode I) at 30% fuel: the hook tip flies a 3.5 deg glide slope to the deck between the 2 and 3
+  wires, leading the moving ship, full power at touchdown, idle and hook up once stopped, climb-out on a bolter.
 - All eleven jets carry a forceless contact (`GROUND_CACHE_REACH`). FlightGear's ground cache is a ball around
   the VRP (the nose tip here) sized by the farthest contact from the CG, and the main wheels sat at its edge. On
   a runway that never showed; on a carrier the jet was thrown off the deck as soon as it rolled.
-- FlightGear on the ROCK 5B+ (Dec 10 2026, F/A-XX, Nimitz): catapult shot level the whole stroke, 176 kt off the
-  bow at about 3.4 g, sank 3 ft, climbing 4 s later. Approach from 1.5 nm in approach mode, leading the ship:
-  on centreline (0.2 m), 3-wire, stopped in about 2 s. It engaged at 147 kt over the deck, faster than the
-  Mk 7's 130 kt rating, so the approach speed still needs work.
+- FlightGear on the ROCK 5B+ (Dec 10 2026, F/A-XX, Nimitz, 15 kt wind plus the ship's 16 kt, through
+  `fgfs-mga demo`): catapult at full fuel, off the bow at 181 kt over the deck, sank 10 ft, climbing, handed back
+  at 1,500 ft. Landing at 49,700 lb: on speed (AoA 8.8 deg), glide slope within 1 ft at the ramp, 3-wire,
+  engaged at 98 kt over the deck (Mk 7 Mod 3 rating: 130 kt at 50,000 lb).
 - Standalone tests (`python3 tools/tests.py OUTDIR faxx carrier`): full-weight shots end at 139 to 160 kt;
   arrested landings from a 3.5 deg glide slope stop in 321 to 338 ft at 2.1 to 3.0 g, under 47.5 M ft-lb.
 - `COSMIC_FITOUT=0 python3 tools/build.py OUTDIR` rebuilds the models without these additions.

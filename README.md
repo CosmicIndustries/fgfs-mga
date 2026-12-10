@@ -45,6 +45,15 @@ fgfs-mga --old               # the older 2024.1.1 build, if the new one misbehav
 fgfs-mga controls gui        # stick setup: dead zones, curves, limits, force feedback
 ```
 
+## Demos
+
+    fgfs-mga demo                      # list them
+    fgfs-mga demo catapult [jet]       # carrier catapult launch (F/A-XX by default; also fury, yfq42, vectis)
+    fgfs-mga demo trap [jet]           # automatic carrier landing from 1.5 nm behind the ship
+    fgfs-mga demo walker [jet]         # step out of the jet as the Aquila walker
+
+Other fgfs-mga words (a preset like `fast`, extra `--options`) can follow.
+
 ## Photo scenery
 
 Photo scenery (`~/.fgfs/Scenery-Addons/Orthophotos`) around KEZM looked like FlightGear's generic yellow crop fields in the autumn and winter months, while the same setup looked right at PAHO. The photos were loading; FlightGear's ALS terrain shaders then applied their "autumn colours" tint on top, masked by the generic landclass texture underneath, which repainted the photo in that texture's field pattern. Run this once after installing the FlightGear data:

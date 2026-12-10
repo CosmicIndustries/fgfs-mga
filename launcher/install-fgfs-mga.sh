@@ -138,6 +138,13 @@ else
 #   fgfs-mga list                  aircraft, presets, builds and tools, and what's installed
 #   fgfs-mga audit                 read-only scan for every FlightGear launcher on this machine
 #   fgfs-mga raw [options] -- ARGS fgfs + add-ons + ARGS, nothing else
+#   fgfs-mga demo [NAME] [JET] [options]  demos with the Cosmic jets (no NAME: list them)
+#       catapult   F/A-XX on the Nimitz's catapult 1: launch bar, run-up on the holdback, shot, climb-out
+#       trap       F/A-XX 1.5 nm behind the Nimitz: automatic carrier landing onto the wires
+#       walker     F/A-XX at KEZM: the pilot climbs out in the Aquila jet helmet, orbit view
+#     JET: faxx (default), vectis, yfq42, fury for catapult and trap; any Cosmic crewed jet for walker
+#     (f47 faxx x59 sr72 b21 x66 x57). Carrier demos use 15 kt of wind down the angled deck, which with the
+#     ship's own speed gives the 25 to 30 kt over the deck that carriers make for launches and recoveries.
 #   fgfs-mga legacy [aeonwave] ... run your original training launcher from the backup
 # Tools (your own scripts, kept as they were):
 #   fgfs-mga gui [low|balanced|visual]  FlightGear's own launcher window (was fg-rock5b)
@@ -185,7 +192,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.2.0"
+VERSION="1.3.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -257,7 +264,7 @@ FLEET_NAMES="warrior archer archer-trainer arrow seminole seneca cabri r22 r44 c
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'fgfs-mga: %s\n' "$*" >&2; }
 die()  { printf 'fgfs-mga: %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,48p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,63p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # Short name -> "folder id". Same table the old fgfs-mga-fleet used.
 fleet_map() {
@@ -769,6 +776,37 @@ do_legacy() {
   exec bash "$f" "$@"
 }
 
+# ---------- demos ----------
+do_demo() {
+  local d="${1:-}"; [[ $# -gt 0 ]] && shift
+  local jet="faxx"
+  if [[ -n "${1:-}" && "${1:0:1}" != "-" ]]; then jet="$1"; shift; fi
+  local id
+  case "${jet,,}" in
+    faxx|f/a-xx|fa-xx) id=Cosmic-FAXX ;;  vectis) id=Cosmic-Vectis ;;  yfq42|yfq-42|yfq-42a) id=Cosmic-YFQ42 ;;
+    fury|yfq44|yfq-44|yfq-44a) id=Cosmic-YFQ44 ;;  f47|f-47) id=Cosmic-F47 ;;  x59|x-59) id=Cosmic-X59 ;;
+    sr72|sr-72) id=Cosmic-SR72 ;;  b21|b-21) id=Cosmic-B21 ;;  x66|x-66|x-66a) id=Cosmic-X66 ;;  x57|x-57) id=Cosmic-X57 ;;
+    *) id="$jet" ;;
+  esac
+  case "$d" in
+    ""|list|help)
+      say "Demos (fgfs-mga demo NAME [JET] [options]):"
+      say "  catapult   on the Nimitz's catapult 1: launch bar, run-up on the holdback, shot, climb-out to 1,500 ft"
+      say "  trap       1.5 nm behind the Nimitz: automatic carrier landing onto the wires (30% fuel)"
+      say "  walker     at KEZM: the pilot climbs out in the Aquila jet helmet, orbit view"
+      say "JET for catapult and trap: faxx (default), vectis, yfq42, fury. In flight, the Cosmic menu has the same two"
+      say "carrier demos."; exit 0 ;;
+    catapult|cat|launch)
+      exec "$0" "$id" "$@" --carrier=Nimitz --parkpos=cat-1 --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=catapult ;;
+    trap|landing|recovery)
+      exec "$0" "$id" "$@" --carrier=Nimitz --carrier-position=FLOLS --offset-distance=1.5 --vc=140 --in-air \
+        --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=trap ;;
+    walker|helmet)
+      exec "$0" "$id" "$@" --timeofday=noon --prop:/sim/cosmic/demo=walker ;;
+    *) die "no demo called '$d' (fgfs-mga demo lists them)" ;;
+  esac
+}
+
 # ---------- argument parsing ----------
 DRY=0
 MODE=run
@@ -777,6 +815,7 @@ case "${1:-}" in
   audit)   shift; do_audit; exit 0 ;;
   legacy)  shift; do_legacy "$@" ;;
   raw)     shift; MODE=raw ;;
+  demo|demos) shift; do_demo "$@" ;;
   gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test)
            DRY=0; t="$1"; shift
            [[ "${1:-}" == -n || "${1:-}" == --dry-run ]] && { DRY=1; shift; }
