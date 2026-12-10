@@ -37,14 +37,18 @@ var retrim = func {
 # ---- catapult demo ----
 var climb = nil;
 var climb_out = func {
-    # hands-off climb-out after the shot: 8 deg flight path, wings level, full power, gear up; hand back at 1,500 ft
+    # hands-off climb-out after the shot: 8 deg flight path, wings level, gear and flaps up, 300 kt; hand back at 1,500 ft
     setprop("/fdm/jsbsim/ap/at-engage", 0); setprop("/fdm/jsbsim/ap/roll-cmd-deg", 0); setprop("/fdm/jsbsim/ap/glide-engage", 0);
     setprop("/fdm/jsbsim/ap/gamma-cmd-deg", 8); setprop("/fdm/jsbsim/ap/approach-engage", 1);
     settimer(func setprop("/controls/gear/gear-down", 0), 3);
+    settimer(func setprop("/controls/flight/flaps", 0), 6);
     climb = maketimer(0.5, func {
+        # full power until about 280 kt, then hold about 300 kt in the climb, as a pilot would
+        var ias = getprop("/velocities/airspeed-kt") or 0;
+        setthr(math.max(0.3, math.min(1.0, 0.6 + 0.02 * (300 - ias))));
         if ((getprop("/position/altitude-agl-ft") or 0) < 1500) return;
         climb.stop(); setprop("/fdm/jsbsim/ap/approach-engage", 0); setprop("/fdm/jsbsim/ap/at-engage", 1);
-        setthr(0.85); say("1,500 ft: you have the jet.");
+        say(sprintf("1,500 ft, %.0f kt: you have the jet.", ias));
     });
     climb.start();
 };
