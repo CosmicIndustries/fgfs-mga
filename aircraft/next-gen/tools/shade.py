@@ -57,7 +57,8 @@ def render(T, eye, tgt, fov=40, W=640, H=420):
 if __name__ == "__main__":
     name, out = sys.argv[1], sys.argv[2]
     spec, objs = build.BUILDERS[name]()
-    if "--fit" in sys.argv: build.fit_out(name, spec, objs)
+    if "--fit" in sys.argv or "--pit" in sys.argv: build.fit_out(name, spec, objs)
+    if "--pit" in sys.argv: build.cockpit(name, spec, objs)
     T = tris(objs)
     views = [a for a in sys.argv[3:] if not a.startswith("--")]
     tiles = []

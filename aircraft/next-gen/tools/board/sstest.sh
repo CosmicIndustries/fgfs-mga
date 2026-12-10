@@ -5,7 +5,9 @@
 #   glow: SR-72 at Mach 5.8 and 80,000 ft. Logs edge temperature and glow colour; shots outside and in.
 MODE=${1:-boom}
 case "$MODE" in boom) JET=faxx; A=Cosmic-FAXX; ARGS="--altitude=3000 --mach=1.25 --heading=270";;
-                glow) JET=sr72; A=Cosmic-SR72; ARGS="--altitude=80000 --mach=5.8 --heading=270";; *) exit 2;; esac
+                glow) JET=sr72; A=Cosmic-SR72; ARGS="--altitude=80000 --mach=5.8 --heading=270";;
+                pit-faxx) JET=faxx; A=Cosmic-FAXX; ARGS="--carrier=Nimitz --carrier-position=FLOLS --offset-distance=6 --altitude=2000 --vc=280";;
+                pit-x59) JET=x59; A=Cosmic-X59; ARGS="--altitude=30000 --mach=0.9 --heading=270";; *) exit 2;; esac
 OUT=$HOME/cosmic-fleet/supersonic/test-$MODE
 mkdir -p "$OUT"; rm -f "$OUT"/*.png "$OUT"/*.log
 NAS=$HOME/.fgfs/Aircraft-eval/$A/Nasal/supersonic.nas
@@ -25,11 +27,16 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
   var at = func(t, k, f) { if (t >= k and !done[k ~ ""]) { done[k ~ ""] = 1; f(); } };
   var seq = maketimer(0.5, func {
     var t = getprop("/sim/time/elapsed-sec") - t0;
-    for (var i = 0; i < 3; i += 1) setprop("/controls/engines/engine[" ~ i ~ "]/throttle", 1.0);
+    if (substr(MODE, 0, 3) != "pit") for (var i = 0; i < 3; i += 1) setprop("/controls/engines/engine[" ~ i ~ "]/throttle", 1.0);
     var cam = func(v, h, p) { setprop("/sim/current-view/view-number", v); setprop("/sim/current-view/heading-offset-deg", h); setprop("/sim/current-view/pitch-offset-deg", p); };
     var snap = func(w) { fgcommand("screen-capture"); print("SSSHOT " ~ w); };
     at(t, 1, func { setprop("/sim/hud/visibility[1]", 0); setprop("/controls/gear/gear-down", 0); });
-    if (MODE == "boom") {
+    if (substr(MODE, 0, 3) == "pit") {
+      at(t, 3, func cam(0, 0, -12));
+      at(t, 10, func snap("cockpit"));
+      at(t, 11, func cam(0, 0, -25));
+      at(t, 15, func snap("cockpit look down"));
+    } elsif (MODE == "boom") {
       at(t, 2, func setprop("/sim/current-view/view-number", 2));
       at(t, 12, func snap("chase full burner"));
       at(t, 13, func cam(1, 150, -8));

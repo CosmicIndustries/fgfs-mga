@@ -18,7 +18,7 @@ import pitart
 
 KIND = dict(f47="fighter", faxx="fighter", x59="fighter", sr72="fighter",
             b21="sidebyside", x66="airliner", x57="ga")
-HUD = ("sr72",)                        # combiner glass drawn (X-59 flies on its XVS screen, no HUD glass)
+HUD = ("sr72",)                        # combiner glass drawn (the X-59 flies on its XVS screen, drawn below)
 HMD = ("f47", "faxx")                  # helmet-mounted display instead of a HUD, as on the F-35
 PAGES = dict(f47=("pfd", "tsd", "eng"), faxx=("pfd", "tsd", "eng"), sr72=("pfd", "nav", "eng"),
              x59=("pfd", "nav", "eng"), b21=("pfd", "tsd", "eng"), x66=("pfd", "nav", "eng"),
@@ -176,6 +176,26 @@ def build(name, spec, objs):
         quad(g, Cc, hu, hn, 0.14, 0.08, HUDGLASS, flags=0x20)
         for s in (-1, 1):
             cylinder(plain, (hx + 0.06, s * 0.075, gz_top + 0.02), (hx + 0.025, s * 0.075, gz_top + 0.095), 0.004, DARK, n=6)
+
+    if name == "x59":   # eXternal Vision System: the X-59 has no forward window; a 4K screen stands where it would be
+        xu, xn = _plane(6)
+        xw, xh = 0.34, 0.19
+        Cx = (ex - D - 0.02, 0.0, gz_top + 0.01 + xh / 2 + 0.02)
+        mon = P.add(Obj("xvs_monitor"))
+        box(mon, Cx[0] - 0.035, 0, Cx[2], 0.05, xw + 0.03, xh + 0.03, DARK)
+        box(mon, Cx[0] - 0.02, 0, gz_top + 0.005, 0.12, 0.10, 0.02, DARK)
+        P.display("disp_xvs", "xvs", Cx, xu, xn, xw, xh)
+        dz = Cx[2] - ez
+        spec["xvs"] = dict(vfov=math.degrees(2 * math.atan(xh / 2 / D)), es=math.degrees(math.atan2(dz, D)))
+
+    # ---- rudder pedals: one pair per seat under the panel, moving with the rudder
+    for k, s in enumerate(seats):
+        for side in (-1, 1):
+            pd = P.add(Obj("pedal_%s_%d" % ("l" if side < 0 else "r", k)))
+            px, py, pz = ex - D + 0.10, s + side * 0.11, ez - 0.86
+            cylinder(pd, (px + 0.10, py, pz + 0.16), (px, py, pz), 0.012, METAL, n=6)          # pedal arm
+            box(pd, px - 0.01, py, pz - 0.02, 0.03, 0.09, 0.16, DARK)                       # pedal plate
+            P.movers.append((pd.name, px, py, pz, "pedal_l" if side < 0 else "pedal_r"))
 
     # ---- consoles / pedestal / walls
     if kind == "fighter":
@@ -349,6 +369,40 @@ var nav = func(g, w, h, tsd = 0) {
     m.wind = txt(g, w - 10, 18, 18, CYAN, "right-center");
     m.pos = txt(g, 10, h - 16, 15, DIM);
     txt(g, w - 10, h - 16, 15, CYAN, "right-center").setText(tsd ? "TSD  40 NM" : "MAP  40 NM");
+    # real traffic only: FlightGear's AI and multiplayer aircraft, tankers, ships and carriers within 40 NM
+    # (ring at R), plus the active route waypoint. Redrawn 3 times a second.
+    var tracks = g.createChild("group"); var tick = 0;
+    var draw_tracks = func(hd) {
+        tracks.removeAllChildren();
+        var own = geo.aircraft_position();
+        var ai = props.globals.getNode("/ai/models");
+        if (ai != nil) foreach (var n; ai.getChildren()) {
+            var t = n.getName();
+            if (t != "aircraft" and t != "multiplayer" and t != "tanker" and t != "carrier" and t != "ship") continue;
+            if (!(n.getValue("valid") or 0)) continue;
+            var la = n.getValue("position/latitude-deg"); var lo = n.getValue("position/longitude-deg");
+            if (la == nil or lo == nil) continue;
+            var c = geo.Coord.new().set_latlon(la, lo);
+            var d = own.distance_to(c) / 1852; if (d > 40) continue;
+            var a = (own.course_to(c) - hd) * D2R; var px = cx + R * d / 40 * math.sin(a); var py = cy - R * d / 40 * math.cos(a);
+            var col = (t == "carrier" or t == "ship") ? WHITE : ((t == "tanker") ? GRN : CYAN);
+            if (t == "carrier" or t == "ship")
+                tracks.createChild("path").moveTo(px, py - 8).lineTo(px + 8, py).lineTo(px, py + 8).lineTo(px - 8, py).close()
+                    .setColor(col[0], col[1], col[2]).setStrokeLineWidth(2);
+            else rc(tracks, px - 6, py - 6, 12, 12, col, nil, 2);
+            var cs = n.getValue("callsign") or n.getValue("name") or "";
+            if (cs != "") txt(tracks, px + 10, py - 8, 12, col).setText(substr(cs, 0, 8));
+        }
+        var wla = getprop("/autopilot/route-manager/wp/latitude-deg"); var wlo = getprop("/autopilot/route-manager/wp/longitude-deg");
+        if (getprop("/autopilot/route-manager/active") and wla != nil and wlo != nil) {
+            var c = geo.Coord.new().set_latlon(wla, wlo);
+            var d = own.distance_to(c) / 1852;
+            if (d <= 40) {
+                var a = (own.course_to(c) - hd) * D2R; var px = cx + R * d / 40 * math.sin(a); var py = cy - R * d / 40 * math.cos(a);
+                tracks.createChild("path").circle(7, px, py).setColor(1.0, 0.35, 0.95).setStrokeLineWidth(2);
+            }
+        }
+    };
     m.update = func {
         var hd = num("/orientation/heading-magnetic-deg", num("/orientation/heading-deg"));
         rose.setRotation(-hd * D2R);
@@ -356,6 +410,7 @@ var nav = func(g, w, h, tsd = 0) {
         m.hd.setText(sprintf("%%03d", hd));
         m.wind.setText(sprintf("%%03d/%%2d", num("/environment/wind-from-heading-deg"), num("/environment/wind-speed-kt")));
         m.pos.setText(sprintf("%%.3f %%.3f", num("/position/latitude-deg"), num("/position/longitude-deg")));
+        tick += 1; if (math.mod(tick, 5) == 1) draw_tracks(hd);
     };
     return m;
 };
@@ -394,6 +449,47 @@ var eng = func(g, w, h) {
     return m;
 };
 
+var XVS_VFOV = %(xvs_vfov).2f; var XVS_ES = %(xvs_es).2f;
+# X-59 eXternal Vision System screen. The real one shows a forward camera picture with symbology over it;
+# here a synthetic sky and ground stand in for the camera. The screen is conformal: it spans XVS_VFOV degrees
+# as seen from the pilot's eye and sits XVS_ES degrees off the nose line, so its horizon lines up with the
+# real one beside the nose, as the camera picture does.
+var xvs = func(g, w, h) {
+    var m = {};
+    var ppd = h / XVS_VFOV; var cx = w / 2; var cy = h / 2; var by = cy + XVS_ES * ppd;
+    var roll = g.createChild("group"); roll.setTranslation(cx, by);
+    var pg = roll.createChild("group");
+    rc(pg, -3 * w, -6 * h, 6 * w, 6 * h, [0.27, 0.46, 0.70], [0.27, 0.46, 0.70], 1);
+    rc(pg, -3 * w, 0, 6 * w, 6 * h, [0.33, 0.31, 0.22], [0.33, 0.31, 0.22], 1);
+    for (var k = 1; k <= 6; k += 1) ln(pg, -3 * w, k * k * 4, 3 * w, k * k * 4, [0.27, 0.26, 0.19], 1);
+    ln(pg, -3 * w, 0, 3 * w, 0, WHITE, 2);
+    for (var p = -30; p <= 30; p += 5) {
+        if (p == 0) continue;
+        var l = w * ((math.mod(p, 10) == 0) ? 0.09 : 0.045);
+        ln(pg, -l, -p * ppd, l, -p * ppd, GRN, 2);
+        if (math.mod(p, 10) == 0) txt(pg, l + 6, -p * ppd, 13, GRN).setText(sprintf("%%d", p));
+    }
+    ln(g, cx - 18, by, cx - 8, by, GRN, 2); ln(g, cx + 8, by, cx + 18, by, GRN, 2);   # nose (boresight)
+    var fpm = g.createChild("group");
+    fpm.createChild("path").circle(8, 0, 0).setColor(GRN[0], GRN[1], GRN[2]).setStrokeLineWidth(2);
+    ln(fpm, -20, 0, -8, 0, GRN, 2); ln(fpm, 8, 0, 20, 0, GRN, 2); ln(fpm, 0, -8, 0, -16, GRN, 2);
+    m.spd = txt(g, 10, cy, 18, GRN, "left-center");
+    m.alt = txt(g, w - 10, cy, 18, GRN, "right-center");
+    m.mach = txt(g, 10, cy + 22, 14, GRN, "left-center");
+    m.hdg = txt(g, cx, 14, 15, GRN, "center-center");
+    txt(g, 8, h - 10, 11, DIM, "left-center").setText("XVS  SYNTHETIC");
+    m.update = func {
+        pg.setTranslation(0, num("/orientation/pitch-deg") * ppd);
+        roll.setRotation(-num("/orientation/roll-deg") * D2R);
+        fpm.setTranslation(cx - num("/fdm/jsbsim/aero/beta-deg") * ppd, by + num("/fdm/jsbsim/aero/alpha-deg") * ppd);
+        m.spd.setText(sprintf("%%3d KT", num("/velocities/airspeed-kt")));
+        m.alt.setText(sprintf("%%5d FT", num("/position/altitude-ft")));
+        m.mach.setText(sprintf("M %%.2f", num("/velocities/mach")));
+        m.hdg.setText(sprintf("%%03d", num("/orientation/heading-magnetic-deg", num("/orientation/heading-deg"))));
+    };
+    return m;
+};
+
 %(hmd_code)s
 var HMD_ON = %(hmd)d;
 var SCREENS = [%(screens)s];
@@ -407,7 +503,8 @@ var start = func {
         cv.addPlacement({"node": s[0], "emission": 1});
         cv.setColorBackground(0.015, 0.024, 0.04, 1);
         var g = cv.createGroup();
-        var p = (s[1] == "pfd") ? pfd(g, s[2], s[3]) : ((s[1] == "eng") ? eng(g, s[2], s[3]) : nav(g, s[2], s[3], s[1] == "tsd"));
+        var p = (s[1] == "pfd") ? pfd(g, s[2], s[3]) : ((s[1] == "eng") ? eng(g, s[2], s[3]) :
+                ((s[1] == "xvs") ? xvs(g, s[2], s[3]) : nav(g, s[2], s[3], s[1] == "tsd")));
         append(pages, p);
     }
     if (HMD_ON) { hmd.init(); append(pages, hmd); }
@@ -533,4 +630,5 @@ def nasal(spec):
     screens = ", ".join('["%s", "%s", %d, %d]' % (o, p, w, h) for o, p, w, h in c["displays"])
     return NASAL % dict(title=spec["title"], neng=max(1, len(spec["engines"])), electric=1 if spec.get("electric") else 0,
                         maxrpm=int(spec.get("max_rpm", 2700)), screens=screens,
-                        hmd=1 if spec["name"] in HMD else 0, hmd_code=HMD_NAS if spec["name"] in HMD else "")
+                        hmd=1 if spec["name"] in HMD else 0, hmd_code=HMD_NAS if spec["name"] in HMD else "",
+                        xvs_vfov=spec.get("xvs", {}).get("vfov", 15.0), xvs_es=spec.get("xvs", {}).get("es", 0.0))

@@ -4,7 +4,7 @@
   "S_ft2": 1632.0,
   "mac_m": 3.16,
   "cg_x": 20.09,
-  "triangles": 3556,
+  "triangles": 3684,
   "gear": [
    [
     "NOSE_LG",
@@ -267,6 +267,34 @@
      "gear"
     ],
     [
+     "pedal_l_0",
+     1.68,
+     -0.61,
+     0.040000000000000036,
+     "pedal_l"
+    ],
+    [
+     "pedal_r_0",
+     1.68,
+     -0.39,
+     0.040000000000000036,
+     "pedal_r"
+    ],
+    [
+     "pedal_l_1",
+     1.68,
+     0.39,
+     0.040000000000000036,
+     "pedal_l"
+    ],
+    [
+     "pedal_r_1",
+     1.68,
+     0.61,
+     0.040000000000000036,
+     "pedal_r"
+    ],
+    [
      "stick",
      1.8199999999999998,
      -0.5,
@@ -292,6 +320,10 @@
     "pit_lower",
     "gear_handle",
     "pit_mcp",
+    "pedal_l_0",
+    "pedal_r_0",
+    "pedal_l_1",
+    "pedal_r_1",
     "pit_console_l",
     "pit_console_r",
     "pit_pedestal",
