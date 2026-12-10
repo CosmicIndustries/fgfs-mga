@@ -50,6 +50,20 @@ Left alone: `/usr/local/bin/fgfs` and the three system FlightGear menu entries (
 Archived by `archive-downloads.sh`: the old `fgfs-mga-training` copy (KCON + R44), `fg_aeonwave_3124_compat_build.sh`, `fg_aeonwave_3124_zeroxml_fix.sh`, `fg_aeonwave_audio_triage.sh` (all aimed at a `build-aeonwave-3124` folder that's no longer on the board), `fg_aircraft_launcher_cleanup.py`, `fg_aircraft_search_path_dedup.py`, `fg_aircraft_sweeper.py`, and the `cosmicindustries.github.io-*.log`.
 Kept: the four `patch_launcher_*.py` (needed again if the FG source is reset), and `FG_INTEGRATION_README.md`, `fg_telemetry_out.xml`, `fg_weather_in.xml`.
 
+## Sky at altitude (Dec 10)
+FlightGear's ALS haze treats the air above the boundary layer as one uniform haze, so from a jet at 30,000 to
+100,000 ft the ground below is veiled white, and past the scenery FlightGear draws (about 30 km) the ground is
+one flat haze colour. fgfs-mga now passes a small sky overlay with `--data` (FlightGear looks there before
+FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shaders and changes them.
+- `Shaders/hazes.frag`: above 6 km (about 20,000 ft) the haze thins with the mean air density of the column
+  below the eye (scale height 8.5 km): 1.0 at 6 km, 0.45 at 80,000 ft, never below 0.3. Lower down nothing changes.
+- `Shaders/skydome-ALS.frag`: from above the haze layer, the ground past the drawn scenery shows through the
+  haze (darker and bluer looking down, hazy and bright toward the horizon) with the same thinning.
+- The installer writes it to `~/.local/share/fgfs-mga/sky-overlay` from your FlightGear data. fgfs-mga only uses it
+  when it was made from the same FlightGear data version; `--no-sky` (or `SKY=0` in the config) flies without it.
+- Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
+  100,000 ft), and above about 200,000 ft the ground past the scenery is black (FlightGear's own space colour).
+
 ## 1.3.0 (Nov 24): FlightGear launcher pages
 
 These live in the FlightGear source patch (`flightgear-2024.1.7/`), so they arrive with the rebuilt `fgfs`.

@@ -179,6 +179,7 @@ else
 #       --addons "A B"      load only these add-ons (folder names or full paths)
 #       --input MODE        event (default: Saitek sticks on this kernel) | joystick | both | off
 #       --no-photoscenery   don't turn on the photoscenery overlay
+#       --no-sky            FlightGear's own sky and haze (leave out the fgfs-mga sky overlay)
 #       --no-terrasync      don't download scenery
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
@@ -228,6 +229,9 @@ AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fg
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
                                     #   frozen (PipeWire says RUNNING, the card stopped; HDMI 1, Nov 2026). 0 = off
 PHOTOSCENERY=1                      # turn on the photoscenery overlay when Scenery-Addons/Orthophotos exists
+SKY=1                               # fgfs-mga sky overlay: above 20,000 ft the haze thins with the air and the
+                                    #   ground past the drawn scenery shows through it (0 = FlightGear's own sky)
+SKY_OVERLAY=""                      # empty = ~/.local/share/fgfs-mga/sky-overlay (a FlightGear --data folder)
 DEVELOPER=0                         # 1 = FlightGear developer mode (shows developer alerts, e.g. one
                                     #     "texture size not a power-of-two" line per GUI image)
 FFB="auto"                          # force feedback bridge: auto = on when the Evo Force has its force-feedback
@@ -876,6 +880,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --input)       need "$@"; INPUT="$2"; shift ;;
     --input=*)     INPUT="${1#*=}" ;;
     --no-photoscenery) PHOTOSCENERY=0 ;;
+    --no-sky)      SKY=0 ;;
     --fullscreen)  FULLSCREEN=1 ;;
     --window)      need "$@"; WINDOW="$2"; shift ;;
     --fps)         FPS=1 ;;
@@ -986,6 +991,16 @@ INPUT_ARGS=(); input_args "$INPUT"; ARGS+=("${INPUT_ARGS[@]}")
 PHOTO=""
 if (( PHOTOSCENERY )) && [[ ":$FG_SCENERY_DIRS:" == *":$FG_HOME_DIR/Scenery-Addons:"* && -d "$FG_HOME_DIR/Scenery-Addons/Orthophotos" ]]; then
   ARGS+=(--prop:bool:/sim/rendering/photoscenery/enabled=true); PHOTO=", photoscenery"
+fi
+# Sky overlay: two ALS shaders made from this FlightGear data's own (launcher/sky/make-sky-overlay.py).
+# Only used when it was made from the same fgdata version, so a FlightGear update never mixes shaders.
+[[ -n "$SKY_OVERLAY" ]] || SKY_OVERLAY="$HOME/.local/share/fgfs-mga/sky-overlay"
+if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
+  if [[ "$(cat "$SKY_OVERLAY/fgdata-version" 2>/dev/null)" == "$(cat "$FG_ROOT_DIR/version" 2>/dev/null)" ]]; then
+    ARGS+=("--data=$SKY_OVERLAY"); PHOTO="$PHOTO, sky"
+  else
+    warn "sky overlay left out: made for another FlightGear data version (rebuild: python3 launcher/sky/make-sky-overlay.py)"
+  fi
 fi
 # FlightGear saves the last sound device; an AeonWave-only name left there makes OpenAL fail over with errors,
 # and the AeonWave "Audio Stream" device writes to a file instead of the speakers. Set it every start.
