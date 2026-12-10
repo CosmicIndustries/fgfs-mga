@@ -22,6 +22,7 @@
         <pitch-offset-deg>-8</pitch-offset-deg>
       </config>
     </view>
+    <hud> <path n="1">Huds/default.xml</path> <visibility n="1">true</visibility> </hud>
     <systems> <property-rule n="100"> <name>maritime-controls</name> <path>Aircraft/Cosmic-FAXX/Systems/maritime-controls.xml</path> </property-rule> </systems>
   </sim>
   <controls>

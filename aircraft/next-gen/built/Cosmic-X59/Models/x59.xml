@@ -8,4 +8,22 @@
     <condition> <greater-than> <property>gear/gear[0]/position-norm</property> <value>0.05</value> </greater-than> </condition>
   </animation>
 
+  <model> <name>asi-0</name> <path>Aircraft/Instruments-3d/asi300/asi300-3d.xml</path>
+    <offsets> <x-m>10.284</x-m> <y-m>0.000</y-m> <z-m>0.500</z-m> </offsets> </model>
+  <model> <name>adi-1</name> <path>Aircraft/Instruments-3d/attitude-indicator.xml</path>
+    <offsets> <x-m>10.284</x-m> <y-m>0.000</y-m> <z-m>0.410</z-m> </offsets> </model>
+  <model> <name>alt-2</name> <path>Aircraft/Instruments-3d/alt/alt.xml</path>
+    <offsets> <x-m>10.284</x-m> <y-m>0.000</y-m> <z-m>0.320</z-m> </offsets> </model>
+  <model> <name>hdg-3</name> <path>Aircraft/Instruments-3d/hi/hi.xml</path>
+    <offsets> <x-m>10.284</x-m> <y-m>0.000</y-m> <z-m>0.230</z-m> </offsets> </model>
+  <model> <name>vsi-4</name> <path>Aircraft/Instruments-3d/vsi/vsi.xml</path>
+    <offsets> <x-m>10.284</x-m> <y-m>0.090</y-m> <z-m>0.320</z-m> </offsets> </model>
+  <animation> <type>rotate</type> <object-name>stick</object-name> <property>controls/flight/elevator</property> <factor>-12</factor>
+    <center> <x-m>10.900</x-m> <y-m>0.270</y-m> <z-m>0.150</z-m> </center> <axis> <x>0</x> <y>1</y> <z>0</z> </axis> </animation>
+  <animation> <type>rotate</type> <object-name>stick</object-name> <property>controls/flight/aileron</property> <factor>20</factor>
+    <center> <x-m>10.900</x-m> <y-m>0.270</y-m> <z-m>0.150</z-m> </center> <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>
+  <animation> <type>translate</type> <object-name>throttle</object-name> <property>controls/engines/engine[0]/throttle</property> <factor>0.10</factor>
+    <axis> <x>-1</x> <y>0</y> <z>0</z> </axis> </animation>
+  <animation> <type>select</type> <object-name>cockpit</object-name> <object-name>cockpit_displays</object-name> <object-name>stick</object-name> <object-name>stick_r</object-name> <object-name>throttle</object-name>
+    <condition> <property>sim/current-view/internal</property> </condition> </animation>
 </PropertyList>

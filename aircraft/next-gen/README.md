@@ -76,3 +76,12 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
 - **Fly-by-wire pitch law** on every type but the X-57 (which flies with plain stick like the real one). The stick commands pitch rate, neutral stick holds attitude, and the law caps g and angle of attack: about 9 g for F-47, Fury, YFQ-42A and Vectis, 7.5 g for F/A-XX, 5 g for X-59, 3 g for B-21, RQ-180 and SR-72, 2.5 g for X-66A. Full aft stick used to pull 11 to 14 g and tumble. Below about 65 kt and while the nose wheel is on the ground the stick moves the elevator directly, so rotation and rollout feel normal. Pitch trim adds straight to the elevator, which keeps JSBSim's trim routine working.
 - **F-22**: the JSBSim f22.xml rate-command loop had no angle-of-attack limit (full aft stick went past 100 degrees and tumbled) and its lift curve was a straight line to CL 2.3 at 45 degrees. It now limits AoA to 60 degrees gear up and 22 degrees gear down, and lift rounds over to CL 1.84 near 40 degrees then falls off. The change is in `f22/f22-arcade-2026-12-10.patch`; re-apply it if `make_fdm.py` regenerates the file.
 - All flight tests re-run and passing; results in `results/` and `f22/results/fdm-test-results.txt`.
+
+## Cockpits (Dec 10 2026)
+
+- **Crewed types** (F-47, F/A-XX, X-59, SR-72, B-21, X-66A, X-57) get a cockpit: seats, main panel with display glass, glareshield, side consoles, and FlightGear's working 3D standby gauges from fgdata (airspeed, attitude, altimeter, heading, vertical speed). The stick or yoke follows your elevator and aileron and the throttle lever moves. Fighters and the SR-72 have a side-stick and the B-21 a centre stick; the X-66A and X-57 have yokes and a centre pedestal. Fighters show FlightGear's HUD.
+- **Where the crew sits inside the hull** (B-21, X-66A, X-57) the hull is drawn one-sided, so it looks solid from outside and the crew can see out. A bulkhead, side walls and a ceiling frame the flight deck.
+- **Drones** (Fury, YFQ-42A, RQ-180, Vectis) have no cockpit, as the real ones have none: view 0 is a nose camera with the HUD.
+- **X-59** keeps a forward view. The real one has no forward window and shows a camera picture on a cockpit screen, which this model doesn't simulate.
+- The cockpit is hidden in outside views. Scrape tests are unchanged, and the drones' flight tests were re-run after their eye point moved.
+- Check renders: `results/cockpit-check-*.png`.
