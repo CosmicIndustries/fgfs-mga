@@ -4,6 +4,8 @@
 port=5512; log=~/cosmic-fleet/build/test-xpdr.log; res=~/cosmic-fleet/build/test-xpdr.result
 if pgrep -x fgfs >/dev/null; then echo "BUSY: another fgfs is running" > "$res"; exit 1; fi
 exec 9>/tmp/fgfs-board.lock; flock -n 9 || { echo "BUSY: board lock held" > "$res"; exit 1; }
+# --disable-sound below would be saved into the autosave on exit and silence the next real flight
+cp -p ~/.fgfs/autosave_2024_1.xml /tmp/autosave.keep 2>/dev/null
 rm -f "$res"
 probe() {
 python3 - "$port" "$@" <<'PY'
@@ -39,6 +41,7 @@ for i in $(seq 1 150); do
   [ $i -eq 96 ] && break
 done
 kill -TERM -- -$lp 2>/dev/null; sleep 4; kill -KILL -- -$lp 2>/dev/null
+sleep 1; [ -s /tmp/autosave.keep ] && cp -p /tmp/autosave.keep ~/.fgfs/autosave_2024_1.xml
 echo "--- nasal errors:" >> "$res"
 grep -aiE "nasal|glass|gtx|rgatc|red griffin" "$log" | grep -aiE "error|fail|runtime" | sort | uniq -c | head -15 >> "$res"
 grep -a "Cosmic glass" "$log" | head -3 >> "$res"
