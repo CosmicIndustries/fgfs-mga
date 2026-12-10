@@ -97,6 +97,9 @@ var demo_trap = func {
     }
     setprop("/controls/gear/tailhook", 1); setprop("/controls/gear/gear-down", 1); setprop("/controls/flight/flaps", 1);
     setprop("/fdm/jsbsim/ap/at-engage", 1); setprop("/fdm/jsbsim/ap/approach-engage", 1);
+    # the ship steadies on its recovery course, with the wind down the angled deck; otherwise FlightGear's carrier
+    # wanders off its course during the approach and heels about 3 deg in the turn, deck and jet with it
+    setprop(cp ~ "/controls/ai-control", 1); setprop(cp ~ "/controls/turn-to-recovery-hdg", 1);
     say("Hook down, gear down, flaps. Approach mode coupled; landing at 30% fuel.");
     var hookx = (getprop("/fdm/jsbsim/systems/hook/tailhook-offset-x-in") or 660) * 0.0254;
     var hookz = (getprop("/fdm/jsbsim/systems/hook/tailhook-offset-z-in") or -24) * 0.0254;
