@@ -22,8 +22,12 @@ MATERIALS = [
     ("texpanel",(0.92, 0.92, 0.92), 0.40, 0.0, 0.08, 8, 0.0),    # 14 textured cockpit panels (texture carries the colour)
     ("texlit",  (1.00, 1.00, 1.00), 0.30, 1.0, 0.30, 60, 0.0),   # 15 lit displays: full-bright texture, day or night
     ("hudglass",(0.55, 0.75, 0.60), 0.20, 0.0, 0.90, 100, 0.85), # 16 HUD combiner
+    ("plume",   (0.55, 0.50, 1.00), 0.20, 1.0, 0.00, 1, 0.78),   # 17 afterburner plume, faint blue-violet
+    ("diamond", (1.00, 0.78, 0.40), 0.20, 1.0, 0.00, 1, 0.45),   # 18 shock diamonds, yellow-white
+    ("hotedge", (0.06, 0.06, 0.07), 0.15, 0.0, 0.30, 40, 0.0),   # 19 SR-72 edges: black until heat makes them glow
 ]
-BODY, ACCENT, DARK, GLASS, METAL, HIVIS, PROP, STEALTH, STEALTHDK, BLACK, EXHAUST, SCREEN, PANEL, SEAT, TEXPANEL, TEXLIT, HUDGLASS = range(17)
+BODY, ACCENT, DARK, GLASS, METAL, HIVIS, PROP, STEALTH, STEALTHDK, BLACK, EXHAUST, SCREEN, PANEL, SEAT, TEXPANEL, TEXLIT, HUDGLASS, \
+    PLUME, DIAMOND, HOTEDGE = range(20)
 
 SMOOTH_2SIDED = 0x30
 FLAT_2SIDED = 0x20

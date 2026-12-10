@@ -40,5 +40,45 @@
   <animation> <type>translate</type> <object-name>throttle</object-name> <property>controls/engines/engine[0]/throttle</property> <factor>0.10</factor>
     <axis> <x>-1</x> <y>0</y> <z>0</z> </axis> </animation>
   <animation> <type>select</type> <object-name>pit_bezel</object-name> <object-name>disp_l_0</object-name> <object-name>disp_r_1</object-name> <object-name>pit_lower</object-name> <object-name>disp_c_eng</object-name> <object-name>gear_handle</object-name> <object-name>pit_console_l</object-name> <object-name>pit_console_r</object-name> <object-name>stick</object-name> <object-name>throttle</object-name>
-    <condition> <property>sim/current-view/internal</property> </condition> </animation>
+    <condition> <property>sim/current-view/internal</property> </condition> </animation>  <animation>
+    <type>select</type>
+    <object-name>ab_plume_0</object-name>
+    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.03</value> </greater-than> </condition>
+  </animation>
+  <animation>
+    <type>select</type>
+    <object-name>ab_diamonds_0</object-name>
+    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.6</value> </greater-than> </condition>
+  </animation>
+  <animation>
+    <type>scale</type>
+    <object-name>ab_plume_0</object-name>
+    <object-name>ab_diamonds_0</object-name>
+    <property>/fdm/jsbsim/fcs/burner-pos-0</property>
+    <x-factor>0.7</x-factor> <x-offset>0.3</x-offset>
+    <y-factor>0.3</y-factor> <y-offset>0.7</y-offset>
+    <z-factor>0.3</z-factor> <z-offset>0.7</z-offset>
+    <center> <x-m>20.350</x-m> <y-m>-0.620</y-m> <z-m>-0.050</z-m> </center>
+  </animation>
+  <animation>
+    <type>select</type>
+    <object-name>ab_plume_1</object-name>
+    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.03</value> </greater-than> </condition>
+  </animation>
+  <animation>
+    <type>select</type>
+    <object-name>ab_diamonds_1</object-name>
+    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.6</value> </greater-than> </condition>
+  </animation>
+  <animation>
+    <type>scale</type>
+    <object-name>ab_plume_1</object-name>
+    <object-name>ab_diamonds_1</object-name>
+    <property>/fdm/jsbsim/fcs/burner-pos-1</property>
+    <x-factor>0.7</x-factor> <x-offset>0.3</x-offset>
+    <y-factor>0.3</y-factor> <y-offset>0.7</y-offset>
+    <z-factor>0.3</z-factor> <z-offset>0.7</z-offset>
+    <center> <x-m>20.350</x-m> <y-m>0.620</y-m> <z-m>-0.050</z-m> </center>
+  </animation>
+
 </PropertyList>

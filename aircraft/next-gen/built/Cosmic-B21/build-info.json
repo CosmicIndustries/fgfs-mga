@@ -419,6 +419,7 @@
   },
   "sightline_cuts": {
    "wing": 2
-  }
+  },
+  "supersonic": false
  }
 }

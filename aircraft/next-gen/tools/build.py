@@ -7,6 +7,7 @@ Usage: build.py OUTDIR [name ...]     names: b21 rq180 f47 sr72"""
 import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aclib import *          # noqa: F401,F403  (Obj, loft, body_of_revolution, cylinder, box, write_ac, materials)
+import supersonic
 import fdmgen
 import cockpit as cockpitlib
 import neonui
@@ -1005,7 +1006,8 @@ def model_xml(spec):
   </animation>
 %s
 </PropertyList>
-""" % (spec["title"], spec["name"], "\n    <object-name>launchbar</object-name>" if spec.get("maritime") else "", anim_xml(spec) + cockpit_xml(spec) + probe_xml(spec))
+""" % (spec["title"], spec["name"], "\n    <object-name>launchbar</object-name>" if spec.get("maritime") else "", anim_xml(spec) + cockpit_xml(spec) + probe_xml(spec)
+   + (supersonic.model_xml(spec["name"]) if spec.get("supersonic") else ""))
 
 
 def probe_xml(spec):
@@ -1248,6 +1250,7 @@ def extras_xml(spec):
     if r and r["type"] == "probe": mods.append("<cosmic_probe> <file>Aircraft/%s/Nasal/refuel-probe.nas</file> </cosmic_probe>" % spec["folder"])
     if spec.get("cockpit"): mods.append("<cosmic_displays> <file>Aircraft/%s/Nasal/cockpit-displays.nas</file> </cosmic_displays>" % spec["folder"])
     mods.append("<cosmic_neon> <file>Aircraft/%s/Nasal/neon-ui.nas</file> </cosmic_neon>" % spec["folder"])
+    if spec.get("supersonic"): mods.append("<cosmic_supersonic> <file>Aircraft/%s/Nasal/supersonic.nas</file> </cosmic_supersonic>" % spec["folder"])
     if spec.get("maritime"): mods.append("<cosmic_carrier> <file>Aircraft/%s/Nasal/carrier-start.nas</file> </cosmic_carrier>" % spec["folder"])
     if spec.get("cockpit"): mods.append("<cosmic_walker_demo> <file>Aircraft/%s/Nasal/walker-demo.nas</file> </cosmic_walker_demo>" % spec["folder"])
     if mods: out += "\n  <nasal> %s </nasal>" % " ".join(mods)
@@ -1346,7 +1349,10 @@ def sound_xml(spec):
     cockpit), a burner rumble that follows the afterburner's light-off, and wind noise with airspeed."""
     defs = {d["name"]: d for d in spec.get("engine_defs", [])}
     fx = []
+    quiet = "<not> <property>/sim/cosmic/sonic/silent</property> </not>" if spec.get("supersonic") else ""
     def entry(name, wav, cond, vols, pitch, mode="looped"):
+        if quiet and mode == "looped":   # ahead of the Mach cone, an outside listener hears nothing yet
+            cond = ("<and> %s %s </and>" % (cond, quiet)) if cond else quiet
         c = ("    <condition> %s </condition>\n" % cond) if cond else ""
         v = "".join("    <volume> %s </volume>\n" % x for x in vols)
         return ("   <engine>\n    <name>%s</name> <mode>%s</mode> <path>Sounds/%s</path>\n%s%s    <pitch> %s </pitch>\n   </engine>\n"
@@ -1379,6 +1385,10 @@ def sound_xml(spec):
     fx.append(entry("wind", "wind.wav", "<greater-than> <property>/velocities/airspeed-kt</property> <value>40</value> </greater-than>",
                     ["<property>/velocities/airspeed-kt</property> <factor>0.0015</factor> <max>0.5</max>"],
                     "<property>/velocities/airspeed-kt</property> <factor>0.0025</factor> <offset>0.6</offset>"))
+    if spec.get("supersonic"):     # heard only outside, when the Mach cone sweeps over the viewer
+        fx.append(entry("sonic-boom", "boom.wav", "<property>/sim/cosmic/sonic/boom</property>",
+                        ["<property>/sim/cosmic/sonic/boom-vol</property>"], "<value>1</value>", mode="once")
+                  .replace("<path>Sounds/boom.wav</path>", "<path>Aircraft/%s/Sounds/boom.wav</path>" % spec["folder"]))
     return ('<?xml version="1.0"?>\n<!-- %s engine sound (Cosmic Industries): FlightGear\'s own sound files, driven by each engine\'s N1/N2. -->\n'
             '<PropertyList>\n <fx>\n%s </fx>\n</PropertyList>\n' % (spec["title"], "".join(fx)))
 
@@ -1438,6 +1448,8 @@ def build(outdir, name):
         fit_out(name, spec, objs)
     if os.environ.get("COSMIC_COCKPIT", "1") == "1":
         cockpit(name, spec, objs)
+    if os.environ.get("COSMIC_SUPERSONIC", "1") == "1":   # plumes, shock diamonds, SR-72 heat glow (Dec 10)
+        objs = objs + supersonic.objs(name); spec["supersonic"] = name in supersonic.JETS
     d = os.path.join(outdir, spec["folder"])
     os.makedirs(os.path.join(d, "Models"), exist_ok=True); os.makedirs(os.path.join(d, "Engines"), exist_ok=True)
     write_ac(os.path.join(d, "Models", spec["name"] + ".ac"), objs)
@@ -1451,6 +1463,8 @@ def build(outdir, name):
         '<?xml version="1.0"?>\n<direct name="Direct"> </direct>\n')
     os.makedirs(os.path.join(d, "Sounds"), exist_ok=True)
     open(os.path.join(d, "Sounds", "engines-sound.xml"), "w").write(sound_xml(spec))
+    if spec.get("supersonic"):
+        supersonic.write_wav(os.path.join(d, "Sounds", "boom.wav"), name)
     if os.path.exists(os.path.join(d, "splash.png")): write_thumbnail(d)
     sx = set_xml(spec)
     items = []                                             # Cosmic menu, inside the existing <sim>
@@ -1468,6 +1482,8 @@ def build(outdir, name):
     open(os.path.join(d, spec["name"] + "-set.xml"), "w").write(sx)
     os.makedirs(os.path.join(d, "Nasal"), exist_ok=True)
     open(os.path.join(d, "Nasal", "neon-ui.nas"), "w").write(neonui.nasal())
+    if spec.get("supersonic"):
+        open(os.path.join(d, "Nasal", "supersonic.nas"), "w").write(supersonic.nasal(name))
     if spec.get("refuel", {}).get("type") == "probe":
         open(os.path.join(d, "Nasal", "refuel-probe.nas"), "w").write(PROBE_NAS)
     if spec.get("maritime"):

@@ -4,7 +4,7 @@
   "S_ft2": 809.0,
   "mac_m": 9.62,
   "cg_x": 18.36,
-  "triangles": 3714,
+  "triangles": 3946,
   "gear": [
    [
     "NOSE_LG",
@@ -322,6 +322,7 @@
     -5,
     70
    ]
-  }
+  },
+  "supersonic": true
  }
 }

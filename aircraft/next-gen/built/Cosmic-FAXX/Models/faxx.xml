@@ -33,5 +33,45 @@
   <animation> <type>translate</type> <object-name>refuel_probe</object-name> <property>systems/refuel/probe-pos-norm</property>
     <factor>-5.48</factor> <offset-m>5.48</offset-m> <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>
   <animation> <type>select</type> <object-name>refuel_probe</object-name>
-    <condition> <greater-than> <property>systems/refuel/probe-pos-norm</property> <value>0.02</value> </greater-than> </condition> </animation>
+    <condition> <greater-than> <property>systems/refuel/probe-pos-norm</property> <value>0.02</value> </greater-than> </condition> </animation>  <animation>
+    <type>select</type>
+    <object-name>ab_plume_0</object-name>
+    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.03</value> </greater-than> </condition>
+  </animation>
+  <animation>
+    <type>select</type>
+    <object-name>ab_diamonds_0</object-name>
+    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.6</value> </greater-than> </condition>
+  </animation>
+  <animation>
+    <type>scale</type>
+    <object-name>ab_plume_0</object-name>
+    <object-name>ab_diamonds_0</object-name>
+    <property>/fdm/jsbsim/fcs/burner-pos-0</property>
+    <x-factor>0.7</x-factor> <x-offset>0.3</x-offset>
+    <y-factor>0.3</y-factor> <y-offset>0.7</y-offset>
+    <z-factor>0.3</z-factor> <z-offset>0.7</z-offset>
+    <center> <x-m>19.600</x-m> <y-m>-0.650</y-m> <z-m>-0.050</z-m> </center>
+  </animation>
+  <animation>
+    <type>select</type>
+    <object-name>ab_plume_1</object-name>
+    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.03</value> </greater-than> </condition>
+  </animation>
+  <animation>
+    <type>select</type>
+    <object-name>ab_diamonds_1</object-name>
+    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.6</value> </greater-than> </condition>
+  </animation>
+  <animation>
+    <type>scale</type>
+    <object-name>ab_plume_1</object-name>
+    <object-name>ab_diamonds_1</object-name>
+    <property>/fdm/jsbsim/fcs/burner-pos-1</property>
+    <x-factor>0.7</x-factor> <x-offset>0.3</x-offset>
+    <y-factor>0.3</y-factor> <y-offset>0.7</y-offset>
+    <z-factor>0.3</z-factor> <z-offset>0.7</z-offset>
+    <center> <x-m>19.600</x-m> <y-m>0.650</y-m> <z-m>-0.050</z-m> </center>
+  </animation>
+
 </PropertyList>
