@@ -77,5 +77,5 @@
   <engines>
       <engine n="0"> <running>true</running> </engine>
   </engines>
-  <nasal> <cosmic_displays> <file>Aircraft/Cosmic-X59/Nasal/cockpit-displays.nas</file> </cosmic_displays> <cosmic_neon> <file>Aircraft/Cosmic-X59/Nasal/neon-ui.nas</file> </cosmic_neon> <cosmic_walker_demo> <file>Aircraft/Cosmic-X59/Nasal/walker-demo.nas</file> </cosmic_walker_demo> </nasal>
+  <nasal> <cosmic_displays> <file>Aircraft/Cosmic-X59/Nasal/cockpit-displays.nas</file> </cosmic_displays> <cosmic_neon> <file>Aircraft/Cosmic-X59/Nasal/neon-ui.nas</file> </cosmic_neon> <cosmic_supersonic> <file>Aircraft/Cosmic-X59/Nasal/supersonic.nas</file> </cosmic_supersonic> <cosmic_walker_demo> <file>Aircraft/Cosmic-X59/Nasal/walker-demo.nas</file> </cosmic_walker_demo> </nasal>
 </PropertyList>

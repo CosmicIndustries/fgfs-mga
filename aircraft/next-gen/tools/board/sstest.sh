@@ -1,0 +1,59 @@
+#!/bin/bash
+# sstest.sh boom|glow: one 2-minute supersonic check through fgfs-mga (temporary FG_HOME, board lock, sound off).
+#   boom: F/A-XX at Mach 1.25 and 3,000 ft in full burner. Chase shot of the plume and diamonds, then the fly-by
+#         view: logs when the outside listener is ahead of the Mach cone (engine sound cut) and each boom.
+#   glow: SR-72 at Mach 5.8 and 80,000 ft. Logs edge temperature and glow colour; shots outside and in.
+MODE=${1:-boom}
+case "$MODE" in boom) JET=faxx; A=Cosmic-FAXX; ARGS="--altitude=3000 --mach=1.25 --heading=270";;
+                glow) JET=sr72; A=Cosmic-SR72; ARGS="--altitude=80000 --mach=5.8 --heading=270";; *) exit 2;; esac
+OUT=$HOME/cosmic-fleet/supersonic/test-$MODE
+mkdir -p "$OUT"; rm -f "$OUT"/*.png "$OUT"/*.log
+NAS=$HOME/.fgfs/Aircraft-eval/$A/Nasal/supersonic.nas
+export DISPLAY=:0
+exec 9>/tmp/fgfs-board.lock; flock -w 20 9 || { echo LOCK_HELD > $OUT/status; exit 1; }
+echo RUNNING > $OUT/status
+cp "$NAS" /tmp/sstest-nas.bak
+cat >> "$NAS" <<NASEOF
+# --- temporary test block, removed after the run
+var MODE = "$MODE";
+NASEOF
+cat >> "$NAS" <<'NASEOF'
+setlistener("/sim/signals/fdm-initialized", func(n) {
+  if (!n.getBoolValue()) return;
+  var t0 = getprop("/sim/time/elapsed-sec");
+  var done = {};
+  var at = func(t, k, f) { if (t >= k and !done[k ~ ""]) { done[k ~ ""] = 1; f(); } };
+  var seq = maketimer(0.5, func {
+    var t = getprop("/sim/time/elapsed-sec") - t0;
+    for (var i = 0; i < 3; i += 1) setprop("/controls/engines/engine[" ~ i ~ "]/throttle", 1.0);
+    if (MODE == "boom") {
+      at(t, 2, func setprop("/sim/current-view/view-number", 1));
+      at(t, 14, func { fgcommand("screen-capture"); print("SSSHOT chase burner"); });
+      at(t, 18, func setprop("/sim/current-view/view-number", 6));
+      at(t, 30, func { fgcommand("screen-capture"); print("SSSHOT fly-by"); });
+    } else {
+      at(t, 2, func setprop("/sim/current-view/view-number", 1));
+      at(t, 12, func { fgcommand("screen-capture"); print("SSSHOT outside"); });
+      at(t, 16, func setprop("/sim/current-view/view-number", 2));
+      at(t, 24, func { fgcommand("screen-capture"); print("SSSHOT chase"); });
+    }
+    printf("SS t=%.1f mach=%.2f alt=%.0f view=%s int=%d b0=%.2f b1=%.2f silent=%d boom=%d booms=%d vol=%.2f edgeK=%.0f glow=%.2f/%.2f/%.2f",
+      t, getprop("/velocities/mach") or 0, getprop("/position/altitude-ft") or 0, getprop("/sim/current-view/name") or "",
+      getprop("/sim/current-view/internal") or 0, getprop("/fdm/jsbsim/fcs/burner-pos-0") or 0, getprop("/fdm/jsbsim/fcs/burner-pos-1") or 0,
+      getprop("/sim/cosmic/sonic/silent") or 0, getprop("/sim/cosmic/sonic/boom") or 0, getprop("/sim/cosmic/sonic/booms") or 0,
+      getprop("/sim/cosmic/sonic/boom-vol") or 0, getprop("/sim/cosmic/heat/edge-K") or 0,
+      getprop("/sim/cosmic/heat/glow-r") or 0, getprop("/sim/cosmic/heat/glow-g") or 0, getprop("/sim/cosmic/heat/glow-b") or 0);
+  });
+  seq.start();
+}, 0, 0);
+NASEOF
+H=/tmp/fgcheck-home; rm -rf $H; mkdir -p $H
+t0=$SECONDS
+FGFS_MGA_CONF=/tmp/fgfs-mga-cockpit.conf timeout 125 fgfs-mga $JET fast --airport KEZM --no-addons --no-photoscenery \
+  --no-terrasync --input off --no-ffb --no-memprotect --no-tune --window 1280x720 --disable-sound \
+  -- --in-air $ARGS --prop:/sim/paths/screenshot-dir=$OUT > $OUT/run.log 2>&1 &
+while [ $((SECONDS - t0)) -lt 118 ]; do sleep 1; done
+pkill -x fgfs; sleep 3; pkill -9 -x fgfs; sleep 2
+cp /tmp/sstest-nas.bak "$NAS"
+rm -rf /tmp/fgcheck-home
+echo "$MODE done after $((SECONDS - t0)) s" >> $OUT/status; echo DONE >> $OUT/status

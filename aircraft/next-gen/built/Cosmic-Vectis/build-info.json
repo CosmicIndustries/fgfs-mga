@@ -315,6 +315,7 @@
    "onspeed_aoa": 5.8,
    "Wmax_lb": 14000
   },
-  "view_name": "Nose camera"
+  "view_name": "Nose camera",
+  "supersonic": false
  }
 }

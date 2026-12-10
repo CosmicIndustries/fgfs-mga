@@ -325,6 +325,7 @@
     0.95
    ]
   },
-  "view_name": "Nose camera"
+  "view_name": "Nose camera",
+  "supersonic": false
  }
 }

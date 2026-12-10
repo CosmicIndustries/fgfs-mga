@@ -4,7 +4,7 @@
   "S_ft2": 2368.0,
   "mac_m": 15.02,
   "cg_x": 19.51,
-  "triangles": 3708,
+  "triangles": 4376,
   "gear": [
    [
     "NOSE_LG",
@@ -445,6 +445,7 @@
   },
   "sightline_cuts": {
    "refuel_receptacle": 6
-  }
+  },
+  "supersonic": true
  }
 }
