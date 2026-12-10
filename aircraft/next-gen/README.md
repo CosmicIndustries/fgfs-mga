@@ -18,7 +18,7 @@ anything without a source is an estimate, not manufacturer data.
 | X-59 Quesst | `Cosmic-X59/x59` | 30.40 x 9.00 x 5.84 | 10 of 10 pass (Mach 1.43 at 55,000 ft) | aft fuselage at 10.3 deg |
 | X-57 Maxwell | `Cosmic-X57/x57` | 8.80 x 11.52 x 3.09 | 9 of 9 pass (battery ~32 min at 149 kt) | aft fuselage at 13.2 deg |
 | X-66A | `Cosmic-X66/x66` | 46.80 x 52.00 x 10.35 | 9 of 9 pass | aft fuselage at 9.4 deg |
-| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 14 of 14 pass | elevator at 16.3 deg |
+| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 15 of 15 pass | elevator at 16.3 deg |
 
 Each tests run trims the aircraft, flies 30 s hands-off, takes a 1 s aileron-and-rudder kick, and checks the
 takeoff (rotation, runway used, nothing but wheels touching), cruise, top speed and service ceiling.
@@ -208,9 +208,14 @@ off at Mach 1.15 and 3,000 ft, and a held full pull). The change is in `f22/f22-
 FlightGear check (`f22/results/fg-check-3/`, 3,000 ft, Mach 1.2, full burner, hands off): the shaking is gone; g
 stayed between 0.87 and 0.92 for the rest of the 2 minutes. The first 4 seconds after FlightGear's in-air start
 still threw the jet around in roll (swings past 90 degrees) before it settled. After that it held the bank it was
-left in, which is how a rate-command fly-by-wire behaves hands off. The kick comes from FlightGear's startup trim:
-FlightGear trims a JSBSim jet that starts in the air, the trim fails on this fly-by-wire (its pitch trim feeds a
-rate command whose integrator is frozen during the trim, so it can't zero the pitching moment), and the jet
-starts from the failed state. Turning the trim off, in the aircraft file or with --notrim, made it worse: the
-flight model never started (checks 4 and 5). So it is left as is for now; runway and carrier starts don't use the
-in-air trim.
+left in, which is how a rate-command fly-by-wire behaves hands off.
+
+**In-air start fixed (Dec 10 2026).** FlightGear trims every JSBSim jet that starts in the air. During that trim the
+F-22's rate loops kept integrating, wound up to their limits, and stayed there, so the jet started with roll
+swings past 90 degrees and a -10 g kick for about 4 seconds. (Turning the trim off, in the aircraft file or with
+--notrim, stopped the flight model starting at all; checks 4 and 5.) Now, while JSBSim trims, the integrators are
+held at zero and the stick, rudder and throttle go straight to the surfaces and engines. Pitch trim moves the
+stabilators directly instead of adding to the pitch-rate command, where a trimmed jet kept pitching; the
+fly-by-wire still holds 1 g hands off. The lateral trim now converges; the pitch trim still reports failed, but
+the jet starts clean: offline after the same trim, no roll and 0.7 to 1.2 g. New test: in-air start after the trim
+at 3,000, 10,000 and 30,000 ft; 15 of 15 pass. Change: `f22/f22-fcs-trim-2026-12-10.patch`.

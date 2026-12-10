@@ -219,13 +219,35 @@ def highq():
     return ok1 and ok2
 
 
+def airstart():
+    """FlightGear trims every in-air start with JSBSim's full trim (Cosmic, Dec 10 2026). On this fly-by-wire the
+    trim used to wind the rate loops' integrators up and leave them there, so the jet started with roll swings past
+    90 degrees and a -10 g kick. Checks the 8 s after that trim, hands off."""
+    ok = True; txt = []
+    for alt, mach in ((3000, 1.15), (10000, 0.6), (30000, 0.9)):
+        f = new()
+        f["ic/h-sl-ft"] = alt; f["ic/mach"] = mach; f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 270
+        f["fcs/gear-cmd-norm"] = 0; f["gear/gear-cmd-norm"] = 0
+        f.run_ic(); engines(f)
+        try: f["simulation/do_simple_trim"] = 1
+        except Exception: pass
+        worst = 0; gs = []; t0 = f.get_sim_time()
+        while f.get_sim_time() < t0 + 8:
+            f.run(); worst = max(worst, abs(f["attitude/phi-deg"]))
+            if f.get_sim_time() - t0 > 1: gs.append(-f["accelerations/n-pilot-z-norm"])
+        ok = ok and worst < 5 and min(gs) > 0.5 and max(gs) < 1.6
+        txt.append("%d ft M%.2f: worst roll %.1f deg, g %.2f to %.2f" % (alt, mach, worst, min(gs), max(gs)))
+    return report("in-air start after FG trim", ok, "; ".join(txt))
+
+
 if __name__ == "__main__":
-    which = sys.argv[3:] or ["ground", "engine", "trim", "highq", "takeoff", "speed", "ceiling"]
+    which = sys.argv[3:] or ["ground", "engine", "trim", "highq", "airstart", "takeoff", "speed", "ceiling"]
     res = []
     if "ground" in which: res.append(ground_sit())
     if "engine" in which: res.append(engine())
     if "trim" in which: res.append(trims())
     if "highq" in which: res.append(highq())
+    if "airstart" in which: res.append(airstart())
     if "takeoff" in which: res.append(takeoff())
     if "speed" in which: res.append(speed())
     if "ceiling" in which: res.append(ceiling())
