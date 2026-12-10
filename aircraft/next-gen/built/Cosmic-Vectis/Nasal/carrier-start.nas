@@ -76,6 +76,8 @@ var demo_trap = func {
     setprop("/fdm/jsbsim/ap/at-engage", 1); setprop("/fdm/jsbsim/ap/approach-engage", 1);
     say("Hook down, gear down, flaps. Approach mode coupled; landing at 30% fuel.");
     var hookx = (getprop("/fdm/jsbsim/systems/hook/tailhook-offset-x-in") or 660) * 0.0254;
+    var hookz = (getprop("/fdm/jsbsim/systems/hook/tailhook-offset-z-in") or -24) * 0.0254;
+    var hookl = getprop("/fdm/jsbsim/systems/hook/tailhook-length-ft") or 7;
     var td = 0; var caught = 0; var t_td = 0; var bolter = 0;
     var fly = maketimer(0.05, func {
         var cl = geo.Coord.new().set_latlon(getprop(cp ~ "/position/latitude-deg"), getprop(cp ~ "/position/longitude-deg"));
@@ -106,7 +108,10 @@ var demo_trap = func {
             }
             return;
         }
-        var h = getprop("/position/altitude-ft"); var hdes = deck + 10 + D * 3.28084 * math.tan(3.5 * D2R);
+        # the hook tip, not the nose, flies the glide slope down to the deck at the aim point
+        var th = math.max(0, math.min(12, getprop("/orientation/pitch-deg") or 6)) * D2R;
+        var hb = (-hookz + hookx * math.sin(th)) * 3.28084 + 0.85 * hookl;
+        var h = getprop("/position/altitude-ft"); var hdes = deck + hb + D * 3.28084 * math.tan(3.5 * D2R);
         # 3.5 deg to the deck, which steams away: a shallower path through the air
         var g0 = math.atan(math.tan(3.5 * D2R) * (vg - vs * math.cos(ad * D2R)) / vg) * R2D;
         setprop("/fdm/jsbsim/ap/gamma-cmd-deg", -g0 + math.max(-1.5, math.min(1.5, (hdes - h) * 0.06)));
