@@ -223,3 +223,31 @@ FlightGear check 6 (in-air start at 3,000 ft and Mach 1.2, full burner, hands of
 (roll 0.0), g 0.96 to 1.17 in the first seconds and 0.99 to 1.01 after, and a slow climb from 3,000 to about
 5,300 ft while accelerating to Mach 1.3. FlightGear still logs the pitch trim as failed ("udot doesn't appear to
 be trimmable"), but nothing is left wound up, so the start is clean.
+
+## Polish pass (Dec 10 2026)
+
+- **Pulls settle at the g limit.** A held full pull on the fly-by-wire jets settled about 0.3 g over the limit
+  (B-21 3.3 against 3.0, X-66A 2.8 against 2.5). The pitch-rate cap is now worked out from gmax - 1 instead of
+  gmax - 0.6 (`tools/fdmgen.py`), and held pulls settle at or just under each limit: F-47 8.7 of 9, F/A-XX 7.3 of
+  7.5, X-59 4.9 of 5, B-21 2.9 of 3. Hands off at high speed every jet holds 0.99 g with wings level.
+- **Takeoff.** The F-47 lifted off at 227 kt and the F/A-XX at 212. Two causes. The flight controls handed the stick
+  to the pitch-rate loop the moment the nose wheel lifted, starting from a reset integrator, so the rotation
+  stalled for about a second while these jets gained 20 kt (full burner, thrust above weight). Now the controls
+  stay in ground mode, stick straight to the tail, until the main wheels lift, as fighter controls switch on
+  weight on the mains. And the test pilot pulled too gently; it now rotates at about 4 deg/s. F-47 191 kt (full
+  fuel, 70,000 lb, 1,580 ft of runway), F/A-XX 179 kt, F-22 156 kt. All suites pass.
+- **F-22 HUD.** The FGAddon F-22 pointed at a HUD file it never shipped, so h showed FlightGear's generic HUD. It
+  now has its own (`f22/tools/hud.py`): flight path marker and pitch ladder, heading tape on top, boxed airspeed
+  and altitude, Mach, g (blinks past 9), angle of attack, vertical speed, radar altitude below 5,000 ft, AB and GEAR.
+  It follows the usual USAF fighter layout; the F-22's own symbology is not public in detail.
+- **Engine sound in the chase view.** Past Mach 1 the chase and helicopter views went silent. The eye rides along
+  20 m behind the jet, inside the Mach cone, where a chase pilot does hear the engines; the check read the eye's
+  world position, which runs a frame apart from the jet's, and at 450 m/s that put the eye "ahead". Eyes that ride
+  along are now placed from the view's own offsets. Swing the eye out in front or abeam and it still goes quiet,
+  as it should. Same fix in the F-47, F/A-XX, X-59 and SR-72.
+- **X-66A ceiling.** It kept climbing at Mach 0.8 to 58,500 ft. Wave drag now grows with lift (Korn equation,
+  supercritical wing, drag divergence about Mach 0.80 at a lift coefficient of 0.5), which brings the service
+  ceiling to 55,100 ft. Honest call: that is about where this lightly loaded, very long wing reaches its 1 g buffet
+  line, so it is not far wrong aerodynamically. The MD-90's 37,000 ft is a certified (pressurisation) limit, not
+  an aerodynamic one, and airline crews keep a 1.3 g buffet margin, which puts a practical cruise ceiling near
+  43,000 ft.

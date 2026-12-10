@@ -39,7 +39,17 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
       var mains = (getprop("/gear/gear[1]/wow") or 0) or (getprop("/gear/gear[2]/wow") or 0);
       setprop("/controls/flight/elevator", (kt >= 145 and mains and pa < 10) ? -0.6 : ((kt >= 145 and pa < 10) ? -0.15 : 0));
       if (!mains and kt > 100 and !done["lift"]) { done["lift"] = 1; printf("SSLIFTOFF kt=%.0f pitch=%.1f t=%.1f", kt, pa, t); snap("liftoff"); }
-      printf("SSTO t=%.1f kt=%.0f pitch=%.1f mains=%d elev=%.2f", t, kt, pa, mains, getprop("/controls/flight/elevator") or 0);
+      at(t, 6, func snap("rolling, 6 s"));
+      at(t, 40, func snap("at rotation speed"));
+      printf("SSTO t=%.1f kt=%.0f pitch=%.1f mains=%d elev=%.2f elpos=%.2f thr=%.2f/%.2f fn=%.0f/%.0f brk=%.1f/%.1f/%.1f park=%d comp=%.2f/%.2f/%.2f wow=%d%d%d hdg=%.0f agl=%.1f",
+        t, kt, pa, mains, getprop("/controls/flight/elevator") or 0, getprop("/fdm/jsbsim/fcs/elevator-pos-norm") or 0,
+        getprop("/controls/engines/engine[0]/throttle") or 0, getprop("/controls/engines/engine[1]/throttle") or 0,
+        getprop("/engines/engine[0]/thrust_lb") or 0, getprop("/engines/engine[1]/thrust_lb") or 0,
+        getprop("/controls/gear/brake-left") or 0, getprop("/controls/gear/brake-right") or 0, getprop("/fdm/jsbsim/fcs/left-brake-cmd-norm") or 0,
+        getprop("/controls/gear/brake-parking") or 0,
+        getprop("/gear/gear[0]/compression-norm") or 0, getprop("/gear/gear[1]/compression-norm") or 0, getprop("/gear/gear[2]/compression-norm") or 0,
+        getprop("/gear/gear[0]/wow") or 0, getprop("/gear/gear[1]/wow") or 0, getprop("/gear/gear[2]/wow") or 0,
+        getprop("/orientation/heading-deg") or 0, getprop("/position/altitude-agl-ft") or 0);
     } elsif (substr(MODE, 0, 3) == "pit") {
       at(t, 3, func cam(0, 0, -12));
       at(t, 10, func snap("cockpit"));
