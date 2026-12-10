@@ -501,7 +501,7 @@ def approach_xml(p):
          '      <switch name="fcs/roll-input"> <default value="fcs/aileron-cmd-norm"/> <test value="fcs/ap-roll-stick"> ap/engaged GE 0.5 </test> </switch>',
          '      <fcs_function name="ap/aoa-error-deg"> <function> <difference> <property>aero/alpha-deg</property> <property>ap/alpha-cmd-deg</property> </difference> </function> </fcs_function>',
          '      <fcs_function name="ap/at-reset"> <function> <difference> <value>1</value> <property>ap/engaged</property> </difference> </function> </fcs_function>',
-         '      <integrator name="ap/at-integrator"> <input>ap/aoa-error-deg</input> <c1>0.02</c1> <trigger>ap/at-reset</trigger> <clipto><min>-0.35</min><max>0.35</max></clipto> </integrator>',
+         '      <integrator name="ap/at-integrator"> <input>ap/aoa-error-deg</input> <c1>0.02</c1> <trigger>ap/at-reset</trigger> <clipto><min>-0.23</min><max>0.35</max></clipto> </integrator>',
          '      <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>',
          '        <product> <value>0.08</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0.12</min><max>1</max></clipto> </fcs_function>']
     for i in range(n):

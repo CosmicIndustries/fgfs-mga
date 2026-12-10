@@ -788,6 +788,8 @@ do_demo() {
     sr72|sr-72) id=Cosmic-SR72 ;;  b21|b-21) id=Cosmic-B21 ;;  x66|x-66|x-66a) id=Cosmic-X66 ;;  x57|x-57) id=Cosmic-X57 ;;
     *) id="$jet" ;;
   esac
+  local vapp=140    # approach airspeed at the start of the carrier landing, kt (the jet's own approach speed)
+  case "$id" in Cosmic-YFQ42) vapp=150 ;; Cosmic-YFQ44) vapp=125 ;; esac
   case "$d" in
     ""|list|help)
       say "Demos (fgfs-mga demo NAME [JET] [options]):"
@@ -799,7 +801,7 @@ do_demo() {
     catapult|cat|launch)
       exec "$0" "$id" "$@" --carrier=Nimitz --parkpos=cat-1 --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=catapult ;;
     trap|landing|recovery)
-      exec "$0" "$id" "$@" --carrier=Nimitz --carrier-position=FLOLS --offset-distance=1.5 --vc=140 --in-air \
+      exec "$0" "$id" "$@" --carrier=Nimitz --carrier-position=FLOLS --offset-distance=1.5 --vc=$vapp --in-air \
         --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=trap ;;
     walker|helmet)
       exec "$0" "$id" "$@" --timeofday=noon --prop:/sim/cosmic/demo=walker ;;
