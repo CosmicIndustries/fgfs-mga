@@ -10,6 +10,10 @@
     <aero>yfq42</aero>
     <startup> <splash-texture>Aircraft/Cosmic-YFQ42/splash.png</splash-texture> </startup>
     <sound> <path>Aircraft/Cosmic-YFQ42/Sounds/engines-sound.xml</path> </sound>
+    <thumbnail>thumbnail.jpg</thumbnail>
+    <long-description>General Atomics' Collaborative Combat Aircraft for the US Air Force. Uncrewed jet; this concept model adds carrier gear (catapult launch, arrested landing) and a refuelling probe. Every number the makers have not published is an estimate (see README.md).</long-description>
+    <tags><tag>uav</tag><tag>jet</tag><tag>military</tag><tag>single-engine</tag><tag>carrier</tag><tag>retractable-gear</tag><tag>tricycle</tag></tags>
+    <rating> <FDM type="int">3</FDM> <systems type="int">2</systems> <cockpit type="int">1</cockpit> <model type="int">2</model> </rating>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

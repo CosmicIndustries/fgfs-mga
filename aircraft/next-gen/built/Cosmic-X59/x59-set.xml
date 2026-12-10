@@ -10,6 +10,10 @@
     <aero>x59</aero>
     <startup> <splash-texture>Aircraft/Cosmic-X59/splash.png</splash-texture> </startup>
     <sound> <path>Aircraft/Cosmic-X59/Sounds/engines-sound.xml</path> </sound>
+    <thumbnail>thumbnail.jpg</thumbnail>
+    <long-description>NASA and Lockheed Martin's quiet supersonic X-plane, built to turn the sonic boom into a soft thump. Long thin nose, one F414 with afterburner. The real jet has no forward window; its pilot sees ahead through a camera system. Every number the makers have not published is an estimate (see README.md).</long-description>
+    <tags><tag>experimental</tag><tag>jet</tag><tag>supersonic</tag><tag>single-engine</tag><tag>afterburner</tag><tag>nasa</tag><tag>retractable-gear</tag><tag>tricycle</tag></tags>
+    <rating> <FDM type="int">3</FDM> <systems type="int">2</systems> <cockpit type="int">2</cockpit> <model type="int">2</model> </rating>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

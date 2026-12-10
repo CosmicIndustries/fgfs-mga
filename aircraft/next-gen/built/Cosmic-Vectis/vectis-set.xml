@@ -10,6 +10,10 @@
     <aero>vectis</aero>
     <startup> <splash-texture>Aircraft/Cosmic-Vectis/splash.png</splash-texture> </startup>
     <sound> <path>Aircraft/Cosmic-Vectis/Sounds/engines-sound.xml</path> </sound>
+    <thumbnail>thumbnail.jpg</thumbnail>
+    <long-description>Lockheed Martin Skunk Works' Collaborative Combat Aircraft concept, shown in 2025. Concept model with carrier gear (catapult launch, arrested landing) and a refuelling probe. Every number the makers have not published is an estimate (see README.md).</long-description>
+    <tags><tag>uav</tag><tag>jet</tag><tag>military</tag><tag>stealth</tag><tag>single-engine</tag><tag>carrier</tag><tag>retractable-gear</tag><tag>tricycle</tag></tags>
+    <rating> <FDM type="int">3</FDM> <systems type="int">2</systems> <cockpit type="int">1</cockpit> <model type="int">2</model> </rating>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

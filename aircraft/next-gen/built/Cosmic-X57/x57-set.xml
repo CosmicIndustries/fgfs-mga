@@ -10,6 +10,10 @@
     <aero>x57</aero>
     <startup> <splash-texture>Aircraft/Cosmic-X57/splash.png</splash-texture> </startup>
     <sound> <path>Aircraft/Cosmic-X57/Sounds/engines-sound.xml</path> </sound>
+    <thumbnail>thumbnail.jpg</thumbnail>
+    <long-description>NASA's all-electric X-plane, built from a Tecnam P2006T with two wingtip cruise motors. Concept model of the final Mod IV layout, with electric motors and batteries. Every number the makers have not published is an estimate (see README.md).</long-description>
+    <tags><tag>experimental</tag><tag>electric</tag><tag>twin-engine</tag><tag>nasa</tag><tag>propeller</tag><tag>retractable-gear</tag><tag>tricycle</tag></tags>
+    <rating> <FDM type="int">3</FDM> <systems type="int">2</systems> <cockpit type="int">2</cockpit> <model type="int">2</model> </rating>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

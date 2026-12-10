@@ -10,6 +10,10 @@
     <aero>faxx</aero>
     <startup> <splash-texture>Aircraft/Cosmic-FAXX/splash.png</splash-texture> </startup>
     <sound> <path>Aircraft/Cosmic-FAXX/Sounds/engines-sound.xml</path> </sound>
+    <thumbnail>thumbnail.jpg</thumbnail>
+    <long-description>The US Navy's sixth-generation carrier fighter. Concept model with fly-by-wire, afterburners, a full cockpit with helmet display, carrier gear on Nimitz-class specs, an automatic carrier landing and a refuelling probe. Every number the makers have not published is an estimate (see README.md).</long-description>
+    <tags><tag>fighter</tag><tag>jet</tag><tag>military</tag><tag>stealth</tag><tag>supersonic</tag><tag>twin-engine</tag><tag>afterburner</tag><tag>carrier</tag><tag>retractable-gear</tag><tag>tricycle</tag></tags>
+    <rating> <FDM type="int">3</FDM> <systems type="int">2</systems> <cockpit type="int">2</cockpit> <model type="int">2</model> </rating>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

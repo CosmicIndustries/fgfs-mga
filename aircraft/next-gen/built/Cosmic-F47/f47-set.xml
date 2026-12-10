@@ -10,6 +10,10 @@
     <aero>f47</aero>
     <startup> <splash-texture>Aircraft/Cosmic-F47/splash.png</splash-texture> </startup>
     <sound> <path>Aircraft/Cosmic-F47/Sounds/engines-sound.xml</path> </sound>
+    <thumbnail>thumbnail.jpg</thumbnail>
+    <long-description>Boeing's sixth-generation fighter for the US Air Force (NGAD), awarded in March 2025. Concept model with fly-by-wire, afterburners, a full cockpit with helmet display, and boom refuelling. Every number the makers have not published is an estimate (see README.md).</long-description>
+    <tags><tag>fighter</tag><tag>jet</tag><tag>military</tag><tag>stealth</tag><tag>supersonic</tag><tag>twin-engine</tag><tag>afterburner</tag><tag>retractable-gear</tag><tag>tricycle</tag></tags>
+    <rating> <FDM type="int">3</FDM> <systems type="int">2</systems> <cockpit type="int">2</cockpit> <model type="int">2</model> </rating>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>
