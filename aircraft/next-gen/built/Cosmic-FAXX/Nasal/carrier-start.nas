@@ -68,8 +68,9 @@ var wires = [163.15, 151.75, 139.75, 127.9];
 var demo_trap = func {
     if (getprop("/fdm/jsbsim/gear/unit[1]/WOW")) { say("Carrier landing: start in the air behind the ship (--carrier-position=FLOLS --in-air)."); return; }
     for (var i = 0; i < 8; i += 1) {
-        var c = getprop("/fdm/jsbsim/propulsion/tank[" ~ i ~ "]/contents-lbs");
-        if (c != nil) setprop("/fdm/jsbsim/propulsion/tank[" ~ i ~ "]/contents-lbs", c * 0.3);
+        # FlightGear copies /consumables into JSBSim's tanks, so set the fuel there
+        var c = getprop("/consumables/fuel/tank[" ~ i ~ "]/level-lbs");
+        if (c != nil) setprop("/consumables/fuel/tank[" ~ i ~ "]/level-lbs", c * 0.3);
     }
     setprop("/controls/gear/tailhook", 1); setprop("/controls/gear/gear-down", 1); setprop("/controls/flight/flaps", 1);
     setprop("/fdm/jsbsim/ap/at-engage", 1); setprop("/fdm/jsbsim/ap/approach-engage", 1);
