@@ -6,7 +6,10 @@ Usage: make_fdm.py <jsbsim f22.xml> <out.xml> <jsbsim F119-PW-1.xml> <out engine
 import sys
 
 src, out, esrc, eout = sys.argv[1:5]
-AUG22, AUG24 = (sys.argv[5:7] + ["0.7400", "0.7900"])[:2] if len(sys.argv) > 5 else ("0.7400", "0.7900")
+# Burner thrust at Mach 2.2/2.4, 40,000 ft. Was 0.74/0.79, tuned while the test's altitude hold couldn't hold
+# level past Mach 2 (the pitch loop shook at high dynamic pressure and the jet zoomed); with that fixed
+# (Dec 10 2026) the jet holds 40,000 ft and these give Mach 2.25 level, the reported figure.
+AUG22, AUG24 = (sys.argv[5:7] + ["0.6300", "0.6900"])[:2] if len(sys.argv) > 5 else ("0.6300", "0.6900")
 s = open(src).read()
 IN = 39.3701  # inches per metre
 

@@ -18,7 +18,7 @@ anything without a source is an estimate, not manufacturer data.
 | X-59 Quesst | `Cosmic-X59/x59` | 30.40 x 9.00 x 5.84 | 10 of 10 pass (Mach 1.43 at 55,000 ft) | aft fuselage at 10.3 deg |
 | X-57 Maxwell | `Cosmic-X57/x57` | 8.80 x 11.52 x 3.09 | 9 of 9 pass (battery ~32 min at 149 kt) | aft fuselage at 13.2 deg |
 | X-66A | `Cosmic-X66/x66` | 46.80 x 52.00 x 10.35 | 9 of 9 pass | aft fuselage at 9.4 deg |
-| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 12 of 12 pass | elevator at 16.3 deg |
+| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 14 of 14 pass | elevator at 16.3 deg |
 
 Each tests run trims the aircraft, flies 30 s hands-off, takes a 1 s aileron-and-rudder kick, and checks the
 takeoff (rotation, runway used, nothing but wheels touching), cruise, top speed and service ceiling.
@@ -175,8 +175,7 @@ The FGAddon F-22 with our flight model now has what the eleven Cosmic jets got t
   dropped it from full power in 0.4 s). The burner sits in the last 3% of throttle travel and lights only once
   N2 reaches 97%, then builds over about 1.7 s; pull the throttle back and it goes out within a quarter second.
   It used to snap to full thrust at 99% throttle. The afterburner sound now follows the burner instead of
-  switching on at full volume. Standalone tests (`f22/tools/fdm_tests.py`): 12 of 12 pass, including a new
-  spool and burner test; supercruise is checked at 97% throttle, the top of the dry range.
+  switching on at full volume. Supercruise is checked at 97% throttle, the top of the dry range.
 - **Plume and shock diamonds** on the F-22's own 2-D nozzles: the plume leaves the nozzle flat (about 0.97 m wide
   by 0.4 m tall) and rounds out within about three widths. The FGAddon flame (`Models/f14-fx.xml`, made for the
   F-14) never lit, because it waits for a property the JSBSim flight model doesn't set, and it sat 0.3 to 0.5 m
@@ -193,3 +192,16 @@ quiet ahead of the cone and heard 3 booms in about 20 s; no boom in the chase or
 errors. The shots showed the diamonds glowing white (white tiles from the side, a white column from behind),
 because the AC3D writer gives every material a white emission; they now get their own orange glow, which also
 applies to the F-47, F/A-XX, X-59 and SR-72. Shots are in `f22/results/fg-check/` and `fg-check-2/`.
+
+**Low-and-fast shaking fixed (Dec 10 2026).** In FlightGear the F-22 pitched up, climbed and rolled hands off at
+Mach 1.2 near the ground. Offline, the cause showed at once: above about 1,050 psf of dynamic pressure (Mach 0.8 at
+3,000 ft) the pitch loop went unstable and shook the jet about 5 times a second between -4.6 and +5.5 g. The
+original gains were tuned against airspeed only, up to about 500 kt, and elevator power grows with dynamic
+pressure. The pitch command is now scaled by 800/qbar above 800 psf, the standard way a fly-by-wire keeps its loop
+gain constant. A held full pull also overshot the 9 g limit to 13 to 16 g, because the g limiter only reversed the
+command at 9.75 g; it now caps the commanded pitch rate at what holds 9 g at the current speed, and the pull
+settles at 8.7 g. With the altitude hold in the test no longer upset past Mach 2, the full-burner top speed came
+out at Mach 2.45, so the burner thrust at Mach 2.2 to 2.4 was retuned to give Mach 2.25 level at 40,000 ft (the
+reported figure; before, it had been tuned against a run that zoomed). The full-burner climb test now ends on
+fuel at 53,000 ft instead of zooming to 68,000. Standalone tests: 14 of 14 pass, including two new ones (hands
+off at Mach 1.15 and 3,000 ft, and a held full pull). The change is in `f22/f22-fcs-highq-2026-12-10.patch`.
