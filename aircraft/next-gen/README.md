@@ -62,13 +62,30 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
 
 ## Refuelling and carrier gear
 
-- Boom receptacle on the spine: B-21, RQ-180, F-47, SR-72. Refuelling probe on the nose (fixed out): F/A-XX,
+- Boom receptacle on the spine: B-21, RQ-180, F-47, SR-72. Refuelling probe on the nose (stowed; Cosmic menu): F/A-XX,
   Fury, YFQ-42A, Vectis. Both use FlightGear's generic `aar.nas` with AI or multiplayer tankers.
-- Carrier gear on F/A-XX, Fury, YFQ-42A and Vectis: nose-gear launch bar and catapult (L bar down/up, C fire,
-  300 ft stroke), arresting hook (O down, o up) using FlightGear's own JSBSim wire catching, stiffer nose gear.
-- Standalone tests: full-weight catapult launches end at 139 to 160 kt and sink at most 7 ft off a 60 ft deck;
-  arrested landings from a 3.5 deg glide slope at 13 to 15 ft/s stop in 313 to 317 ft at 2.2 to 3.1 g, nothing
-  but wheels touching. Run `python3 tools/tests.py OUTDIR faxx carrier`.
+- Carrier gear on F/A-XX, Fury, YFQ-42A and Vectis, set to Nimitz-class gear: C-13-1 catapult (309 ft 8 3/4 in
+  power stroke; shuttle force what the jet needs, never more than a C-13-1's 80,000 lb to 140 kt) and Mk 7 Mod 3
+  arresting gear (wire pull set to stop the jet in about 325 ft, inside the 344 ft deck pendant run-out).
+  Keys: L launch bar down/up, C fire, O/o hook down/up. Hook catching is FlightGear's own JSBSim wire code.
+- Holdback bar: with the launch bar down on the deck, the jet sits at full afterburner on the catapult until the
+  shot. The launch bar retracts by itself once the nose wheel leaves the deck. Stroke and wire speeds are read
+  from the wheels, so the carrier's own speed does not count.
+- Carrier start (`--carrier=Nimitz --parkpos=cat-1`): FlightGear trims the jet before the deck is loaded, which
+  left it 35 deg nose-up; `Nasal/carrier-start.nas` trims again once the main wheels are on the deck.
+- Approach mode (`ap/approach-engage`), in the flight controls at 120 Hz, in the spirit of Precision Landing
+  Mode with the approach power compensator: holds a flight path angle (`ap/gamma-cmd-deg`) and a bank angle
+  (`ap/roll-cmd-deg`), and the autothrottle holds on-speed AoA. It drops out at touchdown. Nothing drives it yet
+  but the carrier test script; a pilot-facing control comes later.
+- All eleven jets carry a forceless contact (`GROUND_CACHE_REACH`). FlightGear's ground cache is a ball around
+  the VRP (the nose tip here) sized by the farthest contact from the CG, and the main wheels sat at its edge. On
+  a runway that never showed; on a carrier the jet was thrown off the deck as soon as it rolled.
+- FlightGear on the ROCK 5B+ (Dec 10 2026, F/A-XX, Nimitz): catapult shot level the whole stroke, 176 kt off the
+  bow at about 3.4 g, sank 3 ft, climbing 4 s later. Approach from 1.5 nm in approach mode, leading the ship:
+  on centreline (0.2 m), 3-wire, stopped in about 2 s. It engaged at 147 kt over the deck, faster than the
+  Mk 7's 130 kt rating, so the approach speed still needs work.
+- Standalone tests (`python3 tools/tests.py OUTDIR faxx carrier`): full-weight shots end at 139 to 160 kt;
+  arrested landings from a 3.5 deg glide slope stop in 321 to 338 ft at 2.1 to 3.0 g, under 47.5 M ft-lb.
 - `COSMIC_FITOUT=0 python3 tools/build.py OUTDIR` rebuilds the models without these additions.
 
 ## Flight controls, round 3 (Dec 10 2026)
