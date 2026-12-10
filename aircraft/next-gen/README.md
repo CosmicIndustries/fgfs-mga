@@ -90,6 +90,8 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
   `fgfs-mga demo`): catapult at full fuel, shot set for 30 kt over the deck, off the bow at about 155 kt airspeed,
   sank 12 ft while rotating, climbed at 300 kt. Landing at 49,700 lb: on speed (AoA 8.8 deg), glide slope within 1 ft at the ramp, 3-wire,
   engaged at 98 kt over the deck (Mk 7 Mod 3 rating: 130 kt at 50,000 lb).
+  Same runs for the other carrier jets: Fury 3-wire at 83 kt, YFQ-42A 3-wire at 111 kt, Vectis 3-wire at 99 kt;
+  all three catapult shots climbed out and handed back at 1,500 ft (284 to 298 kt).
 - Standalone tests (`python3 tools/tests.py OUTDIR faxx carrier`): full-weight shots end at 139 to 160 kt;
   arrested landings from a 3.5 deg glide slope stop in 321 to 338 ft at 2.1 to 3.0 g, under 47.5 M ft-lb.
 - `COSMIC_FITOUT=0 python3 tools/build.py OUTDIR` rebuilds the models without these additions.
