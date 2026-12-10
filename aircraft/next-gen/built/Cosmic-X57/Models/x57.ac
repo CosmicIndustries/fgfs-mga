@@ -19,6 +19,8 @@ MATERIAL "hudglass" rgb 0.550 0.750 0.600 amb 0.20 0.20 0.20 emis 0.0 0.0 0.0 sp
 MATERIAL "plume" rgb 0.550 0.500 1.000 amb 0.20 0.20 0.20 emis 1.0 1.0 1.0 spec 0.00 0.00 0.00 shi 1 trans 0.84
 MATERIAL "diamond" rgb 1.000 0.780 0.400 amb 0.20 0.20 0.20 emis 1.0 1.0 1.0 spec 0.00 0.00 0.00 shi 1 trans 0.25
 MATERIAL "hotedge" rgb 0.060 0.060 0.070 amb 0.15 0.15 0.15 emis 0.0 0.0 0.0 spec 0.30 0.30 0.30 shi 40 trans 0.00
+MATERIAL "duct" rgb 0.015 0.015 0.018 amb 0.10 0.10 0.10 emis 0.0 0.0 0.0 spec 0.05 0.05 0.05 shi 5 trans 0.00
+MATERIAL "burnt" rgb 0.360 0.290 0.240 amb 0.25 0.25 0.25 emis 0.0 0.0 0.0 spec 0.70 0.70 0.70 shi 70 trans 0.00
 OBJECT world
 kids 17
 OBJECT poly

@@ -11,8 +11,8 @@
   <animation>
     <type>rotate</type>
     <object-name>arresting_hook</object-name>
-    <expression> <difference> <property>fdm/jsbsim/systems/hook/tailhook-pos-deg</property> <value>-3.77</value> </difference> </expression>
-    <axis> <x1-m>8.658</x1-m> <y1-m>-1.000</y1-m> <z1-m>-0.351</z1-m> <x2-m>8.658</x2-m> <y2-m>1.000</y2-m> <z2-m>-0.351</z2-m> </axis>
+    <expression> <difference> <property>fdm/jsbsim/systems/hook/tailhook-pos-deg</property> <value>-5.01</value> </difference> </expression>
+    <axis> <x1-m>8.768</x1-m> <y1-m>-1.000</y1-m> <z1-m>-0.349</z1-m> <x2-m>8.768</x2-m> <y2-m>1.000</y2-m> <z2-m>-0.349</z2-m> </axis>
   </animation>
   <animation>
     <type>rotate</type>

@@ -61,7 +61,7 @@
       <spring_coeff unit="LBS/FT"> 28000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 7000 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="TAIL_END"> <location unit="IN"> <x> 410.43 </x> <y> -17.72 </y> <z> -2.95 </z> </location>
+    <contact type="STRUCTURE" name="TAIL_END"> <location unit="IN"> <x> 421.26 </x> <y> 16.73 </y> <z> 5.91 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 28000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 7000 </damping_coeff>
@@ -81,17 +81,17 @@
       <spring_coeff unit="LBS/FT"> 28000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 7000 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="FIRST_TOUCH_L"> <location unit="IN"> <x> 409.45 </x> <y> -0.00 </y> <z> -8.66 </z> </location>
+    <contact type="STRUCTURE" name="FIRST_TOUCH_L"> <location unit="IN"> <x> 398.12 </x> <y> -1.89 </y> <z> -12.24 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 28000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 7000 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="FIRST_TOUCH_R"> <location unit="IN"> <x> 409.45 </x> <y> 0.00 </y> <z> -8.66 </z> </location>
+    <contact type="STRUCTURE" name="FIRST_TOUCH_R"> <location unit="IN"> <x> 398.12 </x> <y> 1.89 </y> <z> -12.24 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 28000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 7000 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 231.06 </x> <y> 0.00 </y> <z> 539.39 </z> </location>
+    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 231.06 </x> <y> 0.00 </y> <z> 539.74 </z> </location>
       <static_friction> 0 </static_friction> <dynamic_friction> 0 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 1 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 0 </damping_coeff>
@@ -102,7 +102,7 @@
       <direction> <x>0.928</x> <y>0</y> <z>0.373</z> </direction> </force>
     <force name="holdback" frame="BODY"> <location unit="IN"> <x> 73.54 </x> <y> 0.00 </y> <z> -52.76 </z> </location>
       <direction> <x>-1</x> <y>0</y> <z>0</z> </direction> </force>
-    <force name="hook" frame="BODY"> <location unit="IN"> <x> 337.07 </x> <y> 0.00 </y> <z> -13.39 </z> </location>
+    <force name="hook" frame="BODY"> <location unit="IN"> <x> 343.57 </x> <y> 0.00 </y> <z> -13.04 </z> </location>
       <direction> <x>-1</x> <y>0</y> <z>0.1</z> </direction> </force>
   </external_reactions>
   <propulsion>
@@ -117,10 +117,10 @@
       <capacity unit="LBS"> 2350 </capacity> <contents unit="LBS"> 2350 </contents> </tank>
   </propulsion>
   <system name="maritime">
-    <property value="337.07">systems/hook/tailhook-offset-x-in</property>
+    <property value="343.57">systems/hook/tailhook-offset-x-in</property>
     <property value="0.00">systems/hook/tailhook-offset-y-in</property>
-    <property value="-13.39">systems/hook/tailhook-offset-z-in</property>
-    <property value="4.524">systems/hook/tailhook-length-ft</property>
+    <property value="-13.04">systems/hook/tailhook-offset-z-in</property>
+    <property value="4.554">systems/hook/tailhook-length-ft</property>
     <property value="-3.5">systems/hook/tailhook-pos-min-deg</property>
     <property value="71.8">systems/hook/tailhook-pos-max-deg</property>
     <property value="0">systems/hook/tailhook-cmd-norm</property>

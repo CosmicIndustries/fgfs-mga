@@ -8,6 +8,7 @@ import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aclib import *          # noqa: F401,F403  (Obj, loft, body_of_revolution, cylinder, box, write_ac, materials)
 import supersonic
+import detail
 import fdmgen
 import cockpit as cockpitlib
 import neonui
@@ -186,7 +187,7 @@ def b21():
     glass = Obj("windows")
     for s in (-1, 1):
         box(glass, 3.45, s * 0.55, 1.32, 0.9, 0.55, 0.05, GLASS)
-    eng = Obj("engine_humps"); inl = Obj("inlets"); exh = Obj("exhaust")
+    eng = Obj("engine_humps"); inl = Obj("inlets"); exh = Obj("exhaust"); duct = Obj("inlet_ducts"); liner = Obj("exhaust_decks")
     hump_st = [(5.2, 0.6, 0.0, 0.0), (6.0, 0.75, 0.75, 0.42), (9.0, 0.8, 0.85, 0.45), (12.5, 0.45, 0.7, 0.25),
                (14.0, 0.25, 0.0, 0.0)]
     for s in (-1, 1):
@@ -195,9 +196,11 @@ def b21():
         off = len(eng.v)
         eng.v += [(x, y + s * 3.4, z) for x, y, z in tmp.v]
         eng.f += [(fl, m, [i + off for i in ix]) for fl, m, ix in tmp.f]
-        box(inl, 6.05, s * 3.4, 1.05, 0.25, 1.2, 0.35, DARK)
-        box(exh, 15.2, s * 3.6, 0.12, 1.6, 1.4, 0.12, EXHAUST)
-    objs = [wingo, hump, glass, eng, inl, exh] + [x[0] for x in surfs]
+        # flush dorsal inlets on the engine humps, hot exhaust hidden in top-surface trenches
+        detail.scoop(inl, duct, 5.9, s * 3.4, 1.0, 1.2, 0.3, 2.2, STEALTHDK, rake=(0.1, 0.1, 0, 0),
+                     cowl=1.6, face=(s * 3.5, 0.75), aft=(0, -0.15, 0.6))
+        detail.trench(exh, liner, 14.0, 16.2, s * 3.6, 1.3, [wingo])
+    objs = [wingo, hump, glass, eng, inl, duct, exh, liner] + [x[0] for x in surfs]
     cg_x = xmac + 0.25 * mac
     spec = dict(anims=anims, name="b21", folder="Cosmic-B21", title="Northrop Grumman B-21 Raider (Cosmic concept)",
                 length_m=18.6, b_m=46.3, S_m2=S, mac_m=mac, z_ground=-3.0, wheel_r=0.55,
@@ -238,10 +241,10 @@ def rq180():
     hump = Obj("spine")
     body_of_revolution(hump, [(1.0, 0.3, 0.0, 0.0), (3.0, 0.55, 0.9, 0.4), (7.0, 0.6, 1.0, 0.42), (11.0, 0.35, 0.7, 0.2),
                               (12.5, 0.2, 0.0, 0.0)], BODY, n=12, squash=1.3)
-    inl = Obj("inlet"); exh = Obj("exhaust")
-    box(inl, 4.0, 0, 0.85, 0.3, 1.1, 0.25, DARK)
-    box(exh, 12.2, 0, 0.15, 1.2, 1.4, 0.08, EXHAUST)
-    objs = [wingo, hump, inl, exh] + [x[0] for x in surfs]
+    inl = Obj("inlet"); exh = Obj("exhaust"); duct = Obj("inlet_duct"); liner = Obj("exhaust_deck")
+    detail.scoop(inl, duct, 3.85, 0, 0.85, 1.1, 0.24, 2.0, BODY, cowl=1.5, face=(0, 0.55), aft=(0, -0.12, 0.6))
+    detail.trench(exh, liner, 12.3, 13.7, 0, 1.3, [wingo, hump])
+    objs = [wingo, hump, inl, duct, exh, liner] + [x[0] for x in surfs]
     cg_x = xmac + 0.25 * mac
     spec = dict(anims=anims, name="rq180", folder="Cosmic-RQ180", title="Northrop Grumman RQ-180 (Cosmic concept)",
                 length_m=15.2, b_m=39.6, S_m2=S, mac_m=mac, z_ground=-1.9, wheel_r=0.33,
@@ -269,8 +272,8 @@ def rq180():
 def f47():
     fus = Obj("fuselage")
     body_of_revolution(fus, [(0, -0.1, 0.0, 0.0), (1.2, -0.08, 0.32, 0.25), (3.0, 0.0, 0.70, 0.55), (5.5, 0.0, 1.15, 0.70),
-                             (8.5, 0.0, 1.55, 0.78), (13.5, 0.0, 1.65, 0.75), (17.5, 0.0, 1.45, 0.6), (19.6, 0.0, 1.15, 0.5),
-                             (20.1, 0.0, 1.05, 0.45)], STEALTH, n=16, squash=1.7)
+                             (8.5, 0.0, 1.55, 0.78), (13.5, 0.0, 1.65, 0.75), (17.5, 0.0, 1.45, 0.6), (19.0, 0.0, 1.25, 0.52),
+                             (19.25, 0.0, 1.2, 0.5)], STEALTH, n=16, squash=1.7)
     can = Obj("canopy")
     body_of_revolution(can, [(2.3, 0.45, 0.0, 0.0), (3.2, 0.62, 0.38, 0.38), (4.6, 0.72, 0.48, 0.45), (6.2, 0.6, 0.35, 0.3),
                              (6.8, 0.5, 0.0, 0.0)], GLASS, n=12)
@@ -296,11 +299,13 @@ def f47():
     for o_, (r_, t_) in ((canL, (cstn[1], cstn[0])), (canR, (cstn[2], cstn[3]))):
         hinge = sorted([(r_[0] + 0.45 * r_[3], r_[1], r_[2]), (t_[0] + 0.45 * t_[3], t_[1], t_[2])], key=lambda p_: p_[1])
         anims.append((o_.name, hinge, "canard"))
-    inl = Obj("inlets"); noz = Obj("nozzles")
-    for s in (-1, 1):
-        box(inl, 6.6, s * 1.35, -0.35, 0.3, 0.6, 0.75, DARK)
-        cylinder(noz, (19.6, s * 0.62, -0.05), (20.35, s * 0.62, -0.05), 0.48, EXHAUST, n=10)
-    objs = [fus, can, wingo, canL, canR, inl, noz] + [x[0] for x in surfs]
+    inl = Obj("inlets"); duct = Obj("inlet_ducts"); noz = Obj("nozzles"); liner = Obj("nozzle_liners")
+    for s in (-1, 1):   # caret inlets (raked lips, inboard edge on the fuselage side) and serrated round nozzles
+        detail.scoop(inl, duct, 6.45, s * 1.62, -0.35, 0.55, 0.75, 3.0, STEALTH,
+                     rake=(0.45, 0.25, 0.0, 0.2) if s < 0 else (0.25, 0.45, 0.2, 0.0),
+                     cowl=2.4, face=(s * 0.62, -0.05), aft=(-s * 0.32, 0.1, 0.55))
+        detail.cd_nozzle(noz, liner, 19.15, 20.35, s * 0.62, -0.05, 0.52, 0.46, skin=STEALTHDK)
+    objs = [fus, can, wingo, canL, canR, inl, duct, noz, liner] + [x[0] for x in surfs]
     cg_x = xmac + 0.28 * mac
     spec = dict(anims=anims, name="f47", folder="Cosmic-F47", title="Boeing F-47 (Cosmic concept)",
                 length_m=20.35, b_m=14.0, S_m2=S, mac_m=mac, z_ground=-2.35, wheel_r=0.42,
@@ -328,8 +333,7 @@ def f47():
 def sr72():
     fus = Obj("fuselage")
     body_of_revolution(fus, [(0, 0.0, 0.0, 0.0), (3.0, 0.05, 0.75, 0.32), (8.0, 0.1, 1.7, 0.62), (12.0, 0.1, 2.4, 0.85),
-                             (18.0, 0.1, 2.8, 1.0), (24.0, 0.1, 2.6, 0.95), (29.0, 0.1, 2.0, 0.8), (31.6, 0.1, 1.5, 0.62),
-                             (32.0, 0.1, 1.4, 0.6)], BLACK, n=16, squash=2.6)
+                             (18.0, 0.1, 2.8, 1.0), (24.0, 0.1, 2.6, 0.95), (29.0, 0.1, 2.0, 0.8), (31.5, 0.1, 1.52, 0.63)], BLACK, n=16, squash=2.6)
     semi = 9.0
     le = [(0, 9.0), (2.0, 13.0), (semi, 13.0 + 7.0 * math.tan(math.radians(65)))]
     te = [(0, 31.0), (2.0, 31.0), (semi, le[-1][1] + 2.0)]
@@ -346,11 +350,13 @@ def sr72():
         loft(tails, [[(x_le + px, y + pz, h) for px, pz in section_seg(c, 0.05, 0.0, 0.7)] for x_le, h, c, y in sec], BLACK)
         loft(rud, [[(x_le + px, y + pz, h) for px, pz in section_seg(c, 0.05, 0.705, 1.0)] for x_le, h, c, y in sec], BLACK)
         anims.append((rud.name, [(x_le + 0.7 * c, y, h) for x_le, h, c, y in sec], "rudder"))
-    inl = Obj("inlet"); noz = Obj("nozzle"); win = Obj("windows")
-    box(inl, 10.5, 0, -0.95, 3.0, 2.2, 0.5, DARK)
-    box(noz, 31.9, 0, 0.1, 0.4, 2.4, 0.9, EXHAUST)
+    inl = Obj("inlet"); noz = Obj("nozzle"); win = Obj("windows"); duct = Obj("inlet_duct"); liner = Obj("nozzle_liner")
+    # chin 2D inlet: the upper ramp runs ahead of the cowl lip (external compression); shared 2D nozzle
+    detail.scoop(inl, duct, 9.0, 0, -0.95, 2.2, 0.45, 3.5, BLACK, rake=(0.35, 0.35, 0, 0), cowl=3.0,
+                 face=(0, -0.6), aft=(0, 0.25, 0.7))
+    detail.nozzle_2d(noz, liner, 31.2, 32.0, 0, 0.1, 2.4, 0.9, 2.4, 0.8, flap=0.25, skin=BLACK)
     box(win, 5.2, 0, 0.62, 1.2, 0.7, 0.06, GLASS)
-    objs = [fus, wingo, tails, inl, noz, win] + [x[0] for x in surfs] + rudders
+    objs = [fus, wingo, tails, inl, duct, noz, liner, win] + [x[0] for x in surfs] + rudders
     cg_x = xmac + 0.25 * mac
     spec = dict(anims=anims, name="sr72", folder="Cosmic-SR72", title="Lockheed Martin SR-72 (Cosmic concept)",
                 length_m=32.0, b_m=18.0, S_m2=S, mac_m=mac, z_ground=-3.0, wheel_r=0.48,
@@ -382,10 +388,11 @@ def fury():
     """Anduril YFQ-44A Fury (estimates from public figures: 6.1 m long, 5.2 m span, 5,000 lb, FJ44-4M)."""
     fus = Obj("fuselage")
     body_of_revolution(fus, [(0, 0.0, 0.0, 0.0), (0.6, 0.0, 0.22, 0.18), (1.6, 0.05, 0.38, 0.32), (3.0, 0.05, 0.45, 0.36),
-                             (4.6, 0.05, 0.42, 0.34), (5.8, 0.05, 0.30, 0.26), (6.1, 0.05, 0.26, 0.22)], STEALTH, n=14, squash=1.6)
-    inl = Obj("inlet"); noz = Obj("nozzle")
-    box(inl, 1.9, 0, -0.38, 0.5, 0.55, 0.3, DARK)
-    cylinder(noz, (5.95, 0, 0.05), (6.2, 0, 0.05), 0.2, EXHAUST, n=10)
+                             (4.6, 0.05, 0.42, 0.34), (5.8, 0.05, 0.30, 0.26)], STEALTH, n=14, squash=1.6)
+    inl = Obj("inlet"); noz = Obj("nozzle"); duct = Obj("inlet_duct"); liner = Obj("nozzle_liner")
+    detail.scoop(inl, duct, 1.7, 0, -0.4, 0.5, 0.26, 1.2, STEALTH, rake=(0.08, 0.08, 0, 0), cowl=1.2,
+                 face=(0, 0.0), aft=(0, 0.12, 0.6))
+    detail.cd_nozzle(noz, liner, 5.7, 6.25, 0, 0.05, 0.22, 0.19, teeth=6, tooth=0.05, skin=STEALTHDK)
     le = [(0, 2.4), (0.35, 2.4), (2.6, 3.75)]; te = [(0, 4.6), (0.35, 4.6), (2.6, 4.45)]
     S, mac, xmac, ymac = planform_props(le, te, 2.6)
     wingo = Obj("wing")
@@ -395,7 +402,7 @@ def fury():
         lifting_surface(stab, [(5.0, side * 0.3, 0.05, 1.0, 0.05), (5.6, side * 1.5, 0.05, 0.45, 0.05)][::side], STEALTHDK)
     tail = Obj("fin")
     fin(tail, (4.6, 0, 0.3, 1.4, 0.06), (5.5, 0, 1.45, 0.55, 0.06), STEALTHDK)
-    objs = [fus, inl, noz, wingo, stab, tail]
+    objs = [fus, inl, duct, noz, liner, wingo, stab, tail]
     cg_x = xmac + 0.25 * mac
     spec = dict(name="fury", folder="Cosmic-YFQ44", title="Anduril YFQ-44A Fury (Cosmic concept)",
                 length_m=6.1, b_m=5.2, S_m2=S, mac_m=mac, z_ground=-0.95, wheel_r=0.2,
@@ -423,10 +430,11 @@ def yfq42():
     """General Atomics YFQ-42A (no official figures; Army Recognition estimates ~11 m long, ~9 m span, ~8,000 kg)."""
     fus = Obj("fuselage")
     body_of_revolution(fus, [(0, 0.0, 0.0, 0.0), (1.0, 0.0, 0.35, 0.3), (2.6, 0.05, 0.62, 0.5), (5.0, 0.1, 0.72, 0.58),
-                             (7.5, 0.1, 0.68, 0.52), (9.8, 0.1, 0.48, 0.38), (11.0, 0.1, 0.35, 0.3)], STEALTH, n=14, squash=1.8)
-    inl = Obj("dorsal_inlet"); noz = Obj("nozzle")
-    body_of_revolution(inl, [(3.6, 0.55, 0.0, 0.0), (4.2, 0.62, 0.45, 0.3), (6.0, 0.62, 0.42, 0.28), (7.5, 0.5, 0.0, 0.0)], DARK, n=10, squash=1.4)
-    box(noz, 10.95, 0, 0.15, 0.25, 0.7, 0.35, EXHAUST)
+                             (7.5, 0.1, 0.68, 0.52), (9.8, 0.1, 0.48, 0.38), (10.4, 0.1, 0.40, 0.33)], STEALTH, n=14, squash=1.8)
+    inl = Obj("dorsal_inlet"); noz = Obj("nozzle"); duct = Obj("inlet_duct"); liner = Obj("nozzle_liner")
+    detail.scoop(inl, duct, 3.7, 0, 0.66, 0.85, 0.32, 2.0, STEALTH, rake=(0, 0, 0.2, 0.2), cowl=2.8,
+                 face=(0, 0.2), aft=(0, -0.12, 0.5))
+    detail.nozzle_2d(noz, liner, 10.3, 11.0, 0, 0.15, 0.75, 0.4, 0.75, 0.3, flap=0.2, skin=STEALTHDK)
     t35 = math.tan(math.radians(35))
     le = [(0, 3.8), (0.6, 3.8), (4.5, 3.8 + 3.9 * t35)]; te = [(0, 7.6), (0.6, 7.6), (4.5, 3.8 + 3.9 * t35 + 0.9)]
     S, mac, xmac, ymac = planform_props(le, te, 4.5)
@@ -440,7 +448,7 @@ def yfq42():
             y0 = side * (0.4 + r * s35); z0 = 0.3 + r * c35
             rings.append([(x_le + px, y0 + pz * c35 * side, z0 - pz * s35) for px, pz in section(c, 0.05, 8)])
         loft(vt, rings, STEALTHDK)
-    objs = [fus, inl, noz, wingo, vt]
+    objs = [fus, inl, duct, noz, liner, wingo, vt]
     cg_x = xmac + 0.25 * mac
     spec = dict(name="yfq42", folder="Cosmic-YFQ42", title="General Atomics YFQ-42A (Cosmic concept)",
                 length_m=11.0, b_m=9.0, S_m2=S, mac_m=mac, z_ground=-1.5, wheel_r=0.3,
@@ -468,8 +476,8 @@ def faxx():
     """Boeing F/A-XX (award Sept 29, 2026; no design figures public). Carrier fighter sized to Super Hornet decks."""
     fus = Obj("fuselage")
     body_of_revolution(fus, [(0, -0.1, 0.0, 0.0), (1.2, -0.08, 0.34, 0.27), (3.0, 0.0, 0.75, 0.58), (5.5, 0.0, 1.25, 0.72),
-                             (8.5, 0.0, 1.65, 0.80), (13.0, 0.0, 1.75, 0.78), (17.0, 0.0, 1.55, 0.62), (19.0, 0.0, 1.2, 0.5),
-                             (19.5, 0.0, 1.1, 0.46)], STEALTH, n=16, squash=1.7)
+                             (8.5, 0.0, 1.65, 0.80), (13.0, 0.0, 1.75, 0.78), (17.0, 0.0, 1.55, 0.62), (18.3, 0.0, 1.3, 0.54),
+                             (18.6, 0.0, 1.25, 0.5)], STEALTH, n=16, squash=1.7)
     can = Obj("canopy")
     body_of_revolution(can, [(2.4, 0.47, 0.0, 0.0), (3.3, 0.65, 0.38, 0.38), (4.8, 0.75, 0.48, 0.46), (6.4, 0.62, 0.35, 0.3),
                              (7.0, 0.52, 0.0, 0.0)], GLASS, n=12)
@@ -485,12 +493,14 @@ def faxx():
     cst = [(lerp_pts(cl, y), y, 0.1 + max(0, abs(y) - 1.15) * math.tan(math.radians(5)), 2.7 if abs(y) <= 1.15 else 0.95, 0.05)
            for y in (-3.6, -1.15, 1.15, 3.6)]
     lifting_surface(cand, cst[:2], STEALTHDK); lifting_surface(cand, cst[2:], STEALTHDK)
-    inl = Obj("inlets"); noz = Obj("nozzles"); hook = Obj("tailhook")
-    for side in (-1, 1):
-        box(inl, 6.4, side * 1.4, -0.35, 0.3, 0.65, 0.8, DARK)
-        cylinder(noz, (18.8, side * 0.65, -0.05), (19.6, side * 0.65, -0.05), 0.5, EXHAUST, n=10)
+    inl = Obj("inlets"); duct = Obj("inlet_ducts"); noz = Obj("nozzles"); liner = Obj("nozzle_liners"); hook = Obj("tailhook")
+    for side in (-1, 1):   # caret inlets and serrated round nozzles, as on the F-47
+        detail.scoop(inl, duct, 6.25, side * 1.68, -0.35, 0.6, 0.8, 3.0, STEALTH,
+                     rake=(0.45, 0.25, 0.0, 0.2) if side < 0 else (0.25, 0.45, 0.2, 0.0),
+                     cowl=2.4, face=(side * 0.65, -0.05), aft=(-side * 0.35, 0.1, 0.55))
+        detail.cd_nozzle(noz, liner, 18.5, 19.6, side * 0.65, -0.05, 0.54, 0.48, skin=STEALTHDK)
     cylinder(hook, (16.5, 0, -0.55), (18.6, 0, -0.75), 0.06, METAL, n=6)
-    objs = [fus, can, wingo, cand, inl, noz, hook]
+    objs = [fus, can, wingo, cand, inl, duct, noz, liner, hook]
     cg_x = xmac + 0.28 * mac
     spec = dict(name="faxx", folder="Cosmic-FAXX", title="Boeing F/A-XX (Cosmic concept)",
                 length_m=19.6, b_m=14.5, S_m2=S, mac_m=mac, z_ground=-2.3, wheel_r=0.42,
@@ -524,9 +534,13 @@ def x59():
     win = Obj("side_windows")
     for side in (-1, 1): box(win, 11.0, side * 0.55, 0.55, 1.2, 0.05, 0.28, GLASS)
     nac = Obj("engine_nacelle"); inl = Obj("top_inlet"); noz = Obj("nozzle")
-    body_of_revolution(nac, [(18.0, 0.95, 0.0, 0.0), (19.0, 1.05, 0.55, 0.45), (25.0, 1.0, 0.60, 0.45), (28.6, 0.8, 0.45, 0.36)], BODY, n=12)
-    box(inl, 18.6, 0, 1.15, 0.4, 1.0, 0.45, DARK)
-    cylinder(noz, (28.5, 0, 0.8), (29.2, 0, 0.8), 0.38, EXHAUST, n=10)
+    # nacelle starts at the inlet (open front), so the duct, not a nose cone, fills the mouth
+    loft(nac, [ring_x(x, 0.0, cz, ry, rz, 12) for x, cz, ry, rz in ((19.0, 1.05, 0.55, 0.45), (25.0, 1.0, 0.60, 0.45), (28.6, 0.8, 0.45, 0.36))],
+         BODY, cap_start=False, cap_end=True)
+    duct = Obj("inlet_duct"); liner = Obj("nozzle_liner")
+    detail.scoop(inl, duct, 18.5, 0, 1.05, 1.04, 0.84, 2.2, BODY, rake=(0.12, 0.12, 0, 0), cowl=0.6,
+                 face=(0, 0.95), aft=(0, 0, 1.0))
+    detail.cd_nozzle(noz, liner, 28.45, 29.25, 0, 0.8, 0.40, 0.36, teeth=8, tooth=0.0)
     le = [(0, 13.5), (0.8, 13.5), (2.5, 17.5), (4.5, 22.0)]; te = [(0, 26.0), (0.8, 26.0), (4.5, 24.5)]
     S, mac, xmac, ymac = planform_props(le, te, 4.5)
     wingo = Obj("wing")
@@ -540,7 +554,7 @@ def x59():
     tail = Obj("fin_and_t_tail")
     fin(tail, (25.4, 0, 1.2, 4.0, 0.05), (28.3, 0, 3.6, 1.5, 0.05), BODY)
     lifting_surface(tail, [(28.6, -1.8, 3.6, 1.0, 0.05), (28.3, 0, 3.6, 1.5, 0.05), (28.6, 1.8, 3.6, 1.0, 0.05)], BODY)
-    objs = [fus, win, nac, inl, noz, wingo, can, stab, tail]
+    objs = [fus, win, nac, inl, duct, noz, liner, wingo, can, stab, tail]
     cg_x = xmac + 0.25 * mac
     spec = dict(name="x59", folder="Cosmic-X59", title="Lockheed Martin X-59 Quesst (Cosmic concept)",
                 length_m=30.4, b_m=9.0, S_m2=S, mac_m=mac, z_ground=-2.2, wheel_r=0.33,
@@ -570,10 +584,11 @@ def vectis():
     submerged top inlet (Skunk Works via TWZ). Weights, engine and performance are estimates."""
     fus = Obj("fuselage")
     body_of_revolution(fus, [(0, -0.05, 0.0, 0.0), (0.8, -0.05, 0.35, 0.18), (2.5, 0.0, 0.75, 0.40), (5.0, 0.0, 0.85, 0.46),
-                             (7.8, 0.0, 0.75, 0.40), (9.8, 0.0, 0.45, 0.28), (10.4, 0.0, 0.35, 0.22)], STEALTH, n=16, squash=2.2)
+                             (7.8, 0.0, 0.75, 0.40), (9.9, 0.0, 0.44, 0.27)], STEALTH, n=16, squash=2.2)
     inl = Obj("submerged_inlet"); noz = Obj("nozzle"); turret = Obj("sensor_fairing")
-    box(inl, 4.0, 0, 0.42, 0.9, 0.9, 0.06, DARK)
-    box(noz, 10.3, 0, 0.05, 0.25, 0.9, 0.25, EXHAUST)
+    duct = Obj("inlet_duct"); liner = Obj("nozzle_liner")
+    detail.scoop(inl, duct, 3.6, 0, 0.42, 0.85, 0.14, 1.8, STEALTH, cowl=0.4, face=(0, 0.1), aft=(0, -0.05, 0.9))
+    detail.nozzle_2d(noz, liner, 9.75, 10.45, 0, 0.05, 0.9, 0.32, 0.85, 0.2, flap=0.25, skin=STEALTHDK)
     box(turret, 1.6, 0, -0.32, 0.6, 0.35, 0.2, STEALTHDK)
     t42 = math.tan(math.radians(42))
     le = [(0, 3.4), (0.7, 3.4), (5.8, 3.4 + 5.1 * t42)]; te = [(0, 10.0), (2.2, 8.8), (5.8, 3.4 + 5.1 * t42 + 1.0)]
@@ -581,7 +596,7 @@ def vectis():
     wingo = Obj("wing")
     lifting_surface(wingo, [(lerp_pts(le, y), y, -0.05, lerp_pts(te, y) - lerp_pts(le, y), 0.06 if abs(y) > 0.7 else 0.08)
                             for y in (-5.8, -2.2, -0.7, 0, 0.7, 2.2, 5.8)], STEALTH)
-    objs = [fus, inl, noz, turret, wingo]
+    objs = [fus, inl, duct, noz, liner, turret, wingo]
     cg_x = xmac + 0.25 * mac
     spec = dict(name="vectis", folder="Cosmic-Vectis", title="Lockheed Martin Vectis (Cosmic concept)",
                 length_m=10.4, b_m=11.6, S_m2=S, mac_m=mac, z_ground=-1.4, wheel_r=0.28,
@@ -677,19 +692,20 @@ def x66():
         xw = lerp_pts(le, 14.0) + 0.6
         cylinder(struts, (19.5, side * 1.4, -1.0), (xw, side * 14.0, 1.75), 0.14, METAL, n=8)
         cylinder(struts, (xw - 1.0, side * 8.5, 0.15), (xw - 1.3, side * 8.5, 1.75), 0.08, METAL, n=6)
-    nac = Obj("engines")
+    nac = Obj("engines"); nac_d = Obj("engine_lips_nozzles"); nac_i = Obj("engine_fans_exhausts")
     for side in (-1, 1):
         x0 = lerp_pts(le, 6.5) - 3.2
         body_of_revolution_y = None
-        tmp = Obj("tmp")
-        body_of_revolution(tmp, [(x0, 0.0, 0.0, 0.0), (x0 + 0.3, 0.0, 1.0, 1.0), (x0 + 3.5, 0.0, 1.0, 1.0), (x0 + 4.4, 0.0, 0.5, 0.5)], STEALTHDK, n=14)
-        off = len(nac.v); nac.v += [(x, y + side * 6.5, z + 0.5) for x, y, z in tmp.v]
-        nac.f += [(fl, m, [i + off for i in ix]) for fl, m, ix in tmp.f]
+        # open-fronted nacelle: lip, fan face and spinner, and the bypass and core nozzles at the back
+        loft(nac, [ring_x(x0, side * 6.5, 0.5, 1.0, 1.0, 16), ring_x(x0 + 0.3, side * 6.5, 0.5, 1.03, 1.03, 16),
+                   ring_x(x0 + 3.5, side * 6.5, 0.5, 1.0, 1.0, 16), ring_x(x0 + 4.4, side * 6.5, 0.5, 0.55, 0.55, 16)],
+             STEALTHDK, cap_start=False, cap_end=False)
+        detail.pod(nac_d, nac_i, x0, x0 + 4.4, side * 6.5, 0.5, 1.0, STEALTHDK)
         cylinder(nac, (x0 + 2.2, side * 6.5, 1.4), (x0 + 3.2, side * 6.5, 1.9), 0.18, BODY, n=6)
     tail = Obj("t_tail")
     fin(tail, (39.5, 0, 1.2, 6.0, 0.10), (44.0, 0, 7.0, 2.8, 0.10), BODY)
     lifting_surface(tail, [(45.3, -6.2, 7.0, 1.4, 0.10), (43.8, 0, 7.0, 3.0, 0.10), (45.3, 6.2, 7.0, 1.4, 0.10)], BODY)
-    objs = [fus, win, wingo, struts, nac, tail]
+    objs = [fus, win, wingo, struts, nac, nac_d, nac_i, tail]
     cg_x = xmac + 0.25 * mac
     spec = dict(name="x66", folder="Cosmic-X66", title="Boeing X-66A truss-braced wing (Cosmic concept)",
                 length_m=46.5, b_m=52.0, S_m2=S, mac_m=mac, z_ground=-3.2, wheel_r=0.55,
@@ -771,7 +787,7 @@ def fit_out(name, spec, objs):
     box(lb, lb_tip[0], 0, lb_tip[2] + 0.04, 0.14, 0.22 * max(0.6, rn / 0.3), 0.08, HIVIS)
     objs.append(lb)
     # arresting hook: root under the aft fuselage, drawn straight aft (0 deg); FG/JSBSim turns it down
-    V = [v for o in objs if o.name in ("fuselage",) for v in o.v] or V   # hook hangs from the fuselage itself
+    V = [v for o in objs if o.name in ("fuselage", "nozzle", "nozzles") for v in o.v] or V   # hook hangs from the fuselage (and nozzles, which end the tail)
     xm = spec["gear"]["wheels"][1][1][0]
     x_aft = max(v[0] for v in V if abs(v[1]) < 0.6 * sc)
     xh = xm + 0.55 * (x_aft - xm); zh = bot_z(xh)

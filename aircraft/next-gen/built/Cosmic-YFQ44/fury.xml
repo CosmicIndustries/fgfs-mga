@@ -61,12 +61,12 @@
       <spring_coeff unit="LBS/FT"> 10000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 2500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="TAIL_END"> <location unit="IN"> <x> 244.09 </x> <y> 2.43 </y> <z> -5.52 </z> </location>
+    <contact type="STRUCTURE" name="TAIL_END"> <location unit="IN"> <x> 246.06 </x> <y> 3.74 </y> <z> -4.51 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 10000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 2500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="AFT_LOW"> <location unit="IN"> <x> 194.76 </x> <y> -0.53 </y> <z> -12.33 </z> </location>
+    <contact type="STRUCTURE" name="AFT_LOW"> <location unit="IN"> <x> 150.10 </x> <y> -0.00 </y> <z> -12.11 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 10000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 2500 </damping_coeff>
@@ -81,17 +81,17 @@
       <spring_coeff unit="LBS/FT"> 10000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 2500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="FIRST_TOUCH_L"> <location unit="IN"> <x> 232.20 </x> <y> -1.89 </y> <z> -10.17 </z> </location>
+    <contact type="STRUCTURE" name="FIRST_TOUCH_L"> <location unit="IN"> <x> 237.15 </x> <y> -1.89 </y> <z> -8.37 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 10000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 2500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="FIRST_TOUCH_R"> <location unit="IN"> <x> 232.20 </x> <y> 1.89 </y> <z> -10.17 </z> </location>
+    <contact type="STRUCTURE" name="FIRST_TOUCH_R"> <location unit="IN"> <x> 237.15 </x> <y> 1.89 </y> <z> -8.37 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 10000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 2500 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 128.99 </x> <y> 0.00 </y> <z> 362.28 </z> </location>
+    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 128.99 </x> <y> 0.00 </y> <z> 364.24 </z> </location>
       <static_friction> 0 </static_friction> <dynamic_friction> 0 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 1 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 0 </damping_coeff>
@@ -102,7 +102,7 @@
       <direction> <x>0.914</x> <y>0</y> <z>0.406</z> </direction> </force>
     <force name="holdback" frame="BODY"> <location unit="IN"> <x> 34.26 </x> <y> 0.00 </y> <z> -35.04 </z> </location>
       <direction> <x>-1</x> <y>0</y> <z>0</z> </direction> </force>
-    <force name="hook" frame="BODY"> <location unit="IN"> <x> 194.67 </x> <y> 0.00 </y> <z> -11.42 </z> </location>
+    <force name="hook" frame="BODY"> <location unit="IN"> <x> 197.91 </x> <y> 0.00 </y> <z> -9.79 </z> </location>
       <direction> <x>-1</x> <y>0</y> <z>0.1</z> </direction> </force>
   </external_reactions>
   <propulsion>
@@ -117,10 +117,10 @@
       <capacity unit="LBS"> 750 </capacity> <contents unit="LBS"> 750 </contents> </tank>
   </propulsion>
   <system name="maritime">
-    <property value="194.67">systems/hook/tailhook-offset-x-in</property>
+    <property value="197.91">systems/hook/tailhook-offset-x-in</property>
     <property value="0.00">systems/hook/tailhook-offset-y-in</property>
-    <property value="-11.42">systems/hook/tailhook-offset-z-in</property>
-    <property value="3.143">systems/hook/tailhook-length-ft</property>
+    <property value="-9.79">systems/hook/tailhook-offset-z-in</property>
+    <property value="3.285">systems/hook/tailhook-length-ft</property>
     <property value="-5.8">systems/hook/tailhook-pos-min-deg</property>
     <property value="71.8">systems/hook/tailhook-pos-max-deg</property>
     <property value="0">systems/hook/tailhook-cmd-norm</property>

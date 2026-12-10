@@ -60,7 +60,7 @@
       <spring_coeff unit="LBS/FT"> 140000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 35000 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="TAIL_END"> <location unit="IN"> <x> 801.18 </x> <y> -30.25 </y> <z> -19.94 </z> </location>
+    <contact type="STRUCTURE" name="TAIL_END"> <location unit="IN"> <x> 801.18 </x> <y> -28.44 </y> <z> -19.62 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 140000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 35000 </damping_coeff>
@@ -80,17 +80,17 @@
       <spring_coeff unit="LBS/FT"> 140000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 35000 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="FIRST_TOUCH_L"> <location unit="IN"> <x> 801.18 </x> <y> -30.25 </y> <z> -19.94 </z> </location>
+    <contact type="STRUCTURE" name="FIRST_TOUCH_L"> <location unit="IN"> <x> 801.18 </x> <y> -28.44 </y> <z> -19.62 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 140000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 35000 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="FIRST_TOUCH_R"> <location unit="IN"> <x> 801.18 </x> <y> 30.25 </y> <z> -19.94 </z> </location>
+    <contact type="STRUCTURE" name="FIRST_TOUCH_R"> <location unit="IN"> <x> 801.18 </x> <y> 28.44 </y> <z> -19.62 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 140000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 35000 </damping_coeff>
     </contact>
-    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 527.86 </x> <y> 0.00 </y> <z> 916.17 </z> </location>
+    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 527.86 </x> <y> 0.00 </y> <z> 916.10 </z> </location>
       <static_friction> 0 </static_friction> <dynamic_friction> 0 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 1 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 0 </damping_coeff>

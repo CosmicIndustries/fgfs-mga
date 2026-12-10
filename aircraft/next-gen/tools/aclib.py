@@ -25,9 +25,11 @@ MATERIALS = [
     ("plume",   (0.55, 0.50, 1.00), 0.20, 1.0, 0.00, 1, 0.84),   # 17 afterburner plume, faint blue-violet
     ("diamond", (1.00, 0.78, 0.40), 0.20, 1.0, 0.00, 1, 0.25),   # 18 shock diamonds, yellow-white
     ("hotedge", (0.06, 0.06, 0.07), 0.15, 0.0, 0.30, 40, 0.0),   # 19 SR-72 edges: black until heat makes them glow
+    ("duct",    (0.015, 0.015, 0.018), 0.10, 0.0, 0.05, 5, 0.0), # 20 inlet ducts and engine faces, near black
+    ("burnt",   (0.36, 0.29, 0.24), 0.25, 0.0, 0.70, 70, 0.0),   # 21 nozzle liners, heat-tinted metal
 ]
 BODY, ACCENT, DARK, GLASS, METAL, HIVIS, PROP, STEALTH, STEALTHDK, BLACK, EXHAUST, SCREEN, PANEL, SEAT, TEXPANEL, TEXLIT, HUDGLASS, \
-    PLUME, DIAMOND, HOTEDGE = range(20)
+    PLUME, DIAMOND, HOTEDGE, DUCT, BURNT = range(22)
 
 SMOOTH_2SIDED = 0x30
 FLAT_2SIDED = 0x20

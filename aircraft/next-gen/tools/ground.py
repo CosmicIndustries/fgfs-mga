@@ -20,7 +20,7 @@ def pitch(p, deg):
     return (PX + dx * math.cos(a) + dz * math.sin(a), p[1], PZ - dx * math.sin(a) + dz * math.cos(a))
 
 
-parts = {o.name: o.v for o in objs if o.name != "landing_gear"}
+parts = {o.name: o.v for o in objs if o.name != "landing_gear" and not o.name.startswith("ab_")}   # plumes are light, not structure
 # exact angle at which each part first touches (points aft of the mains come down)
 first = {}
 for n, vs in parts.items():

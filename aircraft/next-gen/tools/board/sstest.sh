@@ -32,8 +32,8 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     if (MODE == "boom") {
       at(t, 2, func setprop("/sim/current-view/view-number", 2));
       at(t, 12, func snap("chase full burner"));
-      at(t, 13, func setprop("/sim/current-view/pitch-offset-deg", -25));
-      at(t, 16, func snap("chase from above"));
+      at(t, 13, func cam(1, 150, -8));
+      at(t, 17, func snap("front quarter, inlets"));
       at(t, 18, func setprop("/sim/current-view/view-number", 6));
       at(t, 30, func snap("fly-by"));
     } else {
