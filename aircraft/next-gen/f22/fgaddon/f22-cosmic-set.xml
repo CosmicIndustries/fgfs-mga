@@ -61,7 +61,6 @@
 
 			<flight-model>jsb</flight-model>
 			<aero>f22-cosmic</aero>
-			<presets> <trim type="bool">false</trim> </presets> <!-- Cosmic Dec 10 2026: see make_overlay.py -->
 			<fuel-fraction>0.1</fuel-fraction>
 
 			<variant-of>f22-yasim</variant-of>
