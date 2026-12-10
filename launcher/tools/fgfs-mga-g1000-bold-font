@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""fgfs-mga-g1000-bold-font [--undo] [FG_ROOT]   (FG_ROOT defaults to ~/.fgfs/fgdata_2024_1)
+
+The G1000 (FlightGear's FG1000) draws every label and number in Liberation Sans Narrow Regular:
+condensed and thin. From the pilot's seat the 1024x768 screens are shrunk to about a third of their
+size, and the thin strokes break up, so the glass panel reads worse than the bold markings on
+steam gauges. This switches its font mapper to Liberation Sans Narrow Bold: the same width, so
+nothing moves or overflows, with strokes about twice as thick.
+
+Patches Aircraft/Instruments-3d/FG1000/Nasal/PFD.nas and MFD.nas. Backs up the originals to
+~/.fgfs/backups first; --undo puts them back. Safe to run twice.
+"""
+import os, shutil, sys, time
+
+OLD = 'return "LiberationFonts/LiberationSansNarrow-Regular.ttf";'
+NEW = 'return "LiberationFonts/LiberationSansNarrow-Bold.ttf"; # fgfs-mga: bold for legibility'
+FILES = ["PFD.nas", "MFD.nas"]
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+root = args[0] if args else os.path.expanduser("~/.fgfs/fgdata_2024_1")
+nasal = os.path.join(root, "Aircraft", "Instruments-3d", "FG1000", "Nasal")
+bdir_root = os.path.expanduser("~/.fgfs/backups")
+
+if "--undo" in sys.argv:
+    cands = sorted(d for d in os.listdir(bdir_root) if d.startswith("g1000-bold-font-")) if os.path.isdir(bdir_root) else []
+    if not cands:
+        sys.exit("no backup found in ~/.fgfs/backups")
+    b = os.path.join(bdir_root, cands[-1])
+    for f in FILES:
+        if os.path.exists(os.path.join(b, f)):
+            shutil.copy2(os.path.join(b, f), os.path.join(nasal, f)); print("restored", f, "from", b)
+    sys.exit(0)
+
+if not os.path.exists(os.path.join(root, "Fonts", "LiberationFonts", "LiberationSansNarrow-Bold.ttf")):
+    sys.exit("LiberationSansNarrow-Bold.ttf not found; nothing changed")
+todo = []
+for f in FILES:
+    p = os.path.join(nasal, f)
+    s = open(p).read()
+    if NEW in s:
+        print("already patched:", f); continue
+    if s.count(OLD) != 1:
+        sys.exit(f"{f}: font mapper not as expected ({s.count(OLD)}); nothing changed")
+    todo.append((f, p, s.replace(OLD, NEW)))
+
+if todo:
+    b = os.path.join(bdir_root, "g1000-bold-font-" + time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(b, exist_ok=True)
+    for f, p, s in todo:
+        shutil.copy2(p, os.path.join(b, f))
+    for f, p, s in todo:
+        open(p, "w").write(s); print("patched", f)
+    print("backup:", b)
