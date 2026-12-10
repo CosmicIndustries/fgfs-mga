@@ -79,14 +79,14 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
   a bank angle (`ap/roll-cmd-deg`), and the autothrottle holds on-speed AoA. It drops out at touchdown.
   Standalone: glide slope held within 2 ft, AoA within 0.8 deg, on all four carrier jets.
 - Carrier demos, in the jet (Cosmic menu) or from the launcher (`fgfs-mga demo catapult|trap [jet]`):
-  catapult launch with holdback, shot, hands-off climb-out to 1,500 ft; and an automatic landing from 1.5 nm
+  catapult launch with holdback, shot, hands-off climb-out at about 300 kt to 1,500 ft; and an automatic landing from 1.5 nm
   (like ACLS mode I) at 30% fuel: the hook tip flies a 3.5 deg glide slope to the deck between the 2 and 3
   wires, leading the moving ship, full power at touchdown, idle and hook up once stopped, climb-out on a bolter.
 - All eleven jets carry a forceless contact (`GROUND_CACHE_REACH`). FlightGear's ground cache is a ball around
   the VRP (the nose tip here) sized by the farthest contact from the CG, and the main wheels sat at its edge. On
   a runway that never showed; on a carrier the jet was thrown off the deck as soon as it rolled.
 - FlightGear on the ROCK 5B+ (Dec 10 2026, F/A-XX, Nimitz, 15 kt wind plus the ship's 16 kt, through
-  `fgfs-mga demo`): catapult at full fuel, off the bow at 181 kt over the deck, sank 10 ft, climbing, handed back
+  `fgfs-mga demo`): catapult at full fuel, off the bow at 181 kt over the deck, sank 10 ft, climbed at 300 kt, handed back
   at 1,500 ft. Landing at 49,700 lb: on speed (AoA 8.8 deg), glide slope within 1 ft at the ramp, 3-wire,
   engaged at 98 kt over the deck (Mk 7 Mod 3 rating: 130 kt at 50,000 lb).
 - Standalone tests (`python3 tools/tests.py OUTDIR faxx carrier`): full-weight shots end at 139 to 160 kt;
