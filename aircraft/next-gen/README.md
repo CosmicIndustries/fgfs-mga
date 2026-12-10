@@ -18,7 +18,7 @@ anything without a source is an estimate, not manufacturer data.
 | X-59 Quesst | `Cosmic-X59/x59` | 30.40 x 9.00 x 5.84 | 10 of 10 pass (Mach 1.43 at 55,000 ft) | aft fuselage at 10.3 deg |
 | X-57 Maxwell | `Cosmic-X57/x57` | 8.80 x 11.52 x 3.09 | 9 of 9 pass (battery ~32 min at 149 kt) | aft fuselage at 13.2 deg |
 | X-66A | `Cosmic-X66/x66` | 46.80 x 52.00 x 10.35 | 9 of 9 pass | aft fuselage at 9.4 deg |
-| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 11 of 11 pass | elevator at 16.3 deg |
+| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 12 of 12 pass | elevator at 16.3 deg |
 
 Each tests run trims the aircraft, flies 30 s hands-off, takes a 1 s aileron-and-rudder kick, and checks the
 takeoff (rotation, runway used, nothing but wheels touching), cruise, top speed and service ceiling.
@@ -42,8 +42,9 @@ takeoff (rotation, runway used, nothing but wheels touching), cruise, top speed 
 
     cp -rn built/* ~/.fgfs/Aircraft/
 
-For the F-22, copy `f22/f22-cosmic.xml` and `f22/Engines/*` into the FGAddon F-22 folder and point a copy of
-its `-set.xml` at `<aero>f22-cosmic</aero>`.
+For the F-22, install the FGAddon Lockheed-Martin-FA-22A-Raptor, then `bash f22/board/install-f22.sh f22` copies
+the flight model, engine and everything in `f22/fgaddon/` (the `f22-cosmic` set, sound and model files, plume,
+boom and Nasal) into it, backing up what it replaces. Fly it as `f22-cosmic`.
 
 ## Rebuild and test
 
@@ -147,7 +148,7 @@ For the F-47, F/A-XX, X-59 and SR-72 (tools/supersonic.py, switched off with COS
 - SR-72 at Mach 4.8 and 80,000 ft: edge temperature about 980 to 1,015 K, nose and edges dull red.
 - F/A-XX plume in full burner, from the chase view in daylight: a faint orange column behind each nozzle. In daylight the shock diamonds weren't clearly visible in the shots, which is also how real ones usually look by day.
 - The first checks showed a false boom when switching views, a plume on the SR-72's shut-down turbines, and a bright spot where the plume cone closed; all three are fixed.
-- The F-22 is a separate model (f22/) and isn't covered yet.
+- The F-22 got the same treatment afterwards; see "The F-22 brought up to date" below.
 - Outside views (helicopter, chase, tower, fly-by) now look at the centre of gravity instead of the nose. Before, the chase camera sat over a jet's spine with the tail and exhaust out of frame. This applies to all eleven jets.
 
 ## Intakes and nozzles (Dec 10 2026, design pass 1)
@@ -166,3 +167,29 @@ Checks: all eleven flight-test suites pass (tools/tests.py). The ground-attitude
 - **Rudder pedals** for every seat in the crewed jets, moving with the rudder.
 - **Tactical and nav maps show real traffic only:** FlightGear's AI and multiplayer aircraft, tankers, ships and carriers within 40 NM, with callsigns, plus the active route waypoint. The static picture shown before the displays start no longer has made-up red contacts.
 - Checked in FlightGear (2-minute runs): the F/A-XX's map showed the Nimitz by name 6 NM out, the X-59's camera screen drew its horizon, nose mark and flight path marker, and both jets reported all four screens live with no script errors.
+
+## The F-22 brought up to date (Dec 10 2026)
+
+The FGAddon F-22 with our flight model now has what the eleven Cosmic jets got today:
+- **Engines:** the F119 spools idle to full dry power in about 4 s and back in about 4.5 s (JSBSim's default
+  dropped it from full power in 0.4 s). The burner sits in the last 3% of throttle travel and lights only once
+  N2 reaches 97%, then builds over about 1.7 s; pull the throttle back and it goes out within a quarter second.
+  It used to snap to full thrust at 99% throttle. The afterburner sound now follows the burner instead of
+  switching on at full volume. Standalone tests (`f22/tools/fdm_tests.py`): 12 of 12 pass, including a new
+  spool and burner test; supercruise is checked at 97% throttle, the top of the dry range.
+- **Plume and shock diamonds** on the F-22's own 2-D nozzles: the plume leaves the nozzle flat (about 0.97 m wide
+  by 0.4 m tall) and rounds out within about three widths. The FGAddon flame (`Models/f14-fx.xml`, made for the
+  F-14) never lit, because it waits for a property the JSBSim flight model doesn't set, and it sat 0.3 to 0.5 m
+  off the nozzles, so it is left out.
+- **Sonic boom and silence ahead of the Mach cone**, the same logic as the other jets (`tools/supersonic.py`).
+- **Outside views** look at the centre of gravity, 1.70 m aft of the model origin.
+- The set, sound and model files the Cosmic F-22 uses are now in the repo (`f22/fgaddon-base/`, from the FGAddon
+  F-22, GPL), and `f22/tools/make_overlay.py` builds the installed tree `f22/fgaddon/` from them.
+
+2-minute check on the ROCK 5B+ (`f22/board/f22test.sh`, 3,000 ft, Mach 1.2, full burner): both burners lit and
+built to full; at 90% throttle they went out at once and thrust fell from about 25,000 to 16,000 lbf per engine,
+and when the throttle went forward again they relit once N2 was back at 97%. In the fly-by view the listener went
+quiet ahead of the cone and heard 3 booms in about 20 s; no boom in the chase or helicopter views. No script
+errors. The shots showed the diamonds glowing white (white tiles from the side, a white column from behind),
+because the AC3D writer gives every material a white emission; they now get their own orange glow, which also
+applies to the F-47, F/A-XX, X-59 and SR-72. Shots are in `f22/results/fg-check/` and `fg-check-2/`.
