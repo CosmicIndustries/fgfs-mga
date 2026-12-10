@@ -5,6 +5,7 @@ FlightGear searches before FG_ROOT) from this FlightGear data's own ALS shaders.
 OUT/fgdata-version matches FG_ROOT/version (--no-sky or SKY=0 in the config leaves it out). Two edits, each anchored on the 2024.1 text (fails loudly if FlightGear changes):
  - Shaders/hazes.frag fog_func: above 6 km, thin the haze by the mean air density of the column below
    the eye (scale height 8.5 km), so the ground under a high jet isn't veiled white.
+ - Effects/moon.eff + Shaders/mga-moon.*: the moon lit by the sun's direction (it was dim grey at night).
  - Effects/stars.eff: stars drawn as 2-pixel points so they can be seen on a small screen.
  - Shaders/skydome-ALS.frag: from above the haze layer, the ground past the drawn terrain shows through
    the haze (aerial perspective, clearer looking down, hazier toward the horizon) instead of one flat
@@ -21,6 +22,27 @@ EDITS = {
   "  // fgfs-mga sky: above 6 km the air below the eye is thinner than the visibility setting assumes;\n"
   "  // scale the optical depth by the column's mean density (scale height 8.5 km), floor 0.3.\n"
   "  if (alt > 6000.0) {targ *= max(" + COLUMN + ", 0.3);}\n")],
+ "Effects/moon.eff": [(
+  "  <!-- Fixed-pipeline fallback -->\n",
+  "  <!-- fgfs-mga sky: the moon lit as the real moon is. The fixed pipeline lit it with the scene's\n"
+  "       sun light, which FlightGear darkens at night, so the full moon came out dim grey. This\n"
+  "       shades it by the sun's direction alone (Lommel-Seeliger, so the full moon stays bright\n"
+  "       to its edge) and keeps FlightGear's reddening near the horizon. Surface colour comes from\n"
+  "       FlightGear's own moon_color.png (a measured lunar albedo map, same layout as moon.png, which\n"
+  "       has shading baked in and made the moon too dark). -->\n"
+  "  <technique n=\"10\">\n"
+  "    <pass>\n"
+  "      <program>\n"
+  "        <vertex-shader>Shaders/mga-moon.vert</vertex-shader>\n"
+  "        <fragment-shader>Shaders/mga-moon.frag</fragment-shader>\n"
+  "      </program>\n"
+  "      <texture-unit><unit>1</unit><image>Textures/Sky/moon_color.png</image>\n"
+  "        <filter>linear-mipmap-linear</filter><wrap-s>repeat</wrap-s><wrap-t>clamp</wrap-t></texture-unit>\n"
+  "      <uniform><name>moonTex</name><type>sampler-2d</type><value type=\"int\">0</value></uniform>\n"
+  "      <uniform><name>moonColor</name><type>sampler-2d</type><value type=\"int\">1</value></uniform>\n"
+  "    </pass>\n"
+  "  </technique>\n\n"
+  "  <!-- Fixed-pipeline fallback -->\n")],
  "Effects/stars.eff": [(
   "    <pass>\n",
   "    <pass>\n"
@@ -54,6 +76,43 @@ EDITS = {
   "\t}\n\n"
   "// blur the upper skydome edge when we're outside the atmosphere\n")],
 }
+NEW = {   # whole new files, fgfs-mga's own (GPL-2.0-or-later)
+ "Shaders/mga-moon.vert": """#version 120
+// fgfs-mga sky: moon, see Effects/moon.eff
+varying vec3 vN;
+varying vec3 vP;
+void main()
+{
+  vec4 ep = gl_ModelViewMatrix * gl_Vertex;
+  vP = ep.xyz;
+  vN = gl_NormalMatrix * gl_Normal;
+  gl_TexCoord[0] = gl_MultiTexCoord0;
+  gl_Position = ftransform();
+}
+""",
+ "Shaders/mga-moon.frag": """#version 120
+// fgfs-mga sky: moon lit by the sun's direction only. Lommel-Seeliger: brightness ~ mu0/(mu0+mu),
+// scaled so the full moon is 1.0; the moon has almost no limb darkening, and a thin crescent is bright.
+uniform sampler2D moonTex;    // moon.png: used only for its alpha
+uniform sampler2D moonColor;  // moon_color.png: albedo
+varying vec3 vN;
+varying vec3 vP;
+void main()
+{
+  vec4 lp = gl_LightSource[0].position;
+  vec3 L = normalize(lp.w == 0.0 ? lp.xyz : lp.xyz - vP);
+  vec3 N = normalize(vN);
+  vec3 V = normalize(-vP);
+  float mu0 = max(dot(N, L), 0.0);
+  float mu = max(dot(N, V), 0.001);
+  float b = min(2.0 * mu0 / (mu0 + mu), 1.5);
+  vec4 tex = texture2D(moonTex, gl_TexCoord[0].st);
+  vec3 albedo = texture2D(moonColor, gl_TexCoord[0].st).rgb;
+  vec4 tint = gl_FrontMaterial.diffuse;   // FlightGear's horizon reddening (SGMoon::repaint)
+  gl_FragColor = vec4(albedo * tint.rgb * b, tex.a * tint.a);
+}
+""",
+}
 texts = {}
 for rel, edits in EDITS.items():
     text = (root / rel).read_text()
@@ -63,6 +122,7 @@ for rel, edits in EDITS.items():
             sys.exit(f"{rel}: anchor found {n} times, FlightGear changed this shader; not writing the overlay")
         text = text.replace(old, new)
     texts[rel] = text
+texts.update(NEW)
 for rel, text in texts.items():          # write only once every anchor matched
     dst = out / rel
     dst.parent.mkdir(parents=True, exist_ok=True)
