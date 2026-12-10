@@ -147,3 +147,4 @@ For the F-47, F/A-XX, X-59 and SR-72 (tools/supersonic.py, switched off with COS
 - SR-72 at Mach 4.8 and 80,000 ft: edge temperature about 980 to 1,015 K, nose and edges dull red.
 - The first checks showed a false boom when switching views and a plume on the SR-72's shut-down turbines; both are fixed.
 - The F-22 is a separate model (f22/) and isn't covered yet.
+- Outside views (helicopter, chase, tower, fly-by) now look at the centre of gravity instead of the nose. Before, the chase camera sat over a jet's spine with the tail and exhaust out of frame. This applies to all eleven jets.

@@ -29,6 +29,12 @@
       </config>
     </view>
     <hud> <path n="1">Huds/default.xml</path> <visibility n="1">true</visibility> </hud>
+    <view n="1"> <config> <target-z-offset-m archive="y" type="double">5.4</target-z-offset-m> </config> </view>
+    <view n="2"> <config> <target-z-offset-m archive="y" type="double">5.4</target-z-offset-m> </config> </view>
+    <view n="3"> <config> <target-z-offset-m archive="y" type="double">5.4</target-z-offset-m> </config> </view>
+    <view n="4"> <config> <target-z-offset-m archive="y" type="double">5.4</target-z-offset-m> </config> </view>
+    <view n="5"> <config> <target-z-offset-m archive="y" type="double">5.4</target-z-offset-m> </config> </view>
+    <view n="6"> <config> <target-z-offset-m archive="y" type="double">5.4</target-z-offset-m> </config> </view>
     <gui>
       <style n="20">
       <name>Cosmic Military Neon</name>
