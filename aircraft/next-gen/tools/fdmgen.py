@@ -320,6 +320,17 @@ def fdm_xml(p):
               "      <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>",
               '      <spring_coeff unit="LBS/FT"> %.0f </spring_coeff>' % (Wmax / 0.5),
               '      <damping_coeff unit="LBS/FT/SEC"> %.0f </damping_coeff>' % (Wmax / 2), "    </contact>"]
+    # FlightGear builds its ground cache as a ball around the VRP (here the nose tip) whose radius is the
+    # farthest contact from the CG. With the VRP 10 m or more ahead of the CG, the main wheels and tail sat at
+    # or past the edge of that ball; on land the fall-back height is the same flat ground, but on a carrier it
+    # is the sea, and the F/A-XX was thrown off the deck as soon as it rolled. This contact carries no force
+    # and sits high above the CG only to make the ball reach every real contact from the VRP, with 3 m spare.
+    reach = max(math.sqrt(x * x + y * y + z * z) for _, (x, y, z), *_r in g["wheels"]) if g["wheels"] else 0
+    reach = max([reach] + [math.sqrt(x * x + y * y + z * z) for _, (x, y, z) in g["structure"]]) + 3.0
+    o += ['    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> %s' % loc(None, cg[0], 0, cg[2] + reach),
+          "      <static_friction> 0 </static_friction> <dynamic_friction> 0 </dynamic_friction>",
+          '      <spring_coeff unit="LBS/FT"> 1 </spring_coeff>',
+          '      <damping_coeff unit="LBS/FT/SEC"> 0 </damping_coeff>', "    </contact>"]
     o.append("  </ground_reactions>")
     if p.get("maritime"):
         ext, sysx = maritime_xml(p); o += ext

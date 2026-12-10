@@ -91,6 +91,11 @@
       <spring_coeff unit="LBS/FT"> 6002 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 1500 </damping_coeff>
     </contact>
+    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 92.03 </x> <y> 0.00 </y> <z> 487.18 </z> </location>
+      <static_friction> 0 </static_friction> <dynamic_friction> 0 </dynamic_friction>
+      <spring_coeff unit="LBS/FT"> 1 </spring_coeff>
+      <damping_coeff unit="LBS/FT/SEC"> 0 </damping_coeff>
+    </contact>
   </ground_reactions>
   <propulsion>
     <engine file="X57-cruise-motor">

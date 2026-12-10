@@ -90,6 +90,11 @@
       <spring_coeff unit="LBS/FT"> 78000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 19500 </damping_coeff>
     </contact>
+    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 277.29 </x> <y> 0.00 </y> <z> 1097.06 </z> </location>
+      <static_friction> 0 </static_friction> <dynamic_friction> 0 </dynamic_friction>
+      <spring_coeff unit="LBS/FT"> 1 </spring_coeff>
+      <damping_coeff unit="LBS/FT/SEC"> 0 </damping_coeff>
+    </contact>
   </ground_reactions>
   <propulsion>
     <engine file="RQ180-engine-cosmic">
