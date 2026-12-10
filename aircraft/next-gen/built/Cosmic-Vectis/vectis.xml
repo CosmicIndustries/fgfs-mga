@@ -135,6 +135,7 @@
     <property value="1">ap/at-engage</property>
     <property value="-3.5">ap/gamma-cmd-deg</property>
     <property value="0">ap/roll-cmd-deg</property>
+    <property value="0.0698">ap/q-max-rad_sec</property>
     <property value="0">ap/glide-engage</property>
     <property value="0">ap/glide-ref-ft</property>
     <property value="0">ap/glide-rate-fps</property>
@@ -234,7 +235,7 @@
       <fcs_function name="ap/gamma-total-deg"> <function> <sum> <property>ap/gamma-cmd-deg</property>
         <max> <value>-1.5</value> <min> <value>1.5</value> <product> <value>0.03</value> <property>ap/glide-error-ft</property> </product> </min> </max>
       </sum> </function> </fcs_function>
-      <fcs_function name="ap/q-des-rad_sec"> <function> <max> <value>-0.0698</value> <min> <value>0.0698</value>
+      <fcs_function name="ap/q-des-rad_sec"> <function> <max> <product> <value>-1</value> <property>ap/q-max-rad_sec</property> </product> <min> <property>ap/q-max-rad_sec</property>
         <product> <value>0.01745</value> <difference> <property>ap/gamma-total-deg</property> <property>flight-path/gamma-deg</property> </difference> </product>
       </min> </max> </function> </fcs_function>
       <fcs_function name="fcs/ap-pitch-stick"> <function> <quotient> <product> <value>-1</value> <property>ap/q-des-rad_sec</property> </product> <value>0.6000</value> </quotient> </function>
