@@ -38,7 +38,7 @@ var retrim = func {
 var climb = nil;
 var climb_out = func {
     # hands-off climb-out after the shot: 8 deg flight path, wings level, full power, gear up; hand back at 1,500 ft
-    setprop("/fdm/jsbsim/ap/at-engage", 0); setprop("/fdm/jsbsim/ap/roll-cmd-deg", 0);
+    setprop("/fdm/jsbsim/ap/at-engage", 0); setprop("/fdm/jsbsim/ap/roll-cmd-deg", 0); setprop("/fdm/jsbsim/ap/glide-engage", 0);
     setprop("/fdm/jsbsim/ap/gamma-cmd-deg", 8); setprop("/fdm/jsbsim/ap/approach-engage", 1);
     settimer(func setprop("/controls/gear/gear-down", 0), 3);
     climb = maketimer(0.5, func {
@@ -93,7 +93,7 @@ var demo_trap = func {
         var wow = getprop("/fdm/jsbsim/gear/unit[1]/WOW") or getprop("/fdm/jsbsim/gear/unit[2]/WOW") or getprop("/fdm/jsbsim/gear/unit[0]/WOW");
         var wire = getprop("/fdm/jsbsim/systems/hook/arrestor-wire-engaged-hook") or 0;
         var rel = (getprop("/velocities/groundspeed-kt") or 0) - vs;
-        if (!td and wow) { td = 1; t_td = getprop("/sim/time/elapsed-sec"); setprop("/fdm/jsbsim/ap/approach-engage", 0); setthr(1.0); }
+        if (!td and wow) { td = 1; t_td = getprop("/sim/time/elapsed-sec"); setprop("/fdm/jsbsim/ap/approach-engage", 0); setprop("/fdm/jsbsim/ap/glide-engage", 0); setthr(1.0); }
         if (td) {
             if (wire > 0 and !caught) {
                 caught = 1;
@@ -115,7 +115,12 @@ var demo_trap = func {
         var h = getprop("/position/altitude-ft"); var hdes = deck + hb + D * 3.28084 * math.tan(3.5 * D2R);
         # 3.5 deg to the deck, which steams away: a shallower path through the air
         var g0 = math.atan(math.tan(3.5 * D2R) * (vg - vs * math.cos(ad * D2R)) / vg) * R2D;
-        setprop("/fdm/jsbsim/ap/gamma-cmd-deg", -g0 + math.max(-1.5, math.min(1.5, (hdes - h) * 0.06)));
+        setprop("/fdm/jsbsim/ap/gamma-cmd-deg", -g0);
+        # the height loop runs in the flight controls: hand it the glide-slope height (in its own frame) and its rate
+        setprop("/fdm/jsbsim/ap/glide-ref-ft", (getprop("/fdm/jsbsim/position/h-sl-ft") or h) + hdes - h);
+        setprop("/fdm/jsbsim/ap/glide-rate-fps", -(vg - vs * math.cos(ad * D2R)) * 1.68781 * math.tan(3.5 * D2R));
+        setprop("/fdm/jsbsim/ap/glide-ref-time-sec", getprop("/fdm/jsbsim/simulation/sim-time-sec") or 0);
+        setprop("/fdm/jsbsim/ap/glide-engage", 1);
         setprop("/sim/cosmic/trap/range-m", D); setprop("/sim/cosmic/trap/glide-error-ft", hdes - h);
         var lead = math.asin(math.min(0.5, vs * math.sin(-ad * D2R) / vg)) * R2D;      # lead the ship like a duck hunter
         var tcmd = lh + lead + math.max(-8, math.min(8, e * 0.15));

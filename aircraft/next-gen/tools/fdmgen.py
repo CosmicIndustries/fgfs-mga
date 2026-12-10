@@ -203,6 +203,10 @@ def maritime_xml(p):
             '    <property value="1">ap/at-engage</property>',
             '    <property value="-3.5">ap/gamma-cmd-deg</property>',
             '    <property value="0">ap/roll-cmd-deg</property>',
+            '    <property value="0">ap/glide-engage</property>',
+            '    <property value="0">ap/glide-ref-ft</property>',
+            '    <property value="0">ap/glide-rate-fps</property>',
+            '    <property value="0">ap/glide-ref-time-sec</property>',
             '    <property value="%.1f">ap/alpha-cmd-deg</property>' % mt.get("onspeed_aoa", 8.5),
             '    <channel name="Hook">',
             '      <kinematic name="systems/hook/tailhook-pos-norm"> <input>systems/hook/tailhook-cmd-norm</input>',
@@ -474,8 +478,17 @@ def approach_xml(p):
          '      <fcs_function name="ap/engaged"> <function> <product> <property>ap/approach-engage</property>',
          '        <difference> <value>1</value> <max> <property>gear/unit[0]/WOW</property> <property>gear/unit[1]/WOW</property> <property>gear/unit[2]/WOW</property> </max> </difference>',
          '      </product> </function> </fcs_function>',
+         # glide-slope hold: the landing system hands over a height reference and its rate of change,
+         # extrapolated here at the FCS rate, so the height loop does not depend on the frame rate
+         '      <fcs_function name="ap/glide-error-ft"> <function> <product> <property>ap/glide-engage</property> <difference> <sum>',
+         '        <property>ap/glide-ref-ft</property> <product> <property>ap/glide-rate-fps</property>',
+         '        <difference> <property>simulation/sim-time-sec</property> <property>ap/glide-ref-time-sec</property> </difference> </product> </sum>',
+         '        <property>position/h-sl-ft</property> </difference> </product> </function> </fcs_function>',
+         '      <fcs_function name="ap/gamma-total-deg"> <function> <sum> <property>ap/gamma-cmd-deg</property>',
+         '        <max> <value>-1.5</value> <min> <value>1.5</value> <product> <value>0.03</value> <property>ap/glide-error-ft</property> </product> </min> </max>',
+         '      </sum> </function> </fcs_function>',
          '      <fcs_function name="ap/q-des-rad_sec"> <function> <max> <value>-0.0698</value> <min> <value>0.0698</value>',
-         '        <product> <value>0.01745</value> <difference> <property>ap/gamma-cmd-deg</property> <property>flight-path/gamma-deg</property> </difference> </product>',
+         '        <product> <value>0.01745</value> <difference> <property>ap/gamma-total-deg</property> <property>flight-path/gamma-deg</property> </difference> </product>',
          '      </min> </max> </function> </fcs_function>',
          '      <fcs_function name="fcs/ap-pitch-stick"> <function> <quotient> <product> <value>-1</value> <property>ap/q-des-rad_sec</property> </product> <value>%.4f</value> </quotient> </function>' % qmax,
          '        <clipto><min>-1</min><max>1</max></clipto> </fcs_function>',
@@ -486,9 +499,9 @@ def approach_xml(p):
          '      <switch name="fcs/roll-input"> <default value="fcs/aileron-cmd-norm"/> <test value="fcs/ap-roll-stick"> ap/engaged GE 0.5 </test> </switch>',
          '      <fcs_function name="ap/aoa-error-deg"> <function> <difference> <property>aero/alpha-deg</property> <property>ap/alpha-cmd-deg</property> </difference> </function> </fcs_function>',
          '      <fcs_function name="ap/at-reset"> <function> <difference> <value>1</value> <property>ap/engaged</property> </difference> </function> </fcs_function>',
-         '      <integrator name="ap/at-integrator"> <input>ap/aoa-error-deg</input> <c1>0.12</c1> <trigger>ap/at-reset</trigger> <clipto><min>-0.35</min><max>0.35</max></clipto> </integrator>',
+         '      <integrator name="ap/at-integrator"> <input>ap/aoa-error-deg</input> <c1>0.02</c1> <trigger>ap/at-reset</trigger> <clipto><min>-0.35</min><max>0.35</max></clipto> </integrator>',
          '      <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>',
-         '        <product> <value>0.12</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0.12</min><max>1</max></clipto> </fcs_function>']
+         '        <product> <value>0.08</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0.12</min><max>1</max></clipto> </fcs_function>']
     for i in range(n):
         o.append('      <switch name="ap/throttle-%d"> <default value="fcs/throttle-cmd-norm[%d]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5\n'
                  '          ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[%d]</output> </switch>' % (i, i, i))
