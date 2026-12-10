@@ -1147,7 +1147,7 @@
             <switch name="fcs/tvc-gain-select">
                 <default value="1"/>
                 <test logic="AND" value="0.6">
-                    fcs/throttle-pos-norm ge 0.99
+                    fcs/throttle-pos-norm ge 1.05
                 </test>
             </switch>
 
@@ -1615,8 +1615,34 @@
             <pure_gain name="fcs/throttle1">
                 <input>fcs/t1-summer</input>
                 <gain>1.001</gain>
-                <output>fcs/throttle-pos-norm</output>
+                <clipto> <min>0</min> <max>1</max> </clipto>
             </pure_gain>
+
+            <!-- Afterburner light-off (Cosmic, Dec 2026). The last 3% of throttle travel is the burner detent:
+                 below it the engine runs dry, in it the burner is requested. The burner lights only once the
+                 core is at full dry power (N2 97%), then builds over about 1.7 s, and goes out within a quarter
+                 second when the throttle comes back. JSBSim's method 2 reads throttle above 1.0 as burner.
+                 Before this the burner snapped to full thrust the instant the throttle reached 99%. -->
+            <fcs_function name="fcs/throttle-dry-0">
+                <function> <min> <value>1</value> <quotient> <property>fcs/throttle1</property> <value>0.97</value> </quotient> </min> </function>
+            </fcs_function>
+            <switch name="fcs/burner-request-0">
+                <default value="0"/>
+                <test logic="AND" value="1">
+                    fcs/throttle1 GE 0.98
+                    propulsion/engine[0]/n2 GE 97
+                </test>
+            </switch>
+            <actuator name="fcs/burner-pos-0">
+                <input>fcs/burner-request-0</input>
+                <rate_limit sense="incr">0.6</rate_limit>
+                <rate_limit sense="decr">4</rate_limit>
+            </actuator>
+            <summer name="fcs/throttle-out-0">
+                <input>fcs/throttle-dry-0</input>
+                <input>fcs/burner-pos-0</input>
+                <output>fcs/throttle-pos-norm</output>
+            </summer>
 
             <!-- Throttle filter -->
             <lag_filter name="fcs/throttle1-filter">
@@ -1636,8 +1662,34 @@
             <pure_gain name="fcs/throttle2">
                 <input>fcs/t2-summer</input>
                 <gain>1.001</gain>
-                <output>fcs/throttle-pos-norm[1]</output>
+                <clipto> <min>0</min> <max>1</max> </clipto>
             </pure_gain>
+
+            <!-- Afterburner light-off (Cosmic, Dec 2026). The last 3% of throttle travel is the burner detent:
+                 below it the engine runs dry, in it the burner is requested. The burner lights only once the
+                 core is at full dry power (N2 97%), then builds over about 1.7 s, and goes out within a quarter
+                 second when the throttle comes back. JSBSim's method 2 reads throttle above 1.0 as burner.
+                 Before this the burner snapped to full thrust the instant the throttle reached 99%. -->
+            <fcs_function name="fcs/throttle-dry-1">
+                <function> <min> <value>1</value> <quotient> <property>fcs/throttle2</property> <value>0.97</value> </quotient> </min> </function>
+            </fcs_function>
+            <switch name="fcs/burner-request-1">
+                <default value="0"/>
+                <test logic="AND" value="1">
+                    fcs/throttle2 GE 0.98
+                    propulsion/engine[1]/n2 GE 97
+                </test>
+            </switch>
+            <actuator name="fcs/burner-pos-1">
+                <input>fcs/burner-request-1</input>
+                <rate_limit sense="incr">0.6</rate_limit>
+                <rate_limit sense="decr">4</rate_limit>
+            </actuator>
+            <summer name="fcs/throttle-out-1">
+                <input>fcs/throttle-dry-1</input>
+                <input>fcs/burner-pos-1</input>
+                <output>fcs/throttle-pos-norm[1]</output>
+            </summer>
 
             <!-- Needed to compute TVC pitch moment contribution-->
             <fcs_function name="fcs/thrust-normalized">
