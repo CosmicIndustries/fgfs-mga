@@ -34,8 +34,9 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     at(t, 58, func cam(2, 0, 0));
     at(t, 61, func snap("throttle back to 90 percent"));
     at(t, 68, func snap("burner relit"));
-    printf("F22 t=%.1f mach=%.2f alt=%.0f view=%s thr=%.2f n2=%.1f/%.1f b0=%.2f b1=%.2f aug=%d thrust=%.0f silent=%d boom=%d booms=%d vol=%.2f",
-      t, getprop("/velocities/mach") or 0, getprop("/position/altitude-ft") or 0, getprop("/sim/current-view/name") or "", thr,
+    printf("F22 t=%.1f mach=%.2f alt=%.0f pitch=%.1f roll=%.1f g=%.2f view=%s thr=%.2f n2=%.1f/%.1f b0=%.2f b1=%.2f aug=%d thrust=%.0f silent=%d boom=%d booms=%d vol=%.2f",
+      t, getprop("/velocities/mach") or 0, getprop("/position/altitude-ft") or 0, getprop("/orientation/pitch-deg") or 0, getprop("/orientation/roll-deg") or 0,
+      -(getprop("/fdm/jsbsim/accelerations/n-pilot-z-norm") or 0), getprop("/sim/current-view/name") or "", thr,
       getprop("/engines/engine[0]/n2") or 0, getprop("/engines/engine[1]/n2") or 0,
       getprop("/fdm/jsbsim/fcs/burner-pos-0") or 0, getprop("/fdm/jsbsim/fcs/burner-pos-1") or 0,
       getprop("/engines/engine[0]/augmentation") or 0, getprop("/engines/engine[0]/thrust_lb") or 0,
