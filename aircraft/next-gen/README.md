@@ -208,4 +208,9 @@ off at Mach 1.15 and 3,000 ft, and a held full pull). The change is in `f22/f22-
 FlightGear check (`f22/results/fg-check-3/`, 3,000 ft, Mach 1.2, full burner, hands off): the shaking is gone; g
 stayed between 0.87 and 0.92 for the rest of the 2 minutes. The first 4 seconds after FlightGear's in-air start
 still threw the jet around in roll (swings past 90 degrees) before it settled. After that it held the bank it was
-left in, which is how a rate-command fly-by-wire behaves hands off. That start kick isn't explained yet.
+left in, which is how a rate-command fly-by-wire behaves hands off. The kick comes from FlightGear's startup trim:
+FlightGear trims a JSBSim jet that starts in the air, the trim fails on this fly-by-wire (its pitch trim feeds a
+rate command whose integrator is frozen during the trim, so it can't zero the pitching moment), and the jet
+starts from the failed state. Turning the trim off, in the aircraft file or with --notrim, made it worse: the
+flight model never started (checks 4 and 5). So it is left as is for now; runway and carrier starts don't use the
+in-air trim.
