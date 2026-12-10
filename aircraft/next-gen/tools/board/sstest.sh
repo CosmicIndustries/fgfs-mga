@@ -26,16 +26,23 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
   var seq = maketimer(0.5, func {
     var t = getprop("/sim/time/elapsed-sec") - t0;
     for (var i = 0; i < 3; i += 1) setprop("/controls/engines/engine[" ~ i ~ "]/throttle", 1.0);
+    var cam = func(v, h, p) { setprop("/sim/current-view/view-number", v); setprop("/sim/current-view/heading-offset-deg", h); setprop("/sim/current-view/pitch-offset-deg", p); };
+    var snap = func(w) { fgcommand("screen-capture"); print("SSSHOT " ~ w); };
+    at(t, 1, func setprop("/sim/hud/visibility[1]", 0));
     if (MODE == "boom") {
-      at(t, 2, func setprop("/sim/current-view/view-number", 1));
-      at(t, 14, func { fgcommand("screen-capture"); print("SSSHOT chase burner"); });
+      at(t, 2, func cam(1, 115, -8));
+      at(t, 12, func snap("side-rear burner"));
+      at(t, 13, func cam(1, 160, -4));
+      at(t, 16, func snap("rear quarter burner"));
       at(t, 18, func setprop("/sim/current-view/view-number", 6));
-      at(t, 30, func { fgcommand("screen-capture"); print("SSSHOT fly-by"); });
+      at(t, 30, func snap("fly-by"));
     } else {
-      at(t, 2, func setprop("/sim/current-view/view-number", 1));
-      at(t, 12, func { fgcommand("screen-capture"); print("SSSHOT outside"); });
-      at(t, 16, func setprop("/sim/current-view/view-number", 2));
-      at(t, 24, func { fgcommand("screen-capture"); print("SSSHOT chase"); });
+      at(t, 2, func cam(1, 35, -10));
+      at(t, 10, func snap("front quarter"));
+      at(t, 11, func cam(1, 90, -20));
+      at(t, 16, func snap("side from above"));
+      at(t, 17, func cam(1, 0, -35));
+      at(t, 22, func snap("head-on from above"));
     }
     printf("SS t=%.1f mach=%.2f alt=%.0f view=%s int=%d b0=%.2f b1=%.2f silent=%d boom=%d booms=%d vol=%.2f edgeK=%.0f glow=%.2f/%.2f/%.2f",
       t, getprop("/velocities/mach") or 0, getprop("/position/altitude-ft") or 0, getprop("/sim/current-view/name") or "",
