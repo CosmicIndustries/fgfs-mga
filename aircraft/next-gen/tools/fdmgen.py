@@ -199,6 +199,7 @@ def maritime_xml(p):
             '    <property value="0">systems/catapult/cmd</property>',
             '    <property value="%.0f">systems/catapult/force-lbs</property>' % mt["cat_force_lbf"],
             '    <property value="%.0f">systems/catapult/stroke-max-ft</property>' % mt["stroke_ft"],
+            '    <property value="%.0f">systems/catapult/end-airspeed-kt</property>' % mt["v_end_kt"],
             '    <property value="0">ap/approach-engage</property>',
             '    <property value="1">ap/at-engage</property>',
             '    <property value="-3.5">ap/gamma-cmd-deg</property>',

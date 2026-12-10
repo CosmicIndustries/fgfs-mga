@@ -1073,6 +1073,21 @@ var climb_out = func {
     });
     climb.start();
 };
+# The catapult crew sets each shot for the jet's weight, its thrust and the wind over the deck, so it leaves the
+# bow at its end airspeed (rotation speed plus 15 kt), never more than a C-13-1 gives: 80,000 lb to 140 kt.
+var set_shot = func {
+    var ve = getprop("/fdm/jsbsim/systems/catapult/end-airspeed-kt") or 0; if (ve <= 0) return;
+    var wod = math.max(0, getprop("/velocities/airspeed-kt") or 0);         # on the catapult, airspeed is the wind over the deck
+    var w = getprop("/fdm/jsbsim/inertia/weight-lbs") or 0;
+    var thrust = math.max(0, getprop("/fdm/jsbsim/forces/fbx-prop-lbs") or 0);
+    var v = math.max(0, ve - wod) * 1.68781; var stroke = getprop("/fdm/jsbsim/systems/catapult/stroke-max-ft") or 309.73;
+    var c13 = 80000 / 32.174 * (140 * 1.68781) * (140 * 1.68781) / (2 * stroke);
+    var f = math.max(0, math.min(c13, w / 32.174 * v * v / (2 * stroke) - 0.9 * thrust));
+    setprop("/fdm/jsbsim/systems/catapult/force-lbs", f);
+    say(sprintf("Shot set for %.0f kt over the deck: %.0f kt end airspeed.", wod, ve));
+};
+setlistener("/controls/gear/catapult-launch-cmd", func(n) { if (n.getBoolValue() and on_carrier()) set_shot(); }, 0, 0);
+
 var demo_catapult = func {
     if (!getprop("/fdm/jsbsim/gear/unit[0]/WOW")) { say("Catapult demo: start on a catapult (--parkpos=cat-1)."); return; }
     setprop("/controls/gear/brake-parking", 0); setprop("/controls/flight/flaps", 1);

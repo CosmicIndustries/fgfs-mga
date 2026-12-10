@@ -130,6 +130,7 @@
     <property value="0">systems/catapult/cmd</property>
     <property value="42500">systems/catapult/force-lbs</property>
     <property value="310">systems/catapult/stroke-max-ft</property>
+    <property value="155">systems/catapult/end-airspeed-kt</property>
     <property value="0">ap/approach-engage</property>
     <property value="1">ap/at-engage</property>
     <property value="-3.5">ap/gamma-cmd-deg</property>
