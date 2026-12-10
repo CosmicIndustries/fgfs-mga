@@ -130,6 +130,10 @@
     <property value="0">systems/catapult/cmd</property>
     <property value="61700">systems/catapult/force-lbs</property>
     <property value="310">systems/catapult/stroke-max-ft</property>
+    <property value="0">ap/approach-engage</property>
+    <property value="-3.5">ap/gamma-cmd-deg</property>
+    <property value="0">ap/roll-cmd-deg</property>
+    <property value="10.4">ap/alpha-cmd-deg</property>
     <channel name="Hook">
       <kinematic name="systems/hook/tailhook-pos-norm"> <input>systems/hook/tailhook-cmd-norm</input>
         <traverse> <setting><position>0</position><time>0</time></setting> <setting><position>1</position><time>1.5</time></setting> </traverse>
@@ -213,8 +217,29 @@
     </channel>
   </system>
   <flight_control name="FCS">
+    <channel name="Approach">
+      <fcs_function name="ap/engaged"> <function> <product> <property>ap/approach-engage</property>
+        <difference> <value>1</value> <max> <property>gear/unit[0]/WOW</property> <property>gear/unit[1]/WOW</property> <property>gear/unit[2]/WOW</property> </max> </difference>
+      </product> </function> </fcs_function>
+      <fcs_function name="ap/q-des-rad_sec"> <function> <max> <value>-0.0698</value> <min> <value>0.0698</value>
+        <product> <value>0.01745</value> <difference> <property>ap/gamma-cmd-deg</property> <property>flight-path/gamma-deg</property> </difference> </product>
+      </min> </max> </function> </fcs_function>
+      <fcs_function name="fcs/ap-pitch-stick"> <function> <quotient> <product> <value>-1</value> <property>ap/q-des-rad_sec</property> </product> <value>0.6000</value> </quotient> </function>
+        <clipto><min>-1</min><max>1</max></clipto> </fcs_function>
+      <switch name="fcs/pitch-input"> <default value="fcs/elevator-cmd-norm"/> <test value="fcs/ap-pitch-stick"> ap/engaged GE 0.5 </test> </switch>
+      <fcs_function name="fcs/ap-roll-stick"> <function> <difference>
+        <product> <value>0.03</value> <difference> <property>ap/roll-cmd-deg</property> <property>attitude/phi-deg</property> </difference> </product>
+        <product> <value>0.6</value> <property>velocities/p-aero-rad_sec</property> </product> </difference> </function> <clipto><min>-1</min><max>1</max></clipto> </fcs_function>
+      <switch name="fcs/roll-input"> <default value="fcs/aileron-cmd-norm"/> <test value="fcs/ap-roll-stick"> ap/engaged GE 0.5 </test> </switch>
+      <fcs_function name="ap/aoa-error-deg"> <function> <difference> <property>aero/alpha-deg</property> <property>ap/alpha-cmd-deg</property> </difference> </function> </fcs_function>
+      <fcs_function name="ap/at-reset"> <function> <difference> <value>1</value> <property>ap/engaged</property> </difference> </function> </fcs_function>
+      <integrator name="ap/at-integrator"> <input>ap/aoa-error-deg</input> <c1>0.12</c1> <trigger>ap/at-reset</trigger> <clipto><min>-0.35</min><max>0.35</max></clipto> </integrator>
+      <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>
+        <product> <value>0.2</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0</min><max>1</max></clipto> </fcs_function>
+      <switch name="ap/throttle-0"> <default value="fcs/throttle-cmd-norm[0]"/> <test value="ap/autothrottle"> ap/engaged GE 0.5 </test> <output>fcs/throttle-pos-norm[0]</output> </switch>
+    </channel>
     <channel name="Pitch">
-      <summer name="fcs/pitch-trim-sum"> <input>fcs/elevator-cmd-norm</input> <input>fcs/pitch-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
+      <summer name="fcs/pitch-trim-sum"> <input>fcs/pitch-input</input> <input>fcs/pitch-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
       <fcs_function name="fcs/pitch-damper"> <function> <product> <property>velocities/q-aero-rad_sec</property> <value>0.700</value>
         <table> <independentVar>aero/qbar-psf</independentVar> <tableData>
           0 1.0
@@ -224,7 +249,7 @@
           3000 0.2
         </tableData> </table>
       </product> </function> </fcs_function>
-      <lag_filter name="fcs/fbw-stick"> <input>fcs/elevator-cmd-norm</input> <c1>6</c1> </lag_filter>
+      <lag_filter name="fcs/fbw-stick"> <input>fcs/pitch-input</input> <c1>6</c1> </lag_filter>
       <fcs_function name="fcs/fbw-q-cmd"> <function> <max> <min>
         <product> <property>fcs/fbw-stick</property> <table> <independentVar>fcs/fbw-stick</independentVar> <tableData> -1 -0.6000
  0 -0.6000
@@ -259,7 +284,7 @@
       <aerosurface_scale name="fcs/elevator-normalizer"> <input>fcs/elevator-pos-rad</input> <domain><min>-0.4000</min><max>0.4000</max></domain> <range><min>-1</min><max>1</max></range> <output>fcs/elevator-pos-norm</output> </aerosurface_scale>
     </channel>
     <channel name="Roll">
-      <summer name="fcs/roll-trim-sum"> <input>fcs/aileron-cmd-norm</input> <input>fcs/roll-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
+      <summer name="fcs/roll-trim-sum"> <input>fcs/roll-input</input> <input>fcs/roll-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
       <pure_gain name="fcs/roll-damper"> <input>velocities/p-aero-rad_sec</input> <gain>-0.500</gain> </pure_gain>
       <summer name="fcs/aileron-sum"> <input>fcs/roll-trim-sum</input> <input>fcs/roll-damper</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
       <aerosurface_scale name="fcs/aileron-control"> <input>fcs/aileron-sum</input> <range><min>-0.35</min><max>0.35</max></range> <output>fcs/left-aileron-pos-rad</output> </aerosurface_scale>

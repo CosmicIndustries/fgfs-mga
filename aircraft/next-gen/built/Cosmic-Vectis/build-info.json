@@ -312,6 +312,7 @@
     -1.3399999999999999
    ],
    "lb_angle_deg": 21.8803926586889,
+   "onspeed_aoa": 5.8,
    "Wmax_lb": 14000
   },
   "view_name": "Nose camera"

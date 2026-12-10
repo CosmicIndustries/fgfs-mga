@@ -799,6 +799,9 @@ def fit_out(name, spec, objs):
     spec["maritime"] = dict(hook_root=(xh, 0, zh), hook_len_m=hl, fi_min=fi_min, fi_max=fi_max, hinge=hinge, lb_len=lb_len,
                             cat_force_lbf=round(f_cat, -2), stroke_ft=stroke, runout_ft=325.0, v_end_kt=spec["vr_kt"] + 15,
                             lb_tip=lb_tip, lb_angle_deg=math.degrees(a),
+                            # on-speed AoA for the approach autothrottle: JSBSim trim at the approach speed, landing weight
+                            # (empty + payload + 30% fuel), gear and flaps down, 3.5 deg glide path (tests.py, Dec 10 2026)
+                            onspeed_aoa=dict(faxx=8.8, vectis=5.8, yfq42=10.4, fury=13.8).get(spec["name"], 8.5),
                             Wmax_lb=Wmax)
     # strike points again, now with the stowed hook and the probe (the launch bar rides on the deck by design)
     spec["gear"]["structure"] = auto_structure([o for o in objs if o.name != "launchbar"],
