@@ -9,6 +9,7 @@
     <flight-model>jsb</flight-model>
     <aero>f47</aero>
     <startup> <splash-texture>Aircraft/Cosmic-F47/splash.png</splash-texture> </startup>
+    <sound> <path>Aircraft/Cosmic-F47/Sounds/engines-sound.xml</path> </sound>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

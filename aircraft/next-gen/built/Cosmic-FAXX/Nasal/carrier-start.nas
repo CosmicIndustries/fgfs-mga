@@ -74,15 +74,15 @@ var demo_catapult = func {
     setprop("/controls/gear/brake-parking", 0); setprop("/controls/flight/flaps", 1);
     setprop("/controls/gear/launchbar", 1); say("Launch bar down, taking tension on the holdback.");
     settimer(func { setthr(1.0); say("Full power. Wipe out the controls."); }, 3);
-    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 1); say("Shoot!"); }, 7);
-    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 0); setprop("/controls/gear/launchbar", 0); }, 7.5);
+    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 1); say("Shoot!"); }, 10);   # engines and burner at full by now
+    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 0); setprop("/controls/gear/launchbar", 0); }, 10.5);
     # once all the wheels leave the deck after the shot, fly the climb-out (the launch bar's fired latch
-    # resets when the bar comes up at 7.5 s, before the end of the stroke, so it can't be the trigger)
+    # resets when the bar comes up at 10.5 s, before the end of the stroke, so it can't be the trigger)
     var w = maketimer(0.05, func {
         if (getprop("/fdm/jsbsim/gear/unit[0]/WOW") or getprop("/fdm/jsbsim/gear/unit[1]/WOW") or getprop("/fdm/jsbsim/gear/unit[2]/WOW")) return;
         w.stop(); climb_out();
     });
-    settimer(func w.start(), 7.2);
+    settimer(func w.start(), 10.2);
 };
 
 # ---- automatic carrier landing ----

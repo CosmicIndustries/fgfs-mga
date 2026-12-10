@@ -9,6 +9,7 @@
     <flight-model>jsb</flight-model>
     <aero>yfq42</aero>
     <startup> <splash-texture>Aircraft/Cosmic-YFQ42/splash.png</splash-texture> </startup>
+    <sound> <path>Aircraft/Cosmic-YFQ42/Sounds/engines-sound.xml</path> </sound>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

@@ -256,9 +256,23 @@
       <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>
         <product> <value>0.08</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0.12</min><max>1</max></clipto> </fcs_function>
       <switch name="ap/throttle-0"> <default value="fcs/throttle-cmd-norm[0]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5
-          ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[0]</output> </switch>
+          ap/at-engage GE 0.5 </test> </switch>
       <switch name="ap/throttle-1"> <default value="fcs/throttle-cmd-norm[1]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5
-          ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[1]</output> </switch>
+          ap/at-engage GE 0.5 </test> </switch>
+    </channel>
+    <channel name="Throttle">
+      <fcs_function name="fcs/throttle-dry-0"> <function> <min> <value>1</value> <quotient> <property>ap/throttle-0</property> <value>0.97</value> </quotient> </min> </function> </fcs_function>
+      <switch name="fcs/burner-request-0"> <default value="0"/> <test logic="AND" value="1"> ap/throttle-0 GE 0.98
+          propulsion/engine[0]/n2 GE 97 </test> </switch>
+      <actuator name="fcs/burner-pos-0"> <input>fcs/burner-request-0</input>
+        <rate_limit sense="incr">0.6</rate_limit> <rate_limit sense="decr">4</rate_limit> </actuator>
+      <summer name="fcs/throttle-out-0"> <input>fcs/throttle-dry-0</input> <input>fcs/burner-pos-0</input> <output>fcs/throttle-pos-norm[0]</output> </summer>
+      <fcs_function name="fcs/throttle-dry-1"> <function> <min> <value>1</value> <quotient> <property>ap/throttle-1</property> <value>0.97</value> </quotient> </min> </function> </fcs_function>
+      <switch name="fcs/burner-request-1"> <default value="0"/> <test logic="AND" value="1"> ap/throttle-1 GE 0.98
+          propulsion/engine[1]/n2 GE 97 </test> </switch>
+      <actuator name="fcs/burner-pos-1"> <input>fcs/burner-request-1</input>
+        <rate_limit sense="incr">0.6</rate_limit> <rate_limit sense="decr">4</rate_limit> </actuator>
+      <summer name="fcs/throttle-out-1"> <input>fcs/throttle-dry-1</input> <input>fcs/burner-pos-1</input> <output>fcs/throttle-pos-norm[1]</output> </summer>
     </channel>
     <channel name="Pitch">
       <summer name="fcs/pitch-trim-sum"> <input>fcs/pitch-input</input> <input>fcs/pitch-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
