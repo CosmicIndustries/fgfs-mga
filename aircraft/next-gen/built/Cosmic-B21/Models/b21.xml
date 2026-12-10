@@ -32,25 +32,25 @@
     <axis> <x1-m>14.470</x1-m> <y1-m>16.000</y1-m> <z1-m>0.000</z1-m> <x2-m>17.224</x2-m> <y2-m>22.600</y2-m> <z2-m>0.000</z2-m> </axis>
   </animation>
   <model> <name>asi-0</name> <path>Aircraft/Instruments-3d/asi300/asi300-3d.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>1.000</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>1.020</z-m> </offsets> </model>
   <model> <name>adi-1</name> <path>Aircraft/Instruments-3d/attitude-indicator.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>0.910</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>0.915</z-m> </offsets> </model>
   <model> <name>alt-2</name> <path>Aircraft/Instruments-3d/alt/alt.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>0.820</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>0.810</z-m> </offsets> </model>
   <model> <name>hdg-3</name> <path>Aircraft/Instruments-3d/hi/hi.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>0.730</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>0.720</z-m> </offsets> </model>
   <model> <name>vsi-4</name> <path>Aircraft/Instruments-3d/vsi/vsi.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.590</y-m> <z-m>0.820</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>-0.590</y-m> <z-m>0.810</z-m> </offsets> </model>
   <model> <name>asi-5</name> <path>Aircraft/Instruments-3d/asi300/asi300-3d.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>1.000</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>1.020</z-m> </offsets> </model>
   <model> <name>adi-6</name> <path>Aircraft/Instruments-3d/attitude-indicator.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>0.910</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>0.915</z-m> </offsets> </model>
   <model> <name>alt-7</name> <path>Aircraft/Instruments-3d/alt/alt.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>0.820</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>0.810</z-m> </offsets> </model>
   <model> <name>hdg-8</name> <path>Aircraft/Instruments-3d/hi/hi.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>0.730</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>0.720</z-m> </offsets> </model>
   <model> <name>vsi-9</name> <path>Aircraft/Instruments-3d/vsi/vsi.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.590</y-m> <z-m>0.820</z-m> </offsets> </model>
+    <offsets> <x-m>2.884</x-m> <y-m>0.590</y-m> <z-m>0.810</z-m> </offsets> </model>
   <animation> <type>rotate</type> <object-name>stick</object-name> <property>controls/flight/elevator</property> <factor>-12</factor>
     <center> <x-m>3.300</x-m> <y-m>-0.500</y-m> <z-m>0.300</z-m> </center> <axis> <x>0</x> <y>1</y> <z>0</z> </axis> </animation>
   <animation> <type>rotate</type> <object-name>stick</object-name> <property>controls/flight/aileron</property> <factor>20</factor>
