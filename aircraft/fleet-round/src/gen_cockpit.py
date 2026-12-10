@@ -21,7 +21,7 @@ FONTS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 FONTFILE = next((f for f in FONTS if os.path.exists(f)), None)
 
 
-GUIDANCE_FONT = os.environ.get("COSMIC_GUIDANCE_FONT", "led.txf")
+GUIDANCE_FONT = os.environ.get("COSMIC_GUIDANCE_FONT", "courier-bold.txf")  # led.txf has no M or W
 
 
 def font(px):
@@ -622,8 +622,8 @@ class Builder:
         Four live lines from ag.nas (/instrumentation/ag/line[0..3]): swath and cross-track, rate,
         flow and pressure, hopper and acres."""
         M = self.M
-        gx, gy, gz = self.xp + 0.03, -0.245, self.zt(-0.245) + 0.065
-        hw, hh = 0.085, 0.05
+        gx, gy, gz = self.xp + 0.03, -0.215, self.zt(-0.215) + 0.06
+        hw, hh = 0.07, 0.045
         img = Image.new("RGB", (320, 200), (8, 12, 18))
         dd = ImageDraw.Draw(img)
         dd.rectangle([2, 2, 317, 197], outline=(60, 70, 80), width=3)
@@ -632,7 +632,7 @@ class Builder:
         img.save(os.path.join(self.out, "guidance.png"))
         go = self.O("GuidanceScreen", "guidance.png")
         rect_x(go, gx + 0.005, gy - hw, gy + hw, gz - hh, gz + hh, M("tex_screen", (1, 1, 1), amb=0.6, emis=0.5))
-        box(self.O("GuidanceCase"), (gx - 0.012, gy, gz), (0.03, 0.19, 0.12), M("avionics_case", (0.10, 0.10, 0.11)))
+        box(self.O("GuidanceCase"), (gx - 0.012, gy, gz), (0.03, 2 * hw + 0.02, 2 * hh + 0.02), M("avionics_case", (0.10, 0.10, 0.11)))
         for k in range(4):
             nm = "GuidanceText%d" % k
             zc = gz + hh - (k + 0.5) * (2 * hh / 4)
@@ -645,8 +645,8 @@ class Builder:
 		<property>instrumentation/ag/line[%d]</property>
 		<format type="string">%%s</format>
 		<font>%s</font>
-		<character-size type="double">0.0150</character-size>
-		<character-aspect-ratio type="double">0.9</character-aspect-ratio>
+		<character-size type="double">0.0115</character-size>
+		<character-aspect-ratio type="double">1.0</character-aspect-ratio>
 		<max-width type="double">%.3f</max-width>
 		<font-resolution><width type="int">32</width><height type="int">32</height></font-resolution>
 		<alignment>left-center</alignment>
