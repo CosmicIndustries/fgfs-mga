@@ -57,11 +57,15 @@ one flat haze colour. fgfs-mga now passes a small sky overlay with `--data` (Fli
 FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shaders and changes them.
 - `Shaders/hazes.frag`: above 6 km (about 20,000 ft) the haze thins with the mean air density of the column
   below the eye (scale height 8.5 km): 1.0 at 6 km, 0.45 at 80,000 ft, never below 0.3. Lower down nothing changes.
+- `Effects/stars.eff`: stars are drawn as 2-pixel points. A real star is a point, but one dim pixel on a 1280x720
+  screen (about 3 arcminutes) can't show how bright it is, so most stars were lost. Positions, brightness cutoffs and
+  the moon's position and phase are FlightGear's own (Yale Bright Star Catalog; checked against an ephemeris).
 - `Shaders/skydome-ALS.frag`: from above the haze layer, the ground past the drawn scenery shows through the
   haze (darker and bluer looking down, hazy and bright toward the horizon) with the same thinning.
 - The installer writes it to `~/.local/share/fgfs-mga/sky-overlay` from your FlightGear data. fgfs-mga only uses it
   when it was made from the same FlightGear data version; `--no-sky` (or `SKY=0` in the config) flies without it.
-- Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
+- Not changed: the moon and sun are drawn at their mean sizes (0.518 and 0.533 deg) whatever their real distance
+  that night (the moon really ranges 0.49 to 0.57 deg); that needs a FlightGear C++ change. Stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
   100,000 ft), and above about 200,000 ft the ground past the scenery is black (FlightGear's own space colour).
 
 ## 1.3.0 (Nov 24): FlightGear launcher pages
