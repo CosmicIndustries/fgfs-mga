@@ -31,26 +31,8 @@
     <expression> <sum> <product> <property>surface-positions/elevator-pos-norm</property> <value>20</value> </product> <product> <property>surface-positions/left-aileron-pos-norm</property> <value>-20</value> </product> </sum> </expression>
     <axis> <x1-m>14.470</x1-m> <y1-m>16.000</y1-m> <z1-m>0.000</z1-m> <x2-m>17.224</x2-m> <y2-m>22.600</y2-m> <z2-m>0.000</z2-m> </axis>
   </animation>
-  <model> <name>asi-0</name> <path>Aircraft/Instruments-3d/asi300/asi300-3d.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>1.030</z-m> </offsets> </model>
-  <model> <name>adi-1</name> <path>Aircraft/Instruments-3d/attitude-indicator.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>0.925</z-m> </offsets> </model>
-  <model> <name>alt-2</name> <path>Aircraft/Instruments-3d/alt/alt.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>0.820</z-m> </offsets> </model>
-  <model> <name>hdg-3</name> <path>Aircraft/Instruments-3d/hi/hi.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.500</y-m> <z-m>0.730</z-m> </offsets> </model>
-  <model> <name>vsi-4</name> <path>Aircraft/Instruments-3d/vsi/vsi.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>-0.590</y-m> <z-m>0.820</z-m> </offsets> </model>
-  <model> <name>asi-5</name> <path>Aircraft/Instruments-3d/asi300/asi300-3d.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>1.030</z-m> </offsets> </model>
-  <model> <name>adi-6</name> <path>Aircraft/Instruments-3d/attitude-indicator.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>0.925</z-m> </offsets> </model>
-  <model> <name>alt-7</name> <path>Aircraft/Instruments-3d/alt/alt.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>0.820</z-m> </offsets> </model>
-  <model> <name>hdg-8</name> <path>Aircraft/Instruments-3d/hi/hi.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.500</y-m> <z-m>0.730</z-m> </offsets> </model>
-  <model> <name>vsi-9</name> <path>Aircraft/Instruments-3d/vsi/vsi.xml</path>
-    <offsets> <x-m>2.884</x-m> <y-m>0.590</y-m> <z-m>0.820</z-m> </offsets> </model>
+  <animation> <type>rotate</type> <object-name>gear_handle</object-name> <property>controls/gear/gear-down</property> <factor>-50</factor> <offset-deg>25</offset-deg>
+    <center> <x-m>2.976</x-m> <y-m>-0.350</y-m> <z-m>0.722</z-m> </center> <axis> <x>0</x> <y>1</y> <z>0</z> </axis> </animation>
   <animation> <type>rotate</type> <object-name>stick</object-name> <property>controls/flight/elevator</property> <factor>-12</factor>
     <center> <x-m>3.300</x-m> <y-m>-0.500</y-m> <z-m>0.300</z-m> </center> <axis> <x>0</x> <y>1</y> <z>0</z> </axis> </animation>
   <animation> <type>rotate</type> <object-name>stick</object-name> <property>controls/flight/aileron</property> <factor>20</factor>
@@ -61,6 +43,6 @@
     <center> <x-m>3.300</x-m> <y-m>0.500</y-m> <z-m>0.300</z-m> </center> <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>
   <animation> <type>translate</type> <object-name>throttle</object-name> <property>controls/engines/engine[0]/throttle</property> <factor>0.10</factor>
     <axis> <x>-1</x> <y>0</y> <z>0</z> </axis> </animation>
-  <animation> <type>select</type> <object-name>cockpit</object-name> <object-name>cockpit_displays</object-name> <object-name>stick</object-name> <object-name>stick_r</object-name> <object-name>throttle</object-name>
+  <animation> <type>select</type> <object-name>cockpit</object-name> <object-name>pit_bezel</object-name> <object-name>disp_l_0</object-name> <object-name>disp_l_1</object-name> <object-name>disp_r_2</object-name> <object-name>disp_r_3</object-name> <object-name>disp_c_4</object-name> <object-name>pit_lower</object-name> <object-name>gear_handle</object-name> <object-name>pit_console_l</object-name> <object-name>pit_console_r</object-name> <object-name>pit_pedestal</object-name> <object-name>pit_overhead</object-name> <object-name>stick</object-name> <object-name>stick_r</object-name> <object-name>throttle</object-name>
     <condition> <property>sim/current-view/internal</property> </condition> </animation>
 </PropertyList>

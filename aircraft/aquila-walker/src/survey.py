@@ -24,7 +24,16 @@ dromader Dromader Dromader
 agcat G-164 G-164
 at502b Cosmic-AT502B at502b
 at802 Cosmic-AT802 at802
-an2 an2 an2""".splitlines()]
+an2 an2 an2
+f47 Cosmic-F47 f47
+faxx Cosmic-FAXX faxx
+x59 Cosmic-X59 x59
+sr72 Cosmic-SR72 sr72
+b21 Cosmic-B21 b21
+x66 Cosmic-X66 x66
+x57 Cosmic-X57 x57""".splitlines()]
+# Jets whose crews fly in helmets get the Aquila jet helmet (walker headgear 4) by default.
+HELMET = {"f47", "faxx", "x59", "sr72", "b21"}
 
 def find(folder, ident):
     for r in ROOTS:

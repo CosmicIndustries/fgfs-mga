@@ -19,18 +19,23 @@ MATERIALS = [
     ("screen",  (0.03, 0.09, 0.14), 0.10, 0.1, 0.80, 90, 0.0),   # 11 cockpit display glass (faint glow)
     ("panel",   (0.19, 0.20, 0.21), 0.30, 0.0, 0.10, 10, 0.0),   # 12 cockpit panels, matte
     ("seat",    (0.09, 0.09, 0.08), 0.25, 0.0, 0.10, 10, 0.0),   # 13 seat cushions
+    ("texpanel",(0.92, 0.92, 0.92), 0.40, 0.0, 0.08, 8, 0.0),    # 14 textured cockpit panels (texture carries the colour)
+    ("texlit",  (1.00, 1.00, 1.00), 0.30, 1.0, 0.30, 60, 0.0),   # 15 lit displays: full-bright texture, day or night
+    ("hudglass",(0.55, 0.75, 0.60), 0.20, 0.0, 0.90, 100, 0.85), # 16 HUD combiner
 ]
-BODY, ACCENT, DARK, GLASS, METAL, HIVIS, PROP, STEALTH, STEALTHDK, BLACK, EXHAUST, SCREEN, PANEL, SEAT = range(14)
+BODY, ACCENT, DARK, GLASS, METAL, HIVIS, PROP, STEALTH, STEALTHDK, BLACK, EXHAUST, SCREEN, PANEL, SEAT, TEXPANEL, TEXLIT, HUDGLASS = range(17)
 
 SMOOTH_2SIDED = 0x30
 FLAT_2SIDED = 0x20
 
 
 class Obj:
-    def __init__(self, name):
+    def __init__(self, name, tex=None):
         self.name = name
         self.v = []
         self.f = []  # (flags, mat, [idx...])
+        self.tex = tex   # texture file next to the .ac (one per object)
+        self.uv = {}     # face index -> [(u, v), ...] (v up, AC3D convention)
 
     def add_v(self, p):
         self.v.append(tuple(p))
@@ -184,14 +189,19 @@ def write_ac(path, objects):
                    % (name, *rgb, amb, amb, amb, emis, emis, emis, spec, spec, spec, shi, trans))
     out += ["OBJECT world", "kids %d" % len(objects)]
     for o in objects:
-        out += ["OBJECT poly", 'name "%s"' % o.name, "crease 50.0", "numvert %d" % len(o.v)]
+        out += ["OBJECT poly", 'name "%s"' % o.name]
+        if getattr(o, "tex", None):
+            out.append('texture "%s"' % o.tex)
+        out += ["crease 50.0", "numvert %d" % len(o.v)]
         for x, y, z in o.v:
             # FlightGear model (x, y, z) -> AC3D (x, z, -y)
             out.append("%.4f %.4f %.4f" % (x, z, -y))
         out.append("numsurf %d" % len(o.f))
-        for flags, mat, idx in o.f:
+        uvs = getattr(o, "uv", {})
+        for k, (flags, mat, idx) in enumerate(o.f):
             out += ["SURF 0x%02x" % flags, "mat %d" % mat, "refs %d" % len(idx)]
-            out += ["%d 0 0" % i for i in idx]
+            t = uvs.get(k)
+            out += ["%d %.4f %.4f" % (i, t[j][0], t[j][1]) if t else "%d 0 0" % i for j, i in enumerate(idx)]
         out.append("kids 0")
     with open(path, "w") as fh:
         fh.write("\n".join(out) + "\n")

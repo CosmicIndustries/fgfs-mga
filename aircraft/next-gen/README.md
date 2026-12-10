@@ -77,11 +77,18 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
 - **F-22**: the JSBSim f22.xml rate-command loop had no angle-of-attack limit (full aft stick went past 100 degrees and tumbled) and its lift curve was a straight line to CL 2.3 at 45 degrees. It now limits AoA to 60 degrees gear up and 22 degrees gear down, and lift rounds over to CL 1.84 near 40 degrees then falls off. The change is in `f22/f22-arcade-2026-12-10.patch`; re-apply it if `make_fdm.py` regenerates the file.
 - All flight tests re-run and passing; results in `results/` and `f22/results/fdm-test-results.txt`.
 
-## Cockpits (Dec 10 2026)
+## Cockpits (Dec 10 2026, round 5)
 
-- **Crewed types** (F-47, F/A-XX, X-59, SR-72, B-21, X-66A, X-57) get a cockpit: seats, main panel with display glass, glareshield, side consoles, and FlightGear's working 3D standby gauges from fgdata (airspeed, attitude, altimeter, heading, vertical speed). The stick or yoke follows your elevator and aileron and the throttle lever moves. Fighters and the SR-72 have a side-stick and the B-21 a centre stick; the X-66A and X-57 have yokes and a centre pedestal. Fighters show FlightGear's HUD.
-- **Where the crew sits inside the hull** (B-21, X-66A, X-57) the hull is drawn one-sided, so it looks solid from outside and the crew can see out. A bulkhead, side walls and a ceiling frame the flight deck.
+Built by `tools/cockpit.py` (layout, live displays) and `tools/pitart.py` (panel art, all drawn by us).
+
+- **Live displays** (FlightGear Canvas, `Nasal/cockpit-displays.nas` in each aircraft): an attitude display with speed, altitude, Mach, g, AoA, vertical speed and heading; a heading-up map (TSD on the fighters and B-21) with ground speed, wind and position; and an engine page with N2 bars, fuel (thrust on the X-57) and gear, flap and speed brake state. They update 15 times a second. A still picture of each page shows until they start.
+- **Panels:** display bezels with soft keys, the lower panel (gear lights, caution and warning lights, master arm), side consoles with switch panels (fuel, engine, comm, flight controls, lights; electrics, ECS, sensors, defence, nav), canopy sills and tub walls, an ejection seat with head box and handle on the fighters. The X-66A has an autopilot panel on the glareshield, an overhead panel and a pedestal with two FMS keypads and radios; the B-21 has an overhead panel and a pedestal; the X-57 has its motor and breaker panel.
+- **Controls that move:** side-stick (fighters), centre sticks (B-21), yokes (X-66A, X-57), throttle or thrust levers, and the gear handle.
+- **Layout:** displays 0.70 m ahead of the eyes, glareshield edge about 12 degrees below the eye line (fighter over-the-nose view), displays from about 15 to 30 degrees down. Views look 10 degrees down (5 on the SR-72 and X-59, whose fixed HUD is only right looking ahead) with a 70 degree field of view.
+- **Helmet-mounted display** on the F-47 and F/A-XX instead of a HUD, as on the F-35: the pitch ladder, horizon, nose and flight path marker are drawn where they really are in the direction you look, so they stay on the horizon when you turn your head; speed, altitude, Mach, g, AoA and the heading you are looking at stay in the visor. The SR-72 keeps FlightGear's HUD with a combiner glass; the X-59 keeps the HUD (the real one flies on its camera screen, not modelled).
+- **F/A-XX:** the spine skin ran through the cockpit; the canopy opening is now cut out and the cockpit shows through the canopy from outside on all fighters.
+- **Hull around the crew** (B-21, X-66A, X-57) is drawn one-sided so it looks solid from outside and the crew sees out; a bulkhead, side walls and ceiling frame the flight deck.
 - **Drones** (Fury, YFQ-42A, RQ-180, Vectis) have no cockpit, as the real ones have none: view 0 is a nose camera with the HUD.
-- **X-59** keeps a forward view. The real one has no forward window and shows a camera picture on a cockpit screen, which this model doesn't simulate.
-- The cockpit is hidden in outside views. Scrape tests are unchanged, and the drones' flight tests were re-run after their eye point moved.
-- Check renders: `results/cockpit-check-*.png`.
+- Flight models are unchanged (the generated FDM files are identical to round 4).
+- Pilot's-eye check renders: `results/cockpit-r5-*.png`.
+- Walker: with `aircraft/aquila-walker` installed, the walker steps out beside each crewed jet in the Aquila flight suit, wearing the Aquila jet helmet on the F-47, F/A-XX, X-59, SR-72 and B-21.
