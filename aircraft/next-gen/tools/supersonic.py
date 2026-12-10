@@ -32,11 +32,11 @@ def plume_objs(name):
     for i, (x, y, z, r) in sorted(JETS[name]["nozzles"].items()):
         D = 2 * r; L = 4.5 * D
         pl = Obj("ab_plume_%d" % i)
-        rings = [ring_x(x + f * L, y, z, r * k, r * k, 12) for f, k in ((0.0, 0.92), (0.35, 0.80), (0.7, 0.55), (1.0, 0.18))]
+        rings = [ring_x(x + f * L, y, z, r * k, r * k, 12) for f, k in ((0.0, 0.92), (0.35, 0.82), (0.7, 0.62), (1.0, 0.42))]
         loft(pl, rings, PLUME, cap_start=False, cap_end=False)
         dm = Obj("ab_diamonds_%d" % i)
         for k in range(4):
-            xc = x + D * (0.8 + 1.15 * k); h = 0.2 * D; rr = r * 0.45 * (1 - 0.15 * k)
+            xc = x + D * (0.8 + 1.15 * k); h = 0.2 * D; rr = r * 0.55 * (1 - 0.15 * k)
             loft(dm, [ring_x(xc - h, y, z, 0.02, 0.02, 10), ring_x(xc, y, z, rr, rr, 10), ring_x(xc + h, y, z, 0.02, 0.02, 10)],
                  DIAMOND, cap_start=False, cap_end=False)
         out += [pl, dm]
