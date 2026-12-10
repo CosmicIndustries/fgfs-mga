@@ -145,6 +145,7 @@ For the F-47, F/A-XX, X-59 and SR-72 (tools/supersonic.py, switched off with COS
 2-minute checks on the ROCK 5B+ (tools/board/sstest.sh):
 - F/A-XX at Mach 1.04, 3,000 ft, full burner: in the fly-by view the listener went quiet ahead of the cone and heard one boom per pass (8 in 60 s). In chase and helicopter views, no boom, including when the camera swung round.
 - SR-72 at Mach 4.8 and 80,000 ft: edge temperature about 980 to 1,015 K, nose and edges dull red.
-- The first checks showed a false boom when switching views and a plume on the SR-72's shut-down turbines; both are fixed.
+- F/A-XX plume in full burner, from the chase view in daylight: a faint orange column behind each nozzle. In daylight the shock diamonds weren't clearly visible in the shots, which is also how real ones usually look by day.
+- The first checks showed a false boom when switching views, a plume on the SR-72's shut-down turbines, and a bright spot where the plume cone closed; all three are fixed.
 - The F-22 is a separate model (f22/) and isn't covered yet.
 - Outside views (helicopter, chase, tower, fly-by) now look at the centre of gravity instead of the nose. Before, the chase camera sat over a jet's spine with the tail and exhaust out of frame. This applies to all eleven jets.
