@@ -79,5 +79,5 @@
       <max-fuel-transfer-lbs-min type="double">6000</max-fuel-transfer-lbs-min>
     </refuel>
   </systems>
-  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> <cosmic_displays> <file>Aircraft/Cosmic-F47/Nasal/cockpit-displays.nas</file> </cosmic_displays> <cosmic_neon> <file>Aircraft/Cosmic-F47/Nasal/neon-ui.nas</file> </cosmic_neon> </nasal>
+  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> <cosmic_displays> <file>Aircraft/Cosmic-F47/Nasal/cockpit-displays.nas</file> </cosmic_displays> <cosmic_neon> <file>Aircraft/Cosmic-F47/Nasal/neon-ui.nas</file> </cosmic_neon> <cosmic_walker_demo> <file>Aircraft/Cosmic-F47/Nasal/walker-demo.nas</file> </cosmic_walker_demo> </nasal>
 </PropertyList>

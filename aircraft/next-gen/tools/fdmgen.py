@@ -200,6 +200,7 @@ def maritime_xml(p):
             '    <property value="%.0f">systems/catapult/force-lbs</property>' % mt["cat_force_lbf"],
             '    <property value="%.0f">systems/catapult/stroke-max-ft</property>' % mt["stroke_ft"],
             '    <property value="0">ap/approach-engage</property>',
+            '    <property value="1">ap/at-engage</property>',
             '    <property value="-3.5">ap/gamma-cmd-deg</property>',
             '    <property value="0">ap/roll-cmd-deg</property>',
             '    <property value="%.1f">ap/alpha-cmd-deg</property>' % mt.get("onspeed_aoa", 8.5),
@@ -466,7 +467,7 @@ def approach_xml(p):
     Landing Mode with the approach power compensator. Runs in the FCS at the JSBSim rate (120 Hz), off unless
     ap/approach-engage is 1. Pitch: holds the flight path angle ap/gamma-cmd-deg by commanding pitch rate
     through the fly-by-wire (1 deg/s per degree of error, at most 4 deg/s). Roll: holds bank ap/roll-cmd-deg.
-    Throttle: holds the on-speed angle of attack ap/alpha-cmd-deg. Whoever flies the approach (a pilot's
+    Throttle: holds the on-speed angle of attack ap/alpha-cmd-deg (only while ap/at-engage is 1). Whoever flies the approach (a pilot's
     glide-slope cues or a carrier landing system) only sets the targets; at touchdown the mode drops out."""
     f = p["fcs"]; qmax = f.get("qmax", 0.6); n = len(p["engines"]); mt = p["maritime"]
     o = ['    <channel name="Approach">',
@@ -489,8 +490,8 @@ def approach_xml(p):
          '      <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>',
          '        <product> <value>0.2</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0</min><max>1</max></clipto> </fcs_function>']
     for i in range(n):
-        o.append('      <switch name="ap/throttle-%d"> <default value="fcs/throttle-cmd-norm[%d]"/> <test value="ap/autothrottle"> ap/engaged GE 0.5 </test>'
-                 ' <output>fcs/throttle-pos-norm[%d]</output> </switch>' % (i, i, i))
+        o.append('      <switch name="ap/throttle-%d"> <default value="fcs/throttle-cmd-norm[%d]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5'
+                 ' ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[%d]</output> </switch>' % (i, i, i))
     o.append('    </channel>')
     return o
 
