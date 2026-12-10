@@ -21,6 +21,9 @@ FONTS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 FONTFILE = next((f for f in FONTS if os.path.exists(f)), None)
 
 
+GUIDANCE_FONT = os.environ.get("COSMIC_GUIDANCE_FONT", "led.txf")
+
+
 def font(px):
     return ImageFont.truetype(FONTFILE, int(px)) if FONTFILE else ImageFont.load_default()
 
@@ -310,7 +313,7 @@ COCKPITS = {
     "at802": dict(kind="at", W=0.46, eye_to_panel=0.66, top=0.09, arch=0.12, height=0.38, lower=0.17,
                   gauges=at_gauges(1350, 1700, 127, 800, (80, 105, 200, 230, 280)), layout=AT_LAYOUT,
                   panel_rgb=(0.07, 0.07, 0.075), interior=(0.93, 0.76, 0.10), seat_rgb=(0.62, 0.12, 0.10),
-                  annunciators=True, lightbar=True, guidance=False, flap_lever=False, reg="AT-802"),
+                  annunciators=True, lightbar=True, guidance=True, flap_lever=False, reg="AT-802"),
     "at502b": dict(kind="at", W=0.42, eye_to_panel=0.64, top=0.09, arch=0.11, height=0.37, lower=0.16,
                    gauges=at_gauges(750, 2200, 108, 500, (65, 85, 170, 200, 240)), layout=AT_LAYOUT,
                    panel_rgb=(0.07, 0.07, 0.075), interior=(0.93, 0.76, 0.10), seat_rgb=(0.55, 0.10, 0.12),
@@ -541,6 +544,8 @@ class Builder:
 	</animation>""" % (k, cnd))
 
     def lightbar(self):
+        """Swath guidance lightbar on the glareshield. 15 LEDs; ag.nas sets /instrumentation/ag/led (-7..7).
+        The bar lights from the centre out toward the side to steer; the green centre lights within one LED."""
         if not self.c["lightbar"]:
             return
         M = self.M
@@ -548,10 +553,30 @@ class Builder:
         x = self.xp - 0.10; z = self.zt(0) + 0.07
         box(o, (x, 0, z - 0.012), (0.05, 0.30, 0.03), M("lightbar_case", (0.08, 0.08, 0.08)))
         box(o, (x + 0.01, 0, z - 0.03), (0.02, 0.04, 0.02), M("lightbar_case", (0.08, 0.08, 0.08)))
+        dim = self.O("LedDim")
         for i in range(-7, 8):
             col = (0.1, 1.0, 0.2) if i == 0 else ((1.0, 0.55, 0.05) if abs(i) < 4 else (1.0, 0.1, 0.05))
-            m = M("led_%d" % (abs(i) if i else 0), col, amb=0.4, emis=0.9 if abs(i) <= 1 else 0.25)
-            rect_x(o, x + 0.0255, i * 0.018 - 0.006, i * 0.018 + 0.006, z - 0.018, z - 0.006, m)
+            k = abs(i) if i else 0
+            md = M("led_dim_%d" % k, tuple(c * 0.25 for c in col), amb=0.3, emis=0.04)
+            ml = M("led_lit_%d" % k, col, amb=0.5, emis=1.0)
+            y0, y1 = i * 0.018 - 0.006, i * 0.018 + 0.006
+            rect_x(dim, x + 0.0255, y0, y1, z - 0.018, z - 0.006, md)
+            nm = "Led_%s%d" % ("L" if i < 0 else "R", abs(i))
+            rect_x(self.O(nm), x + 0.0262, y0, y1, z - 0.018, z - 0.006, ml)
+            led = "<property>instrumentation/ag/led</property>"
+            if i == 0:
+                c = ("<less-than-equals>%s<value>1</value></less-than-equals>"
+                     "<greater-than-equals>%s<value>-1</value></greater-than-equals>" % (led, led))
+            elif i > 0:
+                c = "<greater-than-equals>%s<value>%d</value></greater-than-equals>" % (led, i)
+            else:
+                c = "<less-than-equals>%s<value>%d</value></less-than-equals>" % (led, i)
+            self.anims.append("""
+	<animation>
+		<type>select</type>
+		<object-name>%s</object-name>
+		<condition><and><property>instrumentation/ag/ab-set</property>%s</and></condition>
+	</animation>""" % (nm, c))
 
     def avionics(self):
         M = self.M
@@ -590,17 +615,49 @@ class Builder:
         box(self.O("AvionicsCase"), (self.xp - 0.02, (y0 + y1) / 2, (z0 + z1) / 2), (0.08, y1 - y0 + 0.01, z1 - z0 + 0.01),
             M("avionics_case", (0.10, 0.10, 0.11)))
         if self.c["guidance"]:
-            # spray guidance display above the flight instruments' left side, as in newer AT-502B panels
-            gx, gy, gz = self.xp + 0.03, -0.20, self.zt(-0.2) + 0.065
-            img = Image.new("RGB", (320, 200), (12, 18, 26))
-            dd = ImageDraw.Draw(img)
-            for k in range(9):
-                dd.line([(20 + k * 35, 190), (60 + k * 30, 10)], fill=(200, 160, 40) if k % 2 else (70, 150, 230), width=3)
-            dd.rectangle([0, 0, 319, 22], fill=(30, 30, 34)); dd.text((160, 11), "SWATH 34   XTE 0.4 FT", fill=(240, 240, 240), font=font(13), anchor="mm")
-            img.save(os.path.join(self.out, "guidance.png"))
-            go = self.O("GuidanceScreen", "guidance.png")
-            rect_x(go, gx + 0.005, gy - 0.085, gy + 0.085, gz - 0.05, gz + 0.05, M("tex_screen", (1, 1, 1), amb=0.6, emis=0.5))
-            box(self.O("GuidanceCase"), (gx - 0.012, gy, gz), (0.03, 0.19, 0.12), M("avionics_case", (0.10, 0.10, 0.11)))
+            self.guidance()
+
+    def guidance(self):
+        """Spray guidance and flow display above the left flight instruments, as in newer Air Tractor panels.
+        Four live lines from ag.nas (/instrumentation/ag/line[0..3]): swath and cross-track, rate,
+        flow and pressure, hopper and acres."""
+        M = self.M
+        gx, gy, gz = self.xp + 0.03, -0.245, self.zt(-0.245) + 0.065
+        hw, hh = 0.085, 0.05
+        img = Image.new("RGB", (320, 200), (8, 12, 18))
+        dd = ImageDraw.Draw(img)
+        dd.rectangle([2, 2, 317, 197], outline=(60, 70, 80), width=3)
+        for k in range(1, 4):
+            dd.line([(10, k * 50), (310, k * 50)], fill=(24, 32, 42), width=2)
+        img.save(os.path.join(self.out, "guidance.png"))
+        go = self.O("GuidanceScreen", "guidance.png")
+        rect_x(go, gx + 0.005, gy - hw, gy + hw, gz - hh, gz + hh, M("tex_screen", (1, 1, 1), amb=0.6, emis=0.5))
+        box(self.O("GuidanceCase"), (gx - 0.012, gy, gz), (0.03, 0.19, 0.12), M("avionics_case", (0.10, 0.10, 0.11)))
+        for k in range(4):
+            nm = "GuidanceText%d" % k
+            zc = gz + hh - (k + 0.5) * (2 * hh / 4)
+            self.anims.append("""
+	<text>
+		<name>%s</name>
+		<offsets><x-m>%.4f</x-m><y-m>%.4f</y-m><z-m>%.4f</z-m></offsets>
+		<axis-alignment>yz-plane</axis-alignment>
+		<type type="string">text-value</type>
+		<property>instrumentation/ag/line[%d]</property>
+		<format type="string">%%s</format>
+		<font>%s</font>
+		<character-size type="double">0.0150</character-size>
+		<character-aspect-ratio type="double">0.9</character-aspect-ratio>
+		<max-width type="double">%.3f</max-width>
+		<font-resolution><width type="int">32</width><height type="int">32</height></font-resolution>
+		<alignment>left-center</alignment>
+	</text>
+	<animation>
+		<type>material</type>
+		<object-name>%s</object-name>
+		<emission><red>0.55</red><green>1.0</green><blue>0.6</blue></emission>
+		<diffuse><red>0</red><green>0</green><blue>0</blue></diffuse>
+		<ambient><red>0</red><green>0</green><blue>0</blue></ambient>
+	</animation>""" % (nm, gx + 0.0065, gy - hw + 0.008, zc, k, GUIDANCE_FONT, 2 * hw - 0.012, nm))
 
     def placards(self):
         M = self.M
