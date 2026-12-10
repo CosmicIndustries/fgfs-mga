@@ -64,8 +64,11 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   haze (darker and bluer looking down, hazy and bright toward the horizon) with the same thinning.
 - The installer writes it to `~/.local/share/fgfs-mga/sky-overlay` from your FlightGear data. fgfs-mga only uses it
   when it was made from the same FlightGear data version; `--no-sky` (or `SKY=0` in the config) flies without it.
-- Not changed: the moon and sun are drawn at their mean sizes (0.518 and 0.533 deg) whatever their real distance
-  that night (the moon really ranges 0.49 to 0.57 deg); that needs a FlightGear C++ change. Stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
+- Sun and moon sizes: FlightGear drew them at their mean sizes (0.533 and 0.518 deg) every day.
+  `flightgear-2024.1.7/flightgear-sky-sun-moon-distance.patch` (src/Viewer/renderer.cxx) places them at the real
+  distance for the date from FlightGear's own ephemeris, so the moon goes 0.49 to 0.57 deg and the sun 0.524 to
+  0.542 deg. Parallax was already right. This is in the FlightGear build, so --no-sky doesn't turn it off.
+- Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
   100,000 ft), and above about 200,000 ft the ground past the scenery is black (FlightGear's own space colour).
 
 ## 1.3.0 (Nov 24): FlightGear launcher pages
