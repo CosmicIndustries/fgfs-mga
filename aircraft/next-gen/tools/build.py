@@ -1061,6 +1061,8 @@ var climb_out = func {
     # hands-off climb-out after the shot: 8 deg flight path, wings level, gear and flaps up, 300 kt; hand back at 1,500 ft
     setprop("/fdm/jsbsim/ap/at-engage", 0); setprop("/fdm/jsbsim/ap/roll-cmd-deg", 0); setprop("/fdm/jsbsim/ap/glide-engage", 0);
     setprop("/fdm/jsbsim/ap/gamma-cmd-deg", 8); setprop("/fdm/jsbsim/ap/approach-engage", 1);
+    # rotate briskly off the bow (8 deg/s, like a hands-off launch), then back to the gentle approach-mode rate
+    setprop("/fdm/jsbsim/ap/q-max-rad_sec", 0.14); settimer(func setprop("/fdm/jsbsim/ap/q-max-rad_sec", 0.0698), 4);
     settimer(func setprop("/controls/gear/gear-down", 0), 3);
     settimer(func setprop("/controls/flight/flaps", 0), 6);
     climb = maketimer(0.5, func {
