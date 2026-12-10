@@ -1010,6 +1010,26 @@ def render_instrument_definition(definition_path: str, asset_context_dir: str,
     context = Path(asset_context_dir).expanduser().resolve()
     if not definition.is_file():
         raise FileNotFoundError(definition)
+    fingerprint = f"{definition}:{definition.stat().st_mtime_ns}:{definition.stat().st_size}:{preview_size}"
+    cache_key = hashlib.sha256(fingerprint.encode()).hexdigest()[:18]
+    out = Path.home() / ".cache" / "panel-studio" / "catalog" / f"{cache_key}.svg"
+    metadata_path = out.with_suffix(".json")
+    if out.is_file() and metadata_path.is_file():
+        try:
+            cached = json.loads(metadata_path.read_text(encoding="utf-8"))
+            if cached.get("fingerprint") == fingerprint:
+                return {
+                    "preview_url": out.resolve().as_uri(),
+                    "width": int(cached["width"]),
+                    "height": int(cached["height"]),
+                    "layer_count": int(cached["layer_count"]),
+                    "warnings": list(cached.get("warnings", [])),
+                    "render_status": "Loaded from artwork cache",
+                    "cache_hit": True,
+                }
+        except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError):
+            pass
+
     root = ET.parse(definition).getroot()
     base_w = int(_read_number(root, "w-base", 128))
     base_h = int(_read_number(root, "h-base", 128))
@@ -1019,10 +1039,15 @@ def render_instrument_definition(definition_path: str, asset_context_dir: str,
     )
     scale = min(1.0, preview_size / max(image.width, image.height))
     preview = image.resize(max(1, int(image.width * scale)), max(1, int(image.height * scale)))
-    fingerprint = f"{definition}:{definition.stat().st_mtime_ns}:{definition.stat().st_size}:{preview_size}"
-    cache_key = __import__("hashlib").sha256(fingerprint.encode()).hexdigest()[:18]
-    out = Path.home() / ".cache" / "panel-studio" / "catalog" / f"{cache_key}.svg"
+    out.parent.mkdir(parents=True, exist_ok=True)
     preview.save_svg(out)
+    metadata = {
+        "fingerprint": fingerprint, "width": base_w, "height": base_h,
+        "layer_count": layer_count, "warnings": list(dict.fromkeys(warnings)),
+    }
+    tmp = metadata_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    tmp.replace(metadata_path)
     return {
         "preview_url": out.resolve().as_uri(),
         "width": base_w,
@@ -1030,4 +1055,5 @@ def render_instrument_definition(definition_path: str, asset_context_dir: str,
         "layer_count": layer_count,
         "warnings": list(dict.fromkeys(warnings)),
         "render_status": "Rendered" if layer_count else "No supported layers",
+        "cache_hit": False,
     }

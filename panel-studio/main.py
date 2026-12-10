@@ -10,6 +10,20 @@ from PySide6.QtCore import QUrl
 from backend.bridge import AppBridge
 
 
+def default_fg_root() -> str:
+    candidates = [
+        os.environ.get("FG_ROOT"),
+        str(Path.home() / ".fgfs" / "fgdata_2024_1"),
+        str(Path.home() / "builds" / "fg-2024.1.7" / "prefix-aeonwave" / "lib" / "FlightGear"),
+        "/usr/share/games/flightgear",
+        "/usr/share/flightgear",
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).is_dir() and (Path(candidate) / "Aircraft").is_dir():
+            return str(Path(candidate).expanduser().resolve())
+    return ""
+
+
 def default_aircraft_root() -> str:
     candidates = [
         os.environ.get("FLIGHTGEAR_AIRCRAFT_ROOT"),
@@ -27,7 +41,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Panel Studio")
     parser.add_argument("--aircraft-root", default=default_aircraft_root(),
                         help="Directory containing FlightGear aircraft folders")
-    parser.add_argument("--fg-root", default=os.environ.get("FG_ROOT", ""),
+    parser.add_argument("--fg-root", default=default_fg_root(),
                         help="FlightGear data root (sets FG_ROOT for asset resolution)")
     args = parser.parse_args()
     if args.fg_root:
@@ -39,7 +53,7 @@ def main() -> int:
     os.environ.pop("QT_QUICK_BACKEND", None)
     os.environ["QSG_RHI_BACKEND"] = "opengl"
     app = QGuiApplication(sys.argv)
-    app.setApplicationName("Panel Studio 0.5.5")
+    app.setApplicationName("Panel Studio 0.5.22")
     app.setOrganizationName("Cosmic Industries")
     app.setFont(QFont("Inter", 10))
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from functools import lru_cache
 
 
 _PATH_RE = re.compile(r"(/[A-Za-z0-9_./\[\]-]+)")
@@ -20,24 +21,22 @@ def _tag(node):
     return str(node.tag).rsplit("}", 1)[-1].lower()
 
 
-def _system_file_access(aircraft_root: Path):
+@lru_cache(maxsize=12)
+def _parse_system_file_index(signature):
+    """Parse a stable set of aircraft Systems/Nasal files once per content signature."""
     reads: dict[str, set[str]] = {}
     writes: dict[str, set[str]] = {}
     scanned = 0
-    roots = [aircraft_root / "Systems", aircraft_root / "Nasal"]
-    files = []
-    for root in roots:
-        if root.is_dir():
-            files.extend(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in {".xml", ".nas"})
-    for path in sorted(files):
+    for absolute_path, relative_path, _mtime_ns, size in signature:
+        if size > 2 * 1024 * 1024:
+            continue
+        path = Path(absolute_path)
         try:
-            if path.stat().st_size > 2 * 1024 * 1024:
-                continue
             raw = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
         scanned += 1
-        rel = path.relative_to(aircraft_root).as_posix()
+        rel = relative_path
         if path.suffix.lower() == ".nas":
             reads[rel] = set(_GET_RE.findall(raw))
             writes[rel] = set(_SET_RE.findall(raw))
@@ -45,8 +44,6 @@ def _system_file_access(aircraft_root: Path):
         try:
             root = ET.fromstring(raw)
         except ET.ParseError:
-            # XML path literals are still indexed as references, but direction
-            # is not fabricated when structural parsing fails.
             continue
         parent = {child: node for node in root.iter() for child in list(node)}
         for node in root.iter():
@@ -65,36 +62,62 @@ def _system_file_access(aircraft_root: Path):
             elif any(t in {"input", "condition", "test", "get", "read"} for t in ancestors):
                 reads.setdefault(rel, set()).add(value)
             else:
-                # Unknown XML contexts are recorded as reads; no producer edge.
                 reads.setdefault(rel, set()).add(value)
     return reads, writes, scanned
 
 
-def _instrument_details(component):
+def _system_file_access(aircraft_root: Path):
+    roots = [aircraft_root / "Systems", aircraft_root / "Nasal"]
+    files = []
+    for folder in roots:
+        if folder.is_dir():
+            files.extend(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in {".xml", ".nas"})
+    signature = []
+    for path in sorted(files):
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        signature.append((str(path), path.relative_to(aircraft_root).as_posix(), stat.st_mtime_ns, stat.st_size))
+    return _parse_system_file_index(tuple(signature))
+
+
+@lru_cache(maxsize=2048)
+def _parse_instrument_definition(path_string: str, mtime_ns: int, size: int):
     paths = set()
     transforms = []
+    try:
+        root = ET.parse(path_string).getroot()
+        for node in root.iter():
+            if _tag(node) == "property":
+                value = ((node.text or "").strip() or node.attrib.get("alias", "").strip())
+                if value.startswith("/"):
+                    paths.add(value)
+            if _tag(node) == "transformation":
+                tnode = next((c for c in list(node) if _tag(c) == "type"), None)
+                tvalue = (tnode.text or "").strip() if tnode is not None else "transformation"
+                transforms.append(tvalue or "transformation")
+    except (OSError, ET.ParseError):
+        pass
+    return tuple(sorted(paths)), tuple(dict.fromkeys(transforms))
+
+
+def _instrument_details(component):
     source = component.source or {}
     definition = Path(str(source.get("definition_file", ""))).expanduser()
-    if definition.is_file():
-        try:
-            root = ET.parse(definition).getroot()
-            for node in root.iter():
-                if _tag(node) == "property":
-                    value = ((node.text or "").strip() or node.attrib.get("alias", "").strip())
-                    if value.startswith("/"):
-                        paths.add(value)
-                if _tag(node) == "transformation":
-                    tnode = next((c for c in list(node) if _tag(c) == "type"), None)
-                    tvalue = (tnode.text or "").strip() if tnode is not None else "transformation"
-                    transforms.append(tvalue or "transformation")
-        except (OSError, ET.ParseError):
-            pass
+    parsed_paths, parsed_transforms = (), ()
+    try:
+        stat = definition.stat()
+        parsed_paths, parsed_transforms = _parse_instrument_definition(str(definition), stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        pass
+    paths = set(parsed_paths)
     props = component.properties or {}
     paths.update(p for p in props.get("property_paths", []) if isinstance(p, str) and p.startswith("/"))
     single = props.get("property_path", "")
     if isinstance(single, str) and single.startswith("/"):
         paths.add(single)
-    return sorted(paths), list(dict.fromkeys(transforms)), str(definition)
+    return sorted(paths), list(parsed_transforms), str(definition)
 
 
 def build_system_graph(components, aircraft_root: str | None = None):
@@ -105,6 +128,18 @@ def build_system_graph(components, aircraft_root: str | None = None):
     edges = []
     unresolved = 0
     row = 0
+    system_node_ids = set()
+    writers_by_property: dict[str, list[str]] = {}
+    readers_by_property: dict[str, list[str]] = {}
+    for filename, values in writes.items():
+        for value in values:
+            writers_by_property.setdefault(value, []).append(filename)
+    for filename, values in reads.items():
+        for value in values:
+            readers_by_property.setdefault(value, []).append(filename)
+    for index in (writers_by_property, readers_by_property):
+        for value in index:
+            index[value].sort()
 
     def add_node(node_id, kind, title, detail, x, y, component_id="", property_path=""):
         nodes.append({
@@ -121,14 +156,15 @@ def build_system_graph(components, aircraft_root: str | None = None):
         for property_path in paths[:10]:
             y = 22 + row * 116
             row += 1
-            matching_writers = sorted(file for file, values in writes.items() if property_path and property_path in values)
-            matching_readers = sorted(file for file, values in reads.items() if property_path and property_path in values)
+            matching_writers = writers_by_property.get(property_path, []) if property_path else []
+            matching_readers = readers_by_property.get(property_path, []) if property_path else []
             system_label = matching_writers[0] if matching_writers else ""
             prop_id = f"prop:{component.id}:{len(nodes)}"
             instrument_id = f"inst:{component.id}:{len(nodes)}"
             if system_label:
                 system_id = f"system:{system_label}"
-                if not any(n["id"] == system_id for n in nodes):
+                if system_id not in system_node_ids:
+                    system_node_ids.add(system_id)
                     add_node(
                         system_id, "system", Path(system_label).name,
                         f"Writes exact property reference · {system_label}",

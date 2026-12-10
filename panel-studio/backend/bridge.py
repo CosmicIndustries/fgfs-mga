@@ -2,22 +2,31 @@
 from copy import deepcopy
 from pathlib import Path
 import os
+import json
 import re
 import hashlib
+import math
 import xml.etree.ElementTree as ET
 
-from PySide6.QtCore import QObject, Signal, Slot, Property, QUrl, QRunnable, QThreadPool
+from PySide6.QtCore import QObject, Signal, Slot, Property, QUrl, QRunnable, QThreadPool, QTimer
 
 from .scanner import discover_roots, scan_aircraft
 from .panel_importer import discover_panels, import_panel, find_3d_cockpit_sources
 from .fg_renderer import render_panel_assets, render_instrument_definition
 from .catalog import build_instrument_catalog
+from .market_catalog import build_market_catalogue
+from .garmin_trainer import (
+    DEFAULT_G5_STATE, DEFAULT_GNS530_STATE, DEFAULT_G1000_PFD_STATE, discover_garmin_trainer_assets,
+    build_gma1347_scene, render_g5_data_url, render_gns530_data_url,
+    render_g1000_pfd_data_url, render_g1000_eis_strip_data_url,
+)
 from .psir import AircraftProject, Component
 from .foundry_integration import (
-    foundry_available, scan_foundry_library, vectorize_instrument_definition, launch_foundry,
+    foundry_available, scan_foundry_libraries, default_export_root,
+    vectorize_instrument_definition, launch_foundry,
 )
 from .system_graph import build_system_graph
-from .trainer import build_trainer_instruments
+from .trainer import build_trainer_instruments, build_trainer_courses
 from .telemetry import FlightGearTelemetry
 from .cockpit_3d import discover_model_profiles, build_cockpit_model_graph, render_cockpit_preview
 from .livery import (
@@ -50,6 +59,26 @@ class _PanelRenderTask(QRunnable):
             self.signals.failed.emit(self.generation, str(exc))
 
 
+class _CatalogThumbnailSignals(QObject):
+    finished = Signal(str, object)
+    failed = Signal(str, str)
+
+
+class _CatalogThumbnailTask(QRunnable):
+    """Render a single catalogue thumbnail without blocking the UI thread."""
+    def __init__(self, item_id: str, path: str, context: str):
+        super().__init__()
+        self.item_id, self.path, self.context = item_id, path, context
+        self.signals = _CatalogThumbnailSignals()
+
+    def run(self):
+        try:
+            result = render_instrument_definition(self.path, self.context, preview_size=220)
+            self.signals.finished.emit(self.item_id, result)
+        except Exception as exc:
+            self.signals.failed.emit(self.item_id, str(exc))
+
+
 class _Cockpit3DSignals(QObject):
     finished = Signal(int, object)
     failed = Signal(int, str)
@@ -71,6 +100,52 @@ class _Cockpit3DTask(QRunnable):
             graph = build_cockpit_model_graph(self.profile, self.aircraft_path, self.fg_root)
             preview = render_cockpit_preview(graph)
             self.signals.finished.emit(self.generation, {"graph": graph, "preview": preview})
+        except Exception as exc:
+            self.signals.failed.emit(self.generation, str(exc))
+
+
+class _SystemGraphSignals(QObject):
+    finished = Signal(int, object)
+    failed = Signal(int, str)
+
+
+class _SystemGraphTask(QRunnable):
+    """Extract property dependencies away from the QML/UI thread."""
+
+    def __init__(self, generation: int, components: list, aircraft_root: str):
+        super().__init__()
+        self.generation = generation
+        self.components = components
+        self.aircraft_root = aircraft_root
+        self.signals = _SystemGraphSignals()
+
+    def run(self):
+        try:
+            result = build_system_graph(self.components, self.aircraft_root)
+            self.signals.finished.emit(self.generation, result)
+        except Exception as exc:
+            self.signals.failed.emit(self.generation, str(exc))
+
+
+class _TrainerLoadSignals(QObject):
+    finished = Signal(int, object)
+    failed = Signal(int, str)
+
+
+class _TrainerLoadTask(QRunnable):
+    """Load/cached-render trainer artwork away from the GUI thread."""
+
+    def __init__(self, generation: int, aircraft_root: str, fg_root: str):
+        super().__init__()
+        self.generation = generation
+        self.aircraft_root = aircraft_root
+        self.fg_root = fg_root
+        self.signals = _TrainerLoadSignals()
+
+    def run(self):
+        try:
+            records = build_trainer_instruments(self.aircraft_root, self.fg_root)
+            self.signals.finished.emit(self.generation, records)
         except Exception as exc:
             self.signals.failed.emit(self.generation, str(exc))
 
@@ -109,6 +184,7 @@ class AppBridge(QObject):
         self._source_summary = "Read-only source inspection"
         self._status = "Ready"
         self._project = AircraftProject()
+        self._project_file_path = ""
         self._selected_component_id = ""
         self._undo_stack = []
         self._redo_stack = []
@@ -119,6 +195,40 @@ class AppBridge(QObject):
         self._three_d_sources = []
         self._catalog_items = []
         self._catalog_selection = {}
+        self._market_catalog_items = build_market_catalogue()
+        self._market_catalog_selection = {}
+        self._garmin_trainer_assets = discover_garmin_trainer_assets(
+            self._configured_root, os.environ.get("FG_ROOT", "")
+        )
+        self._garmin_trainer_device = "g5"
+        curriculum_path = Path(__file__).resolve().parent.parent / "data" / "garmin_courses.json"
+        curriculum_data = json.loads(curriculum_path.read_text(encoding="utf-8"))
+        self._garmin_curriculum = list(curriculum_data.get("courses", []))
+        self._selected_garmin_course_id = next(
+            (course["id"] for course in self._garmin_curriculum if course.get("device") == self._garmin_trainer_device),
+            "",
+        )
+        self._selected_garmin_lesson_index = 0
+        self._garmin_trainer_state = dict(DEFAULT_G5_STATE)
+        self._garmin_g5_image_url = ""
+        self._garmin_gns_state = dict(DEFAULT_GNS530_STATE)
+        self._garmin_gns_image_url = render_gns530_data_url(self._garmin_gns_state)
+        self._garmin_g1000_pfd_state = dict(DEFAULT_G1000_PFD_STATE)
+        self._garmin_g1000_pfd_image_url = ""
+        self._garmin_g1000_eis_strip_url = ""
+        self._garmin_g1000_state = {
+            "mfd_page": "MAP", "pfd_page": "PFD", "baro_inhg": 29.92,
+            "heading_bug": 274, "altitude_bug": 4500, "cdi_source": "GPS",
+            "nav_source": "NAV1", "com_active": "124.850", "com_standby": "121.500",
+            "softkey_last": 0, "message": "NORMAL OPERATION",
+        }
+        self._garmin_gma_state = {
+            "com1mic": True, "com2mic": False, "com3mic": False,
+            "com1": True, "com2": False, "com3": False, "com12": False,
+            "tel": False, "pa": False, "speaker": False, "marker_mute": False,
+            "dme": False, "adf": False, "aux": False, "mansq": False,
+            "pilot": True, "copilot": False, "play": False, "high_sens": False,
+        }
         self._panel_background_url = ""
         self._panel_width = 1024
         self._panel_height = 768
@@ -128,6 +238,9 @@ class AppBridge(QObject):
         self._panel_pool = QThreadPool(self)
         self._panel_pool.setMaxThreadCount(1)
         self._panel_tasks = {}
+        self._catalog_thumbnail_pool = QThreadPool(self)
+        self._catalog_thumbnail_pool.setMaxThreadCount(2)
+        self._catalog_thumbnail_pending = set()
         self._model_profiles = []
         self._selected_model_profile_id = ""
         self._selected_model_profile = {}
@@ -135,10 +248,31 @@ class AppBridge(QObject):
         self._cockpit3d_scene_url = ""
         self._cockpit3d_status = "No 3D cockpit model imported."
         self._cockpit3d_inventory = []
+        self._cockpit3d_editable_model_ids = set()
+        self._cockpit3d_drag_snapshot = None
+        self._cockpit3d_drag_model_id = ""
         self._cockpit3d_mesh_summary = ""
         self._cockpit3d_tasks = {}
         self._trainer_instruments = []
+        self._trainer_courses = build_trainer_courses()
+        self._selected_trainer_course_id = self._trainer_courses[0]["id"] if self._trainer_courses else ""
+        self._trainer_status = "Trainer course library loading…"
+        self._trainer_generation = 0
+        self._trainer_pool = QThreadPool(self)
+        self._trainer_pool.setMaxThreadCount(1)
+        self._trainer_tasks = {}
+        self._trainer_loading = False
         self._system_graph = {"nodes": [], "edges": [], "summary": "Select an aircraft and import cockpit instruments to build the graph.", "unresolved": 0, "files_scanned": 0}
+        self._system_graph_generation = 0
+        self._system_graph_pending = False
+        self._system_graph_running = False
+        self._system_graph_pool = QThreadPool(self)
+        self._system_graph_pool.setMaxThreadCount(1)
+        self._system_graph_tasks = {}
+        self._system_graph_timer = QTimer(self)
+        self._system_graph_timer.setSingleShot(True)
+        self._system_graph_timer.setInterval(180)
+        self._system_graph_timer.timeout.connect(self._start_system_graph_task)
         self._foundry_assets = []
         self._foundry_status = "Flight Asset Foundry unavailable"
         self._vectorization_status = "Select an imported instrument to create an editable SVG master."
@@ -238,6 +372,90 @@ class AppBridge(QObject):
     def catalogSelection(self):
         return self._catalog_selection
 
+    @Property("QVariantList", notify=catalogChanged)
+    def marketCatalogItems(self):
+        return self._market_catalog_items
+
+    @Property("QVariantMap", notify=catalogSelectionChanged)
+    def marketCatalogSelection(self):
+        return self._market_catalog_selection
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def garminTrainerAssets(self):
+        return self._garmin_trainer_assets
+
+    @Property(str, notify=trainerChanged)
+    def garminTrainerDevice(self):
+        return self._garmin_trainer_device
+
+    @Property("QVariantList", notify=trainerChanged)
+    def garminTrainerCourses(self):
+        return [
+            dict(course) for course in self._garmin_curriculum
+            if course.get("device") == self._garmin_trainer_device
+        ]
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def selectedGarminTrainerCourse(self):
+        course = next(
+            (item for item in self._garmin_curriculum if item["id"] == self._selected_garmin_course_id),
+            {},
+        )
+        return dict(course)
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def selectedGarminTrainerLesson(self):
+        course = self.selectedGarminTrainerCourse
+        lessons = course.get("lessons", [])
+        if not lessons:
+            return {}
+        index = max(0, min(len(lessons) - 1, self._selected_garmin_lesson_index))
+        return dict(lessons[index])
+
+    @Property(int, notify=trainerChanged)
+    def garminTrainerLessonIndex(self):
+        return self._selected_garmin_lesson_index
+
+    @Property(int, notify=trainerChanged)
+    def garminTrainerLessonCount(self):
+        return len(self.selectedGarminTrainerCourse.get("lessons", []))
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def garminTrainerState(self):
+        return dict(self._garmin_trainer_state)
+
+    @Property(str, notify=trainerChanged)
+    def g5TrainerImageUrl(self):
+        return self._garmin_g5_image_url
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def garminGnsState(self):
+        return dict(self._garmin_gns_state)
+
+    @Property(str, notify=trainerChanged)
+    def garminGnsImageUrl(self):
+        return self._garmin_gns_image_url
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def garminG1000State(self):
+        return dict(self._garmin_g1000_state)
+
+    @Property(str, notify=trainerChanged)
+    def garminG1000PfdImageUrl(self):
+        return self._garmin_g1000_pfd_image_url
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def garminG1000PfdState(self):
+        return dict(self._garmin_g1000_pfd_state)
+
+    @Property(str, notify=trainerChanged)
+    def garminG1000EisStripUrl(self):
+        return self._garmin_g1000_eis_strip_url
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def garminGmaState(self):
+        return dict(self._garmin_gma_state)
+
     @Property(str, notify=renderSummaryChanged)
     def renderSummary(self):
         return self._render_summary
@@ -262,6 +480,10 @@ class AppBridge(QObject):
     def cockpit3dSceneUrl(self):
         return self._cockpit3d_scene_url
 
+    @Property("QVariantMap", notify=cockpit3dChanged)
+    def cockpit3dCameraFrame(self):
+        return dict(getattr(self, "_cockpit3d_camera_frame", {}) or {})
+
     @Property(str, notify=cockpit3dChanged)
     def cockpit3dStatus(self):
         return self._cockpit3d_status
@@ -269,6 +491,11 @@ class AppBridge(QObject):
     @Property("QVariantList", notify=cockpit3dChanged)
     def cockpit3dInventory(self):
         return self._cockpit3d_inventory
+
+    @Property("QVariantMap", notify=cockpit3dChanged)
+    def cockpit3dTransformOverrides(self):
+        cockpit = self._project.metadata.get("cockpit_3d", {})
+        return deepcopy(cockpit.get("transform_overrides", {}))
 
     @Property(str, notify=cockpit3dChanged)
     def cockpit3dMeshSummary(self):
@@ -355,6 +582,7 @@ class AppBridge(QObject):
             "id": component.id, "name": component.name, "family": component.family,
             "kind": component.kind, "x": component.x, "y": component.y,
             "width": component.width, "height": component.height,
+            "rotation": float(props.get("rotation_deg", 0.0) or 0.0),
             "unit": str(props.get("unit", "")),
             "propertyPath": str(props.get("property_path", "")),
             "sourceFile": str(props.get("source_file", "")),
@@ -368,7 +596,38 @@ class AppBridge(QObject):
 
     @Property("QVariantList", notify=trainerChanged)
     def trainerInstruments(self):
-        return self._trainer_instruments
+        course = next((c for c in self._trainer_courses if c["id"] == self._selected_trainer_course_id), None)
+        if not course:
+            return self._trainer_instruments
+        allowed = set(course.get("lesson_ids", []))
+        return [item for item in self._trainer_instruments if item.get("key") in allowed]
+
+    @Property("QVariantList", notify=trainerChanged)
+    def trainerCourses(self):
+        return self._trainer_courses
+
+    @Property(str, notify=trainerChanged)
+    def selectedTrainerCourseId(self):
+        return self._selected_trainer_course_id
+
+    @Property(str, notify=trainerChanged)
+    def trainerStatus(self):
+        return self._trainer_status
+
+    @Property(str, notify=trainerChanged)
+    def trainerCourseLevel(self):
+        course = next((c for c in self._trainer_courses if c["id"] == self._selected_trainer_course_id), {})
+        return str(course.get("level", ""))
+
+    @Property(str, notify=trainerChanged)
+    def trainerCourseDescription(self):
+        course = next((c for c in self._trainer_courses if c["id"] == self._selected_trainer_course_id), {})
+        return str(course.get("description", ""))
+
+    @Property(str, notify=trainerChanged)
+    def trainerCourseObjective(self):
+        course = next((c for c in self._trainer_courses if c["id"] == self._selected_trainer_course_id), {})
+        return str(course.get("objective", ""))
 
     @Property("QVariantList", notify=systemGraphChanged)
     def systemGraphNodes(self):
@@ -382,9 +641,33 @@ class AppBridge(QObject):
     def systemGraphSummary(self):
         return self._system_graph.get("summary", "No graph built")
 
+    @Property(bool, notify=systemGraphChanged)
+    def systemGraphLoading(self):
+        return self._system_graph_pending or self._system_graph_running
+
+    @Property(int, notify=systemGraphChanged)
+    def systemGraphHeight(self):
+        nodes = self._system_graph.get("nodes", [])
+        return max((int(n.get("y", 0) + n.get("height", 0)) for n in nodes), default=0) + 28
+
     @Property(int, notify=systemGraphChanged)
     def systemGraphUnresolved(self):
         return int(self._system_graph.get("unresolved", 0))
+
+    def _active_foundry_root(self) -> Path:
+        if self._project_file_path:
+            project_folder = Path(self._project_file_path).expanduser().resolve().parent
+        elif self._project.aircraft_root and Path(self._project.aircraft_root).is_dir():
+            project_folder = Path(self._project.aircraft_root)
+        elif self._selected_aircraft and Path(self._selected_aircraft["path"]).is_dir():
+            project_folder = Path(self._selected_aircraft["path"])
+        else:
+            project_folder = None
+        return default_export_root(project_folder)
+
+    @Property(str, notify=foundryChanged)
+    def foundryExportFolder(self):
+        return str(self._active_foundry_root())
 
     @Property(bool, notify=foundryChanged)
     def foundryAvailable(self):
@@ -563,8 +846,12 @@ class AppBridge(QObject):
             return
         graph = result["graph"]
         preview = result["preview"]
+        self._cockpit3d_editable_model_ids = {
+            part.get("model_id", "") for part in graph.get("parts", []) if part.get("model_id")
+        }
         self._cockpit3d_preview_url = ""
         self._cockpit3d_scene_url = preview.get("sceneUrl", "")
+        self._cockpit3d_camera_frame = dict(preview.get("cameraFrame", {}) or {})
         self._cockpit3d_inventory = graph.get("inventory", [])
         self._cockpit3d_mesh_summary = (
             f"{graph.get('model_count', 0)} model references · {preview.get('meshPartCount', 0)} mesh parts · "
@@ -574,7 +861,10 @@ class AppBridge(QObject):
             f"3D cockpit ready · {self._selected_model_profile.get('name', 'FlightGear model profile')} · "
             f"{self._cockpit3d_mesh_summary}"
         )
+        existing_cockpit_metadata = self._project.metadata.get("cockpit_3d", {})
+        transform_overrides = deepcopy(existing_cockpit_metadata.get("transform_overrides", {}))
         self._project.metadata["cockpit_3d"] = {
+            "transform_overrides": transform_overrides,
             "set_file": self._selected_model_profile.get("setFile", ""),
             "model_file": self._selected_model_profile.get("modelFile", ""),
             "model_count": graph.get("model_count", 0),
@@ -651,29 +941,562 @@ class AppBridge(QObject):
         self._panel_pool.start(task)
 
     def _refresh_trainer_instruments(self):
-        if self._trainer_instruments:
+        if self._trainer_loading or self._trainer_instruments:
             return
-        try:
-            fg_root = os.environ.get("FG_ROOT", "")
-            aircraft_root = self._selected_aircraft["path"] if self._selected_aircraft else self._configured_root
-            self._trainer_instruments = build_trainer_instruments(aircraft_root, fg_root)
-        except Exception as exc:
-            self._trainer_instruments = []
-            self._set_status(f"Trainer artwork unavailable · {exc}")
+        self._trainer_generation += 1
+        generation = self._trainer_generation
+        self._trainer_loading = True
+        self._trainer_status = "Loading course artwork in background…"
+        self.trainerChanged.emit()
+        fg_root = os.environ.get("FG_ROOT", "")
+        aircraft_root = self._selected_aircraft["path"] if self._selected_aircraft else self._configured_root
+        task = _TrainerLoadTask(generation, aircraft_root, fg_root)
+        task.signals.finished.connect(self._on_trainer_loaded)
+        task.signals.failed.connect(self._on_trainer_load_failed)
+        self._trainer_tasks[generation] = task
+        self._trainer_pool.start(task)
+
+    @Slot(int, object)
+    def _on_trainer_loaded(self, generation: int, records):
+        self._trainer_tasks.pop(generation, None)
+        if generation != self._trainer_generation:
+            return
+        self._trainer_instruments = list(records or [])
+        self._trainer_loading = False
+        self._trainer_status = f"{len(self.trainerInstruments)} lessons ready" if self._trainer_instruments else "No matching instrument lesson artwork found"
+        self.trainerChanged.emit()
+
+    @Slot(int, str)
+    def _on_trainer_load_failed(self, generation: int, message: str):
+        self._trainer_tasks.pop(generation, None)
+        if generation != self._trainer_generation:
+            return
+        self._trainer_instruments = []
+        self._trainer_loading = False
+        self._trainer_status = f"Trainer artwork unavailable · {message}"
+        self.trainerChanged.emit()
+        self._set_status(self._trainer_status)
+
+    @Slot(str)
+    def selectGarminTrainerDevice(self, device_id: str):
+        supported = {"g5", "gns530", "g1000-pfd", "g1000-mfd", "gma1347"}
+        if device_id not in supported:
+            self._set_status(f"Unknown Garmin trainer device · {device_id}")
+            return
+        availability = {
+            "g5": self._garmin_trainer_assets.get("g5Available", False),
+            "gns530": self._garmin_trainer_assets.get("gns530Available", False),
+            "g1000-pfd": self._garmin_trainer_assets.get("g1000Available", False),
+            "g1000-mfd": self._garmin_trainer_assets.get("g1000Available", False),
+            "gma1347": self._garmin_trainer_assets.get("gma1347Available", False),
+        }
+        if not availability.get(device_id, False):
+            self._set_status(f"Required source artwork/model files not found · {device_id}")
+            return
+        # Defer artwork rendering and AC3D conversion until the trainer is opened.
+        if device_id == "g5" and not self._garmin_g5_image_url:
+            self._render_g5_trainer()
+        elif device_id == "g1000-pfd" and not self._garmin_g1000_pfd_image_url:
+            self._render_g1000_pfd()
+        elif device_id == "g1000-mfd" and not self._garmin_g1000_eis_strip_url:
+            source = self._garmin_trainer_assets.get("g1000EisStrip", "")
+            self._garmin_g1000_eis_strip_url = render_g1000_eis_strip_data_url(
+                source.replace("file://", "")
+            ) if source else ""
+        elif device_id == "gma1347" and not self._garmin_trainer_assets.get("gma1347SceneUrl"):
+            source = self._garmin_trainer_assets.get("gma1347Ac", "")
+            scene = build_gma1347_scene(source.replace("file://", "")) if source else None
+            if scene:
+                from PySide6.QtCore import QUrl
+                scene_path = str(scene["scene_path"])
+                self._garmin_trainer_assets.update({
+                    "gma1347SceneUrl": QUrl.fromLocalFile(scene_path).toString(),
+                    "gma1347ScenePath": scene_path,
+                    "gma1347MeshObjects": scene["mesh_objects"],
+                    "gma1347FaceCount": scene["face_count"],
+                })
+            else:
+                self._set_status("GMA 1347 3D model conversion failed")
+        self._garmin_trainer_device = device_id
+        matching_courses = [
+            course for course in self._garmin_curriculum
+            if course.get("device") == device_id
+        ]
+        if not any(course["id"] == self._selected_garmin_course_id for course in matching_courses):
+            self._selected_garmin_course_id = matching_courses[0]["id"] if matching_courses else ""
+            self._selected_garmin_lesson_index = 0
+        self.trainerChanged.emit()
+        self._set_status(f"Garmin trainer selected · {device_id}")
+
+    @Slot(str)
+    def selectGarminTrainerCourse(self, course_id: str):
+        course = next(
+            (item for item in self._garmin_curriculum
+             if item["id"] == str(course_id) and item.get("device") == self._garmin_trainer_device),
+            None,
+        )
+        if course is None:
+            self._set_status("Course is not assigned to the selected Garmin device")
+            return
+        self._selected_garmin_course_id = course["id"]
+        self._selected_garmin_lesson_index = 0
+        self.trainerChanged.emit()
+        self._set_status(f"Garmin course selected · {course['title']}")
+
+    @Slot(int)
+    def selectGarminTrainerLesson(self, index: int):
+        count = self.garminTrainerLessonCount
+        if count <= 0:
+            self._selected_garmin_lesson_index = 0
+            return
+        self._selected_garmin_lesson_index = max(0, min(count - 1, int(index)))
+        self.trainerChanged.emit()
+
+    @Slot(int)
+    def stepGarminTrainerLesson(self, direction: int):
+        count = self.garminTrainerLessonCount
+        if count <= 0:
+            return
+        self._selected_garmin_lesson_index = max(
+            0, min(count - 1, self._selected_garmin_lesson_index + (1 if direction > 0 else -1))
+        )
+        self.trainerChanged.emit()
+
+    def _render_g5_trainer(self):
+        svg_url = self._garmin_trainer_assets.get("g5Svg", "")
+        if not svg_url:
+            self._garmin_g5_image_url = ""
+        else:
+            self._garmin_g5_image_url = render_g5_data_url(
+                svg_url.replace("file://", ""), self._garmin_trainer_state
+            )
+        self.trainerChanged.emit()
+
+    @Slot(float, float, float, float, float, float, float, float, float)
+    def updateG5TrainerState(self, pitch: float, roll: float, airspeed: float,
+                             altitude: float, baro: float, heading: float,
+                             groundspeed: float, slip: float, selected_altitude: float):
+        values = (pitch, roll, airspeed, altitude, baro, heading, groundspeed, slip, selected_altitude)
+        if not all(math.isfinite(float(value)) for value in values):
+            self._set_status("G5 trainer inputs must be finite numbers")
+            return
+        self._garmin_trainer_state.update({
+            "pitch": max(-30.0, min(30.0, float(pitch))),
+            "roll": max(-60.0, min(60.0, float(roll))),
+            "airspeed": max(0.0, min(220.0, float(airspeed))),
+            "altitude": max(-1000.0, min(25000.0, float(altitude))),
+            "baro": max(26.0, min(33.0, float(baro))),
+            "heading": float(heading) % 360.0,
+            "groundspeed": max(0.0, min(250.0, float(groundspeed))),
+            "slip": max(-1.0, min(1.0, float(slip))),
+            "selectedAltitude": max(-1000.0, min(25000.0, float(selected_altitude))),
+        })
+        self._render_g5_trainer()
+
+    @Slot()
+    def toggleG5TrainerPower(self):
+        self._garmin_trainer_state["powered"] = not self._garmin_trainer_state.get("powered", True)
+        if not self._garmin_trainer_state["powered"]:
+            self._garmin_g5_image_url = ""
+            self.trainerChanged.emit()
+        else:
+            self._render_g5_trainer()
+
+    @Slot()
+    def resetG5Trainer(self):
+        self._garmin_trainer_state = dict(DEFAULT_G5_STATE)
+        self._garmin_g5_image_url = render_g5_data_url(
+            self._garmin_trainer_assets.get("g5Svg", "").replace("file://", ""),
+            self._garmin_trainer_state,
+        ) if self._garmin_trainer_assets.get("g5Svg") else ""
+        self.trainerChanged.emit()
+
+    def _render_gns530_trainer(self):
+        self._garmin_gns_image_url = render_gns530_data_url(self._garmin_gns_state)
+        self.trainerChanged.emit()
+
+    @Slot()
+    def toggleGns530Power(self):
+        state = self._garmin_gns_state
+        state["powered"] = not bool(state.get("powered", True))
+        state["message"] = "GPS NAV" if state["powered"] else "POWER OFF"
+        self._render_gns530_trainer()
+
+    @Slot()
+    def resetGns530Trainer(self):
+        self._garmin_gns_state = dict(DEFAULT_GNS530_STATE)
+        self._render_gns530_trainer()
+
+    @Slot(str)
+    def setGns530Waypoint(self, identifier: str):
+        value = re.sub(r"[^A-Z0-9]", "", str(identifier).upper())[:5]
+        state = self._garmin_gns_state
+        state["waypoint"] = value
+        state["cursor_digit"] = min(int(state.get("cursor_digit", 0)), max(0, len(value)-1))
+        state["message"] = "WAYPOINT EDITED"
+        self._render_gns530_trainer()
+
+    def _activate_gns530_direct_to(self):
+        state = self._garmin_gns_state
+        destination = str(state.get("waypoint", "")).upper().strip()
+        if not re.fullmatch(r"[A-Z0-9]{3,5}", destination):
+            state["message"] = "ENTER 3-5 CHARACTER IDENT"
+            self._render_gns530_trainer()
+            return
+        # Compact local training waypoint database. It is not a navigation database.
+        points = {
+            "KSSI": (31.1518, -81.3913),
+            "KJAX": (30.4941, -81.6879),
+            "KCRG": (30.3363, -81.5144),
+            "KSGJ": (29.9592, -81.3398),
+            "KGNV": (29.6901, -82.2718),
+            "KSAV": (32.1276, -81.2021),
+            "KAGS": (33.3699, -81.9645),
+        }
+        origin = points["KSSI"]
+        target = points.get(destination)
+        if target:
+            lat1, lon1 = map(math.radians, origin)
+            lat2, lon2 = map(math.radians, target)
+            dlat, dlon = lat2-lat1, lon2-lon1
+            h = math.sin(dlat/2)**2 + math.cos(lat1)*math.cos(lat2)*math.sin(dlon/2)**2
+            distance = 3440.065 * 2 * math.asin(min(1.0, math.sqrt(h)))
+            bearing = (math.degrees(math.atan2(
+                math.sin(dlon)*math.cos(lat2),
+                math.cos(lat1)*math.sin(lat2)-math.sin(lat1)*math.cos(lat2)*math.cos(dlon)
+            )) + 360) % 360
+            state["distance_nm"] = round(distance, 1)
+            state["bearing_deg"] = int(round(bearing)) % 360
+            state["desired_track_deg"] = int(round(bearing)) % 360
+            state["ete_min"] = int(round(distance / 120.0 * 60.0))
+            state["flight_plan"] = ["KSSI", destination]
+            state["active_destination"] = destination
+            state["gps_status"] = "3D NAV"
+            state["gps_satellites"] = 8
+        else:
+            state["active_destination"] = destination
+            state["distance_nm"] = 24.6
+            state["bearing_deg"] = 182
+            state["desired_track_deg"] = 180
+            state["ete_min"] = 18
+            state["flight_plan"] = ["KSSI", destination]
+            state["gps_status"] = "TRAINING"
+        state["direct_to_active"] = False
+        state["page"] = "NAV"
+        state["message"] = f"DTO {destination} ACTIVE"
+
+    @Slot(str)
+    def pressGns530Button(self, button: str):
+        button = str(button).lower()
+        allowed = {"direct", "menu", "clr", "ent", "cdi", "obs", "msg", "fpl", "vnav", "proc", "c", "v", "rng"}
+        if button not in allowed:
+            return
+        state = self._garmin_gns_state
+        if not state.get("powered", True):
+            if button == "c":
+                self.toggleGns530Power()
+            return
+        if button == "direct":
+            state["direct_to_active"] = True
+            state["page"] = "DIRECT TO"
+            state["selected_field"] = "waypoint"
+            state["cursor_digit"] = 0
+            state["message"] = "ENTER WAYPOINT IDENT"
+        elif button == "menu":
+            state["page"] = "MENU" if state["page"] != "MENU" else "NAV"
+            state["message"] = "MAIN MENU" if state["page"] == "MENU" else "GPS NAV"
+        elif button == "clr":
+            if state["page"] == "DIRECT TO":
+                state["direct_to_active"] = False
+                state["page"] = "NAV"
+                state["message"] = "DIRECT TO CANCELLED"
+            elif state["page"] != "NAV":
+                state["page"] = "NAV"
+                state["message"] = "GPS NAV"
+            else:
+                state["waypoint"] = ""
+                state["message"] = "CLEAR"
+        elif button == "ent":
+            if state["page"] == "DIRECT TO" or state.get("direct_to_active"):
+                self._activate_gns530_direct_to()
+                return
+            if state["page"] == "MENU":
+                pages = ["NAV", "FLIGHT PLAN", "DIRECT TO", "PROCEDURES", "VNAV", "MESSAGES"]
+                index = int(state.get("menu_cursor",0)) % len(pages)
+                state["page"] = pages[index]
+                state["message"] = state["page"]
+            elif state["page"] == "FLIGHT PLAN":
+                state["message"] = "LEG SELECTED"
+            else:
+                state["message"] = "ENTRY ACCEPTED"
+        elif button == "c":
+            state["com_active"], state["com_standby"] = state["com_standby"], state["com_active"]
+            state["message"] = "COM FREQUENCIES SWAPPED"
+        elif button == "v":
+            state["nav_active"], state["nav_standby"] = state["nav_standby"], state["nav_active"]
+            state["message"] = "VLOC FREQUENCIES SWAPPED"
+        elif button == "cdi":
+            state["cdi_source"] = "VLOC" if state["cdi_source"] == "GPS" else "GPS"
+            state["message"] = "CDI SOURCE " + state["cdi_source"]
+        elif button == "obs":
+            state["obs_mode"] = not bool(state.get("obs_mode", False))
+            state["page"] = "OBS" if state["obs_mode"] else "NAV"
+            state["message"] = "OBS MODE " + ("ON" if state["obs_mode"] else "OFF")
+        elif button == "msg":
+            state["page"] = "MSG"
+            state["message"] = "MESSAGES"
+        elif button == "fpl":
+            state["page"] = "FLIGHT PLAN"
+            state["cursor"] = 0
+            state["message"] = "ACTIVE FLIGHT PLAN"
+        elif button == "vnav":
+            state["page"] = "VNAV"
+            state["message"] = "VERTICAL NAVIGATION"
+        elif button == "proc":
+            state["page"] = "PROCEDURES"
+            state["procedure_cursor"] = 0
+            state["message"] = "PROCEDURE SELECT"
+        elif button == "rng":
+            self.turnGns530Knob("range", 1)
+            return
+        self._render_gns530_trainer()
+
+    @Slot(str, int)
+    def turnGns530Knob(self, knob: str, direction: int):
+        direction = 1 if int(direction) >= 0 else -1
+        state = self._garmin_gns_state
+        if not state.get("powered", True):
+            return
+        ranges = [0.5, 1, 2, 5, 10, 20, 40, 80, 200, 300]
+        if knob == "range":
+            i = max(0, min(len(ranges)-1, int(state["range_index"]) + direction))
+            state["range_index"], state["range_nm"] = i, ranges[i]
+        elif knob in {"com", "com-inner"}:
+            field = "com_active" if state.get("selected_frequency") == "COM ACTIVE" else "com_standby"
+            try: value = float(state[field]) + direction*0.025
+            except (TypeError,ValueError): value = 121.5
+            state[field] = f"{max(118.0,min(136.975,value)):07.3f}"
+        elif knob == "com-outer":
+            state["selected_frequency"] = "COM ACTIVE" if state.get("selected_frequency") == "COM STANDBY" else "COM STANDBY"
+        elif knob in {"nav", "nav-inner"}:
+            field = "nav_active" if state.get("selected_frequency") == "VLOC ACTIVE" else "nav_standby"
+            try: value = float(state[field]) + direction*0.05
+            except (TypeError,ValueError): value = 108.0
+            state[field] = f"{max(108.0,min(117.95,value)):06.2f}"
+        elif knob == "nav-outer":
+            state["selected_frequency"] = "VLOC ACTIVE" if state.get("selected_frequency") == "VLOC STANDBY" else "VLOC STANDBY"
+        elif knob == "gps-outer":
+            if state.get("page") == "DIRECT TO":
+                state["cursor_digit"] = max(0,min(4,int(state.get("cursor_digit",0))+direction))
+            elif state.get("page") == "MENU":
+                state["menu_cursor"] = (int(state.get("menu_cursor",0))+direction) % 6
+            elif state.get("page") == "FLIGHT PLAN":
+                state["cursor"] = max(0,min(len(state.get("flight_plan",[]))-1,int(state.get("cursor",0))+direction))
+            elif state.get("page") == "PROCEDURES":
+                state["procedure_cursor"] = max(0,min(len(state.get("procedures",[]))-1,int(state.get("procedure_cursor",0))+direction))
+        elif knob == "gps-inner":
+            if state.get("page") == "DIRECT TO":
+                ident = list((str(state.get("waypoint","KJAX")).upper()+"     ")[:5])
+                digit = int(state.get("cursor_digit",0))%5
+                alphabet = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+                current = ident[digit]
+                index = alphabet.find(current)
+                ident[digit] = alphabet[(max(0,index)+direction)%len(alphabet)]
+                state["waypoint"] = "".join(ident).strip() or "K"
+            elif state.get("page") == "OBS":
+                state["obs_course"] = (int(state.get("obs_course",270))+direction) % 360
+            elif state.get("page") == "NAV":
+                state["range_index"] = max(0,min(len(ranges)-1,int(state["range_index"])+direction))
+                state["range_nm"] = ranges[state["range_index"]]
+        state["message"] = {
+            "range":"RANGE "+str(state["range_nm"])+" NM",
+            "com":"COM FREQUENCY",
+            "com-inner":"COM FREQUENCY",
+            "com-outer":str(state.get("selected_frequency","COM STANDBY")),
+            "nav":"VLOC FREQUENCY",
+            "nav-inner":"VLOC FREQUENCY",
+            "nav-outer":str(state.get("selected_frequency","VLOC STANDBY")),
+            "gps-outer":"GPS CURSOR",
+            "gps-inner":"GPS ENTRY",
+        }.get(knob,state.get("message","GPS NAV"))
+        self._render_gns530_trainer()
+
+    @Slot(str)
+    def setGns530Waypoint(self, identifier: str):
+        value = re.sub(r"[^A-Z0-9]", "", str(identifier).upper())[:5]
+        state = self._garmin_gns_state
+        state["waypoint"] = value
+        state["cursor_digit"] = min(int(state.get("cursor_digit",0)),max(0,len(value)-1))
+        state["message"] = "WAYPOINT EDITED"
+        self._render_gns530_trainer()
+
+    def _render_g1000_pfd(self):
+        source = self._garmin_trainer_assets.get("g1000Pfd", "")
+        self._garmin_g1000_pfd_image_url = (
+            render_g1000_pfd_data_url(source.replace("file://", ""), self._garmin_g1000_pfd_state)
+            if source else ""
+        )
+        self.trainerChanged.emit()
+
+    @Slot(float, float, float, float, float, float, float, float, float)
+    def updateG1000PfdState(self, pitch: float, roll: float, slip: float,
+                            airspeed: float, altitude: float, vsi: float,
+                            baro: float, heading: float, selected_altitude: float):
+        values = (pitch, roll, slip, airspeed, altitude, vsi, baro, heading, selected_altitude)
+        if not all(math.isfinite(float(value)) for value in values):
+            self._set_status("G1000 PFD trainer inputs must be finite numbers")
+            return
+        state = self._garmin_g1000_pfd_state
+        state.update({
+            "pitch": max(-80.0, min(80.0, float(pitch))),
+            "roll": max(-180.0, min(180.0, float(roll))),
+            "slip": max(-1.0, min(1.0, float(slip))),
+            "airspeed": max(0.0, min(300.0, float(airspeed))),
+            "altitude": max(-1000.0, min(60000.0, float(altitude))),
+            "vsi": max(-4500.0, min(4500.0, float(vsi))),
+            "baro": max(26.0, min(33.0, float(baro))),
+            "heading": float(heading) % 360.0,
+            "selectedAltitude": max(-1000.0, min(60000.0, float(selected_altitude))),
+            "headingBug": self._garmin_g1000_state.get("heading_bug", 274),
+            "cdiSource": self._garmin_g1000_state.get("cdi_source", "GPS"),
+            "tas": float(airspeed) + 5.0,
+            "groundspeed": max(0.0, min(400.0, float(airspeed) - 4.0)),
+        })
+        self._render_g1000_pfd()
+
+    @Slot(str)
+    def selectG1000MfdPage(self, page: str):
+        supported = {"MAP", "FLIGHT PLAN", "DIRECT TO", "EIS", "NEAREST", "CHECKLIST", "TRAFFIC"}
+        page = str(page).upper()
+        if page not in supported:
+            return
+        self._garmin_g1000_state["mfd_page"] = page
+        self._garmin_g1000_state["message"] = page
+        self.trainerChanged.emit()
+
+    @Slot(str)
+    def pressG1000Control(self, control: str):
+        state = self._garmin_g1000_state
+        control = str(control).upper()
+        if control == "DIRECT TO":
+            self.selectG1000MfdPage("DIRECT TO")
+        elif control in {"FPL", "PROC", "MENU"}:
+            self.selectG1000MfdPage({"FPL":"FLIGHT PLAN", "PROC":"NEAREST", "MENU":"CHECKLIST"}[control])
+        elif control == "CDI":
+            sources = ["GPS", "NAV1", "NAV2"]
+            current = state.get("cdi_source", "GPS")
+            state["cdi_source"] = sources[(sources.index(current) + 1) % len(sources)] if current in sources else "GPS"
+            state["message"] = "CDI " + state["cdi_source"]
+        elif control == "BARO+":
+            state["baro_inhg"] = min(33.0, round(state["baro_inhg"] + 0.01, 2))
+            self._garmin_g1000_pfd_state["baro"] = state["baro_inhg"]
+        elif control == "BARO-":
+            state["baro_inhg"] = max(26.0, round(state["baro_inhg"] - 0.01, 2))
+            self._garmin_g1000_pfd_state["baro"] = state["baro_inhg"]
+        elif control == "HDG+":
+            state["heading_bug"] = (state["heading_bug"] + 1) % 360
+        elif control == "HDG-":
+            state["heading_bug"] = (state["heading_bug"] - 1) % 360
+        elif control.startswith("SOFTKEY"):
+            state["softkey_last"] = int(control.replace("SOFTKEY", "") or 0)
+            state["message"] = f"SOFTKEY {state['softkey_last'] + 1:02d}"
+        self._garmin_g1000_pfd_state["headingBug"] = state["heading_bug"]
+        self._garmin_g1000_pfd_state["cdiSource"] = state["cdi_source"]
+        if control in {"CDI", "HDG+", "HDG-", "BARO+", "BARO-"}:
+            self._render_g1000_pfd()
+        self.trainerChanged.emit()
+
+    @Slot(str)
+    def activateGma1347Mesh(self, mesh_object_name: str):
+        name = str(mesh_object_name).upper()
+        # Longest keys first so COM1MIC is not mistaken for COM1.
+        object_to_control = [
+            ("COM1MIC", "com1mic"), ("COM2MIC", "com2mic"), ("COM3MIC", "com3mic"),
+            ("MKRMUTE", "marker_mute"), ("HISENS", "high_sens"),
+            ("COM12", "com12"), ("COM1", "com1"), ("COM2", "com2"),
+            ("COM3", "com3"), ("TEL", "tel"), ("PA", "pa"),
+            ("SPKR", "speaker"), ("DME", "dme"), ("ADF", "adf"),
+            ("AUX", "aux"), ("MANSQ", "mansq"), ("PILOT", "pilot"),
+            ("COPLT", "copilot"), ("PLAY", "play"),
+        ]
+        for token, control in object_to_control:
+            if token in name:
+                self.toggleGma1347Control(control)
+                return
+        self._set_status(f"GMA mesh hit · {mesh_object_name} (no mapped control)")
+
+    @Slot(str)
+    def toggleGma1347Control(self, control: str):
+        key = str(control).lower()
+        if key in self._garmin_gma_state:
+            self._garmin_gma_state[key] = not bool(self._garmin_gma_state[key])
+            self.trainerChanged.emit()
+
+    @Slot(str)
+    def selectTrainerCourse(self, course_id: str):
+        if not any(c["id"] == course_id for c in self._trainer_courses):
+            return
+        if self._selected_trainer_course_id == course_id:
+            return
+        self._selected_trainer_course_id = course_id
+        self._trainer_status = f"{len(self.trainerInstruments)} lessons in selected course" if self._trainer_instruments else self._trainer_status
         self.trainerChanged.emit()
 
     def _refresh_system_graph(self):
-        try:
-            root = self._selected_aircraft["path"] if self._selected_aircraft else self._project.aircraft_root
-            self._system_graph = build_system_graph(self._project.components, root)
-        except Exception as exc:
-            self._system_graph = {"nodes": [], "edges": [], "summary": f"Systems graph failed · {exc}", "unresolved": 0, "files_scanned": 0}
+        """Debounce graph rebuilds (especially drag edits) and keep parsing off the UI thread."""
+        self._system_graph_generation += 1
+        self._system_graph_pending = True
+        self._system_graph_timer.start()
         self.systemGraphChanged.emit()
+
+    @Slot()
+    def _start_system_graph_task(self):
+        if self._system_graph_running or not self._system_graph_pending:
+            return
+        self._system_graph_pending = False
+        self._system_graph_running = True
+        generation = self._system_graph_generation
+        root = self._selected_aircraft["path"] if self._selected_aircraft else self._project.aircraft_root
+        task = _SystemGraphTask(generation, deepcopy(self._project.components), root)
+        task.signals.finished.connect(self._on_system_graph_finished)
+        task.signals.failed.connect(self._on_system_graph_failed)
+        self._system_graph_tasks[generation] = task
+        self._system_graph_pool.start(task)
+        self.systemGraphChanged.emit()
+
+    @Slot(int, object)
+    def _on_system_graph_finished(self, generation: int, graph):
+        self._system_graph_tasks.pop(generation, None)
+        self._system_graph_running = False
+        if generation == self._system_graph_generation:
+            self._system_graph = graph
+        if self._system_graph_pending:
+            self._system_graph_timer.start(0)
+        else:
+            self.systemGraphChanged.emit()
+
+    @Slot(int, str)
+    def _on_system_graph_failed(self, generation: int, message: str):
+        self._system_graph_tasks.pop(generation, None)
+        self._system_graph_running = False
+        if generation == self._system_graph_generation:
+            self._system_graph = {
+                "nodes": [], "edges": [], "summary": f"Systems graph failed · {message}",
+                "unresolved": 0, "files_scanned": 0,
+            }
+        if self._system_graph_pending:
+            self._system_graph_timer.start(0)
+        else:
+            self.systemGraphChanged.emit()
 
     def _refresh_foundry_assets(self):
         try:
-            self._foundry_assets = scan_foundry_library()
-            self._foundry_status = f"Foundry ready · {len(self._foundry_assets)} editable vector master(s)"
+            roots = [self._active_foundry_root(), default_export_root()]
+            self._foundry_assets = scan_foundry_libraries(roots)
+            self._foundry_status = (
+                f"Foundry ready · {len(self._foundry_assets)} editable vector master(s) · "
+                f"project export: {self._active_foundry_root()}"
+            )
         except Exception as exc:
             self._foundry_assets = []
             self._foundry_status = f"Foundry library unavailable · {exc}"
@@ -686,8 +1509,8 @@ class AppBridge(QObject):
     @Slot()
     def launchAssetFoundry(self):
         try:
-            if launch_foundry():
-                self._set_status("Flight Asset Foundry launched · source files remain unchanged")
+            if launch_foundry(self._active_foundry_root()):
+                self._set_status(f"Flight Asset Foundry launched · output folder: {self._active_foundry_root()}")
             else:
                 self._set_status("Flight Asset Foundry is not installed in this environment")
         except Exception as exc:
@@ -709,7 +1532,7 @@ class AppBridge(QObject):
         try:
             self._vectorization_status = f"Vectorizing {component.name} with Flight Asset Foundry…"
             self.foundryChanged.emit()
-            result = vectorize_instrument_definition(definition, context, component.name)
+            result = vectorize_instrument_definition(definition, context, component.name, str(self._active_foundry_root()))
             component.properties["vector_preview_image"] = result["svg_url"]
             component.properties["vector_master_path"] = result["svg_path"]
             component.properties["vector_manifest"] = result["manifest_path"]
@@ -873,8 +1696,9 @@ class AppBridge(QObject):
             raise ValueError("Call-sign SVG does not contain vector paths.")
         asset = inspect_file(svg_path)
         asset.kind = "typography_placard"
+        self._active_foundry_root().mkdir(parents=True, exist_ok=True)
         processed = process_asset(
-            asset, default_export_root(), profile_name="decals_logos",
+            asset, self._active_foundry_root(), profile_name="decals_logos",
             vector_mode="auto", resize=False,
         )
         self._livery_foundry_path = processed.output
@@ -956,6 +1780,47 @@ class AppBridge(QObject):
         self._set_status(f"Instrument catalogue indexed · {len(self._catalog_items)} XML definitions")
 
     @Slot(str)
+    def requestCatalogThumbnail(self, item_id: str):
+        item = next((entry for entry in self._catalog_items if entry["id"] == item_id), None)
+        if item is None or item.get("previewUrl") or item_id in self._catalog_thumbnail_pending:
+            return
+        self._catalog_thumbnail_pending.add(item_id)
+        context = self._selected_aircraft["path"] if self._selected_aircraft else str(Path(item["path"]).parent.parent)
+        task = _CatalogThumbnailTask(item_id, item["path"], context)
+        task.signals.finished.connect(self._catalog_thumbnail_ready)
+        task.signals.failed.connect(self._catalog_thumbnail_failed)
+        self._catalog_thumbnail_pool.start(task)
+
+    def _catalog_thumbnail_ready(self, item_id: str, rendered: dict):
+        self._catalog_thumbnail_pending.discard(item_id)
+        item = next((entry for entry in self._catalog_items if entry["id"] == item_id), None)
+        if item is None:
+            return
+        item["previewUrl"] = rendered.get("preview_url", "")
+        item["renderStatus"] = rendered.get("render_status", "Rendered")
+        item["previewWarnings"] = rendered.get("warnings", [])
+        item["layerCount"] = rendered.get("layer_count", item.get("layerCount", 0))
+        if self._catalog_selection.get("id") == item_id:
+            self._catalog_selection = dict(item)
+            self.catalogSelectionChanged.emit()
+        self.catalogChanged.emit()
+
+    def _catalog_thumbnail_failed(self, item_id: str, error: str):
+        self._catalog_thumbnail_pending.discard(item_id)
+        item = next((entry for entry in self._catalog_items if entry["id"] == item_id), None)
+        if item is not None:
+            item["renderStatus"] = f"Preview failed: {error}"
+            self.catalogChanged.emit()
+
+    @Slot(str)
+    def selectMarketCatalogItem(self, item_id: str):
+        item = next((entry for entry in self._market_catalog_items if entry["id"] == item_id), None)
+        self._market_catalog_selection = dict(item) if item else {}
+        self.catalogSelectionChanged.emit()
+        if item:
+            self._set_status(f"Selected market database record · {item['name']}")
+
+    @Slot(str)
     def selectCatalogItem(self, item_id: str):
         item = next((entry for entry in self._catalog_items if entry["id"] == item_id), None)
         if item is None:
@@ -1005,12 +1870,20 @@ class AppBridge(QObject):
             "render_status": item.get("renderStatus", ""),
             "catalog_source": item["path"],
         }
+        drop = getattr(self, "_catalog_drop_position", None)
+        if drop is not None:
+            # Dropped from the cockpit palette: centre the instrument on the drop point.
+            pos_x = max(0.0, float(drop[0]) - width / 2)
+            pos_y = max(0.0, float(drop[1]) - height / 2)
+        else:
+            pos_x = 36 + (len(self._project.components) % 4) * (width + 20)
+            pos_y = 36 + (len(self._project.components) // 4) * (height + 20)
         component = Component(
             kind="instrument",
             family="FlightGear XML instrument",
             name=item["name"],
-            x=36 + (len(self._project.components) % 4) * (width + 20),
-            y=36 + (len(self._project.components) // 4) * (height + 20),
+            x=pos_x,
+            y=pos_y,
             width=width,
             height=height,
             properties=properties,
@@ -1028,6 +1901,15 @@ class AppBridge(QObject):
         self._mark_dirty()
         self._set_status(f"Added actual FlightGear instrument · {item['name']}")
         self._refresh_system_graph()
+
+    @Slot(str, float, float)
+    def addCatalogItemAt(self, item_id: str, x: float, y: float):
+        """Add a catalogue instrument centred where it was dropped on the 2D panel."""
+        self._catalog_drop_position = (x, y)
+        try:
+            self.addCatalogItem(item_id)
+        finally:
+            self._catalog_drop_position = None
 
     @Slot()
     def refreshAircraft(self):
@@ -1206,6 +2088,130 @@ class AppBridge(QObject):
             self.sourcePreviewChanged.emit()
             self._set_status("Source inspection failed")
 
+    @Slot(str, float, float, float)
+    def updateCockpitModelTranslation(self, model_id: str, dx: float, dy: float, dz: float):
+        """Store a project-only 3D translation delta in FlightGear X/Y/Z axes (metres)."""
+        if model_id not in self._cockpit3d_editable_model_ids:
+            self._set_status("Selected model has no editable mesh geometry")
+            return
+        values = (float(dx), float(dy), float(dz))
+        if not all(math.isfinite(value) for value in values):
+            self._set_status("3D translation must contain finite numbers")
+            return
+        values = tuple(max(-5.0, min(5.0, value)) for value in values)
+        self._snapshot()
+        cockpit = self._project.metadata.setdefault("cockpit_3d", {})
+        overrides = cockpit.setdefault("transform_overrides", {})
+        current = dict(overrides.get(model_id, {}))
+        if all(abs(value) < 1e-9 for value in values):
+            current.pop("translationFg", None)
+        else:
+            current["translationFg"] = list(values)
+        if current.get("rotationSceneDeg") or current.get("scaleScene"):
+            overrides[model_id] = current
+        elif current:
+            overrides[model_id] = current
+        else:
+            overrides.pop(model_id, None)
+        self.projectChanged.emit()
+        self._mark_dirty()
+        self.cockpit3dChanged.emit()
+        self._set_status(
+            f"Project 3D offset · {model_id} · X {values[0]:+.3f} m, "
+            f"Y {values[1]:+.3f} m, Z {values[2]:+.3f} m"
+        )
+
+    @Slot(str, float, float, float, float, float, float, float, float, float)
+    def updateCockpitModelTransform(self, model_id: str, dx: float, dy: float, dz: float,
+                                    rx: float, ry: float, rz: float,
+                                    sx: float, sy: float, sz: float):
+        """Persist project-only scene-space rotation and scale with FG-metre translation."""
+        if model_id not in self._cockpit3d_editable_model_ids:
+            self._set_status("Selected model has no editable mesh geometry")
+            return
+        values = tuple(float(v) for v in (dx, dy, dz, rx, ry, rz, sx, sy, sz))
+        if not all(math.isfinite(v) for v in values):
+            self._set_status("3D transform values must be finite numbers")
+            return
+        dx, dy, dz = (max(-5.0, min(5.0, v)) for v in values[:3])
+        rx, ry, rz = (max(-360.0, min(360.0, v)) for v in values[3:6])
+        sx, sy, sz = (max(0.05, min(20.0, v)) for v in values[6:9])
+        self._snapshot()
+        cockpit = self._project.metadata.setdefault("cockpit_3d", {})
+        overrides = cockpit.setdefault("transform_overrides", {})
+        identity = (abs(dx) < 1e-9 and abs(dy) < 1e-9 and abs(dz) < 1e-9
+                    and abs(rx) < 1e-9 and abs(ry) < 1e-9 and abs(rz) < 1e-9
+                    and abs(sx - 1.0) < 1e-9 and abs(sy - 1.0) < 1e-9 and abs(sz - 1.0) < 1e-9)
+        if identity:
+            overrides.pop(model_id, None)
+        else:
+            overrides[model_id] = {
+                "translationFg": [dx, dy, dz],
+                "rotationSceneDeg": [rx, ry, rz],
+                "scaleScene": [sx, sy, sz],
+            }
+        self.projectChanged.emit()
+        self._mark_dirty()
+        self.cockpit3dChanged.emit()
+        self._set_status(f"3D transform applied · {model_id} · rotation {rx:.1f}, {ry:.1f}, {rz:.1f}° · scale {sx:.3f}, {sy:.3f}, {sz:.3f}")
+
+    @Slot(str)
+    def beginCockpitModelDrag(self, model_id: str):
+        if model_id not in self._cockpit3d_editable_model_ids:
+            self._set_status("Selected model has no editable mesh geometry")
+            return
+        self._cockpit3d_drag_snapshot = deepcopy(self._project.to_dict())
+        self._cockpit3d_drag_model_id = model_id
+
+    @Slot(str, float, float, float)
+    def previewCockpitModelTranslation(self, model_id: str, dx: float, dy: float, dz: float):
+        if model_id != self._cockpit3d_drag_model_id or self._cockpit3d_drag_snapshot is None:
+            return
+        values = (float(dx), float(dy), float(dz))
+        if not all(math.isfinite(value) for value in values):
+            return
+        values = tuple(max(-5.0, min(5.0, value)) for value in values)
+        overrides = self._project.metadata.setdefault("cockpit_3d", {}).setdefault("transform_overrides", {})
+        current = dict(overrides.get(model_id, {}))
+        if all(abs(value) < 1e-9 for value in values):
+            current.pop("translationFg", None)
+        else:
+            current["translationFg"] = list(values)
+        if current:
+            overrides[model_id] = current
+        else:
+            overrides.pop(model_id, None)
+        self.cockpit3dChanged.emit()
+
+    @Slot()
+    def finishCockpitModelDrag(self):
+        if self._cockpit3d_drag_snapshot is None:
+            return
+        snapshot = self._cockpit3d_drag_snapshot
+        model_id = self._cockpit3d_drag_model_id
+        self._cockpit3d_drag_snapshot = None
+        self._cockpit3d_drag_model_id = ""
+        if self._project.to_dict() != snapshot:
+            self._undo_stack.append(snapshot)
+            if len(self._undo_stack) > 60:
+                self._undo_stack.pop(0)
+            self._redo_stack.clear()
+            self.projectChanged.emit()
+            self._mark_dirty()
+            delta = self._project.metadata.get("cockpit_3d", {}).get("transform_overrides", {}).get(model_id, {}).get("translationFg", [0, 0, 0])
+            self._set_status(f"Moved {model_id} · X {delta[0]:+.3f} m, Y {delta[1]:+.3f} m, Z {delta[2]:+.3f} m")
+
+    @Slot()
+    def cancelCockpitModelDrag(self):
+        if self._cockpit3d_drag_snapshot is None:
+            return
+        snapshot = self._cockpit3d_drag_snapshot
+        self._cockpit3d_drag_snapshot = None
+        self._cockpit3d_drag_model_id = ""
+        self._restore(snapshot)
+        self.cockpit3dChanged.emit()
+        self._set_status("3D move cancelled")
+
     @Slot(str)
     def addComponent(self, component_kind: str):
         presets = {
@@ -1255,7 +2261,7 @@ class AppBridge(QObject):
                           if c.id == self._selected_component_id), None)
         if component is None:
             return
-        allowed_numeric = {"x", "y", "width", "height"}
+        allowed_numeric = {"x", "y", "width", "height", "rotation"}
         allowed_text = {"name", "family", "unit", "propertyPath", "sourceFile", "description"}
         if field not in allowed_numeric | allowed_text:
             return
@@ -1267,9 +2273,12 @@ class AppBridge(QObject):
                 return
             if field in {"width", "height"}:
                 numeric = max(24.0, min(1200.0, numeric))
+                setattr(component, field, numeric)
+            elif field == "rotation":
+                component.properties["rotation_deg"] = ((numeric + 180.0) % 360.0) - 180.0
             else:
                 numeric = max(0.0, min(10000.0, numeric))
-            setattr(component, field, numeric)
+                setattr(component, field, numeric)
         elif field == "name":
             component.name = value.strip() or "Unnamed Component"
         elif field == "family":
@@ -1382,8 +2391,11 @@ class AppBridge(QObject):
             return
         try:
             self._project.save(path)
+            self._project_file_path = str(Path(path).expanduser().resolve())
             self._dirty = False
             self.dirtyChanged.emit()
+            self.projectChanged.emit()
+            self._refresh_foundry_assets()
             self._set_status(f"Project saved · {path}")
         except Exception as exc:
             self._set_status(f"Save failed · {exc}")
@@ -1398,6 +2410,7 @@ class AppBridge(QObject):
             self.panelLoadingChanged.emit()
         try:
             self._project = AircraftProject.load(path)
+            self._project_file_path = str(Path(path).expanduser().resolve())
             self._selected_component_id = ""
             self._selected_aircraft = next(
                 (a for a in self._aircraft
@@ -1447,6 +2460,7 @@ class AppBridge(QObject):
             self._set_status(f"Project loaded · {path}")
             self._refresh_system_graph()
             self._refresh_trainer_instruments()
+            self._refresh_foundry_assets()
         except Exception as exc:
             self._set_status(f"Project load failed · {exc}")
 
@@ -1457,6 +2471,7 @@ class AppBridge(QObject):
             self._panel_loading = False
             self.panelLoadingChanged.emit()
         self._project = AircraftProject()
+        self._project_file_path = ""
         self._selected_aircraft = None
         self._source_files = []
         self._selected_component_id = ""
@@ -1474,3 +2489,4 @@ class AppBridge(QObject):
         self.dirtyChanged.emit()
         self._set_status("New empty project")
         self._refresh_system_graph()
+        self._refresh_foundry_assets()

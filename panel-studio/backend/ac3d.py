@@ -212,6 +212,7 @@ def export_obj(
     parts: list[dict],
     output_obj: str | Path,
     cockpit_only_root: bool = True,
+    texture_overrides: dict[str, str] | None = None,
 ):
     """Flatten a list of {path, offset, rotation, root_filter} AC files to OBJ/MTL."""
     output = Path(output_obj).expanduser().resolve()
@@ -224,15 +225,23 @@ def export_obj(
     object_count = 0
     face_count = 0
     used_textures = set()
+    texture_overrides = texture_overrides or {}
     bounds_min = [float("inf")] * 3
     bounds_max = [float("-inf")] * 3
 
+    # Positive object-name filter for the aircraft's *root cockpit shell*.
+    # This is intentionally broader than instruments: the panel substrate,
+    # avionics bases, control levers, fasteners, door interiors and placard
+    # geometry are all real cockpit surfaces and must not be dropped.
     include_terms = (
         "panel", "interior", "seat", "yoke", "window", "placard", "switch",
         "pedal", "console", "floor", "annun", "fuel", "rpm", "clock", "egt",
         "comp", "vsi", "asi", "alt", "g5", "gdu", "stec", "kap", "radio",
-        "mags", "primer", "break", "trim", "flap", "throttle", "dme", "vor",
+        "mags", "primer", "break", "trim", "throttle", "dme", "vor",
         "hsi", "adf", "pfd", "mfd", "bezel", "gma",
+        "avionics", "lever", "case", "friction", "parkingbrake", "screw",
+        "door", "cube", "plane.0", "circle.046", "circle.049",
+        "circle.051", "circle.052", "circle.056",
     )
 
     for part in parts:
@@ -278,26 +287,41 @@ def export_obj(
             if part.get("root_filter", False) and cockpit_only_root:
                 allowed = any(term in low for term in include_terms)
             if node.vertices and node.surfaces and allowed:
-                texture_path = (ac_path.parent / node.texture).resolve() if node.texture else None
+                override = texture_overrides.get(object_name, "")
+                if override and Path(override).is_file():
+                    texture_path = Path(override).expanduser().resolve()
+                else:
+                    texture_path = (ac_path.parent / node.texture).resolve() if node.texture else None
                 if texture_path and not texture_path.is_file():
                     texture_path = None
                 texture_for_mtl = _texture_for_obj(texture_path, output.parent)
                 object_vertex_base = vertex_base
                 for vertex in node.vertices:
                     transformed = _mat_vec(total_rot, vertex)
-                    transformed = tuple(transformed[i] + total_pos[i] for i in range(3))
+                    # Store geometry relative to its FlightGear model origin.
+                    # The enclosing Quick 3D Node applies the model translation.
+                    transformed = tuple(transformed[i] + total_pos[i] - offset[i] for i in range(3))
                     for axis in range(3):
                         bounds_min[axis] = min(bounds_min[axis], transformed[axis])
                         bounds_max[axis] = max(bounds_max[axis], transformed[axis])
                     obj_lines.append("v %.8f %.8f %.8f" % transformed)
                 vertex_base += len(node.vertices)
-                obj_lines.append(f"g {_safe_name(object_name)}")
+                group_name = (
+                    f"PS_{_safe_name(part.get('model_id', 'root-shell'))}_"
+                    f"{_safe_name(part.get('id', 'part'))}__{_safe_name(object_name)}"
+                )
+                obj_lines.append(f"g {group_name}")
                 for surface_index, surface in enumerate(node.surfaces):
                     if len(surface.refs) < 3:
                         continue
                     mat = materials[surface.material] if 0 <= surface.material < len(materials) else {"name":"default","rgb":(1,1,1)}
                     texture_key = texture_for_mtl
-                    identity = f"m_{surface.material}_{_safe_name(node.texture or mat['name'])}"
+                    # The same AC3D material index can be rebound to different
+                    # runtime textures by FlightGear XML (panel finish, livery,
+                    # day/night state). Deduplicate by resolved texture, not by
+                    # the source AC3D texture label, or the first one wins.
+                    texture_identity = Path(texture_for_mtl).name if texture_for_mtl else mat["name"]
+                    identity = f"m_{surface.material}_{_safe_name(texture_identity)}"
                     mtl_blocks.setdefault(identity, {
                         "name": identity, "rgb": mat.get("rgb", (1,1,1)), "texture": texture_key,
                     })
@@ -310,9 +334,19 @@ def export_obj(
                         v_index = object_vertex_base + ref[0] + 1
                         t_index = surface_uv_base + idx + 1
                         indices.append(f"{v_index}/{t_index}")
-                    obj_lines.append("f " + " ".join(indices))
+                    # Qt Quick 3D's Balsam OBJ importer can reject certain
+                    # AC3D polygon groups (notably instrument needles) as an
+                    # invalid primitive. Emit deterministic triangle fans:
+                    # OBJ/Quick 3D handles triangles consistently, and UVs
+                    # remain attached to their original vertex references.
+                    for triangle_index in range(1, len(indices) - 1):
+                        obj_lines.append(
+                            "f " + " ".join(
+                                (indices[0], indices[triangle_index], indices[triangle_index + 1])
+                            )
+                        )
+                        face_count += 1
                     uv_base += len(surface.refs)
-                    face_count += 1
                 object_count += 1
             for child in node.children:
                 walk(child, total_rot, total_pos, object_name)

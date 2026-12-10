@@ -24,8 +24,28 @@ def foundry_available() -> bool:
         return False
 
 
-def default_export_root() -> Path:
+def default_export_root(project_folder: str | Path | None = None) -> Path:
+    """Project-local export root, falling back to the user's global Foundry library."""
+    if project_folder:
+        folder = Path(project_folder).expanduser().resolve()
+        return folder / "AssetFoundry" / "exports"
     return Path.home() / ".local" / "share" / "FlightGear" / "AssetFoundry" / "exports"
+
+
+def scan_foundry_libraries(output_roots) -> list[dict]:
+    """Merge validated project-local and global Foundry masters without duplicates."""
+    records = []
+    seen = set()
+    for root in output_roots:
+        if not root:
+            continue
+        for item in scan_foundry_library(str(root)):
+            key = str(Path(item["path"]).resolve())
+            if key not in seen:
+                seen.add(key)
+                records.append(item)
+    records.sort(key=lambda item: (item.get("name", "").casefold(), item.get("path", "")))
+    return records
 
 
 def _slug(value: str) -> str:
@@ -90,6 +110,7 @@ def vectorize_instrument_definition(
     asset.kind = "cockpit_instrument"
     asset.name = f"{_slug(instrument_name)}.png"
     destination_root = Path(output_root).expanduser().resolve() if output_root else default_export_root()
+    destination_root.mkdir(parents=True, exist_ok=True)
     result = process_asset(
         asset,
         destination_root,
@@ -161,14 +182,20 @@ def scan_foundry_library(output_root: str | None = None) -> list[dict]:
     return records
 
 
-def launch_foundry() -> bool:
+def launch_foundry(output_root: str | Path | None = None) -> bool:
     if not foundry_available():
         return False
+    env = os.environ.copy()
+    if output_root:
+        target = Path(output_root).expanduser().resolve()
+        target.mkdir(parents=True, exist_ok=True)
+        env["FLIGHT_ASSET_FOUNDRY_OUTPUT"] = str(target)
     subprocess.Popen(
         [sys.executable, "-m", "asset_foundry"],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        env=env,
         start_new_session=True,
     )
     return True
