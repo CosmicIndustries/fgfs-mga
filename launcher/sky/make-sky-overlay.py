@@ -5,6 +5,7 @@ FlightGear searches before FG_ROOT) from this FlightGear data's own ALS shaders.
 OUT/fgdata-version matches FG_ROOT/version (--no-sky or SKY=0 in the config leaves it out). Two edits, each anchored on the 2024.1 text (fails loudly if FlightGear changes):
  - Shaders/hazes.frag fog_func: above 6 km, thin the haze by the mean air density of the column below
    the eye (scale height 8.5 km), so the ground under a high jet isn't veiled white.
+ - Effects/stars.eff: stars drawn as 2-pixel points so they can be seen on a small screen.
  - Shaders/skydome-ALS.frag: from above the haze layer, the ground past the drawn terrain shows through
    the haze (aerial perspective, clearer looking down, hazier toward the horizon) instead of one flat
    haze colour, with the same thin-air scaling. GPL-2.0-or-later, like the FlightGear shaders."""
@@ -20,6 +21,18 @@ EDITS = {
   "  // fgfs-mga sky: above 6 km the air below the eye is thinner than the visibility setting assumes;\n"
   "  // scale the optical depth by the column's mean density (scale height 8.5 km), floor 0.3.\n"
   "  if (alt > 6000.0) {targ *= max(" + COLUMN + ", 0.3);}\n")],
+ "Effects/stars.eff": [(
+  "    <pass>\n",
+  "    <pass>\n"
+  "      <!-- fgfs-mga sky: stars as 2-pixel points. A real star is a point, but one dim pixel on a\n"
+  "           1280x720 screen (about 3 arcminutes) cannot show how bright it is, so most stars were\n"
+  "           lost; no distance attenuation (the star sphere sits 80 km out). -->\n"
+  "      <point>\n"
+  "        <size>2.0</size>\n"
+  "        <min-size>1.0</min-size>\n"
+  "        <max-size>4.0</max-size>\n"
+  "        <attenuation><x>1.0</x><y>0.0</y><z>0.0</z></attenuation>\n"
+  "      </point>\n")],
  "Shaders/skydome-ALS.frag": [(
   "// blur the upper skydome edge when we're outside the atmosphere\n",
   "// fgfs-mga sky: from above the haze layer the ground past the drawn terrain shows through the haze\n"
