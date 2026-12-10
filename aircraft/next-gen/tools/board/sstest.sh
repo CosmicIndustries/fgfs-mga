@@ -28,16 +28,16 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     for (var i = 0; i < 3; i += 1) setprop("/controls/engines/engine[" ~ i ~ "]/throttle", 1.0);
     var cam = func(v, h, p) { setprop("/sim/current-view/view-number", v); setprop("/sim/current-view/heading-offset-deg", h); setprop("/sim/current-view/pitch-offset-deg", p); };
     var snap = func(w) { fgcommand("screen-capture"); print("SSSHOT " ~ w); };
-    at(t, 1, func setprop("/sim/hud/visibility[1]", 0));
+    at(t, 1, func { setprop("/sim/hud/visibility[1]", 0); setprop("/controls/gear/gear-down", 0); });
     if (MODE == "boom") {
-      at(t, 2, func cam(1, 115, -8));
-      at(t, 12, func snap("side-rear burner"));
-      at(t, 13, func cam(1, 160, -4));
+      at(t, 2, func cam(1, 90, -6));
+      at(t, 12, func snap("side burner"));
+      at(t, 13, func cam(1, 40, -10));
       at(t, 16, func snap("rear quarter burner"));
       at(t, 18, func setprop("/sim/current-view/view-number", 6));
       at(t, 30, func snap("fly-by"));
     } else {
-      at(t, 2, func cam(1, 35, -10));
+      at(t, 2, func cam(1, 130, -10));
       at(t, 10, func snap("front quarter"));
       at(t, 11, func cam(1, 90, -20));
       at(t, 16, func snap("side from above"));
