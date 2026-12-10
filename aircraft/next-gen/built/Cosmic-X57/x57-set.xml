@@ -73,5 +73,5 @@
       <engine n="1"> <running>true</running> </engine>
   </engines>
   <fdm> <jsbsim> <propulsion> <refuel type="bool">true</refuel> </propulsion> </jsbsim> </fdm>
-  <nasal> <cosmic_displays> <file>Aircraft/Cosmic-X57/Nasal/cockpit-displays.nas</file> </cosmic_displays> <cosmic_neon> <file>Aircraft/Cosmic-X57/Nasal/neon-ui.nas</file> </cosmic_neon> </nasal>
+  <nasal> <cosmic_displays> <file>Aircraft/Cosmic-X57/Nasal/cockpit-displays.nas</file> </cosmic_displays> <cosmic_neon> <file>Aircraft/Cosmic-X57/Nasal/neon-ui.nas</file> </cosmic_neon> <cosmic_walker_demo> <file>Aircraft/Cosmic-X57/Nasal/walker-demo.nas</file> </cosmic_walker_demo> </nasal>
 </PropertyList>

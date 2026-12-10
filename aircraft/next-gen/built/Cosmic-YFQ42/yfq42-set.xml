@@ -68,6 +68,8 @@
     <systems> <property-rule n="100"> <name>maritime-controls</name> <path>Aircraft/Cosmic-YFQ42/Systems/maritime-controls.xml</path> </property-rule> </systems>
     <menubar> <default> <menu n="91"> <label>Cosmic</label> <enabled type="bool">true</enabled>
       <item> <label>Refuel probe out/in</label> <binding> <command>property-toggle</command> <property>/controls/refuel/probe-cmd</property> </binding> </item>
+      <item> <label>Carrier: catapult launch (on a catapult)</label> <binding> <command>nasal</command> <script>cosmic_carrier.demo("catapult");</script> </binding> </item>
+      <item> <label>Carrier: automatic landing (behind the ship)</label> <binding> <command>nasal</command> <script>cosmic_carrier.demo("trap");</script> </binding> </item>
     </menu> </default> </menubar>
   </sim>
   <controls>

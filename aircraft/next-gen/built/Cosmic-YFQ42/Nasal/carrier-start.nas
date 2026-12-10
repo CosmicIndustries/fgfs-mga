@@ -1,13 +1,26 @@
-# Carrier start (Cosmic Industries). FlightGear trims a JSBSim jet on the deck while the carrier's deck is
-# not yet in the ground cache, which leaves the jet nose-high on the catapult. Once the deck is there, trim
-# again on the ground so the jet sits level on all three wheels.
-setlistener("/sim/signals/fdm-initialized", func(n) {
-    if (!n.getBoolValue()) return;
-    var c = getprop("/sim/presets/carrier");
-    if (c == nil or c == "" or !getprop("/sim/presets/onground")) return;
-    # A trim asked for while the deck is still loading fails and stops the flight model (a trim 0.25 s and
-    # 0.5 s after start froze FlightGear; 2 s and 2.5 s worked). So start looking 2 s after start, and trim
-    # once JSBSim's own main wheels touch the deck, unless the jet is already level on all three wheels.
+# Carrier start and carrier demos (Cosmic Industries).
+#
+# Start: FlightGear trims a JSBSim jet on the deck while the carrier's deck is not yet in the ground cache, which
+# leaves the jet nose-high on the catapult. Once the deck is there, trim again on the ground so the jet sits
+# level on all three wheels.
+#
+# Demos, chosen with --prop:/sim/cosmic/demo=catapult|trap (fgfs-mga demo catapult|trap) or the Cosmic menu:
+#   catapult  launch bar down, run up to full power on the holdback, shot, climb out hands-off to 1,500 ft
+#   trap      automatic carrier landing in the jet's approach mode (like ACLS mode I): lands at 30% fuel,
+#             leads the ship onto the angled deck, aims the hook between the 2 and 3 wires, full power at
+#             touchdown as the Navy does, idle once the wire has the jet. A bolter goes around.
+# Nimitz numbers come from the FlightGear model: wire 3 at 139.75 m aft of the ship's origin, wire 2 at 151.75 m,
+# angled deck 7.7 deg to port (the line through the wire centres), deck 20.1 m above the origin.
+
+var say = func(m) { setprop("/sim/messages/copilot", m); print("Cosmic carrier: ", m); };
+var cp = "/ai/models/carrier";
+var on_carrier = func { var c = getprop("/sim/presets/carrier"); return c != nil and c != ""; };
+var setthr = func(v) { for (var i = 0; i < 4; i += 1) setprop("/controls/engines/engine[" ~ i ~ "]/throttle", v); };
+
+var retrim = func {
+    # A trim asked for while the deck is still loading fails and stops the flight model (0.25 s and 0.5 s after
+    # start froze FlightGear; 2 s and 2.5 s worked). Look from 1.75 s on and trim once JSBSim's own main wheels
+    # touch the deck, unless the jet is already level on all three wheels. Gives up after 10 s.
     var tries = 0;
     var t = maketimer(0.25, func {
         tries += 1;
@@ -19,4 +32,101 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
         setprop("/fdm/jsbsim/simulation/do_simple_trim", 2);
     });
     settimer(func t.start(), 1.75);
+};
+
+# ---- catapult demo ----
+var climb = nil;
+var climb_out = func {
+    # hands-off climb-out after the shot: 8 deg flight path, wings level, full power, gear up; hand back at 1,500 ft
+    setprop("/fdm/jsbsim/ap/at-engage", 0); setprop("/fdm/jsbsim/ap/roll-cmd-deg", 0);
+    setprop("/fdm/jsbsim/ap/gamma-cmd-deg", 8); setprop("/fdm/jsbsim/ap/approach-engage", 1);
+    settimer(func setprop("/controls/gear/gear-down", 0), 3);
+    climb = maketimer(0.5, func {
+        if ((getprop("/position/altitude-agl-ft") or 0) < 1500) return;
+        climb.stop(); setprop("/fdm/jsbsim/ap/approach-engage", 0); setprop("/fdm/jsbsim/ap/at-engage", 1);
+        setthr(0.85); say("1,500 ft: you have the jet.");
+    });
+    climb.start();
+};
+var demo_catapult = func {
+    if (!getprop("/fdm/jsbsim/gear/unit[0]/WOW")) { say("Catapult demo: start on a catapult (--parkpos=cat-1)."); return; }
+    setprop("/controls/gear/brake-parking", 0); setprop("/controls/flight/flaps", 1);
+    setprop("/controls/gear/launchbar", 1); say("Launch bar down, taking tension on the holdback.");
+    settimer(func { setthr(1.0); say("Full power. Wipe out the controls."); }, 3);
+    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 1); say("Shoot!"); }, 7);
+    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 0); setprop("/controls/gear/launchbar", 0); }, 7.5);
+    var w = maketimer(0.05, func {
+        if (getprop("/fdm/jsbsim/gear/unit[0]/WOW") or !getprop("/fdm/jsbsim/systems/launchbar/fired")) return;
+        w.stop(); climb_out();
+    });
+    settimer(func w.start(), 7);
+};
+
+# ---- automatic carrier landing ----
+var ad = -7.7;
+var wires = [163.15, 151.75, 139.75, 127.9];
+var demo_trap = func {
+    if (getprop("/fdm/jsbsim/gear/unit[1]/WOW")) { say("Carrier landing: start in the air behind the ship (--carrier-position=FLOLS --in-air)."); return; }
+    for (var i = 0; i < 8; i += 1) {
+        var c = getprop("/fdm/jsbsim/propulsion/tank[" ~ i ~ "]/contents-lbs");
+        if (c != nil) setprop("/fdm/jsbsim/propulsion/tank[" ~ i ~ "]/contents-lbs", c * 0.3);
+    }
+    setprop("/controls/gear/tailhook", 1); setprop("/controls/gear/gear-down", 1); setprop("/controls/flight/flaps", 1);
+    setprop("/fdm/jsbsim/ap/at-engage", 1); setprop("/fdm/jsbsim/ap/approach-engage", 1);
+    say("Hook down, gear down, flaps. Approach mode coupled; landing at 30% fuel.");
+    var hookx = (getprop("/fdm/jsbsim/systems/hook/tailhook-offset-x-in") or 660) * 0.0254;
+    var td = 0; var caught = 0; var t_td = 0; var bolter = 0;
+    var fly = maketimer(0.05, func {
+        var cl = geo.Coord.new().set_latlon(getprop(cp ~ "/position/latitude-deg"), getprop(cp ~ "/position/longitude-deg"));
+        var ch = getprop(cp ~ "/orientation/true-heading-deg"); var lh = ch + ad;
+        var deck = (getprop(cp ~ "/position/altitude-ft") or 0) + 20.1 * 3.28084;
+        var aimw = geo.Coord.new(cl); aimw.apply_course_distance(ch + 180, 145.75); aimw.apply_course_distance(ch + 90, -4.0);
+        var aim = geo.Coord.new(aimw); aim.apply_course_distance(lh, hookx);     # nose position when the hook is on the aim point
+        var a = geo.aircraft_position();
+        var dist = a.distance_to(aim); var brg = a.course_to(aim) - lh;
+        while (brg > 180) brg -= 360; while (brg < -180) brg += 360;
+        var D = dist * math.cos(brg * D2R); var e = dist * math.sin(brg * D2R);
+        var vs = getprop(cp ~ "/velocities/speed-kts") or 0; var vg = math.max(60, getprop("/velocities/groundspeed-kt") or 140);
+        var wow = getprop("/fdm/jsbsim/gear/unit[1]/WOW") or getprop("/fdm/jsbsim/gear/unit[2]/WOW") or getprop("/fdm/jsbsim/gear/unit[0]/WOW");
+        var wire = getprop("/fdm/jsbsim/systems/hook/arrestor-wire-engaged-hook") or 0;
+        var rel = (getprop("/velocities/groundspeed-kt") or 0) - vs;
+        if (!td and wow) { td = 1; t_td = getprop("/sim/time/elapsed-sec"); setprop("/fdm/jsbsim/ap/approach-engage", 0); setthr(1.0); }
+        if (td) {
+            if (wire > 0 and !caught) {
+                caught = 1;
+                var ca = cl.distance_to(a) * math.cos((cl.course_to(a) - ch) * D2R);
+                var hx = -ca + hookx * math.cos(ad * D2R); var best = 0;
+                for (var i = 1; i < 4; i += 1) if (math.abs(hx - wires[i]) < math.abs(hx - wires[best])) best = i;
+                say(sprintf("Trap: %d-wire, engaged at %.0f kt over the deck.", best + 1, rel));
+            }
+            if (caught) { if (rel < 40) { setthr(0); setprop("/controls/gear/brake-parking", 1); setprop("/controls/gear/tailhook", 0); } return; }
+            if (!bolter and !wow and getprop("/sim/time/elapsed-sec") - t_td > 1.5) {
+                bolter = 1; say("Bolter! Full power, climbing away."); setprop("/controls/gear/tailhook", 1); climb_out();
+            }
+            return;
+        }
+        var h = getprop("/position/altitude-ft"); var hdes = deck + 10 + D * 3.28084 * math.tan(3.5 * D2R);
+        # 3.5 deg to the deck, which steams away: a shallower path through the air
+        var g0 = math.atan(math.tan(3.5 * D2R) * (vg - vs * math.cos(ad * D2R)) / vg) * R2D;
+        setprop("/fdm/jsbsim/ap/gamma-cmd-deg", -g0 + math.max(-1.0, math.min(1.0, (hdes - h) * 0.03)));
+        var lead = math.asin(math.min(0.5, vs * math.sin(-ad * D2R) / vg)) * R2D;      # lead the ship like a duck hunter
+        var tcmd = lh + lead + math.max(-8, math.min(8, e * 0.15));
+        var trk = getprop("/orientation/track-deg") or getprop("/orientation/heading-deg");
+        var te = tcmd - trk; while (te > 180) te -= 360; while (te < -180) te += 360;
+        setprop("/fdm/jsbsim/ap/roll-cmd-deg", math.max(-20, math.min(20, te * 4.0)));
+    });
+    fly.start();
+};
+
+var demo = func(which) {
+    if (!on_carrier()) { say("Carrier demos need a carrier start (fgfs-mga demo catapult|trap)."); return; }
+    if (which == "catapult") demo_catapult(); elsif (which == "trap") demo_trap();
+};
+
+setlistener("/sim/signals/fdm-initialized", func(n) {
+    if (!n.getBoolValue() or !on_carrier()) return;
+    if (getprop("/sim/presets/onground")) retrim();
+    var d = getprop("/sim/cosmic/demo") or "";
+    if (d == "catapult") settimer(func demo("catapult"), 5);
+    if (d == "trap") settimer(func demo("trap"), 1);
 }, 0, 0);

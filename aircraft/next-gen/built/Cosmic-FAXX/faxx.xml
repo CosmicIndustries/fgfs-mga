@@ -136,6 +136,7 @@
     <property value="168300">systems/catapult/force-lbs</property>
     <property value="310">systems/catapult/stroke-max-ft</property>
     <property value="0">ap/approach-engage</property>
+    <property value="1">ap/at-engage</property>
     <property value="-3.5">ap/gamma-cmd-deg</property>
     <property value="0">ap/roll-cmd-deg</property>
     <property value="8.8">ap/alpha-cmd-deg</property>
@@ -241,8 +242,8 @@
       <integrator name="ap/at-integrator"> <input>ap/aoa-error-deg</input> <c1>0.12</c1> <trigger>ap/at-reset</trigger> <clipto><min>-0.35</min><max>0.35</max></clipto> </integrator>
       <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>
         <product> <value>0.2</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0</min><max>1</max></clipto> </fcs_function>
-      <switch name="ap/throttle-0"> <default value="fcs/throttle-cmd-norm[0]"/> <test value="ap/autothrottle"> ap/engaged GE 0.5 </test> <output>fcs/throttle-pos-norm[0]</output> </switch>
-      <switch name="ap/throttle-1"> <default value="fcs/throttle-cmd-norm[1]"/> <test value="ap/autothrottle"> ap/engaged GE 0.5 </test> <output>fcs/throttle-pos-norm[1]</output> </switch>
+      <switch name="ap/throttle-0"> <default value="fcs/throttle-cmd-norm[0]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5 ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[0]</output> </switch>
+      <switch name="ap/throttle-1"> <default value="fcs/throttle-cmd-norm[1]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5 ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[1]</output> </switch>
     </channel>
     <channel name="Pitch">
       <summer name="fcs/pitch-trim-sum"> <input>fcs/pitch-input</input> <input>fcs/pitch-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
