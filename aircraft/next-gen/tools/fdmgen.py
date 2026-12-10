@@ -199,6 +199,10 @@ def maritime_xml(p):
             '    <property value="0">systems/catapult/cmd</property>',
             '    <property value="%.0f">systems/catapult/force-lbs</property>' % mt["cat_force_lbf"],
             '    <property value="%.0f">systems/catapult/stroke-max-ft</property>' % mt["stroke_ft"],
+            '    <property value="0">ap/approach-engage</property>',
+            '    <property value="-3.5">ap/gamma-cmd-deg</property>',
+            '    <property value="0">ap/roll-cmd-deg</property>',
+            '    <property value="%.1f">ap/alpha-cmd-deg</property>' % mt.get("onspeed_aoa", 8.5),
             '    <channel name="Hook">',
             '      <kinematic name="systems/hook/tailhook-pos-norm"> <input>systems/hook/tailhook-cmd-norm</input>',
             '        <traverse> <setting><position>0</position><time>0</time></setting> <setting><position>1</position><time>1.5</time></setting> </traverse>',
@@ -366,9 +370,11 @@ def fdm_xml(p):
     # flight controls
     fcs = p["fcs"]
     if p.get("maritime"): o += sysx
-    o += ['  <flight_control name="FCS">',
+    mar = bool(p.get("maritime"))
+    pin = "fcs/pitch-input" if mar else "fcs/elevator-cmd-norm"
+    o += ['  <flight_control name="FCS">'] + (approach_xml(p) if mar else []) + [
           '    <channel name="Pitch">',
-          '      <summer name="fcs/pitch-trim-sum"> <input>fcs/elevator-cmd-norm</input> <input>fcs/pitch-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>',
+          '      <summer name="fcs/pitch-trim-sum"> <input>%s</input> <input>fcs/pitch-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>' % pin,
           '      <fcs_function name="fcs/pitch-damper"> <function> <product> <property>velocities/q-aero-rad_sec</property> <value>%.3f</value>' % fcs["kq"],
           '        <table> <independentVar>aero/qbar-psf</independentVar> <tableData>\n          0 1.0\n          100 1.0\n          400 0.6\n          1000 0.35\n          3000 0.2\n        </tableData> </table>',
           '      </product> </function> </fcs_function>',
@@ -383,7 +389,7 @@ def fdm_xml(p):
           '      <aerosurface_scale name="fcs/elevator-normalizer"> <input>fcs/elevator-pos-rad</input> <domain><min>-%.4f</min><max>%.4f</max></domain> <range><min>-1</min><max>1</max></range> <output>fcs/elevator-pos-norm</output> </aerosurface_scale>' % (fcs["de_max"], fcs["de_max"]),
           '    </channel>',
           '    <channel name="Roll">',
-          '      <summer name="fcs/roll-trim-sum"> <input>fcs/aileron-cmd-norm</input> <input>fcs/roll-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>',
+          '      <summer name="fcs/roll-trim-sum"> <input>%s</input> <input>fcs/roll-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>' % ("fcs/roll-input" if mar else "fcs/aileron-cmd-norm"),
           '      <pure_gain name="fcs/roll-damper"> <input>velocities/p-aero-rad_sec</input> <gain>-%.3f</gain> </pure_gain>' % fcs["kp"],
           '      <summer name="fcs/aileron-sum"> <input>fcs/roll-trim-sum</input> <input>fcs/roll-damper</input> <clipto><min>-1</min><max>1</max></clipto> </summer>',
           '      <aerosurface_scale name="fcs/aileron-control"> <input>fcs/aileron-sum</input> <range><min>-0.35</min><max>0.35</max></range> <output>fcs/left-aileron-pos-rad</output> </aerosurface_scale>',
@@ -455,6 +461,40 @@ def fdm_xml(p):
     return "\n".join(o) + "\n"
 
 
+def approach_xml(p):
+    """Carrier approach mode for the maritime types (Cosmic Dec 2026), in the spirit of the Navy's Precision
+    Landing Mode with the approach power compensator. Runs in the FCS at the JSBSim rate (120 Hz), off unless
+    ap/approach-engage is 1. Pitch: holds the flight path angle ap/gamma-cmd-deg by commanding pitch rate
+    through the fly-by-wire (1 deg/s per degree of error, at most 4 deg/s). Roll: holds bank ap/roll-cmd-deg.
+    Throttle: holds the on-speed angle of attack ap/alpha-cmd-deg. Whoever flies the approach (a pilot's
+    glide-slope cues or a carrier landing system) only sets the targets; at touchdown the mode drops out."""
+    f = p["fcs"]; qmax = f.get("qmax", 0.6); n = len(p["engines"]); mt = p["maritime"]
+    o = ['    <channel name="Approach">',
+         '      <fcs_function name="ap/engaged"> <function> <product> <property>ap/approach-engage</property>',
+         '        <difference> <value>1</value> <max> <property>gear/unit[0]/WOW</property> <property>gear/unit[1]/WOW</property> <property>gear/unit[2]/WOW</property> </max> </difference>',
+         '      </product> </function> </fcs_function>',
+         '      <fcs_function name="ap/q-des-rad_sec"> <function> <max> <value>-0.0698</value> <min> <value>0.0698</value>',
+         '        <product> <value>0.01745</value> <difference> <property>ap/gamma-cmd-deg</property> <property>flight-path/gamma-deg</property> </difference> </product>',
+         '      </min> </max> </function> </fcs_function>',
+         '      <fcs_function name="fcs/ap-pitch-stick"> <function> <quotient> <product> <value>-1</value> <property>ap/q-des-rad_sec</property> </product> <value>%.4f</value> </quotient> </function>' % qmax,
+         '        <clipto><min>-1</min><max>1</max></clipto> </fcs_function>',
+         '      <switch name="fcs/pitch-input"> <default value="fcs/elevator-cmd-norm"/> <test value="fcs/ap-pitch-stick"> ap/engaged GE 0.5 </test> </switch>',
+         '      <fcs_function name="fcs/ap-roll-stick"> <function> <difference>',
+         '        <product> <value>0.03</value> <difference> <property>ap/roll-cmd-deg</property> <property>attitude/phi-deg</property> </difference> </product>',
+         '        <product> <value>0.6</value> <property>velocities/p-aero-rad_sec</property> </product> </difference> </function> <clipto><min>-1</min><max>1</max></clipto> </fcs_function>',
+         '      <switch name="fcs/roll-input"> <default value="fcs/aileron-cmd-norm"/> <test value="fcs/ap-roll-stick"> ap/engaged GE 0.5 </test> </switch>',
+         '      <fcs_function name="ap/aoa-error-deg"> <function> <difference> <property>aero/alpha-deg</property> <property>ap/alpha-cmd-deg</property> </difference> </function> </fcs_function>',
+         '      <fcs_function name="ap/at-reset"> <function> <difference> <value>1</value> <property>ap/engaged</property> </difference> </function> </fcs_function>',
+         '      <integrator name="ap/at-integrator"> <input>ap/aoa-error-deg</input> <c1>0.12</c1> <trigger>ap/at-reset</trigger> <clipto><min>-0.35</min><max>0.35</max></clipto> </integrator>',
+         '      <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>',
+         '        <product> <value>0.2</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0</min><max>1</max></clipto> </fcs_function>']
+    for i in range(n):
+        o.append('      <switch name="ap/throttle-%d"> <default value="fcs/throttle-cmd-norm[%d]"/> <test value="ap/autothrottle"> ap/engaged GE 0.5 </test>'
+                 ' <output>fcs/throttle-pos-norm[%d]</output> </switch>' % (i, i, i))
+    o.append('    </channel>')
+    return o
+
+
 def fbw_pitch_xml(p, iyy, S_ft2, c_ft):
     """Fly-by-wire pitch law (Cosmic Dec 2026) for types with fcs['gmax'].
     Stick commands pitch rate (neutral stick holds attitude, like the F-22), limited by
@@ -470,7 +510,7 @@ def fbw_pitch_xml(p, iyy, S_ft2, c_ft):
     K = iyy * w / (S_ft2 * c_ft * abs(a["Cmde"]) * f["de_max"])
     V = '<max> <value>150</value> <property>velocities/vt-fps</property> </max>'
     return [
-        '      <lag_filter name="fcs/fbw-stick"> <input>fcs/elevator-cmd-norm</input> <c1>6</c1> </lag_filter>',
+        '      <lag_filter name="fcs/fbw-stick"> <input>%s</input> <c1>6</c1> </lag_filter>' % ("fcs/pitch-input" if p.get("maritime") else "fcs/elevator-cmd-norm"),
         '      <fcs_function name="fcs/fbw-q-cmd"> <function> <max> <min>',
         '        <product> <property>fcs/fbw-stick</property> <table> <independentVar>fcs/fbw-stick</independentVar> <tableData> -1 %.4f\n 0 %.4f\n 1 %.4f </tableData> </table> </product>' % (-qmax, -qmax, -0.6 * qmax),
         '        <quotient> <value>%.3f</value> %s </quotient>' % ((gmax - 0.6) * 32.174, V),
