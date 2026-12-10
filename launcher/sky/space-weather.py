@@ -53,13 +53,29 @@ if len(sys.argv) > 3:
             crop = Image.fromarray(g.clip(0, 255).astype("uint8")).crop((int(cx - r), int(cy - r), int(cx + r), int(cy + r)))
             crop = np.asarray(crop.resize((tx1 - tx0 + 1, ty1 - ty0 + 1), Image.LANCZOS)).astype(float)
             crop = (crop / np.percentile(crop, 99.5)).clip(0, 1)   # quiet photosphere at disc centre = white
-            rgb = np.ones((tpl.height, tpl.width), float)
+            hh, ww = crop.shape
+            yy, xx = np.mgrid[0:hh, 0:ww]
+            rr = np.hypot((yy - (hh - 1) / 2) / (hh / 2), (xx - (ww - 1) / 2) / (ww / 2))
+            limb = float(np.median(crop[(rr > 0.84) & (rr < 0.91)]))
+            crop[rr >= 0.91] = limb          # the outermost ring of the SDO crop holds black sky; FlightGear's soft edge ends the disc
+            crop = crop ** 0.5               # a screen can't show how bright the sun is: lift the disc toward white
+            limb = limb ** 0.5               #   (spots, around 0.2-0.4 of the surface, still show as 0.45-0.65)
+            rgb = np.full((tpl.height, tpl.width), limb)
             rgb[ty0:ty1 + 1, tx0:tx1 + 1] = crop
             o = np.asarray(tpl).copy()
-            for c in range(3):
-                o[:, :, c] = (o[:, :, c].astype(float) * rgb).clip(0, 255).astype("uint8")
-            pathlib.Path(sys.argv[3]).parent.mkdir(parents=True, exist_ok=True)
-            Image.fromarray(o, "RGBA").save(sys.argv[3])
+            # FlightGear's own sun.png has a ragged, spiky alpha edge that its dark edge colour hid; a
+            # photographed disc needs a clean round edge (1.5 px soft) on the same size and centre.
+            cy0, cx0, rad = (ty0 + ty1) / 2, (tx0 + tx1) / 2, (ty1 - ty0 + tx1 - tx0 + 2) / 4
+            yy, xx = np.mgrid[0:tpl.height, 0:tpl.width]
+            o[:, :, 3] = (255 * np.clip((rad - np.hypot(yy - cy0, xx - cx0)) / 1.5 + 0.5, 0, 1)).astype("uint8")
+            tint = np.asarray(tpl)[int((ty0 + ty1) / 2), int((tx0 + tx1) / 2), :3] / 255.0   # FlightGear's own disc colour
+            for c in range(3):                    # its rgb is black at the ragged edge, so only the centre colour is kept
+                o[:, :, c] = (255 * rgb * tint[c]).clip(0, 255).astype("uint8")
+            dst = pathlib.Path(sys.argv[3])
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dst.with_name(".sun-new.png")
+            Image.fromarray(o, "RGBA").save(tmp)
+            os.replace(tmp, dst)                  # replaces the link to FlightGear's sun.png, never writes through it
             out.append(f"--prop:/environment/mga-space-weather/sun-image-time={time.strftime('%Y-%m-%dT%H:%M', time.gmtime(s.stat().st_mtime))}")
         except Exception as e:
             print(f"space-weather: sun image not used ({e})", file=sys.stderr)

@@ -167,4 +167,15 @@ for rel, text in texts.items():          # write only once every anchor matched
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(text)
     print("wrote", dst)
+# Sky textures: link FlightGear's own, so a FlightGear built with the fgfs-mga sun patch can take the whole set
+# from here; space-weather.py then swaps sun.png for one made from today's NASA SDO image.
+sky = out / "Textures/Sky"
+sky.mkdir(parents=True, exist_ok=True)
+for f in sorted((root / "Textures/Sky").iterdir()):
+    d = sky / f.name
+    if d.exists() and not d.is_symlink():      # a live sun already made: keep it
+        continue
+    if d.is_symlink():
+        d.unlink()
+    d.symlink_to(f)
 (out / "fgdata-version").write_text((root / "version").read_text())
