@@ -16,8 +16,8 @@ MATERIAL "seat" rgb 0.090 0.090 0.080 amb 0.25 0.25 0.25 emis 0.0 0.0 0.0 spec 0
 MATERIAL "texpanel" rgb 0.920 0.920 0.920 amb 0.40 0.40 0.40 emis 0.0 0.0 0.0 spec 0.08 0.08 0.08 shi 8 trans 0.00
 MATERIAL "texlit" rgb 1.000 1.000 1.000 amb 0.30 0.30 0.30 emis 1.0 1.0 1.0 spec 0.30 0.30 0.30 shi 60 trans 0.00
 MATERIAL "hudglass" rgb 0.550 0.750 0.600 amb 0.20 0.20 0.20 emis 0.0 0.0 0.0 spec 0.90 0.90 0.90 shi 100 trans 0.85
-MATERIAL "plume" rgb 0.550 0.500 1.000 amb 0.20 0.20 0.20 emis 1.0 1.0 1.0 spec 0.00 0.00 0.00 shi 1 trans 0.78
-MATERIAL "diamond" rgb 1.000 0.780 0.400 amb 0.20 0.20 0.20 emis 1.0 1.0 1.0 spec 0.00 0.00 0.00 shi 1 trans 0.45
+MATERIAL "plume" rgb 0.550 0.500 1.000 amb 0.20 0.20 0.20 emis 1.0 1.0 1.0 spec 0.00 0.00 0.00 shi 1 trans 0.84
+MATERIAL "diamond" rgb 1.000 0.780 0.400 amb 0.20 0.20 0.20 emis 1.0 1.0 1.0 spec 0.00 0.00 0.00 shi 1 trans 0.25
 MATERIAL "hotedge" rgb 0.060 0.060 0.070 amb 0.15 0.15 0.15 emis 0.0 0.0 0.0 spec 0.30 0.30 0.30 shi 40 trans 0.00
 OBJECT world
 kids 17
