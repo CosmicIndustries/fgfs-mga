@@ -131,3 +131,19 @@ Built by `tools/cockpit.py` (layout, live displays) and `tools/pitart.py` (panel
 - Flight models are unchanged (the generated FDM files are identical to round 4).
 - Pilot's-eye check renders: `results/cockpit-r5-*.png`.
 - Walker: with `aircraft/aquila-walker` installed, the walker steps out beside each crewed jet in the Aquila flight suit, wearing the Aquila jet helmet on the F-47, F/A-XX, X-59, SR-72 and B-21.
+
+## Supersonic and hypersonic (Dec 10 2026)
+
+For the F-47, F/A-XX, X-59 and SR-72 (tools/supersonic.py, switched off with COSMIC_SUPERSONIC=0):
+
+- **The boom is heard outside, never in the cockpit.** Past Mach 1, a listener ahead of the Mach cone hears nothing of the jet: in an outside view the engine sound is cut until the cone arrives. When the cone sweeps over a listener standing still (tower or fly-by view), the N-wave's double crack plays, quieter with distance (overpressure falls about as distance^-3/4). A view that rides along with the jet (chase, helicopter) can sit ahead of the cone and hear nothing, but never hears a boom, because the shock never sweeps over it.
+- **X-59:** NASA's low-boom demonstrator gets a rounded, soft double knock at about a quarter of the loudness instead of a crack.
+- **Afterburner:** a plume about 4.5 nozzle diameters long that grows with the burner and warms from faint blue-violet at light burner to orange-yellow in full burner, and shock diamonds about a diameter apart in full burner. Only while the engine is making thrust, so the SR-72's turbines show no flame above Mach 3.4, where they shut down. Dry power shows no flame.
+- **SR-72 heat:** nose cap, wing and fin leading edges and the inlet lip glow as their temperature passes the Draper point (about 800 K). Edge temperature is taken as 0.8 of stagnation temperature, T0 = T(1 + 0.2 M^2). That gives dull red near Mach 5 and orange-red near Mach 6 at cruise height, and nothing at SR-71 speeds (Mach 3.2, about 600 K).
+- The boom sounds are synthesized by the build (an N-wave with a ground reflection and a rumble tail), not recordings.
+
+2-minute checks on the ROCK 5B+ (tools/board/sstest.sh):
+- F/A-XX at Mach 1.04, 3,000 ft, full burner: in the fly-by view the listener went quiet ahead of the cone and heard one boom per pass (8 in 60 s). In chase and helicopter views, no boom, including when the camera swung round.
+- SR-72 at Mach 4.8 and 80,000 ft: edge temperature about 980 to 1,015 K, nose and edges dull red.
+- The first checks showed a false boom when switching views and a plume on the SR-72's shut-down turbines; both are fixed.
+- The F-22 is a separate model (f22/) and isn't covered yet.

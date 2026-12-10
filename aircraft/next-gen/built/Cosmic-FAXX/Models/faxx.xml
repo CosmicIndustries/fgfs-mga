@@ -54,6 +54,15 @@
     <center> <x-m>19.600</x-m> <y-m>-0.650</y-m> <z-m>-0.050</z-m> </center>
   </animation>
   <animation>
+    <type>material</type>
+    <object-name>ab_plume_0</object-name>
+    <emission>
+      <red-prop>/sim/cosmic/ab/plume-r[0]</red-prop>
+      <green-prop>/sim/cosmic/ab/plume-g[0]</green-prop>
+      <blue-prop>/sim/cosmic/ab/plume-b[0]</blue-prop>
+    </emission>
+  </animation>
+  <animation>
     <type>select</type>
     <object-name>ab_plume_1</object-name>
     <condition> <and> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.03</value> </greater-than> <greater-than> <property>/engines/engine[1]/thrust_lb</property> <value>500</value> </greater-than> </and> </condition>
@@ -72,6 +81,15 @@
     <y-factor>0.3</y-factor> <y-offset>0.7</y-offset>
     <z-factor>0.3</z-factor> <z-offset>0.7</z-offset>
     <center> <x-m>19.600</x-m> <y-m>0.650</y-m> <z-m>-0.050</z-m> </center>
+  </animation>
+  <animation>
+    <type>material</type>
+    <object-name>ab_plume_1</object-name>
+    <emission>
+      <red-prop>/sim/cosmic/ab/plume-r[1]</red-prop>
+      <green-prop>/sim/cosmic/ab/plume-g[1]</green-prop>
+      <blue-prop>/sim/cosmic/ab/plume-b[1]</blue-prop>
+    </emission>
   </animation>
 
 </PropertyList>

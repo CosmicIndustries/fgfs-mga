@@ -7,7 +7,8 @@ What is modelled, and why:
   ahead of the cone, and the boom plays when the cone sweeps over the viewer.
 - Boom strength falls with distance (overpressure goes roughly as distance^-3/4). The X-59 is NASA's low-boom
   demonstrator, so it gets a softer, rounded thump at about a quarter of the loudness.
-- Afterburner: a faint blue-violet plume that grows with the burner, and shock diamonds about one nozzle
+- Afterburner: a plume that grows with the burner and warms from faint blue-violet at light burner to
+  orange-yellow in full burner, and shock diamonds about one nozzle
   diameter apart in full burner. Dry thrust shows no flame.
 - SR-72 heat: edge temperature taken as 0.8 of the stagnation temperature T0 = T(1 + 0.2 M^2) (radiation
   keeps the skin below T0). Visible glow starts near 800 K (the Draper point), so it shows from about Mach 4.5
@@ -93,6 +94,16 @@ def model_xml(name):
     <center> <x-m>%.3f</x-m> <y-m>%.3f</y-m> <z-m>%.3f</z-m> </center>
   </animation>
 """ % (i, b, lit, i, b, lit, i, i, b, x, y, z))
+        out.append("""  <animation>
+    <type>material</type>
+    <object-name>ab_plume_%d</object-name>
+    <emission>
+      <red-prop>/sim/cosmic/ab/plume-r[%d]</red-prop>
+      <green-prop>/sim/cosmic/ab/plume-g[%d]</green-prop>
+      <blue-prop>/sim/cosmic/ab/plume-b[%d]</blue-prop>
+    </emission>
+  </animation>
+""" % (i, i, i, i))
     if JETS[name].get("heat"):
         out.append("""  <animation>
     <type>material</type>
@@ -114,6 +125,7 @@ def nasal(name):
 var S = "/sim/cosmic/sonic/";
 var BOOM_SCALE = %.2f;
 var HEAT = %d;
+var NOZ = %s;
 var was_ahead = 0; var last_view = -1; var t_boom = -100; var t_view = 0; var ahead_s = 0; var last_vw = nil;
 setprop(S ~ "silent", 0); setprop(S ~ "boom", 0); setprop(S ~ "boom-vol", 0); setprop(S ~ "booms", 0);
 var glow = [[800, 0, 0, 0], [950, 0.18, 0.02, 0], [1100, 0.45, 0.07, 0.01], [1300, 0.80, 0.20, 0.04], [1500, 1.0, 0.38, 0.10], [1800, 1.0, 0.60, 0.30]];
@@ -166,6 +178,12 @@ var tick = func {
   ahead_s = (ahead and now - t_view >= 1.0) ? ahead_s + 0.05 : 0;
   was_ahead = ahead; last_view = view;
   setprop(S ~ "silent", ahead);
+  foreach (var i; NOZ) {
+    var b = getprop("/fdm/jsbsim/fcs/burner-pos-" ~ i) or 0;
+    setprop("/sim/cosmic/ab/plume-r[" ~ i ~ "]", 0.55 + 0.45 * b);
+    setprop("/sim/cosmic/ab/plume-g[" ~ i ~ "]", 0.50 + 0.12 * b);
+    setprop("/sim/cosmic/ab/plume-b[" ~ i ~ "]", 1.00 - 0.65 * b);
+  }
   if (HEAT) {
     var T = (getprop("/environment/temperature-degc") or 15) + 273.15;
     var Tw = 0.8 * T * (1 + 0.2 * m * m);
@@ -177,7 +195,7 @@ var tick = func {
 };
 var t = maketimer(0.05, tick);
 t.start();
-""" % (name, 0.3 if j["boom"] == "thump" else 1.0, 1 if j.get("heat") else 0)
+""" % (name, 0.3 if j["boom"] == "thump" else 1.0, 1 if j.get("heat") else 0, "[" + ", ".join(str(k) for k in sorted(j["nozzles"])) + "]")
 
 
 def write_wav(path, name):
