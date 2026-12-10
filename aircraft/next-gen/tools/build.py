@@ -854,8 +854,8 @@ def cockpit(name, spec, objs):
     pit = Obj("cockpit"); screens = Obj("cockpit_displays"); placements = []; movers = []
     half = 0.36 if kind == "fighter" else abs(ey) + 0.42
     xp = ex - 0.72                                            # panel face, 0.72 m ahead of the eyes
-    box(pit, xp - 0.04, 0, ez - 0.36, 0.08, 2 * half, 0.42, PANEL)          # main panel
-    box(pit, xp - 0.10, 0, ez - 0.13, 0.30, 2 * half + 0.04, 0.04, PANEL)   # glareshield
+    box(pit, xp - 0.04, 0, ez - 0.40, 0.08, 2 * half, 0.46, PANEL)          # main panel, top 0.17 m below the eyes
+    box(pit, xp - 0.02, 0, ez - 0.155, 0.12, 2 * half + 0.04, 0.03, PANEL)  # glareshield lip over the panel
     box(pit, ex - 0.1, 0, ez - 1.02, 1.5, 2 * half + 0.1, 0.04, PANEL)      # floor
     for s in seats:
         box(pit, ex + 0.38, s, ez - 0.40, 0.14, 0.50, 0.80, SEAT)           # seat back
@@ -866,9 +866,9 @@ def cockpit(name, spec, objs):
     for s in seats:                                            # display glass in front of each pilot
         w = 0.20 if kind == "fighter" else 0.17
         for dy in (-0.13, 0.13):
-            box(screens, xp + 0.002, s + dy, ez - 0.34, 0.006, w, 0.16, SCREEN)
+            box(screens, xp + 0.002, s + dy, ez - 0.33, 0.006, w, 0.18, SCREEN)
         for i, (g, path) in enumerate(GAUGES):                # standby gauges down the middle of each panel
-            col = [(0, -0.23), (0, -0.335), (0, -0.44), (0, -0.53), (0.09, -0.44)][i]   # ADI is 114 mm, the rest 80 mm
+            col = [(0, -0.22), (0, -0.325), (0, -0.43), (0, -0.52), (0.09, -0.43)][i]   # ADI is 114 mm, the rest 80 mm
             placements.append((g, path, xp + 0.004, s + col[0] * (1 if s >= 0 else -1), ez + col[1]))
         if kind in ("fighter", "sidebyside"):                  # side-stick on the right console / centre stick
             st = Obj("stick" if s == seats[0] else "stick_r")
@@ -1058,7 +1058,7 @@ def set_xml(spec):
         <x-offset-m archive="y">%.2f</x-offset-m>
         <y-offset-m archive="y">%.2f</y-offset-m>
         <z-offset-m archive="y">%.2f</z-offset-m>
-        <pitch-offset-deg>-8</pitch-offset-deg>
+        <pitch-offset-deg>%d</pitch-offset-deg>
       </config>
     </view>%s%s
   </sim>
@@ -1070,7 +1070,7 @@ def set_xml(spec):
   </engines>%s%s
 </PropertyList>
 """ % (spec["title"], spec["title"], spec["name"], spec["folder"], spec["folder"], spec["name"],
-       ("\n      <name>%s</name>" % spec["view_name"]) if spec.get("view_name") else "", ey, ez, ex,
+       ("\n      <name>%s</name>" % spec["view_name"]) if spec.get("view_name") else "", ey, ez, ex, -14 if spec.get("cockpit") else -8,
        ("\n    <hud> <path n=\"1\">Huds/default.xml</path> <visibility n=\"1\">true</visibility> </hud>" if spec["name"] in HUD_TYPES or spec.get("hud") else ""),
        ("\n    <systems> <property-rule n=\"100\"> <name>maritime-controls</name> <path>Aircraft/%s/Systems/maritime-controls.xml</path> </property-rule> </systems>" % spec["folder"]) if spec.get("maritime") else "",
        engines,
