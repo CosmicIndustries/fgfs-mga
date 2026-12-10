@@ -30,7 +30,7 @@ OUT="$FG_HOME/MGA/fleet-scenery-audit-$(date +%Y%m%d-%H%M%S).txt"
  done
  echo
  echo "Scenery checks for requested operating areas:"
- for airport in PAHO KMCN KBQK; do
+ for airport in PAHO KEZM KBQK; do
   echo "--- $airport"
   echo "TerraSync directory: $FG_HOME/TerraSync"
   if [[ -d "$FG_HOME/TerraSync" ]]; then
@@ -42,6 +42,6 @@ OUT="$FG_HOME/MGA/fleet-scenery-audit-$(date +%Y%m%d-%H%M%S).txt"
  done
  echo
  echo "Safe next step: launch each airport once with automatic scenery downloads enabled and allow TerraSync to finish; do not delete cache directories to force refresh."
- echo "PAHO = Homer, Alaska; KMCN = Middle Georgia Regional (MGA area); KBQK = Brunswick Golden Isles."
+ echo "PAHO = Homer, Alaska; KEZM = Heart of Georgia Regional, Eastman (MGA campus); KBQK = Brunswick Golden Isles."
 } | tee "$OUT"
 echo "Report: $OUT"
