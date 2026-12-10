@@ -67,6 +67,16 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
 - Moon: FlightGear lit it with the scene's sun light, which it darkens at night, so the full moon was dim grey.
   The overlay lights it by the sun's direction alone (Lommel-Seeliger, so the full moon stays bright to its edge) and
   takes its colours from FlightGear's own measured lunar map (Textures/Sky/moon_color.png).
+- Aurora from live space weather: fgfs-mga reads the latest observed planetary Kp index (NOAA SWPC,
+  cached 20 min, under 6 h old when offline, else no aurora) and `mga-aurora.nas` turns on FlightGear's own ALS
+  aurora only where it would really be seen: under the auroral oval (equatorward edge about 66 - 2 x Kp degrees
+  geomagnetic) it fills the sky, up to 6 degrees further out it sits low on the poleward horizon, elsewhere
+  nothing. Over Georgia (about 41 deg geomagnetic) that takes a Kp 8-9 storm, as in May 2024. Live Kp is only used
+  while the sim clock is within 3 hours of real time. The overlay aims it at the magnetic pole (FlightGear drew it
+  toward the sun's azimuth) and draws it 3.5x brighter, like the stars, so it shows on a small screen.
+  Southern-hemisphere aurora isn't drawn yet. `--no-live-sky` or LIVE_SKY=0 turns it off.
+- Sunspots: not shown. FlightGear draws the sun as a saturated white disc, so a real sunspot image (space-weather.py
+  can make one from NASA SDO) doesn't show, and the eye can't see them at that brightness either.
 - Sun and moon sizes: FlightGear drew them at their mean sizes (0.533 and 0.518 deg) every day.
   `flightgear-2024.1.7/flightgear-sky-sun-moon-distance.patch` (src/Viewer/renderer.cxx) places them at the real
   distance for the date from FlightGear's own ephemeris, so the moon goes 0.49 to 0.57 deg and the sun 0.524 to
