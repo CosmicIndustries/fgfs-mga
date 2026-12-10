@@ -1393,6 +1393,14 @@ def sound_xml(spec):
             '<PropertyList>\n <fx>\n%s </fx>\n</PropertyList>\n' % (spec["title"], "".join(fx)))
 
 
+def outside_views_xml(spec):
+    """Outside views look at the centre of gravity, not the model origin at the nose; otherwise a 20 to 32 m
+    jet puts the chase camera over its own spine with the tail and exhaust out of frame (seen Dec 10)."""
+    return "".join("""
+    <view n="%d"> <config> <target-z-offset-m archive="y" type="double">%.1f</target-z-offset-m> </config> </view>"""
+                   % (n, spec["cg"][0]) for n in (1, 2, 3, 4, 5, 6))
+
+
 def set_xml(spec):
     ex, ey, ez = spec["eye"]
     engines = "\n".join('      <engine n="%d"> <running>true</running> </engine>' % i for i in range(len(spec["engines"])))
@@ -1421,7 +1429,7 @@ def set_xml(spec):
         <z-offset-m archive="y">%.2f</z-offset-m>
         <pitch-offset-deg>%d</pitch-offset-deg>%s
       </config>
-    </view>%s%s%s
+    </view>%s%s%s%s
   </sim>
   <controls>
     <gear> <brake-parking>1</brake-parking> </gear>
@@ -1435,6 +1443,7 @@ def set_xml(spec):
        spec["cockpit"]["view"][0] if spec.get("cockpit") else -8,
        ("\n        <default-field-of-view-deg type=\"double\">%d</default-field-of-view-deg>" % spec["cockpit"]["view"][1]) if spec.get("cockpit") else "",
        ("\n    <hud> <path n=\"1\">Huds/default.xml</path> <visibility n=\"1\">true</visibility> </hud>" if (spec["name"] in HUD_TYPES and spec["name"] not in cockpitlib.HMD) or spec.get("hud") else ""),
+       outside_views_xml(spec),
        neonui.style_xml(),
        ("\n    <systems> <property-rule n=\"100\"> <name>maritime-controls</name> <path>Aircraft/%s/Systems/maritime-controls.xml</path> </property-rule> </systems>" % spec["folder"]) if spec.get("maritime") else "",
        engines,
