@@ -9,7 +9,7 @@ mkdir -p $HOME/cosmic-fleet/round4
 B=$HOME/cosmic-fleet/round4/backup-$(date +%Y%m%d-%H%M%S).tgz
 tar -czf "$B" -C "$AC" Cosmic-AT502B Cosmic-AT802
 echo "backup: $B"
-[ -f "$FGROOT/Fonts/led.txf" ] || export COSMIC_GUIDANCE_FONT=helvetica_medium.txf
+[ -f "$FGROOT/Fonts/courier-bold.txf" ] || export COSMIC_GUIDANCE_FONT=helvetica_medium.txf
 OUT=$(mktemp -d)
 python3 "$SRC/tools/round4/make_round4.py" "$OUT"
 for P in AT502B AT802; do

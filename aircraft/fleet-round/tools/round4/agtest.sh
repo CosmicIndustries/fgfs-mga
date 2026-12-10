@@ -52,7 +52,7 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     if (t >= 72.5 and !shot["c5"]) { shot["c5"] = 1; fgcommand("screen-capture"); print("AGSHOT dump"); }
     if (t >= 74 and !shot["d0"]) { shot["d0"] = 1; setprop("/controls/ag/dump", 0); }
     var I = "/instrumentation/ag/";
-    printf("AG t=%.0f ias=%.0f gs=%.0f agl=%.0f roll=%.1f hdg=%.0f rpm=%.0f spray=%d dump=%d open=%d psi=%.1f gpm=%.1f gpa=%.2f set=%.1f gal=%.1f lb=%.0f sw=%d xte=%.1f led=%d ab=%d ac=%.2f | %s | %s | %s | %s",
+    printf("AG t=%.1f ias=%.0f gs=%.0f agl=%.0f roll=%.1f hdg=%.0f rpm=%.0f spray=%d dump=%d open=%d psi=%.1f gpm=%.1f gpa=%.2f set=%.1f gal=%.1f lb=%.0f sw=%d xte=%.1f led=%d ab=%d ac=%.2f | %s | %s | %s | %s",
       t, getprop("/velocities/airspeed-kt") or 0, getprop("/velocities/groundspeed-kt") or 0,
       getprop("/position/altitude-agl-ft") or 0, getprop("/orientation/roll-deg") or 0, getprop("/orientation/heading-deg") or 0,
       getprop("/engines/engine[0]/rpm") or 0, getprop("/controls/ag/spray") or 0, getprop("/controls/ag/dump") or 0,
@@ -69,7 +69,7 @@ printf 'source $HOME/.config/fgfs-mga/config\nFG_HOME_DIR=/tmp/fgcheck-home\n' >
 t0=$SECONDS
 FGFS_MGA_CONF=/tmp/fgfs-mga-ag.conf timeout 125 fgfs-mga $P fast --airport KEZM --no-addons --no-photoscenery \
   --no-terrasync --input off --no-ffb --no-memprotect --no-tune --window 1280x720 --disable-sound \
-  -- --in-air --altitude=480 --vc=115 --heading=270 --prop:/sim/rendering/particles=true \
+  -- --in-air --altitude=480 --vc=100 --heading=270 --prop:/sim/rendering/particles=true \
   --prop:/sim/paths/screenshot-dir=$OUT --prop:/sim/weight[1]/weight-lb=$HOP > $OUT/run.log 2>&1 &
 for t in ${SHOTS:-110}; do
   while [ $((SECONDS - t0)) -lt $t ]; do sleep 1; done
