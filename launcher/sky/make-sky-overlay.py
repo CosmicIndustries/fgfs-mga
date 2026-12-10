@@ -6,6 +6,7 @@ OUT/fgdata-version matches FG_ROOT/version (--no-sky or SKY=0 in the config leav
  - Shaders/hazes.frag fog_func: above 6 km, thin the haze by the mean air density of the column below
    the eye (scale height 8.5 km), so the ground under a high jet isn't veiled white.
  - Effects/moon.eff + Shaders/mga-moon.*: the moon lit by the sun's direction (it was dim grey at night).
+ - Shaders/skydome-ALS.frag aurora: 3.5x brighter so it can be seen on a small screen (same place and colour).
  - Effects/stars.eff: stars drawn as 2-pixel points so they can be seen on a small screen.
  - Shaders/skydome-ALS.frag: from above the haze layer, the ground past the drawn terrain shows through
    the haze (aerial perspective, clearer looking down, hazier toward the horizon) instead of one flat
@@ -74,7 +75,19 @@ EDITS = {
   "\t\tcolor = mix(color, mix(color, mgaGround, mgaT), mgaBelow);\n"
   "\t\t}\n"
   "\t}\n\n"
-  "// blur the upper skydome edge when we're outside the atmosphere\n")],
+  "// blur the upper skydome edge when we're outside the atmosphere\n"),
+ ("  color.rgb += auroraBaseColor * aurora_v * aurora_h * aurora_fade_in * aurora_visible_strength * aurora_strength;\n",
+  "  // fgfs-mga sky: like the stars, the aurora as drawn (green at most 0.2) is far dimmer on a small\n"
+  "  // screen than a real display looks to dark-adapted eyes; same place, shape and colour, 3.5x brighter.\n"
+  "  color.rgb += 3.5 * auroraBaseColor * aurora_v * aurora_h * aurora_fade_in * aurora_visible_strength * aurora_strength;\n"),
+ ("uniform float aurora_strength;\n",
+  "uniform float aurora_strength;\n"
+  "uniform float mga_aurora_dirx;   // fgfs-mga sky: toward the magnetic pole, in the dome's frame (mga-aurora.nas)\n"
+  "uniform float mga_aurora_diry;\n"),
+ ("  vec3 direction = vec3 (1.0, 0.0, 0.0);\n",
+  "  // fgfs-mga sky: the dome's x axis points at the sun's azimuth, so (1,0,0) put the aurora under the sun.\n"
+  "  vec3 direction = vec3 (mga_aurora_dirx, mga_aurora_diry, 0.0);\n"
+  "  if (dot(direction, direction) < 0.25) {direction = vec3 (1.0, 0.0, 0.0);}\n")],
 }
 NEW = {   # whole new files, fgfs-mga's own (GPL-2.0-or-later)
  "Shaders/mga-moon.vert": """#version 120
@@ -113,6 +126,27 @@ void main()
 }
 """,
 }
+def skydome_eff(text):
+    """Bind the two aurora-direction uniforms in Effects/skydome.eff (every technique that has aurora_strength)."""
+    par = "<aurora_strength><use>/environment/aurora/strength</use></aurora_strength>"
+    if text.count(par) != 1:
+        sys.exit("Effects/skydome.eff: anchor found %d times; not writing the overlay" % text.count(par))
+    text = text.replace(par, par + "\n    <mga_aurora_dirx><use>/environment/aurora/mga-dir-x</use></mga_aurora_dirx>"
+                                 "\n    <mga_aurora_diry><use>/environment/aurora/mga-dir-y</use></mga_aurora_diry>")
+    block = "".join("<uniform>\n        <name>mga_aurora_dir%s</name>\n        <type>float</type>\n"
+                    "        <value><use>mga_aurora_dir%s</use></value>\n      </uniform>\n      " % (ax, ax) for ax in "xy")
+    starts, j = [], text.find("<name>aurora_strength</name>")
+    while j >= 0:
+        u = text.rfind("<uniform>", 0, j)
+        if u < 0:
+            sys.exit("Effects/skydome.eff: uniform block not found; not writing the overlay")
+        starts.append(u)
+        j = text.find("<name>aurora_strength</name>", j + 1)
+    if not starts:
+        sys.exit("Effects/skydome.eff: no aurora uniform; not writing the overlay")
+    for u in reversed(starts):
+        text = text[:u] + block + text[u:]
+    return text
 texts = {}
 for rel, edits in EDITS.items():
     text = (root / rel).read_text()
@@ -122,7 +156,12 @@ for rel, edits in EDITS.items():
             sys.exit(f"{rel}: anchor found {n} times, FlightGear changed this shader; not writing the overlay")
         text = text.replace(old, new)
     texts[rel] = text
+texts["Effects/skydome.eff"] = skydome_eff((root / "Effects/skydome.eff").read_text())
 texts.update(NEW)
+for extra in ("space-weather.py", "mga-aurora.nas"):   # live aurora, run by fgfs-mga (LIVE_SKY)
+    src = pathlib.Path(__file__).resolve().parent / extra
+    if src.exists():
+        texts[extra] = src.read_text()
 for rel, text in texts.items():          # write only once every anchor matched
     dst = out / rel
     dst.parent.mkdir(parents=True, exist_ok=True)
