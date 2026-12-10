@@ -186,7 +186,37 @@
           3000 0.2
         </tableData> </table>
       </product> </function> </fcs_function>
-      <summer name="fcs/elevator-sum"> <input>fcs/pitch-trim-sum</input> <input>fcs/pitch-damper</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
+      <lag_filter name="fcs/fbw-stick"> <input>fcs/elevator-cmd-norm</input> <c1>6</c1> </lag_filter>
+      <fcs_function name="fcs/fbw-q-cmd"> <function> <max> <min>
+        <product> <property>fcs/fbw-stick</property> <table> <independentVar>fcs/fbw-stick</independentVar> <tableData> -1 -0.6000
+ 0 -0.6000
+ 1 -0.3600 </tableData> </table> </product>
+        <quotient> <value>270.262</value> <max> <value>150</value> <property>velocities/vt-fps</property> </max> </quotient>
+        <table> <independentVar>aero/alpha-deg</independentVar> <tableData> 14.0 0.6000
+ 18.0 0
+ 24.0 -0.3 </tableData> </table>
+      </min>
+        <quotient> <value>-128.696</value> <max> <value>150</value> <property>velocities/vt-fps</property> </max> </quotient>
+        <table> <independentVar>aero/alpha-deg</independentVar> <tableData> -20 0.3
+ -12 0
+ -8 -0.3600 </tableData> </table>
+      </max> </function> </fcs_function>
+      <summer name="fcs/fbw-q-error"> <input>fcs/fbw-q-cmd</input> <input>-velocities/q-aero-rad_sec</input> </summer>
+      <fcs_function name="fcs/fbw-reset"> <function> <ifthen> <or> <lt> <property>velocities/vc-kts</property> <value>55</value> </lt> <eq> <property>gear/unit[0]/WOW</property> <value>1</value> </eq> <eq> <property>simulation/sim-time-sec</property> <property>fcs/fbw-last-time</property> </eq> </or> <value>1</value> <value>0</value> </ifthen> </function> </fcs_function>
+      <integrator name="fcs/fbw-integrator"> <input>fcs/fbw-q-error</input> <c1>2.500</c1> <trigger>fcs/fbw-reset</trigger> <clipto><min>-1</min><max>1</max></clipto> </integrator>
+      <fcs_function name="fcs/fbw-elevator"> <function> <difference> <product> <value>-22.276</value> <property>fcs/fbw-q-error</property>
+        <quotient> <value>1</value> <max> <value>25</value> <property>aero/qbar-psf</property> </max> </quotient> <table> <independentVar>velocities/mach</independentVar> <tableData> 0 1
+ 0.9 1
+ 1.2 1.333
+ 2.0 1.818
+ 4.0 2.857
+ 8.0 4.0 </tableData> </table> </product> <sum> <property>fcs/fbw-integrator</property> <product> <value>-1</value> <property>fcs/pitch-trim-cmd-norm</property> </product> </sum> </difference> </function>
+        <clipto><min>-1</min><max>1</max></clipto> </fcs_function>
+      <fcs_function name="fcs/fbw-last-time"> <function> <property>simulation/sim-time-sec</property> </function> </fcs_function>
+      <fcs_function name="fcs/fbw-weight"> <function> <product> <difference> <value>1</value> <property>gear/unit[0]/WOW</property> </difference> <table> <independentVar>velocities/vc-kts</independentVar> <tableData> 55 0
+ 75 1 </tableData> </table> </product> </function> </fcs_function>
+      <summer name="fcs/elevator-direct"> <input>fcs/pitch-trim-sum</input> <input>fcs/pitch-damper</input> <clipto><min>-1</min><max>1</max></clipto> </summer>
+      <fcs_function name="fcs/elevator-sum"> <function> <sum> <product> <property>fcs/fbw-weight</property> <property>fcs/fbw-elevator</property> </product> <product> <difference> <value>1</value> <property>fcs/fbw-weight</property> </difference> <property>fcs/elevator-direct</property> </product> </sum> </function> <clipto><min>-1</min><max>1</max></clipto> </fcs_function>
       <aerosurface_scale name="fcs/elevator-control"> <input>fcs/elevator-sum</input> <range><min>-0.4500</min><max>0.4500</max></range> <output>fcs/elevator-pos-rad</output> </aerosurface_scale>
       <aerosurface_scale name="fcs/elevator-normalizer"> <input>fcs/elevator-pos-rad</input> <domain><min>-0.4500</min><max>0.4500</max></domain> <range><min>-1</min><max>1</max></range> <output>fcs/elevator-pos-norm</output> </aerosurface_scale>
     </channel>

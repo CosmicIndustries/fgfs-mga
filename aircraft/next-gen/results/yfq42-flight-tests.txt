@@ -11,10 +11,10 @@ brakes off, idle 60 s              PASS  rolls to 0.6 kt
 hands-off 3000 ft 202 kt gear down PASS  trimmed, 30 s hands-off: altitude +3 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 9 deg, bank 2 deg 30 s later, sideslip settles under 0.1 deg
 hands-off 3000 ft 285 kt           PASS  trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 11 deg, bank 2 deg 30 s later, sideslip settles under 0.1 deg
 hands-off 35000 ft M0.8            PASS  trimmed, 30 s hands-off: altitude +12 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 12 deg, bank 3 deg 30 s later, sideslip settles under 0.0 deg
-takeoff (full dry power), rotate 150 kt PASS  airborne at 179 kt after 3461 ft of runway at 9.7 deg pitch (max 9.7 on the runway); anything but wheels touched: no; 15 s later 368 ft
+takeoff (full dry power), rotate 150 kt PASS  airborne at 185 kt after 3732 ft of runway at 9.1 deg pitch (max 9.1 on the runway); anything but wheels touched: no; 15 s later 366 ft
 cruise 35000 ft Mach 0.80          PASS  holds it at 78% throttle, 1028 lb/h; with 85% of 5800 lb fuel: about 4.8 h, 2218 nm (no climb or reserve)
 top speed at 30000 ft (dry)        PASS  reaches Mach 0.94; target about 0.90
 service ceiling (half fuel)        PASS  still climbing 100 ft/min at 52135 ft; target 45000 ft or more
-catapult launch, full weight (17600 lb) PASS  launch bar down, shuttle 64000 lbf: off the end at 160 kt after 309 ft in 2.3 s, peak 3.8 g; sank 6 ft below the deck (water at 60 ft); 25 s after the shot +811 ft and climbing 3916 ft/min; anything but wheels touched: no
+catapult launch, full weight (17600 lb) PASS  launch bar down, shuttle 64000 lbf: off the end at 160 kt after 309 ft in 2.3 s, peak 3.8 g; sank 4 ft below the deck (water at 60 ft); 25 s after the shot +822 ft and climbing 3830 ft/min; anything but wheels touched: no
 arrested landing, 150 kt approach, 13540 lb PASS  trimmed on the glide slope; touchdown at 15.4 ft/s sink, 150 kt, 6.9 deg pitch; wire run-out 317 ft in 2.5 s, peak 3.1 g; anything but wheels touched: no
 ALL PASS

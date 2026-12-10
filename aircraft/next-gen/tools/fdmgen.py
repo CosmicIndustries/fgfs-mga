@@ -323,7 +323,13 @@ def fdm_xml(p):
           '      <fcs_function name="fcs/pitch-damper"> <function> <product> <property>velocities/q-aero-rad_sec</property> <value>%.3f</value>' % fcs["kq"],
           '        <table> <independentVar>aero/qbar-psf</independentVar> <tableData>\n          0 1.0\n          100 1.0\n          400 0.6\n          1000 0.35\n          3000 0.2\n        </tableData> </table>',
           '      </product> </function> </fcs_function>',
-          '      <summer name="fcs/elevator-sum"> <input>fcs/pitch-trim-sum</input> <input>fcs/pitch-damper</input> <clipto><min>-1</min><max>1</max></clipto> </summer>',
+        ] + fbw_pitch_xml(p, iyy, S_ft2, c_ft) + [
+          '      <summer name="fcs/elevator-direct"> <input>fcs/pitch-trim-sum</input> <input>fcs/pitch-damper</input> <clipto><min>-1</min><max>1</max></clipto> </summer>',
+          ('      <fcs_function name="fcs/elevator-sum"> <function> <sum>'
+           ' <product> <property>fcs/fbw-weight</property> <property>fcs/fbw-elevator</property> </product>'
+           ' <product> <difference> <value>1</value> <property>fcs/fbw-weight</property> </difference> <property>fcs/elevator-direct</property> </product>'
+           ' </sum> </function> <clipto><min>-1</min><max>1</max></clipto> </fcs_function>') if fcs.get("gmax") else
+          '      <summer name="fcs/elevator-sum"> <input>fcs/elevator-direct</input> <clipto><min>-1</min><max>1</max></clipto> </summer>',
           '      <aerosurface_scale name="fcs/elevator-control"> <input>fcs/elevator-sum</input> <range><min>-%.4f</min><max>%.4f</max></range> <output>fcs/elevator-pos-rad</output> </aerosurface_scale>' % (fcs["de_max"], fcs["de_max"]),
           '      <aerosurface_scale name="fcs/elevator-normalizer"> <input>fcs/elevator-pos-rad</input> <domain><min>-%.4f</min><max>%.4f</max></domain> <range><min>-1</min><max>1</max></range> <output>fcs/elevator-pos-norm</output> </aerosurface_scale>' % (fcs["de_max"], fcs["de_max"]),
           '    </channel>',
@@ -398,3 +404,40 @@ def fdm_xml(p):
     o += coef("YAW", "Cnda", "Adverse yaw", QS + ["metrics/bw-ft", "fcs/left-aileron-pos-rad"], "        <value>%.4f</value>" % a.get("Cnda", -0.002))
     o += ['    </axis>', "  </aerodynamics>", "</fdm_config>"]
     return "\n".join(o) + "\n"
+
+
+def fbw_pitch_xml(p, iyy, S_ft2, c_ft):
+    """Fly-by-wire pitch law (Cosmic Dec 2026) for types with fcs['gmax'].
+    Stick commands pitch rate (neutral stick holds attitude, like the F-22), limited by
+    the type's g limits and an AoA limit, then dynamic inversion on Cmde plus an
+    integrator. Pitch trim (what JSBSim's trim routine moves) adds straight to the
+    elevator so the model trims; the stick alone commands pitch rate. Direct stick below ~65 kt and while the nose wheel is on the
+    ground (takeoff rotation, landing rollout), fly-by-wire once it lifts. The X-57 has no gmax and keeps direct stick, like the real one."""
+    f = p["fcs"]; a = p["aero"]
+    if not f.get("gmax"): return []
+    gmax, gmin = f["gmax"], f.get("gmin", -3.0)
+    qmax = f.get("qmax", 0.6); amax = f.get("amax", a["alpha_stall"] - 2.0)
+    w = f.get("fbw_w", 4.0); ki = f.get("fbw_ki", 2.5)
+    K = iyy * w / (S_ft2 * c_ft * abs(a["Cmde"]) * f["de_max"])
+    V = '<max> <value>150</value> <property>velocities/vt-fps</property> </max>'
+    return [
+        '      <lag_filter name="fcs/fbw-stick"> <input>fcs/elevator-cmd-norm</input> <c1>6</c1> </lag_filter>',
+        '      <fcs_function name="fcs/fbw-q-cmd"> <function> <max> <min>',
+        '        <product> <property>fcs/fbw-stick</property> <table> <independentVar>fcs/fbw-stick</independentVar> <tableData> -1 %.4f\n 0 %.4f\n 1 %.4f </tableData> </table> </product>' % (-qmax, -qmax, -0.6 * qmax),
+        '        <quotient> <value>%.3f</value> %s </quotient>' % ((gmax - 0.6) * 32.174, V),
+        '        <table> <independentVar>aero/alpha-deg</independentVar> <tableData> %.1f %.4f\n %.1f 0\n %.1f -0.3 </tableData> </table>' % (amax - 4, qmax, amax, amax + 6),
+        '      </min>',
+        '        <quotient> <value>%.3f</value> %s </quotient>' % ((gmin - 1.0) * 32.174, V),
+        '        <table> <independentVar>aero/alpha-deg</independentVar> <tableData> -20 0.3\n -12 0\n -8 %.4f </tableData> </table>' % (-0.6 * qmax),
+        '      </max> </function> </fcs_function>',
+        '      <summer name="fcs/fbw-q-error"> <input>fcs/fbw-q-cmd</input> <input>-velocities/q-aero-rad_sec</input> </summer>',
+        '      <fcs_function name="fcs/fbw-reset"> <function> <ifthen> <or> <lt> <property>velocities/vc-kts</property> <value>55</value> </lt>'
+        ' <eq> <property>gear/unit[0]/WOW</property> <value>1</value> </eq> <eq> <property>simulation/sim-time-sec</property> <property>fcs/fbw-last-time</property> </eq> </or> <value>1</value> <value>0</value> </ifthen> </function> </fcs_function>',
+        '      <integrator name="fcs/fbw-integrator"> <input>fcs/fbw-q-error</input> <c1>%.3f</c1> <trigger>fcs/fbw-reset</trigger> <clipto><min>-1</min><max>1</max></clipto> </integrator>' % ki,
+        '      <fcs_function name="fcs/fbw-elevator"> <function> <difference> <product> <value>%.3f</value> <property>fcs/fbw-q-error</property>' % (-K),
+        '        <quotient> <value>1</value> <max> <value>25</value> <property>aero/qbar-psf</property> </max> </quotient>'
+        ' <table> <independentVar>velocities/mach</independentVar> <tableData> 0 1\n 0.9 1\n 1.2 1.333\n 2.0 1.818\n 4.0 2.857\n 8.0 4.0 </tableData> </table> </product> <sum> <property>fcs/fbw-integrator</property> <product> <value>-1</value> <property>fcs/pitch-trim-cmd-norm</property> </product> </sum> </difference> </function>',
+        '        <clipto><min>-1</min><max>1</max></clipto> </fcs_function>',
+        '      <fcs_function name="fcs/fbw-last-time"> <function> <property>simulation/sim-time-sec</property> </function> </fcs_function>',  # unchanged time = JSBSim trim running: keep the integrator at zero
+        '      <fcs_function name="fcs/fbw-weight"> <function> <product> <difference> <value>1</value> <property>gear/unit[0]/WOW</property> </difference>'
+        ' <table> <independentVar>velocities/vc-kts</independentVar> <tableData> 55 0\n 75 1 </tableData> </table> </product> </function> </fcs_function>']

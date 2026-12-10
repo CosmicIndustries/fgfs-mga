@@ -70,3 +70,9 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
   arrested landings from a 3.5 deg glide slope at 13 to 15 ft/s stop in 313 to 317 ft at 2.2 to 3.1 g, nothing
   but wheels touching. Run `python3 tools/tests.py OUTDIR faxx carrier`.
 - `COSMIC_FITOUT=0 python3 tools/build.py OUTDIR` rebuilds the models without these additions.
+
+## Flight controls, round 3 (Dec 10 2026)
+
+- **Fly-by-wire pitch law** on every type but the X-57 (which flies with plain stick like the real one). The stick commands pitch rate, neutral stick holds attitude, and the law caps g and angle of attack: about 9 g for F-47, Fury, YFQ-42A and Vectis, 7.5 g for F/A-XX, 5 g for X-59, 3 g for B-21, RQ-180 and SR-72, 2.5 g for X-66A. Full aft stick used to pull 11 to 14 g and tumble. Below about 65 kt and while the nose wheel is on the ground the stick moves the elevator directly, so rotation and rollout feel normal. Pitch trim adds straight to the elevator, which keeps JSBSim's trim routine working.
+- **F-22**: the JSBSim f22.xml rate-command loop had no angle-of-attack limit (full aft stick went past 100 degrees and tumbled) and its lift curve was a straight line to CL 2.3 at 45 degrees. It now limits AoA to 60 degrees gear up and 22 degrees gear down, and lift rounds over to CL 1.84 near 40 degrees then falls off. The change is in `f22/f22-arcade-2026-12-10.patch`; re-apply it if `make_fdm.py` regenerates the file.
+- All flight tests re-run and passing; results in `results/` and `f22/results/fdm-test-results.txt`.
