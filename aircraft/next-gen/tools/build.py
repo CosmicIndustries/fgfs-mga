@@ -8,6 +8,7 @@ import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aclib import *          # noqa: F401,F403  (Obj, loft, body_of_revolution, cylinder, box, write_ac, materials)
 import fdmgen
+import cockpit as cockpitlib
 
 # ------------------------------------------------------------------ geometry helpers
 def lerp_pts(pts, y):
@@ -847,58 +848,35 @@ def cockpit(name, spec, objs):
         spec["eye"] = (round(nx - 0.25, 2), 0.0, round(sum(nz) / len(nz), 2))
         spec["view_name"] = "Nose camera"
         return
-    kind = COCKPIT.get(name)
-    if not kind: return
-    ex, ey, ez = spec["eye"]
-    seats = [ey] if kind == "fighter" else [ey, -ey]
-    pit = Obj("cockpit"); screens = Obj("cockpit_displays"); placements = []; movers = []
-    half = 0.36 if kind == "fighter" else abs(ey) + 0.42
-    xp = ex - 0.72                                            # panel face, 0.72 m ahead of the eyes
-    box(pit, xp - 0.04, 0, ez - 0.40, 0.08, 2 * half, 0.46, PANEL)          # main panel, top 0.17 m below the eyes
-    box(pit, xp - 0.02, 0, ez - 0.155, 0.12, 2 * half + 0.04, 0.03, PANEL)  # glareshield lip over the panel
-    box(pit, ex - 0.1, 0, ez - 1.02, 1.5, 2 * half + 0.1, 0.04, PANEL)      # floor
-    for s in seats:
-        box(pit, ex + 0.38, s, ez - 0.40, 0.14, 0.50, 0.80, SEAT)           # seat back
-        box(pit, ex + 0.12, s, ez - 0.82, 0.50, 0.50, 0.12, SEAT)           # cushion
-        box(pit, ex + 0.36, s, ez + 0.02, 0.16, 0.26, 0.20, SEAT)           # headrest
-    for side in (-1, 1):                                       # side consoles
-        box(pit, ex - 0.25, side * (half - 0.07), ez - 0.66, 0.9, 0.14, 0.10, PANEL)
-    for s in seats:                                            # display glass in front of each pilot
-        w = 0.20 if kind == "fighter" else 0.17
-        for dy in (-0.13, 0.13):
-            box(screens, xp + 0.002, s + dy, ez - 0.33, 0.006, w, 0.18, SCREEN)
-        for i, (g, path) in enumerate(GAUGES):                # standby gauges down the middle of each panel
-            col = [(0, -0.22), (0, -0.325), (0, -0.43), (0, -0.52), (0.09, -0.43)][i]   # ADI is 114 mm, the rest 80 mm
-            placements.append((g, path, xp + 0.004, s + col[0] * (1 if s >= 0 else -1), ez + col[1]))
-        if kind in ("fighter", "sidebyside"):                  # side-stick on the right console / centre stick
-            st = Obj("stick" if s == seats[0] else "stick_r")
-            sx, sy, sz = (ex - 0.10, s + 0.27, ez - 0.60) if kind == "fighter" else (ex - 0.30, s, ez - 0.95)
-            ln = 0.14 if kind == "fighter" else 0.50
-            cylinder(st, (sx, sy, sz), (sx, sy, sz + ln), 0.018, DARK)
-            box(st, sx, sy, sz + ln + 0.04, 0.05, 0.04, 0.09, SEAT)
-            movers.append((st.name, sx, sy, sz, "stick")); objs.append(st)
-        else:                                                  # yoke
-            st = Obj("stick" if s == seats[0] else "stick_r")
-            cx, cz = xp + 0.22, ez - 0.42
-            cylinder(st, (xp, s, cz), (cx, s, cz), 0.02, DARK)
-            box(st, cx + 0.01, s, cz, 0.03, 0.30, 0.03, DARK)
-            for d in (-1, 1): box(st, cx + 0.01, s + d * 0.14, cz + 0.06, 0.03, 0.03, 0.12, DARK)
-            movers.append((st.name, cx, s, cz, "yoke")); objs.append(st)
-    th = Obj("throttle")                                       # throttle: left console (fighters) or centre pedestal
-    if kind == "fighter": tx, ty, tz = ex - 0.10, seats[0] - 0.29, ez - 0.60
-    else:
-        tx, ty, tz = xp + 0.30, 0.0, ez - 0.78
-        box(pit, tx + 0.05, 0, tz - 0.05, 0.45, 0.24, 0.10, PANEL)          # pedestal
-    box(th, tx, ty, tz + 0.07, 0.06, 0.05, 0.10, DARK)
+    if name not in COCKPIT: return
+    P = cockpitlib.build(name, spec, objs)
+    ex = spec["eye"][0]
+    if name in OPENING:
+        for o in objs:
+            if o.name == OPENING[name]: cut_opening(o, ex, spec["eye"][2])
     if name in CULL:
         for o in objs:
             if o.name == CULL[name]: see_through_from_inside(o, ex)
-        flight_deck_walls(pit, spec, kind, half)
-    objs += [pit, screens, th]
-    spec["cockpit"] = dict(kind=kind, placements=placements, movers=movers, throttle=(tx, ty, tz))
+        half = abs(spec["eye"][1]) + 0.42 if COCKPIT[name] != "ga" else 0.58
+        if COCKPIT[name] != "fighter":          # fighters see out through the canopy, no walls or ceiling
+            flight_deck_walls(P.plain, spec, COCKPIT[name], half)
+    objs += P.objs
 
 
 CULL = dict(b21="cockpit_hump", x66="fuselage", x57="fuselage")
+OPENING = dict(faxx="fuselage")   # F/A-XX: the spine skin ran through the cockpit; cut the canopy opening
+
+
+def cut_opening(obj, ex, ez, half_w=0.40):
+    """Remove the hull skin inside the cockpit opening under the canopy glass."""
+    keep = []
+    for fl, m, ix in obj.f:
+        P = [obj.v[i] for i in ix]
+        cx = sum(p[0] for p in P) / len(P); cy = sum(p[1] for p in P) / len(P); cz = sum(p[2] for p in P) / len(P)
+        if ex - 1.3 < cx < ex + 0.7 and abs(cy) < half_w and cz > ez - 0.45:
+            continue
+        keep.append((fl, m, ix))
+    obj.f = keep
 
 
 def see_through_from_inside(obj, ex):
@@ -945,11 +923,11 @@ def cockpit_xml(spec):
     c = spec.get("cockpit")
     if not c: return ""
     out = []
-    for g, path, x, y, z in c["placements"]:
-        out.append("""  <model> <name>%s-%d</name> <path>%s</path>
-    <offsets> <x-m>%.3f</x-m> <y-m>%.3f</y-m> <z-m>%.3f</z-m> </offsets> </model>""" % (g, len(out), path, x, y, z))
     for obj, x, y, z, kind in c["movers"]:
-        ax = (0, 1, 0)
+        if kind == "gear":
+            out.append("""  <animation> <type>rotate</type> <object-name>%s</object-name> <property>controls/gear/gear-down</property> <factor>-50</factor> <offset-deg>25</offset-deg>
+    <center> <x-m>%.3f</x-m> <y-m>%.3f</y-m> <z-m>%.3f</z-m> </center> <axis> <x>0</x> <y>1</y> <z>0</z> </axis> </animation>""" % (obj, x, y, z))
+            continue
         out.append("""  <animation> <type>rotate</type> <object-name>%s</object-name> <property>controls/flight/elevator</property> <factor>%s</factor>
     <center> <x-m>%.3f</x-m> <y-m>%.3f</y-m> <z-m>%.3f</z-m> </center> <axis> <x>0</x> <y>1</y> <z>0</z> </axis> </animation>""" % (
             obj, "-12" if kind != "yoke" else "0", x, y, z))
@@ -959,11 +937,10 @@ def cockpit_xml(spec):
         out.append("""  <animation> <type>rotate</type> <object-name>%s</object-name> <property>controls/flight/aileron</property> <factor>%s</factor>
     <center> <x-m>%.3f</x-m> <y-m>%.3f</y-m> <z-m>%.3f</z-m> </center> <axis> <x>%s</x> <y>0</y> <z>0</z> </axis> </animation>""" % (
             obj, "20" if kind != "yoke" else "60", x, y, z, "-1" if kind == "yoke" else "1"))
-    tx, ty, tz = c["throttle"]
     out.append("""  <animation> <type>translate</type> <object-name>throttle</object-name> <property>controls/engines/engine[0]/throttle</property> <factor>0.10</factor>
     <axis> <x>-1</x> <y>0</y> <z>0</z> </axis> </animation>""")
-    out.append("""  <animation> <type>select</type> <object-name>cockpit</object-name> <object-name>cockpit_displays</object-name> <object-name>stick</object-name> <object-name>stick_r</object-name> <object-name>throttle</object-name>
-    <condition> <property>sim/current-view/internal</property> </condition> </animation>""")
+    out.append("""  <animation> <type>select</type> %s
+    <condition> <property>sim/current-view/internal</property> </condition> </animation>""" % " ".join("<object-name>%s</object-name>" % o for o in c["select"]))
     return "\n" + "\n".join(out)
 
 
@@ -1000,8 +977,11 @@ def extras_xml(spec):
       <serviceable type="bool">true</serviceable>
       <max-fuel-transfer-lbs-min type="double">%d</max-fuel-transfer-lbs-min>
     </refuel>
-  </systems>
-  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> </nasal>""" % (r["type"], 6000 if r["type"] == "boom" else 2000)
+  </systems>""" % (r["type"], 6000 if r["type"] == "boom" else 2000)
+    mods = []
+    if r: mods.append("<aar> <file>Aircraft/Generic/aar.nas</file> </aar>")
+    if spec.get("cockpit"): mods.append("<cosmic_displays> <file>Aircraft/%s/Nasal/cockpit-displays.nas</file> </cosmic_displays>" % spec["folder"])
+    if mods: out += "\n  <nasal> %s </nasal>" % " ".join(mods)
     if spec.get("maritime"):
         keys = []
         for n, name, desc, prop, typ, val in KEYS:
@@ -1058,7 +1038,7 @@ def set_xml(spec):
         <x-offset-m archive="y">%.2f</x-offset-m>
         <y-offset-m archive="y">%.2f</y-offset-m>
         <z-offset-m archive="y">%.2f</z-offset-m>
-        <pitch-offset-deg>%d</pitch-offset-deg>
+        <pitch-offset-deg>%d</pitch-offset-deg>%s
       </config>
     </view>%s%s
   </sim>
@@ -1070,8 +1050,10 @@ def set_xml(spec):
   </engines>%s%s
 </PropertyList>
 """ % (spec["title"], spec["title"], spec["name"], spec["folder"], spec["folder"], spec["name"],
-       ("\n      <name>%s</name>" % spec["view_name"]) if spec.get("view_name") else "", ey, ez, ex, -14 if spec.get("cockpit") else -8,
-       ("\n    <hud> <path n=\"1\">Huds/default.xml</path> <visibility n=\"1\">true</visibility> </hud>" if spec["name"] in HUD_TYPES or spec.get("hud") else ""),
+       ("\n      <name>%s</name>" % spec["view_name"]) if spec.get("view_name") else "", ey, ez, ex,
+       spec["cockpit"]["view"][0] if spec.get("cockpit") else -8,
+       ("\n        <default-field-of-view-deg type=\"double\">%d</default-field-of-view-deg>" % spec["cockpit"]["view"][1]) if spec.get("cockpit") else "",
+       ("\n    <hud> <path n=\"1\">Huds/default.xml</path> <visibility n=\"1\">true</visibility> </hud>" if (spec["name"] in HUD_TYPES and spec["name"] not in cockpitlib.HMD) or spec.get("hud") else ""),
        ("\n    <systems> <property-rule n=\"100\"> <name>maritime-controls</name> <path>Aircraft/%s/Systems/maritime-controls.xml</path> </property-rule> </systems>" % spec["folder"]) if spec.get("maritime") else "",
        engines,
        "\n  <fdm> <jsbsim> <propulsion> <refuel type=\"bool\">true</refuel> </propulsion> </jsbsim> </fdm>" if spec.get("electric") else "",
@@ -1096,6 +1078,12 @@ def build(outdir, name):
     open(os.path.join(d, "Engines", "direct.xml"), "w").write(
         '<?xml version="1.0"?>\n<direct name="Direct"> </direct>\n')
     open(os.path.join(d, spec["name"] + "-set.xml"), "w").write(set_xml(spec))
+    c = spec.get("cockpit")
+    if c:
+        for fn, im in c["tex"].items():
+            im.save(os.path.join(d, "Models", fn), optimize=True)
+        os.makedirs(os.path.join(d, "Nasal"), exist_ok=True)
+        open(os.path.join(d, "Nasal", "cockpit-displays.nas"), "w").write(cockpitlib.nasal(spec))
     if spec.get("maritime"):
         os.makedirs(os.path.join(d, "Systems"), exist_ok=True)
         open(os.path.join(d, "Systems", "maritime-controls.xml"), "w").write(maritime_rules_xml(spec))
@@ -1104,10 +1092,12 @@ def build(outdir, name):
                 cg_x=round(spec["cg"][0], 2), triangles=tris,
                 gear=[(n, [round(c, 2) for c in p]) for n, p, *_ in spec["gear"]["wheels"]],
                 structure=[(n, [round(c, 2) for c in p]) for n, p in spec["gear"]["structure"]])
-    json.dump(dict(info=info, spec={k: v for k, v in spec.items() if k not in ("gear",)}), open(os.path.join(d, "build-info.json"), "w"),
+    json.dump(dict(info=info, spec={k: (v if k != "cockpit" else {a: b_ for a, b_ in v.items() if a != "tex"}) for k, v in spec.items() if k not in ("gear",)}), open(os.path.join(d, "build-info.json"), "w"),
               indent=1, default=str)
     import pickle
-    pickle.dump((spec, objs), open(os.path.join(d, ".mesh.pkl"), "wb"))
+    sp = dict(spec)
+    if sp.get("cockpit"): sp["cockpit"] = {k: v for k, v in sp["cockpit"].items() if k != "tex"}
+    pickle.dump((sp, objs), open(os.path.join(d, ".mesh.pkl"), "wb"))
     return spec, objs, info
 
 

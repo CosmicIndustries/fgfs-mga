@@ -4,7 +4,7 @@
   "S_ft2": 3769.0,
   "mac_m": 10.69,
   "cg_x": 7.9,
-  "triangles": 4256,
+  "triangles": 4354,
   "gear": [
    [
     "NOSE_LG",
@@ -334,79 +334,14 @@
   },
   "cockpit": {
    "kind": "sidebyside",
-   "placements": [
-    [
-     "asi",
-     "Aircraft/Instruments-3d/asi300/asi300-3d.xml",
-     2.884,
-     -0.5,
-     1.03
-    ],
-    [
-     "adi",
-     "Aircraft/Instruments-3d/attitude-indicator.xml",
-     2.884,
-     -0.5,
-     0.925
-    ],
-    [
-     "alt",
-     "Aircraft/Instruments-3d/alt/alt.xml",
-     2.884,
-     -0.5,
-     0.8200000000000001
-    ],
-    [
-     "hdg",
-     "Aircraft/Instruments-3d/hi/hi.xml",
-     2.884,
-     -0.5,
-     0.73
-    ],
-    [
-     "vsi",
-     "Aircraft/Instruments-3d/vsi/vsi.xml",
-     2.884,
-     -0.59,
-     0.8200000000000001
-    ],
-    [
-     "asi",
-     "Aircraft/Instruments-3d/asi300/asi300-3d.xml",
-     2.884,
-     0.5,
-     1.03
-    ],
-    [
-     "adi",
-     "Aircraft/Instruments-3d/attitude-indicator.xml",
-     2.884,
-     0.5,
-     0.925
-    ],
-    [
-     "alt",
-     "Aircraft/Instruments-3d/alt/alt.xml",
-     2.884,
-     0.5,
-     0.8200000000000001
-    ],
-    [
-     "hdg",
-     "Aircraft/Instruments-3d/hi/hi.xml",
-     2.884,
-     0.5,
-     0.73
-    ],
-    [
-     "vsi",
-     "Aircraft/Instruments-3d/vsi/vsi.xml",
-     2.884,
-     0.59,
-     0.8200000000000001
-    ]
-   ],
    "movers": [
+    [
+     "gear_handle",
+     2.975765640131187,
+     -0.35,
+     0.7218860661799458,
+     "gear"
+    ],
     [
      "stick",
      3.3000000000000003,
@@ -422,10 +357,64 @@
      "stick"
     ]
    ],
+   "select": [
+    "cockpit",
+    "pit_bezel",
+    "disp_l_0",
+    "disp_l_1",
+    "disp_r_2",
+    "disp_r_3",
+    "disp_c_4",
+    "pit_lower",
+    "gear_handle",
+    "pit_console_l",
+    "pit_console_r",
+    "pit_pedestal",
+    "pit_overhead",
+    "stick",
+    "stick_r",
+    "throttle"
+   ],
    "throttle": [
-    3.1799999999999997,
+    3.3000000000000003,
     0.0,
-    0.47
+    0.59
+   ],
+   "displays": [
+    [
+     "disp_l_0",
+     "pfd",
+     512,
+     442
+    ],
+    [
+     "disp_l_1",
+     "tsd",
+     512,
+     442
+    ],
+    [
+     "disp_r_2",
+     "pfd",
+     512,
+     442
+    ],
+    [
+     "disp_r_3",
+     "tsd",
+     512,
+     442
+    ],
+    [
+     "disp_c_4",
+     "eng",
+     512,
+     442
+    ]
+   ],
+   "view": [
+    -10,
+    70
    ]
   }
  }

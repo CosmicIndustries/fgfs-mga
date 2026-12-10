@@ -11,6 +11,7 @@ again changes nothing. --undo puts the backed-up files back and removes ours."""
 import os, sys, shutil
 
 MARK = "<!-- aquila-walker outfit5 -->"
+MARK_H = "<!-- aquila-walker headgear4 -->"
 
 
 def main():
@@ -21,7 +22,8 @@ def main():
     bdir = os.path.join(backup, "fgdata/Aircraft/Generic/Human/Models")
     ours = ["outfit/aquila-flightsuit-m.xml", "outfit/aquila-flightsuit-f.xml", "outfit/aquila-flightsuit-m.png",
             "outfit/aquila-flightsuit-f.png", "outfit/aquila-flightsuit-m.ac", "outfit/aquila-flightsuit-f.ac",
-            "Themes/Waldo_aquila.xml", "Themes/Amelia_aquila.xml"]
+            "Themes/Waldo_aquila.xml", "Themes/Amelia_aquila.xml", "Themes/Waldo_aquila_jet.xml", "Themes/Amelia_aquila_jet.xml",
+            "equipment/aquila-helmet.ac", "equipment/aquila-helmet.png", "equipment/aquila-helmet.xml"]
     if undo:
         for f in ("walker-inc.xml", "walker.xml"):
             b = os.path.join(bdir, f)
@@ -43,8 +45,8 @@ def main():
             shutil.copy2(src, b); print("backed up", f)
     sH = os.path.join(stage, "Aircraft/Generic/Human/Models")
     for f in ours:
-        if f.endswith(".ac"):
-            continue
+        if f.startswith("outfit/") and f.endswith(".ac"):
+            continue                       # made below from the stock flight suit meshes
         shutil.copy2(os.path.join(sH, f), os.path.join(H, f))
     for g in ("m", "f"):
         txt = open(os.path.join(H, f"outfit/flightsuit-{g}.ac"), encoding="latin-1").read()
@@ -65,6 +67,20 @@ def main():
                  "\t\t<property alias=\"../../../../appearence-props/outfit\"/>\n    <value>5</value>\n   </equals>\n  </condition>\n </animation>\n")
         t = t.replace(b, block, 1)
         open(inc, "w").write(t); print("walker-inc.xml: outfit 5 added")
+    # headgear 4: the Aquila jet helmet (Walker > Select Theme > Waldo/Amelia Aquila Jet Pilot)
+    t = open(inc).read()
+    if MARK_H not in t:
+        a = "  <object-name>headgear3</object-name>\n </animation>"
+        assert a in t, "walker-inc.xml: headgear group not found"
+        t = t.replace(a, "  <object-name>headgear3</object-name>\n  <object-name>headgear4</object-name>\n </animation>", 1)
+        b = "<!-- Eyewear -->"
+        assert b in t, "walker-inc.xml: Eyewear section not found"
+        block = ("\t" + MARK_H + "\n\t<model>\n\t\t<path>Aircraft/Generic/Human/Models/equipment/aquila-helmet.xml</path>\n"
+                 "\t\t<name>headgear4</name>\n\t</model>\n <animation>\n  <type>select</type>\n  <object-name>headgear4</object-name>\n"
+                 "  <condition>\n   <equals>\n\t\t<property alias=\"../../../../appearence-props/headgear\"/>\n    <value>4</value>\n"
+                 "   </equals>\n  </condition>\n </animation>\n\n")
+        t = t.replace(b, block + b, 1)
+        open(inc, "w").write(t); print("walker-inc.xml: headgear 4 (Aquila jet helmet) added")
     # walk.nas gives the walker the plane's airspeed as momentum when he steps out, so on the
     # ground in a breeze he lands metres ahead of the door. Momentum over the ground is groundspeed.
     nas = os.path.join(fgroot, "Aircraft/Generic/Human/Nasal/walk.nas")

@@ -19,10 +19,10 @@
         <x-offset-m archive="y">0.00</x-offset-m>
         <y-offset-m archive="y">0.75</y-offset-m>
         <z-offset-m archive="y">4.10</z-offset-m>
-        <pitch-offset-deg>-14</pitch-offset-deg>
+        <pitch-offset-deg>-10</pitch-offset-deg>
+        <default-field-of-view-deg type="double">70</default-field-of-view-deg>
       </config>
     </view>
-    <hud> <path n="1">Huds/default.xml</path> <visibility n="1">true</visibility> </hud>
   </sim>
   <controls>
     <gear> <brake-parking>1</brake-parking> </gear>
@@ -38,5 +38,5 @@
       <max-fuel-transfer-lbs-min type="double">6000</max-fuel-transfer-lbs-min>
     </refuel>
   </systems>
-  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> </nasal>
+  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> <cosmic_displays> <file>Aircraft/Cosmic-F47/Nasal/cockpit-displays.nas</file> </cosmic_displays> </nasal>
 </PropertyList>

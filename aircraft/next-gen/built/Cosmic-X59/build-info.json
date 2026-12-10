@@ -4,7 +4,7 @@
   "S_ft2": 809.0,
   "mac_m": 9.62,
   "cg_x": 18.36,
-  "triangles": 3484,
+  "triangles": 3726,
   "gear": [
    [
     "NOSE_LG",
@@ -265,56 +265,62 @@
   },
   "cockpit": {
    "kind": "fighter",
-   "placements": [
-    [
-     "asi",
-     "Aircraft/Instruments-3d/asi300/asi300-3d.xml",
-     10.283999999999999,
-     0,
-     0.53
-    ],
-    [
-     "adi",
-     "Aircraft/Instruments-3d/attitude-indicator.xml",
-     10.283999999999999,
-     0,
-     0.425
-    ],
-    [
-     "alt",
-     "Aircraft/Instruments-3d/alt/alt.xml",
-     10.283999999999999,
-     0,
-     0.32
-    ],
-    [
-     "hdg",
-     "Aircraft/Instruments-3d/hi/hi.xml",
-     10.283999999999999,
-     0,
-     0.22999999999999998
-    ],
-    [
-     "vsi",
-     "Aircraft/Instruments-3d/vsi/vsi.xml",
-     10.283999999999999,
-     0.09,
-     0.32
-    ]
-   ],
    "movers": [
     [
+     "gear_handle",
+     10.395765640131188,
+     -0.27,
+     0.22188606617994563,
+     "gear"
+    ],
+    [
      "stick",
-     10.9,
-     0.27,
+     10.94,
+     0.31000000000000005,
      0.15000000000000002,
      "stick"
     ]
    ],
+   "select": [
+    "pit_bezel",
+    "disp_l_0",
+    "disp_r_1",
+    "pit_lower",
+    "disp_c_eng",
+    "gear_handle",
+    "pit_console_l",
+    "pit_console_r",
+    "stick",
+    "throttle"
+   ],
    "throttle": [
     10.9,
-    -0.29,
+    -0.31000000000000005,
     0.15000000000000002
+   ],
+   "displays": [
+    [
+     "disp_l_0",
+     "pfd",
+     512,
+     463
+    ],
+    [
+     "disp_r_1",
+     "nav",
+     512,
+     463
+    ],
+    [
+     "disp_c_eng",
+     "eng",
+     512,
+     392
+    ]
+   ],
+   "view": [
+    -5,
+    70
    ]
   }
  }

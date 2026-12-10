@@ -19,7 +19,8 @@
         <x-offset-m archive="y">-0.50</x-offset-m>
         <y-offset-m archive="y">0.90</y-offset-m>
         <z-offset-m archive="y">2.30</z-offset-m>
-        <pitch-offset-deg>-14</pitch-offset-deg>
+        <pitch-offset-deg>-12</pitch-offset-deg>
+        <default-field-of-view-deg type="double">70</default-field-of-view-deg>
       </config>
     </view>
   </sim>
@@ -30,4 +31,5 @@
       <engine n="0"> <running>true</running> </engine>
       <engine n="1"> <running>true</running> </engine>
   </engines>
+  <nasal> <cosmic_displays> <file>Aircraft/Cosmic-X66/Nasal/cockpit-displays.nas</file> </cosmic_displays> </nasal>
 </PropertyList>

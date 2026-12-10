@@ -4,7 +4,7 @@
   "S_ft2": 67.0,
   "mac_m": 0.63,
   "cg_x": 2.34,
-  "triangles": 2672,
+  "triangles": 2648,
   "gear": [
    [
     "NOSE_LG",
@@ -237,98 +237,56 @@
   },
   "cockpit": {
    "kind": "ga",
-   "placements": [
-    [
-     "asi",
-     "Aircraft/Instruments-3d/asi300/asi300-3d.xml",
-     0.8840000000000001,
-     -0.3,
-     0.33000000000000007
-    ],
-    [
-     "adi",
-     "Aircraft/Instruments-3d/attitude-indicator.xml",
-     0.8840000000000001,
-     -0.3,
-     0.22500000000000003
-    ],
-    [
-     "alt",
-     "Aircraft/Instruments-3d/alt/alt.xml",
-     0.8840000000000001,
-     -0.3,
-     0.12000000000000005
-    ],
-    [
-     "hdg",
-     "Aircraft/Instruments-3d/hi/hi.xml",
-     0.8840000000000001,
-     -0.3,
-     0.030000000000000027
-    ],
-    [
-     "vsi",
-     "Aircraft/Instruments-3d/vsi/vsi.xml",
-     0.8840000000000001,
-     -0.39,
-     0.12000000000000005
-    ],
-    [
-     "asi",
-     "Aircraft/Instruments-3d/asi300/asi300-3d.xml",
-     0.8840000000000001,
-     0.3,
-     0.33000000000000007
-    ],
-    [
-     "adi",
-     "Aircraft/Instruments-3d/attitude-indicator.xml",
-     0.8840000000000001,
-     0.3,
-     0.22500000000000003
-    ],
-    [
-     "alt",
-     "Aircraft/Instruments-3d/alt/alt.xml",
-     0.8840000000000001,
-     0.3,
-     0.12000000000000005
-    ],
-    [
-     "hdg",
-     "Aircraft/Instruments-3d/hi/hi.xml",
-     0.8840000000000001,
-     0.3,
-     0.030000000000000027
-    ],
-    [
-     "vsi",
-     "Aircraft/Instruments-3d/vsi/vsi.xml",
-     0.8840000000000001,
-     0.39,
-     0.12000000000000005
-    ]
-   ],
    "movers": [
     [
-     "stick",
-     1.1,
-     -0.3,
-     0.13000000000000006,
-     "yoke"
+     "gear_handle",
+     0.9757656401311874,
+     -0.35,
+     0.02188606617994569,
+     "gear"
     ],
     [
-     "stick_r",
-     1.1,
-     0.3,
-     0.13000000000000006,
+     "stick",
+     1.12,
+     -0.3,
+     0.12000000000000005,
      "yoke"
     ]
    ],
+   "select": [
+    "cockpit",
+    "pit_bezel",
+    "disp_l_0",
+    "disp_c_1",
+    "pit_lower",
+    "gear_handle",
+    "pit_console_l",
+    "pit_ga_right",
+    "stick",
+    "throttle"
+   ],
    "throttle": [
-    1.1800000000000002,
+    1.08,
     0.0,
-    -0.22999999999999998
+    0.0
+   ],
+   "displays": [
+    [
+     "disp_l_0",
+     "pfd",
+     512,
+     384
+    ],
+    [
+     "disp_c_1",
+     "eng",
+     512,
+     384
+    ]
+   ],
+   "view": [
+    -10,
+    70
    ]
   }
  }
