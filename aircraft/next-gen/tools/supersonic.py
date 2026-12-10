@@ -70,15 +70,17 @@ def model_xml(name):
     out = []
     for i, (x, y, z, r) in sorted(JETS[name]["nozzles"].items()):
         b = "/fdm/jsbsim/fcs/burner-pos-%d" % i
+        # only while the engine is making thrust: the SR-72's turbines shut down above Mach 3.4
+        lit = "<greater-than> <property>/engines/engine[%d]/thrust_lb</property> <value>500</value> </greater-than>" % i
         out.append("""  <animation>
     <type>select</type>
     <object-name>ab_plume_%d</object-name>
-    <condition> <greater-than> <property>%s</property> <value>0.03</value> </greater-than> </condition>
+    <condition> <and> <greater-than> <property>%s</property> <value>0.03</value> </greater-than> %s </and> </condition>
   </animation>
   <animation>
     <type>select</type>
     <object-name>ab_diamonds_%d</object-name>
-    <condition> <greater-than> <property>%s</property> <value>0.6</value> </greater-than> </condition>
+    <condition> <and> <greater-than> <property>%s</property> <value>0.6</value> </greater-than> %s </and> </condition>
   </animation>
   <animation>
     <type>scale</type>
@@ -90,7 +92,7 @@ def model_xml(name):
     <z-factor>0.3</z-factor> <z-offset>0.7</z-offset>
     <center> <x-m>%.3f</x-m> <y-m>%.3f</y-m> <z-m>%.3f</z-m> </center>
   </animation>
-""" % (i, b, i, b, i, i, b, x, y, z))
+""" % (i, b, lit, i, b, lit, i, i, b, x, y, z))
     if JETS[name].get("heat"):
         out.append("""  <animation>
     <type>material</type>
@@ -112,7 +114,7 @@ def nasal(name):
 var S = "/sim/cosmic/sonic/";
 var BOOM_SCALE = %.2f;
 var HEAT = %d;
-var was_ahead = 0; var last_view = -1; var t_boom = -100;
+var was_ahead = 0; var last_view = -1; var t_boom = -100; var t_view = 0; var ahead_s = 0;
 setprop(S ~ "silent", 0); setprop(S ~ "boom", 0); setprop(S ~ "boom-vol", 0); setprop(S ~ "booms", 0);
 var glow = [[800, 0, 0, 0], [950, 0.18, 0.02, 0], [1100, 0.45, 0.07, 0.01], [1300, 0.80, 0.20, 0.04], [1500, 1.0, 0.38, 0.10], [1800, 1.0, 0.60, 0.30]];
 var interp = func(T, k) {
@@ -142,7 +144,10 @@ var tick = func {
       ahead = c < math.cos(math.asin(1 / m));                  # outside the cone: the shock has not reached you
     }
   }
-  if (was_ahead and !ahead and m > 1.0 and !internal and view == last_view and now - t_boom > 2) {
+  if (view != last_view) t_view = now;
+  # a boom needs the viewer to have been ahead of the cone for a moment in a settled view, so a view
+  # switch (whose first frames can put the eye anywhere) never fakes one; a chase view never hears one
+  if (was_ahead and !ahead and ahead_s >= 0.3 and now - t_view >= 1.0 and m > 1.0 and !internal and now - t_boom > 2) {
     var v = BOOM_SCALE * math.pow(300 / (dist > 300 ? dist : 300), 0.75);
     setprop(S ~ "boom-vol", v < 0.08 ? 0.08 : v);
     setprop(S ~ "boom", 1);
@@ -150,6 +155,7 @@ var tick = func {
     t_boom = now;
   }
   if (now - t_boom > 2.5) setprop(S ~ "boom", 0);
+  ahead_s = (ahead and now - t_view >= 1.0) ? ahead_s + 0.05 : 0;
   was_ahead = ahead; last_view = view;
   setprop(S ~ "silent", ahead);
   if (HEAT) {
