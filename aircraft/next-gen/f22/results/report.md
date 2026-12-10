@@ -1,0 +1,39 @@
+# FGAddon F-22 test on the board (Dec 9 2026)
+
+Verdict: keep the 3D model, rebuild the flight model.
+
+## What was installed
+- FGAddon `Lockheed-Martin-FA-22A-Raptor` rev 1435 (Fabrizio Fracaroli, GPL), zip md5 847adcaf5f95e87b9a8b90a71db44fbf = catalog.
+- Board: ~/.fgfs/Aircraft-eval/Lockheed-Martin-FA-22A-Raptor (own folder; not in ~/.fgfs/Aircraft, not in the launcher's normal aircraft list).
+- Test scripts: ~/builds/claude-perf/f22eval/ (run.sh, run2.sh, profile_ground.sh, hull.py, eval.conf). Launched through fgfs-mga with FGFS_MGA_CONF=eval.conf (your config + the eval folder), sound off, shared lock /tmp/fgfs-board.lock, autosave checked (unchanged).
+
+## 3D model: good base
+- Main mesh ~30,000 triangles (24.5k surfaces), cockpit consoles ~700. Well under the board budget (c182s ~83k surfaces, F-15 ~274k).
+- Size from the mesh: length 18.92 m, span 13.56 m, height 5.18 m. Fact sheet: 18.9 / 13.6 / 5.1 m. Match within 1.5%.
+- Animated parts present: gear, doors, weapon bays, control surfaces, 2-D thrust vectoring nozzles, canopy.
+- 10 animations point at object names the mesh doesn't have (e.g. right-up-engine-vector, right-main-door-outer/inner, right-gear-scissor). 568 ALRT/WARN lines in the log.
+- Files referenced but missing from the package: F-22-AFCS.xml, Hud/F-22-hud.xml, Systems/radar.xml, AOA and G-meter instruments, three light models, splash.
+
+## Flight model (JSBSim): not usable as is
+- Numbers that match the fact sheet: span 44.49 ft, wing area 840 ft2, empty 43,430 lb (sheet 43,340), fuel 18,700 lb (sheet 18,000), F119 37,000 lbf with afterburner.
+- Wheel contact points don't match the drawn wheels: nose contact 3.4 m and main contacts 7.1 m behind the drawn wheels, 0.31 m higher (wheels sink into the runway). Wheelbase 9.45 m in the flight model vs 5.77 m in the mesh. CG sits 0.47 m from the tail end of the mesh.
+- In-air start (3,000 ft, 300 kt): JSBSim trim failed; it fell to the ground.
+- Runway start at KEZM, twice: it accelerated by itself to ~100 kt in under 10 s, then pitched and tumbled (pitch -77 to +48 deg, bounced up to ~400 ft). The Warrior on the same start sat still (pitch 1.8 deg).
+- YASim variant: main gear placed asymmetrically (x -2.50 vs -1.52 m) and 9,645 lb of ballast on top of the empty weight. Not tested in the sim.
+
+## Ground-attitude test (drawn wheels as the pivot)
+Plot: f22-ground-test.png. Tool: ground_test_hull.py (works on side-profile hulls; the board's matplotlib is broken by numpy 2, so the plot was made in the cloud).
+- 0 deg: all three wheels on the ground (nose 0.01 m difference).
+- 13 deg: lowest are the nozzle flaps 0.40 m, stabilator 0.44 m.
+- 16 deg: stabilator tip 0.05 m.
+- 20 deg: stabilator, aft fuselage and nozzles scrape.
+- So tail strike starts at about 16 deg nose-up. (No published F-22 tail-strike angle to compare with.)
+- With the flight model's own contact points as the pivot, nothing ever touches, so the sim can't produce a tail strike until the contacts are fixed.
+
+## Frame rate: no clean number yet
+- The board had ~150-600 MB free during the runs (browser ~2.1 GB, Claude desktop ~0.6 GB, Xvfb). The memory guard stopped every Warrior run and most F-22 runs before 30 s of steady data.
+- F-22 readings: 23-32 fps (median ~27) sitting on the ground after the in-air crash; 27-38 fps while tumbling. Warrior: 9-12 fps in its few seconds in the air (old baseline 10-11). Same settings, but different views and states, so not a fair A/B.
+- A fair A/B needs the board's free memory up (browser closed) and a stable F-22 on the runway (needs the new flight model first).
+
+## Next step
+Write a new JSBSim flight model for this mesh: contacts at the drawn wheels, CG/inertia from the fact-sheet weights, F119 engines with vectoring, trimmable in the air and still on the runway. Then rerun the frame-rate A/B and flight tests from f-22-raptor-plan.md.

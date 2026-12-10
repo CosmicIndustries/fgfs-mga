@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Standalone JSBSim tests for an F-22 flight model (no FlightGear needed).
+Usage: fdm_tests.py <root dir> <model name>   (root holds aircraft/<model>/ and its Engines/)"""
+import math, sys
+import jsbsim
+
+ROOT, MODEL = sys.argv[1], sys.argv[2]
+KT = 1.68781
+
+
+def new():
+    f = jsbsim.FGFDMExec(ROOT, None)
+    f.set_debug_level(0)
+    f.set_engine_path("aircraft/%s/Engines" % MODEL)
+    f.set_systems_path("aircraft/%s/Systems" % MODEL)
+    f.load_model(MODEL)
+    return f
+
+
+def engines(f, on=True):
+    for i in range(2):
+        f["propulsion/engine[%d]/set-running" % i] = 1 if on else 0
+
+
+def contacts_wow(f):
+    out = []
+    i = 0
+    while True:
+        try:
+            w = f["gear/unit[%d]/WOW" % i]
+        except Exception:
+            break
+        if w > 0.5: out.append(i)
+        i += 1
+        if i > 20: break
+    return out
+
+
+def report(name, ok, text):
+    print("%-30s %-5s %s" % (name, "PASS" if ok else "FAIL", text))
+    return ok
+
+
+def ground_sit():
+    f = new()
+    f["ic/h-agl-ft"] = 0.0; f["ic/terrain-elevation-ft"] = 0.0; f["ic/h-sl-ft"] = 0.0
+    f["ic/vc-kts"] = 0; f["ic/theta-deg"] = 0; f["ic/psi-true-deg"] = 90
+    f["ic/lat-geod-deg"] = 32.2; f["ic/long-gc-deg"] = -82.8
+    f["fcs/gear-cmd-norm"] = 1; f["gear/gear-cmd-norm"] = 1
+    f.run_ic(); engines(f)
+    f["fcs/throttle-cmd-norm[0]"] = 0; f["fcs/throttle-cmd-norm[1]"] = 0
+    f["fcs/left-brake-cmd-norm"] = 1; f["fcs/right-brake-cmd-norm"] = 1
+    gp0 = f["gear/gear-pos-norm"]
+    t = 0; maxp = 0; maxv = 0
+    while f.get_sim_time() < 30:
+        f.run(); maxp = max(maxp, abs(f["attitude/theta-deg"])); maxv = max(maxv, f["velocities/vg-fps"] / KT)
+    s1 = "gear-pos at start %.2f, braked 30 s: pitch %.2f deg (max %.2f), speed max %.1f kt, wow units %s, nose load %.0f%%" % (
+        gp0, f["attitude/theta-deg"], maxp, maxv, contacts_wow(f),
+        100 * f["gear/unit[0]/compression-ft"] * 30000 / max(1, f["inertia/weight-lbs"]))
+    ok1 = report("parked, brakes on, idle", maxp < 3 and maxv < 2 and contacts_wow(f) == [0, 1, 2], s1)
+    f["fcs/left-brake-cmd-norm"] = 0; f["fcs/right-brake-cmd-norm"] = 0
+    t0 = f.get_sim_time()
+    while f.get_sim_time() < t0 + 60: f.run()
+    v = f["velocities/vg-fps"] / KT
+    ok2 = report("brakes off, idle 60 s", v < 40 and abs(f["attitude/theta-deg"]) < 3,
+                 "groundspeed %.1f kt, pitch %.2f, throttle pos %.2f" % (v, f["attitude/theta-deg"], f["fcs/throttle-pos-norm"]))
+    return ok1 and ok2
+
+
+def air(alt, kt=None, mach=None, gear=0, throttle=0.75):
+    """Start in the air, level, no trim (the FCS holds 1 g)."""
+    f = new()
+    f["ic/h-sl-ft"] = alt
+    if mach: f["ic/mach"] = mach
+    else: f["ic/vc-kts"] = kt
+    f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 90
+    f["fcs/gear-cmd-norm"] = gear; f["gear/gear-cmd-norm"] = gear
+    f.run_ic(); engines(f)
+    f["fcs/throttle-cmd-norm[0]"] = throttle; f["fcs/throttle-cmd-norm[1]"] = throttle
+    return f
+
+
+def hold(f, alt=None, vs=None, theta=None):
+    """Simple autopilot on the stick (the FCS is pitch-rate command)."""
+    if theta is not None:
+        cmd = -(0.08 * (theta - f["attitude/theta-deg"]) - 0.8 * f["velocities/q-aero-rad_sec"])
+    else:
+        target_vs = vs if vs is not None else max(-50, min(50, 0.1 * (alt - f["position/h-sl-ft"])))
+        cmd = -(0.004 * (target_vs - f["velocities/h-dot-fps"]) - 0.8 * f["velocities/q-aero-rad_sec"])
+    f["fcs/elevator-cmd-norm"] = max(-1, min(1, cmd))
+    f.run()
+
+
+def trims():
+    allok = True
+    for alt, kt, mach, gear in ((3000, 300, None, 0), (3000, 180, None, 1), (20000, None, 0.9, 0), (40000, None, 0.9, 0), (40000, None, 1.5, 0)):
+        f = air(alt, kt, mach, gear)
+        worst = 0
+        while f.get_sim_time() < 10: f.run()
+        h0 = f["position/h-sl-ft"]
+        while f.get_sim_time() < 40:
+            f.run(); worst = max(worst, abs(f["attitude/theta-deg"]), abs(f["attitude/phi-deg"]))
+        dh = f["position/h-sl-ft"] - h0
+        ok = worst < 15 and 0.9 < -f["accelerations/n-pilot-z-norm"] < 1.1
+        allok &= report("hands-off %d ft %s%s" % (alt, ("%d kt" % kt) if kt else ("M%.1f" % mach), " gear down" if gear else ""), ok,
+                        "after settling, 30 s: altitude %+.0f ft, worst pitch/bank %.1f deg, g %.2f" % (dh, worst, -f["accelerations/n-pilot-z-norm"]))
+    return allok
+
+
+def takeoff():
+    f = new()
+    f["ic/h-agl-ft"] = 0.0; f["ic/terrain-elevation-ft"] = 0.0; f["ic/h-sl-ft"] = 0.0
+    f["ic/vc-kts"] = 0; f["ic/psi-true-deg"] = 90; f["ic/lat-geod-deg"] = 32.2; f["ic/long-gc-deg"] = -82.8
+    f["fcs/gear-cmd-norm"] = 1; f.run_ic(); engines(f)
+    for _ in range(240): f.run()
+    f["fcs/throttle-cmd-norm[0]"] = 1; f["fcs/throttle-cmd-norm[1]"] = 1
+    x0 = f["position/distance-from-start-mag-mt"]; t0 = f.get_sim_time()
+    lift = None; maxth = 0; strike = False
+    while f.get_sim_time() < t0 + 60:
+        v = f["velocities/vc-kts"]
+        if v < 140: f["fcs/elevator-cmd-norm"] = 0; f.run()
+        else: hold(f, theta=12)
+        maxth = max(maxth, f["attitude/theta-deg"])
+        w = contacts_wow(f)
+        if any(u >= 3 for u in w): strike = True
+        if lift is None and not w and f["position/h-agl-ft"] > 1:
+            lift = (v, f["position/distance-from-start-mag-mt"] - x0, f.get_sim_time() - t0)
+        if lift and f.get_sim_time() > lift[2] + t0 + 15: break
+    if lift:
+        return report("full-burner takeoff, rotate 140 kt", not strike,
+                      "liftoff %.0f kt after %.0f m (%.0f ft), %.1f s; max pitch %.1f deg; tail strike: %s; 15 s later %.0f ft, %.0f kt" % (
+                          lift[0], lift[1], lift[1] * 3.281, lift[2], maxth, "yes" if strike else "no",
+                          f["position/h-agl-ft"], f["velocities/vc-kts"]))
+    return report("full-burner takeoff", False, "no liftoff in 60 s; speed %.0f kt" % f["velocities/vc-kts"])
+
+
+def level_accel(alt, throttle, secs=900, m0=0.9):
+    f = air(alt, mach=m0, throttle=throttle)
+    best = 0; t0 = f.get_sim_time(); fuel0 = f["propulsion/total-fuel-lbs"]
+    while f.get_sim_time() < t0 + secs and f["propulsion/total-fuel-lbs"] > 0.3 * fuel0:
+        hold(f, alt=alt); best = max(best, f["velocities/mach"])
+    return best, f["velocities/mach"], f["position/h-sl-ft"], f["propulsion/total-fuel-lbs"], f.get_sim_time() - t0
+
+
+def speed():
+    r = level_accel(40000, 1.0, 900)
+    ok1 = 2.0 <= r[0] <= 2.4
+    report("full burner at 40,000 ft", ok1, "top Mach %.2f in %.0f s, until 30%% fuel left (altitude %.0f ft); fact sheet 'Mach two class', reported 2.25" % (r[0], r[4], r[2]))
+    r2 = level_accel(40000, 0.98, 1200)
+    ok2 = 1.5 <= r2[0] <= 1.9
+    report("military power (no burner), 40k ft", ok2, "top Mach %.2f in %.0f s (supercruise); reported 1.82" % (r2[0], r2[4]))
+    return ok1 and ok2
+
+
+def ceiling():
+    f = air(40000, mach=1.5, throttle=1.0)
+    top = 0; t0 = f.get_sim_time()
+    while f.get_sim_time() < t0 + 1500 and f["propulsion/total-fuel-lbs"] > 1500:
+        m = f["velocities/mach"]
+        hold(f, vs=(15 if m > 1.4 else (0 if m > 1.2 else -15)))
+        top = max(top, f["position/h-sl-ft"])
+    return report("full-burner climb ceiling", top > 50000,
+                  "highest %.0f ft holding Mach 1.2-1.4+; fact sheet: above 50,000 ft" % top)
+
+
+if __name__ == "__main__":
+    which = sys.argv[3:] or ["ground", "trim", "takeoff", "speed", "ceiling"]
+    res = []
+    if "ground" in which: res.append(ground_sit())
+    if "trim" in which: res.append(trims())
+    if "takeoff" in which: res.append(takeoff())
+    if "speed" in which: res.append(speed())
+    if "ceiling" in which: res.append(ceiling())
+    print("ALL PASS" if all(res) else "SOME FAILED")

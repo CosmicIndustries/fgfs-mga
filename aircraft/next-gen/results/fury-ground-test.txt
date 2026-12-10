@@ -1,0 +1,9 @@
+Anduril YFQ-44A Fury (Cosmic concept) ground-attitude test: pivot = main wheels at x 3.53 m, ground z -0.95 m (model axes)
+First touch, by part: nozzle at 16.9 deg, fuselage at 16.9 deg, stabilators at 21.7 deg, fin at 26.9 deg, wing at 41.7 deg
+ 0 deg: nothing scrapes | clearance (m): inlet 0.42, fuselage 0.64, nozzle 0.81, wing 0.89, stabilators 0.97, fin 1.25
+ 5 deg: nothing scrapes | clearance (m): inlet 0.54, fuselage 0.54, nozzle 0.57, stabilators 0.78, wing 0.85, fin 1.03
+ 8 deg: nothing scrapes | clearance (m): fuselage 0.41, nozzle 0.43, inlet 0.61, stabilators 0.64, wing 0.79, fin 0.89
+11 deg: nothing scrapes | clearance (m): fuselage 0.28, nozzle 0.29, stabilators 0.50, inlet 0.68, wing 0.73, fin 0.76
+13 deg: nothing scrapes | clearance (m): fuselage 0.18, nozzle 0.19, stabilators 0.41, fin 0.66, wing 0.69, inlet 0.72
+16 deg: nothing scrapes | clearance (m): fuselage 0.04, nozzle 0.04, stabilators 0.27, fin 0.52, wing 0.62, inlet 0.78
+20 deg: SCRAPES: nozzle, fuselage | clearance (m): nozzle -0.15, fuselage -0.15, stabilators 0.08, fin 0.33, wing 0.53, inlet 0.87

@@ -1,0 +1,11 @@
+== General Atomics YFQ-42A (Cosmic concept) ==
+parked, brakes on, idle            PASS  pitch -0.15 deg, moved 0.0 kt max, wheels on ground [0, 1, 2], nose wheel carries 13%
+brakes off, idle 60 s              PASS  rolls to 0.5 kt
+hands-off 3000 ft 202 kt gear down PASS  trimmed, 30 s hands-off: altitude +3 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 9 deg, bank 2 deg 30 s later, sideslip settles under 0.1 deg
+hands-off 3000 ft 285 kt           PASS  trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 11 deg, bank 2 deg 30 s later, sideslip settles under 0.1 deg
+hands-off 35000 ft M0.8            PASS  trimmed, 30 s hands-off: altitude +12 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 12 deg, bank 3 deg 30 s later, sideslip settles under 0.0 deg
+takeoff (full dry power), rotate 150 kt PASS  airborne at 180 kt after 3530 ft of runway at 9.7 deg pitch (max 9.7 on the runway); anything but wheels touched: no; 15 s later 378 ft
+cruise 35000 ft Mach 0.80          PASS  holds it at 78% throttle, 1028 lb/h; with 85% of 5800 lb fuel: about 4.8 h, 2218 nm (no climb or reserve)
+top speed at 30000 ft (dry)        PASS  reaches Mach 0.94; target about 0.90
+service ceiling (half fuel)        PASS  still climbing 100 ft/min at 52135 ft; target 45000 ft or more
+ALL PASS

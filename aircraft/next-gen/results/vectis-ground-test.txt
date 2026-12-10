@@ -1,0 +1,9 @@
+Lockheed Martin Vectis (Cosmic concept) ground-attitude test: pivot = main wheels at x 6.31 m, ground z -1.40 m (model axes)
+First touch, by part: fuselage at 16.1 deg, nozzle at 17.9 deg, wing at 20.1 deg
+ 0 deg: nothing scrapes | clearance (m): fuselage 0.94, sensor_fairing 0.98, wing 1.09, nozzle 1.32, submerged_inlet 1.79
+ 5 deg: nothing scrapes | clearance (m): fuselage 0.81, nozzle 0.96, wing 1.02, sensor_fairing 1.36, submerged_inlet 1.95
+ 8 deg: nothing scrapes | clearance (m): fuselage 0.60, nozzle 0.74, wing 0.82, sensor_fairing 1.58, submerged_inlet 2.03
+11 deg: nothing scrapes | clearance (m): fuselage 0.38, nozzle 0.52, wing 0.62, sensor_fairing 1.80, submerged_inlet 2.11
+13 deg: nothing scrapes | clearance (m): fuselage 0.23, nozzle 0.37, wing 0.49, sensor_fairing 1.95, submerged_inlet 2.16
+16 deg: nothing scrapes | clearance (m): fuselage 0.01, nozzle 0.14, wing 0.28, sensor_fairing 2.16, submerged_inlet 2.23
+20 deg: SCRAPES: fuselage, nozzle | clearance (m): fuselage -0.29, nozzle -0.16, wing 0.01, submerged_inlet 2.32, sensor_fairing 2.43

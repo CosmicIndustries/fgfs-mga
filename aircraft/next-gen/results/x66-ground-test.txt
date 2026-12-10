@@ -1,0 +1,9 @@
+Boeing X-66A truss-braced wing (Cosmic concept) ground-attitude test: pivot = main wheels at x 21.49 m, ground z -3.20 m (model axes)
+First touch, by part: fuselage at 9.4 deg, t_tail at 10.4 deg, wing at 59.1 deg
+ 0 deg: nothing scrapes | clearance (m): fuselage 1.46, truss_struts 2.06, engines 2.61, cockpit_windows 3.93, t_tail 4.40, wing 4.84
+ 5 deg: nothing scrapes | clearance (m): fuselage 0.85, truss_struts 2.23, t_tail 2.29, engines 2.95, wing 4.76, cockpit_windows 5.53
+ 8 deg: nothing scrapes | clearance (m): fuselage 0.32, t_tail 1.02, truss_struts 2.32, engines 3.09, wing 4.58, cockpit_windows 6.48
+11 deg: SCRAPES: fuselage, t_tail | clearance (m): fuselage -0.50, t_tail -0.26, truss_struts 2.40, engines 3.22, wing 4.38, cockpit_windows 7.41
+13 deg: SCRAPES: fuselage, t_tail | clearance (m): fuselage -1.39, t_tail -1.11, truss_struts 2.46, engines 3.30, wing 4.24, cockpit_windows 8.02
+16 deg: SCRAPES: fuselage, t_tail | clearance (m): fuselage -2.71, t_tail -2.39, truss_struts 2.53, engines 3.42, wing 4.02, cockpit_windows 8.91
+20 deg: SCRAPES: fuselage, t_tail | clearance (m): fuselage -4.47, t_tail -4.08, truss_struts 2.62, engines 3.56, wing 3.71, cockpit_windows 10.06

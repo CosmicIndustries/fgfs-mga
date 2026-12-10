@@ -1,0 +1,9 @@
+Lockheed Martin X-59 Quesst (Cosmic concept) ground-attitude test: pivot = main wheels at x 19.40 m, ground z -2.20 m (model axes)
+First touch, by part: fuselage at 10.3 deg, stabilators at 12.7 deg, nozzle at 15.1 deg, engine_nacelle at 16.0 deg, wing at 16.9 deg
+ 0 deg: nothing scrapes | clearance (m): fuselage 1.69, wing 1.78, stabilators 2.24, canards 2.32, side_windows 2.61, nozzle 2.64, engine_nacelle 2.64, top_inlet 3.12, fin_and_t_tail 3.40
+ 5 deg: nothing scrapes | clearance (m): fuselage 1.03, stabilators 1.40, wing 1.42, nozzle 1.77, engine_nacelle 1.83, fin_and_t_tail 2.52, canards 2.85, top_inlet 3.17, side_windows 3.28
+ 8 deg: nothing scrapes | clearance (m): fuselage 0.45, stabilators 0.86, wing 1.06, nozzle 1.25, engine_nacelle 1.33, fin_and_t_tail 1.98, canards 3.13, top_inlet 3.18, side_windows 3.67
+11 deg: SCRAPES: fuselage | clearance (m): fuselage -0.14, stabilators 0.31, wing 0.70, nozzle 0.72, engine_nacelle 0.84, fin_and_t_tail 1.43, top_inlet 3.18, canards 3.41, side_windows 4.05
+13 deg: SCRAPES: fuselage, stabilators | clearance (m): fuselage -0.53, stabilators -0.05, nozzle 0.37, wing 0.46, engine_nacelle 0.50, fin_and_t_tail 1.06, top_inlet 3.18, canards 3.59, side_windows 4.30
+16 deg: SCRAPES: fuselage, stabilators, nozzle | clearance (m): fuselage -1.11, stabilators -0.60, nozzle -0.16, engine_nacelle 0.00, wing 0.10, fin_and_t_tail 0.51, top_inlet 3.17, canards 3.86, side_windows 4.66
+20 deg: SCRAPES: fuselage, stabilators, nozzle, engine_nacelle, wing, fin_and_t_tail | clearance (m): fuselage -1.88, stabilators -1.33, nozzle -0.87, engine_nacelle -0.67, wing -0.38, fin_and_t_tail -0.22, top_inlet 3.14, canards 4.19, side_windows 5.12

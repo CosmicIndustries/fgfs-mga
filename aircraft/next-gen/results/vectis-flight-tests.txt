@@ -1,0 +1,11 @@
+== Lockheed Martin Vectis (Cosmic concept) ==
+parked, brakes on, idle            PASS  pitch -0.11 deg, moved 0.0 kt max, wheels on ground [0, 1, 2], nose wheel carries 13%
+brakes off, idle 60 s              PASS  rolls to 1.6 kt
+hands-off 3000 ft 189 kt gear down PASS  trimmed, 30 s hands-off: altitude +3 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 10 deg, bank 0 deg 30 s later, sideslip settles under 0.1 deg
+hands-off 3000 ft 266 kt           PASS  trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 12 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
+hands-off 35000 ft M0.8            PASS  trimmed, 30 s hands-off: altitude +12 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 13 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
+takeoff (full dry power), rotate 140 kt PASS  airborne at 162 kt after 2813 ft of runway at 6.3 deg pitch (max 6.3 on the runway); anything but wheels touched: no; 15 s later 526 ft
+cruise 35000 ft Mach 0.80          PASS  holds it at 84% throttle, 954 lb/h; with 85% of 4700 lb fuel: about 4.2 h, 1950 nm (no climb or reserve)
+top speed at 30000 ft (dry)        PASS  reaches Mach 0.87; target about 0.88
+service ceiling (half fuel)        PASS  still climbing 100 ft/min at 57490 ft; target 45000 ft or more
+ALL PASS

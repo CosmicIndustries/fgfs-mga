@@ -1,0 +1,11 @@
+== Boeing F-47 (Cosmic concept) ==
+parked, brakes on, idle            PASS  pitch -0.06 deg, moved 0.0 kt max, wheels on ground [0, 1, 2], nose wheel carries 12%
+brakes off, idle 60 s              PASS  rolls to 12.1 kt
+hands-off 3000 ft 195 kt gear down PASS  trimmed, 30 s hands-off: altitude +3 ft, 0.98 g. After a 1 s aileron+rudder kick: max bank 8 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
+hands-off 3000 ft 275 kt           PASS  trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 10 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
+hands-off 40000 ft M0.9            PASS  trimmed, 30 s hands-off: altitude +15 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 11 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
+takeoff (full burner), rotate 145 kt PASS  airborne at 214 kt after 1943 ft of runway at 8.7 deg pitch (max 8.7 on the runway); anything but wheels touched: no; 15 s later 1275 ft
+cruise 40000 ft Mach 0.90          PASS  holds it at 68% throttle, 5604 lb/h; with 85% of 25000 lb fuel: about 3.8 h, 1956 nm (no climb or reserve)
+top speed at 40000 ft (burner)     PASS  reaches Mach 2.32; target about 2.00
+service ceiling (half fuel)        PASS  still climbing 100 ft/min at 69310 ft; target 55000 ft or more
+ALL PASS
