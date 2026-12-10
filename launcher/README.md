@@ -64,6 +64,9 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   haze (darker and bluer looking down, hazy and bright toward the horizon) with the same thinning.
 - The installer writes it to `~/.local/share/fgfs-mga/sky-overlay` from your FlightGear data. fgfs-mga only uses it
   when it was made from the same FlightGear data version; `--no-sky` (or `SKY=0` in the config) flies without it.
+- Moon: FlightGear lit it with the scene's sun light, which it darkens at night, so the full moon was dim grey.
+  The overlay lights it by the sun's direction alone (Lommel-Seeliger, so the full moon stays bright to its edge) and
+  takes its colours from FlightGear's own measured lunar map (Textures/Sky/moon_color.png).
 - Sun and moon sizes: FlightGear drew them at their mean sizes (0.533 and 0.518 deg) every day.
   `flightgear-2024.1.7/flightgear-sky-sun-moon-distance.patch` (src/Viewer/renderer.cxx) places them at the real
   distance for the date from FlightGear's own ephemeris, so the moon goes 0.49 to 0.57 deg and the sun 0.524 to
