@@ -98,4 +98,23 @@
             <format>%.0f s</format>
         </text>
     </group>
+    <hrule/>
+    <group>
+        <layout>hbox</layout>
+        <checkbox>
+            <name>realsnow</name>
+            <label>Snow from real weather</label>
+            <live>true</live>
+            <property>/mga-seasons/real-snow/enabled</property>
+            <binding><command>dialog-apply</command><object-name>realsnow</object-name></binding>
+        </checkbox>
+        <empty><stretch>true</stretch></empty>
+    </group>
+    <text>
+        <label>real snow: waiting for weather              </label>
+        <property>/mga-seasons/real-snow/state</property>
+        <live>true</live>
+        <format>%s</format>
+        <halign>left</halign>
+    </text>
 </PropertyList>
