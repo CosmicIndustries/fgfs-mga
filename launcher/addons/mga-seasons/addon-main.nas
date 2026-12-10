@@ -33,8 +33,8 @@ var labelN = root.initNode("label", "", "STRING");
 var activeN = root.initNode("active", 0, "BOOL");   # only drive the scenery once the pilot has used it
 var dialog = nil;
 var loopTimer = nil;
-var holdTimer = nil;
 var lastT = nil;
+var wroteSeason = nil;     # the season value this add-on last wrote
 # FlightGear's climate model rewrites the season, snow, wetness, dust and lichen from the date while
 # /environment/climate/environment-update is on. The slider switches it off while it drives the
 # scenery, and "Real season" hands the scenery back to the date.
@@ -54,6 +54,7 @@ var label = func(p) {
 };
 
 var apply = func {
+    if (contains(globals, "mgaRealSnow")) mgaRealSnow.pause();   # the slider owns the snow while in use
     # climate model off first: switching it off resets these properties, so write them after
     if (!activeN.getBoolValue()) root.setBoolValue("climate-was-on", climateN.getBoolValue());
     if (climateN.getBoolValue()) climateN.setBoolValue(0);
@@ -63,6 +64,8 @@ var apply = func {
     var f = p - i;
     var a = KEYS[i];
     var b = KEYS[math.fmod(i + 1, 4)];
+    # note the season before writing it: the listener below fires during the write
+    wroteSeason = a.season + (b.season - a.season) * f;
     foreach (var k; keys(OUT))
         setprop(OUT[k], a[k] + (b[k] - a[k]) * f);
     labelN.setValue(label(p));
@@ -74,6 +77,7 @@ var realSeason = func {
     activeN.setBoolValue(0);
     climateN.setBoolValue(1);   # the climate model sets the season from the date again
     labelN.setValue("real season (date)");
+    if (contains(globals, "mgaRealSnow")) mgaRealSnow.resume();
 };
 
 var set = func(p) {
@@ -114,11 +118,22 @@ var main = func(addon) {
         lastT = nil;
         if (n.getBoolValue()) loopTimer.start(); else loopTimer.stop();
     }, 1, 0);
-    # weather or a scenery reload can reset these; once the pilot has chosen a season, keep it
-    holdTimer = maketimer(3, func { if (activeN.getBoolValue()) apply(); });
-    holdTimer.simulatedTime = 0;
-    holdTimer.start();
+    # FlightGear's own Environment Settings has a Season slider on the same property. The add-on
+    # never holds the season: the moment anything else changes it (that slider, the climate model),
+    # the add-on stops its loop and steps back.
+    setlistener("/environment/season", func(n) {
+        if (!activeN.getBoolValue() or wroteSeason == nil) return;
+        if (math.abs(n.getValue() - wroteSeason) > 0.001) {
+            loopN.setBoolValue(0);
+            activeN.setBoolValue(0);
+            wroteSeason = nil;
+            labelN.setValue("set by Environment Settings");
+            if (contains(globals, "mgaRealSnow")) mgaRealSnow.resume();
+        }
+    }, 0, 0);
     labelN.setValue(label(posN.getValue()));
+    io.load_nasal(addon.basePath ~ "/real-snow.nas", "mgaRealSnow");
+    mgaRealSnow.init(func activeN.getBoolValue());
     globals.mgaSeasons = {apply: apply, set: set, realSeason: realSeason, step: step, toggleLoop: toggleLoop, toggleDialog: toggleDialog};
     print("mga-seasons: ready (Seasons menu)");
 };
