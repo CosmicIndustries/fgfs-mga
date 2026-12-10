@@ -109,7 +109,8 @@ var demo_trap = func {
         var h = getprop("/position/altitude-ft"); var hdes = deck + 10 + D * 3.28084 * math.tan(3.5 * D2R);
         # 3.5 deg to the deck, which steams away: a shallower path through the air
         var g0 = math.atan(math.tan(3.5 * D2R) * (vg - vs * math.cos(ad * D2R)) / vg) * R2D;
-        setprop("/fdm/jsbsim/ap/gamma-cmd-deg", -g0 + math.max(-1.0, math.min(1.0, (hdes - h) * 0.03)));
+        setprop("/fdm/jsbsim/ap/gamma-cmd-deg", -g0 + math.max(-1.5, math.min(1.5, (hdes - h) * 0.06)));
+        setprop("/sim/cosmic/trap/range-m", D); setprop("/sim/cosmic/trap/glide-error-ft", hdes - h);
         var lead = math.asin(math.min(0.5, vs * math.sin(-ad * D2R) / vg)) * R2D;      # lead the ship like a duck hunter
         var tcmd = lh + lead + math.max(-8, math.min(8, e * 0.15));
         var trk = getprop("/orientation/track-deg") or getprop("/orientation/heading-deg");
