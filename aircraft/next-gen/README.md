@@ -96,6 +96,18 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
   arrested landings from a 3.5 deg glide slope stop in 321 to 338 ft at 2.1 to 3.0 g, under 47.5 M ft-lb.
 - `COSMIC_FITOUT=0 python3 tools/build.py OUTDIR` rebuilds the models without these additions.
 
+## Engines and selector page (Dec 10 2026)
+
+- Spool times from public figures for each class, in place of JSBSim's defaults (which dropped a fighter engine
+  from full power to idle in 0.4 s): fighter engines 4 s idle to full dry power and 4.5 s back, business-jet and
+  medium-bypass fans 5 s, high-bypass fans 6.5 s, electric motors under a second.
+- Afterburner (F/A-XX, F-47, SR-72, X-59): the last 3% of throttle travel is the burner detent. The burner lights
+  once the core is at full dry power and builds over about 1.7 s; it went from nothing to full the instant N2
+  passed 97% before. FlightGear check: the catapult shot ran in full burner, built over 1.5 s.
+- Engine sound (`Sounds/engines-sound.xml`) from FlightGear's own sound files, driven by each engine's N1 and N2:
+  turbine whine, fan, roar (quieter in the cockpit), burner rumble with the burner, wind with airspeed.
+- Aircraft selector: thumbnail (from the blueprint), long description, tags and rating in each `-set.xml`.
+
 ## Flight controls, round 3 (Dec 10 2026)
 
 - **Fly-by-wire pitch law** on every type but the X-57 (which flies with plain stick like the real one). The stick commands pitch rate, neutral stick holds attitude, and the law caps g and angle of attack: about 9 g for F-47, Fury, YFQ-42A and Vectis, 7.5 g for F/A-XX, 5 g for X-59, 3 g for B-21, RQ-180 and SR-72, 2.5 g for X-66A. Full aft stick used to pull 11 to 14 g and tumble. Below about 65 kt and while the nose wheel is on the ground the stick moves the elevator directly, so rotation and rollout feel normal. Pitch trim adds straight to the elevator, which keeps JSBSim's trim routine working.
