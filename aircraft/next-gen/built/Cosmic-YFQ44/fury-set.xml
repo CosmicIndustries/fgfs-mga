@@ -9,6 +9,7 @@
     <flight-model>jsb</flight-model>
     <aero>fury</aero>
     <startup> <splash-texture>Aircraft/Cosmic-YFQ44/splash.png</splash-texture> </startup>
+    <sound> <path>Aircraft/Cosmic-YFQ44/Sounds/engines-sound.xml</path> </sound>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

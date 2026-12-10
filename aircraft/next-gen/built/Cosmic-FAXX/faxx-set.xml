@@ -9,6 +9,7 @@
     <flight-model>jsb</flight-model>
     <aero>faxx</aero>
     <startup> <splash-texture>Aircraft/Cosmic-FAXX/splash.png</splash-texture> </startup>
+    <sound> <path>Aircraft/Cosmic-FAXX/Sounds/engines-sound.xml</path> </sound>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>

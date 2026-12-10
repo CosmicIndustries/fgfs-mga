@@ -128,12 +128,31 @@ def engine_xml(e):
             "  <tsfc> %.3f </tsfc>" % e["tsfc"]]
     if e.get("max"): out.append("  <atsfc> %.3f </atsfc>" % e["atsfc"])
     out += ["  <idlen1> 30.0 </idlen1>", "  <idlen2> 60.0 </idlen2>", "  <maxn1> 100.0 </maxn1>", "  <maxn2> 100.0 </maxn2>",
-            "  <augmented> %d </augmented>" % (1 if e.get("max") else 0), "  <augmethod> 1 </augmethod>", "  <injected> 0 </injected>"]
+            "  <augmented> %d </augmented>" % (1 if e.get("max") else 0), "  <augmethod> %d </augmethod>" % (2 if e.get("max") else 1), "  <injected> 0 </injected>"]
     for nm, fn in (("IdleThrust", idle), ("MilThrust", mil)) + ((("AugThrust", aug),) if e.get("max") else ()):
         out.append('  <function name="%s">' % nm)
         out.append(table2("velocities/mach", "atmosphere/density-altitude", machs, ALTS,
                           [[fn(M, h) for h in ALTS] for M in machs], "   "))
         out.append("  </function>")
+    # Spool times, idle to full dry power (and back), from public figures for each class: fighter engines
+    # (F404/F414/F119/F135) about 4 s up, 4.5 s down; business-jet and medium-bypass fans about 5 s; high-bypass
+    # fans about 6.5 s (airliner go-around class); electric motors under a second. JSBSim's own default spools a
+    # fighter engine down from full power in about 0.4 s. Same rate shape as JSBSim's: slow near idle, quick near
+    # the top, slower in thin air. 59.7 = 40% of N2 span x the shape's integral, so K = 59.7 / seconds.
+    bpr = e.get("bpr", 0.3)
+    if kind == "eprop": t_up, t_dn = 0.8, 0.8
+    elif kind == "fan": t_up, t_dn = (6.5, 7.0) if bpr >= 3 else (5.0, 5.5)
+    else: t_up, t_dn = 4.0, 4.5
+    def spool(name, sec):
+        return ['  <function name="%s">' % name,
+                '   <quotient> <value>%.3f</value> <sum> <value>1</value>' % (59.7 / sec),
+                '     <product> <value>3</value> <pow> <difference> <value>1</value> <min> <value>1</value> <sum>',
+                '       <quotient> <difference> <property>propulsion/engine[#]/n2</property> <value>60</value> </difference> <value>40</value> </quotient>',
+                '       <value>0.1</value> </sum> </min> </difference> <value>3</value> </pow> </product>',
+                '     <difference> <value>1</value> <property>atmosphere/sigma</property> </difference> </sum> </quotient>',
+                '  </function>']
+    for nm, sec in (("N1SpoolUp", t_up), ("N2SpoolUp", t_up), ("N1SpoolDown", t_dn), ("N2SpoolDown", t_dn)):
+        out += spool(nm, sec)
     out.append("</turbine_engine>")
     return "\n".join(out) + "\n"
 
@@ -379,7 +398,7 @@ def fdm_xml(p):
     if p.get("maritime"): o += sysx
     mar = bool(p.get("maritime"))
     pin = "fcs/pitch-input" if mar else "fcs/elevator-cmd-norm"
-    o += ['  <flight_control name="FCS">'] + (approach_xml(p) if mar else []) + [
+    o += ['  <flight_control name="FCS">'] + (approach_xml(p) if mar else []) + throttle_xml(p) + [
           '    <channel name="Pitch">',
           '      <summer name="fcs/pitch-trim-sum"> <input>%s</input> <input>fcs/pitch-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>' % pin,
           '      <fcs_function name="fcs/pitch-damper"> <function> <product> <property>velocities/q-aero-rad_sec</property> <value>%.3f</value>' % fcs["kq"],
@@ -468,6 +487,34 @@ def fdm_xml(p):
     return "\n".join(o) + "\n"
 
 
+def burner_engines(p):
+    """One flag per engine in p["engines"]: True where its engine file has an afterburner."""
+    defs = {d["name"]: d for d in p.get("engine_defs", [])}
+    return [bool(defs.get(e[0], {}).get("max")) for e in p["engines"]]
+
+
+def throttle_xml(p):
+    """Afterburner light-off for engines that have one. The last 3% of the throttle travel is the burner detent:
+    below it the engine runs dry (0..1), in it the burner is requested. The burner lights only once the core is
+    at full dry power (N2 97%), then its thrust builds over about 1.7 s; it goes out within a quarter second
+    when the throttle comes back. JSBSim's method 2 reads throttle above 1.0 as the burner fraction.
+    Before this, the burner snapped to full thrust the instant N2 passed 97%."""
+    flags = burner_engines(p)
+    if not any(flags): return []
+    o = ['    <channel name="Throttle">']
+    for i, b in enumerate(flags):
+        if not b: continue
+        base = "ap/throttle-%d" % i if p.get("maritime") else "fcs/throttle-cmd-norm[%d]" % i
+        o += ['      <fcs_function name="fcs/throttle-dry-%d"> <function> <min> <value>1</value> <quotient> <property>%s</property> <value>0.97</value> </quotient> </min> </function> </fcs_function>' % (i, base),
+              '      <switch name="fcs/burner-request-%d"> <default value="0"/> <test logic="AND" value="1"> %s GE 0.98' % (i, base),
+              '          propulsion/engine[%d]/n2 GE 97 </test> </switch>' % i,
+              '      <actuator name="fcs/burner-pos-%d"> <input>fcs/burner-request-%d</input>' % (i, i),
+              '        <rate_limit sense="incr">0.6</rate_limit> <rate_limit sense="decr">4</rate_limit> </actuator>',
+              '      <summer name="fcs/throttle-out-%d"> <input>fcs/throttle-dry-%d</input> <input>fcs/burner-pos-%d</input> <output>fcs/throttle-pos-norm[%d]</output> </summer>' % (i, i, i, i)]
+    o.append('    </channel>')
+    return o
+
+
 def approach_xml(p):
     """Carrier approach mode for the maritime types (Cosmic Dec 2026), in the spirit of the Navy's Precision
     Landing Mode with the approach power compensator. Runs in the FCS at the JSBSim rate (120 Hz), off unless
@@ -505,8 +552,9 @@ def approach_xml(p):
          '      <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>',
          '        <product> <value>0.08</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0.12</min><max>1</max></clipto> </fcs_function>']
     for i in range(n):
+        out_tag = "" if burner_engines(p)[i] else " <output>fcs/throttle-pos-norm[%d]</output>" % i
         o.append('      <switch name="ap/throttle-%d"> <default value="fcs/throttle-cmd-norm[%d]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5\n'
-                 '          ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[%d]</output> </switch>' % (i, i, i))
+                 '          ap/at-engage GE 0.5 </test>%s </switch>' % (i, i, out_tag))
     o.append('    </channel>')
     return o
 

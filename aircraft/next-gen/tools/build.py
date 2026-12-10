@@ -1095,15 +1095,15 @@ var demo_catapult = func {
     setprop("/controls/gear/brake-parking", 0); setprop("/controls/flight/flaps", 1);
     setprop("/controls/gear/launchbar", 1); say("Launch bar down, taking tension on the holdback.");
     settimer(func { setthr(1.0); say("Full power. Wipe out the controls."); }, 3);
-    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 1); say("Shoot!"); }, 7);
-    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 0); setprop("/controls/gear/launchbar", 0); }, 7.5);
+    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 1); say("Shoot!"); }, 10);   # engines and burner at full by now
+    settimer(func { setprop("/controls/gear/catapult-launch-cmd", 0); setprop("/controls/gear/launchbar", 0); }, 10.5);
     # once all the wheels leave the deck after the shot, fly the climb-out (the launch bar's fired latch
-    # resets when the bar comes up at 7.5 s, before the end of the stroke, so it can't be the trigger)
+    # resets when the bar comes up at 10.5 s, before the end of the stroke, so it can't be the trigger)
     var w = maketimer(0.05, func {
         if (getprop("/fdm/jsbsim/gear/unit[0]/WOW") or getprop("/fdm/jsbsim/gear/unit[1]/WOW") or getprop("/fdm/jsbsim/gear/unit[2]/WOW")) return;
         w.stop(); climb_out();
     });
-    settimer(func w.start(), 7.2);
+    settimer(func w.start(), 10.2);
 };
 
 # ---- automatic carrier landing ----
@@ -1283,6 +1283,49 @@ def maritime_rules_xml(spec):
     return '<?xml version="1.0"?>\n<!-- Carrier controls to JSBSim (Cosmic Industries). -->\n<PropertyList>\n%s\n</PropertyList>\n' % f
 
 
+def sound_xml(spec):
+    """Engine sound from FlightGear's own sound files, per engine, driven by the engine's own N1 and N2 so it
+    spools up and down with the engine: turbine whine on N2, fan on N1, jet roar rising with N1 (quieter in the
+    cockpit), a burner rumble that follows the afterburner's light-off, and wind noise with airspeed."""
+    defs = {d["name"]: d for d in spec.get("engine_defs", [])}
+    fx = []
+    def entry(name, wav, cond, vols, pitch, mode="looped"):
+        c = ("    <condition> %s </condition>\n" % cond) if cond else ""
+        v = "".join("    <volume> %s </volume>\n" % x for x in vols)
+        return ("   <engine>\n    <name>%s</name> <mode>%s</mode> <path>Sounds/%s</path>\n%s%s    <pitch> %s </pitch>\n   </engine>\n"
+                % (name, mode, wav, c, v, pitch))
+    inside = "<property>/sim/current-view/internal</property> <factor>-0.55</factor> <offset>1</offset>"
+    for i, e in enumerate(spec["engines"]):
+        d = defs.get(e[0], {}); n1 = "/engines/engine[%d]/n1" % i; n2 = "/engines/engine[%d]/n2" % i
+        if d.get("kind") == "eprop":   # electric motor: a high, clean whine with power, no roar
+            fx.append(entry("motor-%d" % i, "whine.wav", "<greater-than> <property>%s</property> <value>1</value> </greater-than>" % n2,
+                            ["<property>%s</property> <factor>0.004</factor> <max>0.4</max>" % n2],
+                            "<property>%s</property> <factor>0.010</factor> <offset>0.8</offset>" % n2))
+            continue
+        if d.get("kind") == "scram":   # no turbine: the scramjet only roars when it makes thrust
+            fx.append(entry("scram-%d" % i, "rumble.wav", "<greater-than> <property>/engines/engine[%d]/thrust_lb</property> <value>100</value> </greater-than>" % i,
+                            ["<property>/engines/engine[%d]/thrust_lb</property> <factor>0.00004</factor> <max>1</max>" % i, inside],
+                            "<value>0.7</value>"))
+            continue
+        on = "<greater-than> <property>%s</property> <value>5</value> </greater-than>" % n2
+        fx.append(entry("whine-%d" % i, "whine.wav", on, ["<property>%s</property> <factor>0.006</factor> <max>0.6</max>" % n2],
+                        "<property>%s</property> <factor>0.009</factor> <offset>0.4</offset>" % n2))
+        fx.append(entry("fan-%d" % i, "turbojet_fan.wav", on, ["<property>%s</property> <factor>0.008</factor> <max>0.8</max>" % n1],
+                        "<property>%s</property> <factor>0.006</factor> <offset>0.6</offset>" % n1))
+        fx.append(entry("roar-%d" % i, "jet.wav", "<greater-than> <property>%s</property> <value>20</value> </greater-than>" % n1,
+                        ["<property>%s</property> <factor>0.012</factor> <offset>-0.3</offset> <min>0</min> <max>1</max>" % n1, inside],
+                        "<property>%s</property> <factor>0.003</factor> <offset>0.8</offset>" % n1))
+        if d.get("max"):
+            fx.append(entry("burner-%d" % i, "rumble.wav", "<greater-than> <property>/fdm/jsbsim/fcs/burner-pos-%d</property> <value>0.02</value> </greater-than>" % i,
+                            ["<property>/fdm/jsbsim/fcs/burner-pos-%d</property> <factor>1.0</factor> <max>1</max>" % i, inside],
+                            "<property>/fdm/jsbsim/fcs/burner-pos-%d</property> <factor>0.2</factor> <offset>0.8</offset>" % i))
+    fx.append(entry("wind", "wind.wav", "<greater-than> <property>/velocities/airspeed-kt</property> <value>40</value> </greater-than>",
+                    ["<property>/velocities/airspeed-kt</property> <factor>0.0015</factor> <max>0.5</max>"],
+                    "<property>/velocities/airspeed-kt</property> <factor>0.0025</factor> <offset>0.6</offset>"))
+    return ('<?xml version="1.0"?>\n<!-- %s engine sound (Cosmic Industries): FlightGear\'s own sound files, driven by each engine\'s N1/N2. -->\n'
+            '<PropertyList>\n <fx>\n%s </fx>\n</PropertyList>\n' % (spec["title"], "".join(fx)))
+
+
 def set_xml(spec):
     ex, ey, ez = spec["eye"]
     engines = "\n".join('      <engine n="%d"> <running>true</running> </engine>' % i for i in range(len(spec["engines"])))
@@ -1297,6 +1340,7 @@ def set_xml(spec):
     <flight-model>jsb</flight-model>
     <aero>%s</aero>
     <startup> <splash-texture>Aircraft/%s/splash.png</splash-texture> </startup>
+    <sound> <path>Aircraft/%s/Sounds/engines-sound.xml</path> </sound>
     <previews>
       <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
     </previews>
@@ -1318,7 +1362,7 @@ def set_xml(spec):
 %s
   </engines>%s%s
 </PropertyList>
-""" % (spec["title"], spec["title"], spec["name"], spec["folder"], spec["folder"], spec["name"],
+""" % (spec["title"], spec["title"], spec["name"], spec["folder"], spec["folder"], spec["folder"], spec["name"],
        ("\n      <name>%s</name>" % spec["view_name"]) if spec.get("view_name") else "", ey, ez, ex,
        spec["cockpit"]["view"][0] if spec.get("cockpit") else -8,
        ("\n        <default-field-of-view-deg type=\"double\">%d</default-field-of-view-deg>" % spec["cockpit"]["view"][1]) if spec.get("cockpit") else "",
@@ -1347,6 +1391,8 @@ def build(outdir, name):
         open(os.path.join(d, "Engines", pr["name"] + ".xml"), "w").write(fdmgen.prop_xml(pr))
     open(os.path.join(d, "Engines", "direct.xml"), "w").write(
         '<?xml version="1.0"?>\n<direct name="Direct"> </direct>\n')
+    os.makedirs(os.path.join(d, "Sounds"), exist_ok=True)
+    open(os.path.join(d, "Sounds", "engines-sound.xml"), "w").write(sound_xml(spec))
     sx = set_xml(spec)
     items = []                                             # Cosmic menu, inside the existing <sim>
     if spec.get("refuel", {}).get("type") == "probe":

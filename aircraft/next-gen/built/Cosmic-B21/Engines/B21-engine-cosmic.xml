@@ -93,4 +93,32 @@
      </tableData>
    </table>
   </function>
+  <function name="N1SpoolUp">
+   <quotient> <value>11.940</value> <sum> <value>1</value>
+     <product> <value>3</value> <pow> <difference> <value>1</value> <min> <value>1</value> <sum>
+       <quotient> <difference> <property>propulsion/engine[#]/n2</property> <value>60</value> </difference> <value>40</value> </quotient>
+       <value>0.1</value> </sum> </min> </difference> <value>3</value> </pow> </product>
+     <difference> <value>1</value> <property>atmosphere/sigma</property> </difference> </sum> </quotient>
+  </function>
+  <function name="N2SpoolUp">
+   <quotient> <value>11.940</value> <sum> <value>1</value>
+     <product> <value>3</value> <pow> <difference> <value>1</value> <min> <value>1</value> <sum>
+       <quotient> <difference> <property>propulsion/engine[#]/n2</property> <value>60</value> </difference> <value>40</value> </quotient>
+       <value>0.1</value> </sum> </min> </difference> <value>3</value> </pow> </product>
+     <difference> <value>1</value> <property>atmosphere/sigma</property> </difference> </sum> </quotient>
+  </function>
+  <function name="N1SpoolDown">
+   <quotient> <value>10.855</value> <sum> <value>1</value>
+     <product> <value>3</value> <pow> <difference> <value>1</value> <min> <value>1</value> <sum>
+       <quotient> <difference> <property>propulsion/engine[#]/n2</property> <value>60</value> </difference> <value>40</value> </quotient>
+       <value>0.1</value> </sum> </min> </difference> <value>3</value> </pow> </product>
+     <difference> <value>1</value> <property>atmosphere/sigma</property> </difference> </sum> </quotient>
+  </function>
+  <function name="N2SpoolDown">
+   <quotient> <value>10.855</value> <sum> <value>1</value>
+     <product> <value>3</value> <pow> <difference> <value>1</value> <min> <value>1</value> <sum>
+       <quotient> <difference> <property>propulsion/engine[#]/n2</property> <value>60</value> </difference> <value>40</value> </quotient>
+       <value>0.1</value> </sum> </min> </difference> <value>3</value> </pow> </product>
+     <difference> <value>1</value> <property>atmosphere/sigma</property> </difference> </sum> </quotient>
+  </function>
 </turbine_engine>
