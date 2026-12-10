@@ -330,9 +330,9 @@
     -1.900857841877382
    ],
    "lb_len": 1.1025,
-   "cat_force_lbf": 175400.0,
-   "stroke_ft": 300.0,
-   "runout_ft": 320.0,
+   "cat_force_lbf": 168300.0,
+   "stroke_ft": 309.73,
+   "runout_ft": 325.0,
    "v_end_kt": 155,
    "lb_tip": [
     4.700958129251299,

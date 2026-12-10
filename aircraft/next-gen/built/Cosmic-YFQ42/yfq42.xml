@@ -123,8 +123,8 @@
     <property value="0">systems/hook/tailhook-release-cmd</property>
     <property value="0">systems/launchbar/cmd-norm</property>
     <property value="0">systems/catapult/cmd</property>
-    <property value="64000">systems/catapult/force-lbs</property>
-    <property value="300">systems/catapult/stroke-max-ft</property>
+    <property value="61700">systems/catapult/force-lbs</property>
+    <property value="310">systems/catapult/stroke-max-ft</property>
     <channel name="Hook">
       <kinematic name="systems/hook/tailhook-pos-norm"> <input>systems/hook/tailhook-cmd-norm</input>
         <traverse> <setting><position>0</position><time>0</time></setting> <setting><position>1</position><time>1.5</time></setting> </traverse>
@@ -140,7 +140,7 @@
         <property>systems/hook/arrestor-wire-engaged-hook</property>
         <sum>
           <quotient> <product> <property>inertia/mass-slugs</property> <property>systems/hook/engage-speed-fps</property>
-            <property>systems/hook/engage-speed-fps</property> </product> <value>640</value> </quotient>
+            <property>systems/hook/engage-speed-fps</property> </product> <value>650</value> </quotient>
           <max> <value>0</value> <property>forces/fbx-prop-lbs</property> </max>
         </sum>
         <table> <independentVar>gear/unit[1]/wheel-speed-fps</independentVar> <tableData>
@@ -161,8 +161,10 @@
           gear/unit[0]/WOW GE 1
           systems/catapult/stroke-ft LT 1 </test>
         <test logic="AND" value="1"> systems/catapult/launch GE 0.5
-          gear/unit[0]/WOW GE 1
-          systems/catapult/stroke-ft LT systems/catapult/stroke-max-ft </test>
+          systems/catapult/stroke-ft LT systems/catapult/stroke-max-ft
+          <test logic="OR"> gear/unit[0]/WOW GE 1
+            gear/unit[1]/WOW GE 1
+            gear/unit[2]/WOW GE 1 </test> </test>
       </switch>
       <switch name="systems/catapult/reset">
         <default value="0"/>
@@ -170,7 +172,8 @@
           systems/catapult/launch LT 0.5 </test>
       </switch>
       <fcs_function name="systems/catapult/stroke-rate"> <function> <product>
-        <property>systems/catapult/launch</property> <property>gear/unit[0]/wheel-speed-fps</property> </product> </function> </fcs_function>
+        <property>systems/catapult/launch</property> <max> <property>gear/unit[0]/wheel-speed-fps</property>
+        <property>gear/unit[1]/wheel-speed-fps</property> <property>gear/unit[2]/wheel-speed-fps</property> </max> </product> </function> </fcs_function>
       <integrator name="systems/catapult/stroke-ft"> <input>systems/catapult/stroke-rate</input> <c1>1</c1>
         <trigger>systems/catapult/reset</trigger> </integrator>
       <fcs_function name="systems/catapult/force"> <function> <product>

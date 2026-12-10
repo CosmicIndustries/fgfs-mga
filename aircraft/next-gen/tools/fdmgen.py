@@ -172,7 +172,8 @@ def maritime_xml(p):
     the deck and the shot not yet fired, a holdback bar takes the engine thrust so the jet can sit at full
     power on the catapult; it lets go when the catapult fires. Speeds for the stroke and the wire are read
     from the wheels (gear/unit[n]/wheel-speed-fps), which JSBSim measures against the deck, so a moving
-    carrier does not count as aircraft speed."""
+    carrier does not count as aircraft speed. The shot runs while any wheel is on the deck, so a nose-strut
+    bounce on the stroke does not cut it short."""
     mt = p["maritime"]; hx, hy, hz = mt["hook_root"]; bx, by, bz = mt["lb_tip"]
     ca, sa = math.cos(math.radians(mt["lb_angle_deg"])), math.sin(math.radians(mt["lb_angle_deg"]))
     run2 = 2 * mt["runout_ft"]
@@ -234,8 +235,10 @@ def maritime_xml(p):
             '          gear/unit[0]/WOW GE 1',
             '          systems/catapult/stroke-ft LT 1 </test>',
             '        <test logic="AND" value="1"> systems/catapult/launch GE 0.5',
-            '          gear/unit[0]/WOW GE 1',
-            '          systems/catapult/stroke-ft LT systems/catapult/stroke-max-ft </test>',
+            '          systems/catapult/stroke-ft LT systems/catapult/stroke-max-ft',
+            '          <test logic="OR"> gear/unit[0]/WOW GE 1',
+            '            gear/unit[1]/WOW GE 1',
+            '            gear/unit[2]/WOW GE 1 </test> </test>',
             '      </switch>',
             '      <switch name="systems/catapult/reset">',
             '        <default value="0"/>',
@@ -243,7 +246,8 @@ def maritime_xml(p):
             '          systems/catapult/launch LT 0.5 </test>',
             '      </switch>',
             '      <fcs_function name="systems/catapult/stroke-rate"> <function> <product>',
-            '        <property>systems/catapult/launch</property> <property>gear/unit[0]/wheel-speed-fps</property> </product> </function> </fcs_function>',
+            '        <property>systems/catapult/launch</property> <max> <property>gear/unit[0]/wheel-speed-fps</property>',
+            '        <property>gear/unit[1]/wheel-speed-fps</property> <property>gear/unit[2]/wheel-speed-fps</property> </max> </product> </function> </fcs_function>',
             '      <integrator name="systems/catapult/stroke-ft"> <input>systems/catapult/stroke-rate</input> <c1>1</c1>',
             '        <trigger>systems/catapult/reset</trigger> </integrator>',
             '      <fcs_function name="systems/catapult/force"> <function> <product>',

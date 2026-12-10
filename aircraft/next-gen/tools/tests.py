@@ -301,9 +301,9 @@ def catapult():
     ok = (end is not None and end[0] >= SPEC["vr_kt"] and minh > -20 and vs > 0 and h > 0 and peak <= 5 and not strike
           and lb > 0.9 and nose)
     return report("catapult launch, full weight (%.0f lb)" % mt["Wmax_lb"], ok,
-                  "launch bar %s, shuttle %.0f lbf: off the end at %.0f kt after %.0f ft in %.1f s, peak %.1f g; sank %.0f ft below the deck "
+                  "C-13-1, %.0f ft power stroke, launch bar %s, shuttle %.0f lbf: off the end at %.0f kt after %.0f ft in %.1f s, peak %.1f g; sank %.0f ft below the deck "
                   "(water at 60 ft); 25 s after the shot %+.0f ft and climbing %.0f ft/min; anything but wheels touched: %s" % (
-                      "down" if lb > 0.9 else "NOT DOWN", mt["cat_force_lbf"], end[0] if end else 0, end[1] if end else 0,
+                      mt["stroke_ft"], "down" if lb > 0.9 else "NOT DOWN", mt["cat_force_lbf"], end[0] if end else 0, end[1] if end else 0,
                       end[2] if end else 0, peak, -minh, h, vs * 60, "yes" if strike else "no"))
 
 
@@ -316,6 +316,7 @@ def trap():
     f["ic/terrain-elevation-ft"] = 0.0; f["ic/h-agl-ft"] = 60; f["ic/vc-kts"] = vapp; f["ic/gamma-deg"] = -3.5
     f["ic/psi-true-deg"] = 90; f["gear/gear-cmd-norm"] = 1
     if SPEC["aero"].get("CLflap"): f["fcs/flap-cmd-norm"] = 1.0
+    wod = 0.0                       # still air: engaging speed = approach airspeed, the worst case (JSBSim's trim drops a set wind)
     f.run_ic(); engines(f, 0.7)
     for i, (pos, cap) in enumerate(SPEC["mass"]["tanks"]): f["propulsion/tank[%d]/contents-lbs" % i] = 0.3 * cap
     f["systems/hook/tailhook-cmd-norm"] = 1
@@ -328,6 +329,7 @@ def trap():
             if 1 in w or 2 in w:
                 td = (f.get_sim_time(), sink, f["velocities/vc-kts"], f["attitude/theta-deg"])
                 f["systems/hook/arrestor-wire-engaged-hook"] = 1; x_eng = 0.0; throttle(f, 0.98)
+                v_eng = f["velocities/vg-fps"]; e_eng = 0.5 * f["inertia/mass-slugs"] * v_eng ** 2
         else:
             x_eng += f["velocities/vg-fps"] * f.get_delta_t()
             peak = max(peak, -f["accelerations/udot-ft_sec2"] / 32.174)
@@ -338,10 +340,11 @@ def trap():
             if stop and f.get_sim_time() > td[0] + stop[1] + 3: break
     if td is None:
         return report("arrested landing", False, "never touched down in 40 s")
-    ok = stop is not None and stop[0] <= 350 and peak <= 5 and not strike and td[1] < 20
+    ok = stop is not None and stop[0] <= 344 and peak <= 5 and not strike and td[1] < 20 and e_eng <= 47.5e6
     return report("arrested landing, %.0f kt approach, %.0f lb" % (vapp, W), ok,
-                  "%s; touchdown at %.1f ft/s sink, %.0f kt, %.1f deg pitch; wire run-out %s, peak %.1f g; anything but wheels touched: %s" % (
-                      "trimmed on the glide slope" if ok_trim else "TRIM FAILED", td[1], td[2], td[3],
+                  "%s; %.0f kt wind over the deck; touchdown at %.1f ft/s sink, %.0f kt airspeed, %.0f kt engaging (Mk 7 Mod 3: 130 kt at 50,000 lb), "
+                  "%.1f M ft-lb (limit 47.5 M), %.1f deg pitch; wire run-out %s (deck pendant run-out 344 ft), peak %.1f g; anything but wheels touched: %s" % (
+                      "trimmed on the glide slope" if ok_trim else "TRIM FAILED", wod, td[1], td[2], v_eng / 1.68781, e_eng / 1e6, td[3],
                       ("%.0f ft in %.1f s" % stop) if stop else "DID NOT STOP", peak, "yes" if strike else "no"))
 
 

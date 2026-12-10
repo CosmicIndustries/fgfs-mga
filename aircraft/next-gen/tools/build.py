@@ -790,10 +790,14 @@ def fit_out(name, spec, objs):
                                               ("launchbar", ((hinge[0], -1.0, hinge[2]), (hinge[0], 1.0, hinge[2])), "launchbar")]
     Wmax = spec["mass"]["empty_lb"] + sum(t[1] for t in spec["mass"]["tanks"]) + spec["mass"].get("payload_lb", 0)
     d = spec["engine_defs"][0]; n_eng = len(spec["engines"]); T = n_eng * d.get("max", d["mil"])
-    v_end = (spec["vr_kt"] + 15) * 1.68781; stroke = 300.0
-    f_cat = max(0.0, Wmax / 32.174 * v_end ** 2 / (2 * stroke) - 0.75 * T)
+    # Nimitz-class gear (NAVEDTRA 14310; LSO reference manual): C-13-1 steam catapult, power stroke 309 ft 8 3/4 in,
+    # rated 80,000 lb to 140 kt; Mk 7 Mod 3 arresting gear, deck pendant run-out 344 ft, rated 50,000 lb at 130 kt,
+    # 47,500,000 ft-lb maximum energy. The wire pull is set to stop the jet in about 325 ft, inside the 344 ft. The shuttle force is what the jet needs, never more than a C-13-1 can give.
+    v_end = (spec["vr_kt"] + 15) * 1.68781; stroke = 309.73
+    f_c13 = 80000 / 32.174 * (140 * 1.68781) ** 2 / (2 * stroke)
+    f_cat = min(f_c13, max(0.0, Wmax / 32.174 * v_end ** 2 / (2 * stroke) - 0.75 * T))
     spec["maritime"] = dict(hook_root=(xh, 0, zh), hook_len_m=hl, fi_min=fi_min, fi_max=fi_max, hinge=hinge, lb_len=lb_len,
-                            cat_force_lbf=round(f_cat, -2), stroke_ft=stroke, runout_ft=320.0, v_end_kt=spec["vr_kt"] + 15,
+                            cat_force_lbf=round(f_cat, -2), stroke_ft=stroke, runout_ft=325.0, v_end_kt=spec["vr_kt"] + 15,
                             lb_tip=lb_tip, lb_angle_deg=math.degrees(a),
                             Wmax_lb=Wmax)
     # strike points again, now with the stowed hook and the probe (the launch bar rides on the deck by design)
@@ -1019,13 +1023,20 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     if (!n.getBoolValue()) return;
     var c = getprop("/sim/presets/carrier");
     if (c == nil or c == "" or !getprop("/sim/presets/onground")) return;
-    # Wait 2 s: a trim asked for sooner, while the deck is still loading, fails and stops the flight model.
-    # Trim only if the jet is not already sitting level on all three wheels.
-    settimer(func {
+    # A trim asked for while the deck is still loading fails and stops the flight model, so wait until the
+    # deck is under the jet (height above it under 20 ft), and trim only if the jet is not already level on
+    # all three wheels. Gives up after 10 s.
+    var tries = 0;
+    var t = maketimer(0.25, func {
+        tries += 1;
+        if (tries > 40) { t.stop(); return; }
+        if ((getprop("/position/altitude-agl-ft") or 999) > 20) return;
+        t.stop();
         var level = math.abs(getprop("/orientation/pitch-deg") or 0) < 3 and math.abs(getprop("/orientation/roll-deg") or 0) < 3;
         if (level and getprop("/fdm/jsbsim/gear/unit[0]/WOW") and getprop("/fdm/jsbsim/gear/unit[1]/WOW")) return;
         setprop("/fdm/jsbsim/simulation/do_simple_trim", 2);
-    }, 2);
+    });
+    t.start();
 }, 0, 0);
 '''
 
