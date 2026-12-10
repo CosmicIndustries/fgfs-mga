@@ -136,6 +136,48 @@ n_before = len(re.findall(r"\n\s*<lag>\s*0(\.0+)?\s*</lag>", s))
 if n_before != 4: sys.exit("expected 4 zero lags, found %d" % n_before)
 s = re.sub(r"\n\s*<lag>\s*0(\.0+)?\s*</lag>", "", s)
 
+# Afterburner light-off (Cosmic, Dec 2026). The last 3% of throttle travel is the burner detent: below it
+# the engine runs dry, in it the burner is requested. The burner lights only once the core is at full dry
+# power (N2 97%), then builds over about 1.7 s, and goes out within a quarter second when the throttle comes
+# back. The engine uses JSBSim's method 2 (throttle above 1.0 = burner). Before this the burner snapped to
+# full thrust the instant the throttle reached 99%. The TVC gain cut follows the burner, not full dry power.
+rep("""                <test logic="AND" value="0.6">
+                    fcs/throttle-pos-norm ge 0.99""", """                <test logic="AND" value="0.6">
+                    fcs/throttle-pos-norm ge 1.05""")
+for i, (g, summ) in enumerate((("fcs/throttle1", "fcs/t1-summer"), ("fcs/throttle2", "fcs/t2-summer"))):
+    idx = "" if i == 0 else "[1]"
+    old = re.search(r'            <pure_gain name="%s">.*?</pure_gain>\n' % g, s, re.S).group(0)
+    new = f"""            <pure_gain name="{g}">
+                <input>{summ}</input>
+                <gain>1.001</gain>
+                <clipto> <min>0</min> <max>1</max> </clipto>
+            </pure_gain>
+
+            <!-- Afterburner light-off (Cosmic, Dec 2026): dry below the last 3% of throttle travel, burner
+                 in it once N2 reaches 97%; builds over about 1.7 s, out within a quarter second. -->
+            <fcs_function name="fcs/throttle-dry-{i}">
+                <function> <min> <value>1</value> <quotient> <property>{g}</property> <value>0.97</value> </quotient> </min> </function>
+            </fcs_function>
+            <switch name="fcs/burner-request-{i}">
+                <default value="0"/>
+                <test logic="AND" value="1">
+                    {g} GE 0.98
+                    propulsion/engine[{i}]/n2 GE 97
+                </test>
+            </switch>
+            <actuator name="fcs/burner-pos-{i}">
+                <input>fcs/burner-request-{i}</input>
+                <rate_limit sense="incr">0.6</rate_limit>
+                <rate_limit sense="decr">4</rate_limit>
+            </actuator>
+            <summer name="fcs/throttle-out-{i}">
+                <input>fcs/throttle-dry-{i}</input>
+                <input>fcs/burner-pos-{i}</input>
+                <output>fcs/throttle-pos-norm{idx}</output>
+            </summer>
+"""
+    rep(old, new)
+
 open(out, "w").write(s)
 
 # Engine: USAF fact sheet "35,000-pound class"; dry 26,000 lbf is a reported figure (estimate).
@@ -163,5 +205,21 @@ for a, b in TUNE:
     if e.count(a) != 1: sys.exit("engine row: " + a[:30])
     e = e.replace(a, b)
 e = e.replace("AUG22", AUG22).replace("AUG24", AUG24)
+# Burner method 2 and spool times (Cosmic, Dec 2026): idle to full dry power in about 4 s, back in about
+# 4.5 s, the public figure for this class of fighter engine. Slow near idle, quick near the top, slower in
+# thin air. JSBSim's default spooled the F119 down from full power in about 0.4 s. 70.15 = 47% of N2 span
+# (idle 53 to 100) x the rate shape's integral, so K = 70.15 / seconds.
+if e.count("<augmethod>         1 </augmethod>") != 1: sys.exit("engine: augmethod")
+e = e.replace("<augmethod>         1 </augmethod>", "<augmethod>         2 </augmethod>")
+def spool(name, sec):
+    return "\n".join(['  <function name="%s">' % name,
+        '   <quotient> <value>%.3f</value> <sum> <value>1</value>' % (70.15 / sec),
+        '     <product> <value>3</value> <pow> <difference> <value>1</value> <min> <value>1</value> <sum>',
+        '       <quotient> <difference> <property>propulsion/engine[#]/n2</property> <value>53</value> </difference> <value>47</value> </quotient>',
+        '       <value>0.1</value> </sum> </min> </difference> <value>3</value> </pow> </product>',
+        '     <difference> <value>1</value> <property>atmosphere/sigma</property> </difference> </sum> </quotient>',
+        '  </function>'])
+e = e.replace("</turbine_engine>", "\n".join(spool(n, t) for n, t in (("N1SpoolUp", 4.0), ("N2SpoolUp", 4.0),
+              ("N1SpoolDown", 4.5), ("N2SpoolDown", 4.5))) + "\n</turbine_engine>")
 open(eout, "w").write(e)
 print("VRP x %.2f z %.2f in; nose %s, mains x 468.8 y +-%s" % (VRP_X, VRP_Z, mx(-3.485), round(1.68 * IN, 1)))

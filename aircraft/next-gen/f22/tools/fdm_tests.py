@@ -146,7 +146,7 @@ def speed():
     r = level_accel(40000, 1.0, 900)
     ok1 = 2.0 <= r[0] <= 2.4
     report("full burner at 40,000 ft", ok1, "top Mach %.2f in %.0f s, until 30%% fuel left (altitude %.0f ft); fact sheet 'Mach two class', reported 2.25" % (r[0], r[4], r[2]))
-    r2 = level_accel(40000, 0.98, 1200)
+    r2 = level_accel(40000, 0.97, 1200)
     ok2 = 1.5 <= r2[0] <= 1.9
     report("military power (no burner), 40k ft", ok2, "top Mach %.2f in %.0f s (supercruise); reported 1.82" % (r2[0], r2[4]))
     return ok1 and ok2
@@ -163,10 +163,48 @@ def ceiling():
                   "highest %.0f ft holding Mach 1.2-1.4+; fact sheet: above 50,000 ft" % top)
 
 
+def engine():
+    """Spool and afterburner timing, parked at sea level (Cosmic, Dec 2026)."""
+    f = ground_sit_quiet()
+    def until(cond, limit=30):
+        t0 = f.get_sim_time()
+        while f.get_sim_time() < t0 + limit:
+            f.run()
+            if cond(): return f.get_sim_time() - t0
+        return None
+    for i in range(2): f["fcs/throttle-cmd-norm[%d]" % i] = 0.97
+    t_up = until(lambda: f["propulsion/engine[0]/n2"] >= 97)
+    for i in range(2): f["fcs/throttle-cmd-norm[%d]" % i] = 1.0
+    t_ab = until(lambda: f["fcs/burner-pos-0"] >= 0.999)  # includes the stock 1 s throttle lag
+    full = f["propulsion/engine[0]/thrust-lbs"]
+    for i in range(2): f["fcs/throttle-cmd-norm[%d]" % i] = 0.0
+    t_out = until(lambda: f["fcs/burner-pos-0"] <= 0.001)
+    t_dn = until(lambda: f["propulsion/engine[0]/n2"] <= 60)
+    ok = (t_up is not None and 3 <= t_up <= 6 and t_ab is not None and 1.5 <= t_ab <= 3.2 and
+          t_out is not None and t_out <= 0.4 and t_dn is not None and 3 <= t_dn <= 7)
+    return report("spool and afterburner", ok,
+                  "idle to 97%% N2 %.1f s; burner full %.1f s later (%.0f lbf per engine); burner out %.2f s; spool down to 60%% %.1f s" %
+                  (t_up or -1, t_ab or -1, full, t_out if t_out is not None else -1, (t_dn or -1)))
+
+
+def ground_sit_quiet():
+    f = new()
+    f["ic/h-agl-ft"] = 0.0; f["ic/terrain-elevation-ft"] = 0.0; f["ic/h-sl-ft"] = 0.0
+    f["ic/vc-kts"] = 0; f["ic/theta-deg"] = 0; f["ic/psi-true-deg"] = 90
+    f["ic/lat-geod-deg"] = 32.2; f["ic/long-gc-deg"] = -82.8
+    f["fcs/gear-cmd-norm"] = 1; f["gear/gear-cmd-norm"] = 1
+    f.run_ic(); engines(f)
+    f["fcs/left-brake-cmd-norm"] = 1; f["fcs/right-brake-cmd-norm"] = 1
+    for i in range(2): f["fcs/throttle-cmd-norm[%d]" % i] = 0
+    while f.get_sim_time() < 10: f.run()
+    return f
+
+
 if __name__ == "__main__":
-    which = sys.argv[3:] or ["ground", "trim", "takeoff", "speed", "ceiling"]
+    which = sys.argv[3:] or ["ground", "engine", "trim", "takeoff", "speed", "ceiling"]
     res = []
     if "ground" in which: res.append(ground_sit())
+    if "engine" in which: res.append(engine())
     if "trim" in which: res.append(trims())
     if "takeoff" in which: res.append(takeoff())
     if "speed" in which: res.append(speed())

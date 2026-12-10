@@ -24,6 +24,9 @@ JETS = {
     "faxx": dict(nozzles={0: (19.60, -0.65, -0.05, 0.50), 1: (19.60, 0.65, -0.05, 0.50)}, boom="boom", n_wave_s=0.11),
     "x59": dict(nozzles={0: (29.20, 0.0, 0.80, 0.38)}, boom="thump", n_wave_s=0.18),
     "sr72": dict(nozzles={0: (32.10, -0.70, 0.10, 0.42), 1: (32.10, 0.70, 0.10, 0.42)}, boom="boom", n_wave_s=0.22, heat=True),
+    # F-22 on the FGAddon mesh (model origin = flight-model VRP): 2-D nozzles, exit 0.97 m wide and about
+    # 0.4 m tall between the flaps, so the plume starts flat (flat = height/width) and rounds out downstream
+    "f22": dict(nozzles={0: (7.32, -0.62, -0.74, 0.46), 1: (7.32, 0.62, -0.74, 0.46)}, boom="boom", n_wave_s=0.12, flat=0.45),
 }
 
 
@@ -31,13 +34,16 @@ def plume_objs(name):
     out = []
     for i, (x, y, z, r) in sorted(JETS[name]["nozzles"].items()):
         D = 2 * r; L = 4.5 * D
+        fl = JETS[name].get("flat", 1.0)            # height/width at the exit; round nozzles 1.0
+        if fl < 1.0: D = r * (1 + fl); L = 4.5 * D  # spacing from the mean of width and height
+        fz = lambda f: fl + (1 - fl) * min(1.0, f / 0.7)   # a flat jet rounds out within about 3 diameters
         pl = Obj("ab_plume_%d" % i)
-        rings = [ring_x(x + f * L, y, z, r * k, r * k, 12) for f, k in ((0.0, 0.92), (0.35, 0.82), (0.7, 0.62), (1.0, 0.42))]
+        rings = [ring_x(x + f * L, y, z, r * k, r * k * fz(f), 12) for f, k in ((0.0, 0.92), (0.35, 0.82), (0.7, 0.62), (1.0, 0.42))]
         loft(pl, rings, PLUME, cap_start=False, cap_end=False)
         dm = Obj("ab_diamonds_%d" % i)
         for k in range(4):
-            xc = x + D * (0.8 + 1.15 * k); h = 0.2 * D; rr = r * 0.55 * (1 - 0.15 * k)
-            loft(dm, [ring_x(xc - h, y, z, 0.02, 0.02, 10), ring_x(xc, y, z, rr, rr, 10), ring_x(xc + h, y, z, 0.02, 0.02, 10)],
+            xc = x + D * (0.8 + 1.15 * k); h = 0.2 * D; rr = r * 0.55 * (1 - 0.15 * k); zf = fz((xc - x) / L)
+            loft(dm, [ring_x(xc - h, y, z, 0.02, 0.02, 10), ring_x(xc, y, z, rr, rr * zf, 10), ring_x(xc + h, y, z, 0.02, 0.02, 10)],
                  DIAMOND, cap_start=False, cap_end=False)
         out += [pl, dm]
     return out
