@@ -22,13 +22,17 @@
   </animation>
   <animation> <type>rotate</type> <object-name>gear_handle</object-name> <property>controls/gear/gear-down</property> <factor>-50</factor> <offset-deg>25</offset-deg>
     <center> <x-m>3.596</x-m> <y-m>-0.270</y-m> <z-m>0.252</z-m> </center> <axis> <x>0</x> <y>1</y> <z>0</z> </axis> </animation>
+  <animation> <type>translate</type> <object-name>pedal_l_0</object-name> <property>controls/flight/rudder</property> <factor>0.06</factor>
+    <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>
+  <animation> <type>translate</type> <object-name>pedal_r_0</object-name> <property>controls/flight/rudder</property> <factor>-0.06</factor>
+    <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>
   <animation> <type>rotate</type> <object-name>stick</object-name> <property>controls/flight/elevator</property> <factor>-12</factor>
     <center> <x-m>4.140</x-m> <y-m>0.310</y-m> <z-m>0.180</z-m> </center> <axis> <x>0</x> <y>1</y> <z>0</z> </axis> </animation>
   <animation> <type>rotate</type> <object-name>stick</object-name> <property>controls/flight/aileron</property> <factor>20</factor>
     <center> <x-m>4.140</x-m> <y-m>0.310</y-m> <z-m>0.180</z-m> </center> <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>
   <animation> <type>translate</type> <object-name>throttle</object-name> <property>controls/engines/engine[0]/throttle</property> <factor>0.10</factor>
     <axis> <x>-1</x> <y>0</y> <z>0</z> </axis> </animation>
-  <animation> <type>select</type> <object-name>pit_bezel</object-name> <object-name>disp_l_0</object-name> <object-name>disp_r_1</object-name> <object-name>pit_lower</object-name> <object-name>disp_c_eng</object-name> <object-name>gear_handle</object-name> <object-name>pit_console_l</object-name> <object-name>pit_console_r</object-name> <object-name>stick</object-name> <object-name>throttle</object-name>
+  <animation> <type>select</type> <object-name>pit_bezel</object-name> <object-name>disp_l_0</object-name> <object-name>disp_r_1</object-name> <object-name>pit_lower</object-name> <object-name>disp_c_eng</object-name> <object-name>gear_handle</object-name> <object-name>pedal_l_0</object-name> <object-name>pedal_r_0</object-name> <object-name>pit_console_l</object-name> <object-name>pit_console_r</object-name> <object-name>stick</object-name> <object-name>throttle</object-name>
     <condition> <property>sim/current-view/internal</property> </condition> </animation>
   <animation> <type>translate</type> <object-name>refuel_probe</object-name> <property>systems/refuel/probe-pos-norm</property>
     <factor>-5.48</factor> <offset-m>5.48</offset-m> <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>

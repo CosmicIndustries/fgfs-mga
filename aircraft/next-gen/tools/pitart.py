@@ -256,11 +256,7 @@ def page(kind, w=640, h=512, title=""):
         d.polygon([(cx, cy - 16), (cx - 12, cy + 14), (cx, cy + 6), (cx + 12, cy + 14)], fill=AMB)
         d.text((10, 10), "GS 450", font=font(20, mono=True), fill=GRN)
         d.text((w - 10, 10), "40 NM", font=font(20, mono=True), fill=CYAN, anchor="ra")
-        if kind == "tsd":
-            random.seed(3)
-            for k in range(4):
-                x, y = cx + random.uniform(-R, R) * 0.6, cy - random.uniform(0.2, 0.9) * R
-                d.rectangle((x - 9, y - 9, x + 9, y + 9), outline=(240, 80, 60), width=3)
+        # no made-up contacts: the live page plots only real AI and multiplayer traffic
     elif kind in ("eng", "eicas"):
         n = 2
         for k in range(n):

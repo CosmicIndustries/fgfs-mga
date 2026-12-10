@@ -4,7 +4,7 @@
   "S_ft2": 809.0,
   "mac_m": 9.62,
   "cg_x": 18.36,
-  "triangles": 3894,
+  "triangles": 3984,
   "gear": [
    [
     "NOSE_LG",
@@ -263,6 +263,10 @@
     1.0778442587897163
    ]
   },
+  "xvs": {
+   "vfov": 15.457273991903223,
+   "es": -0.4092486080349392
+  },
   "cockpit": {
    "kind": "fighter",
    "movers": [
@@ -272,6 +276,20 @@
      -0.27,
      0.22188606617994563,
      "gear"
+    ],
+    [
+     "pedal_l_0",
+     10.4,
+     -0.11,
+     -0.10999999999999999,
+     "pedal_l"
+    ],
+    [
+     "pedal_r_0",
+     10.4,
+     0.11,
+     -0.10999999999999999,
+     "pedal_r"
     ],
     [
      "stick",
@@ -288,6 +306,10 @@
     "pit_lower",
     "disp_c_eng",
     "gear_handle",
+    "xvs_monitor",
+    "disp_xvs",
+    "pedal_l_0",
+    "pedal_r_0",
     "pit_console_l",
     "pit_console_r",
     "stick",
@@ -316,6 +338,12 @@
      "eng",
      512,
      392
+    ],
+    [
+     "disp_xvs",
+     "xvs",
+     512,
+     286
     ]
    ],
    "view": [

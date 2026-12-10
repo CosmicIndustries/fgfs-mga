@@ -159,3 +159,9 @@ The first models had box intakes and capped tubes for nozzles. tools/detail.py n
 - **X-66A:** open nacelles with an inlet lip, fan face and spinner, and bypass and core nozzles with a plug.
 
 Checks: all eleven flight-test suites pass (tools/tests.py). The ground-attitude tests are in results/; tail clearance is unchanged or up to 1.4 degrees better. The carrier jets' hook roots moved 5 to 16 cm aft and their catapult and trap tests still pass. tools/shade.py renders close-ups from the generator; see results/engines-faxx.png and results/engines-x66.png. In FlightGear (2-minute F/A-XX run) the new nozzles and side inlets show as drawn. The shock diamonds read as bright white balls in daylight there, so they were toned down to see-through orange afterwards (not re-run).
+
+## Cockpits, pass 2 (Dec 10 2026)
+
+- **X-59 eXternal Vision System:** the real X-59 has no forward window (the long nose is in the way) and the pilot looks ahead through a 4K camera screen standing where the window would be. The model now has that screen on the glareshield. Ours draws a synthetic sky and ground in place of the camera picture, conformal with the real horizon as seen from the seat, with the nose mark, flight path marker, speed, Mach, altitude and heading over it.
+- **Rudder pedals** for every seat in the crewed jets, moving with the rudder.
+- **Tactical and nav maps show real traffic only:** FlightGear's AI and multiplayer aircraft, tankers, ships and carriers within 40 NM, with callsigns, plus the active route waypoint. The static picture shown before the displays start no longer has made-up red contacts.

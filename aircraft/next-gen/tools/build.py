@@ -990,6 +990,10 @@ def cockpit_xml(spec):
     if not c: return ""
     out = []
     for obj, x, y, z, kind in c["movers"]:
+        if kind in ("pedal_l", "pedal_r"):   # right rudder pushes the right pedal forward (-x) and the left one back
+            out.append("""  <animation> <type>translate</type> <object-name>%s</object-name> <property>controls/flight/rudder</property> <factor>%s</factor>
+    <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>""" % (obj, "0.06" if kind == "pedal_l" else "-0.06"))
+            continue
         if kind == "gear":
             out.append("""  <animation> <type>rotate</type> <object-name>%s</object-name> <property>controls/gear/gear-down</property> <factor>-50</factor> <offset-deg>25</offset-deg>
     <center> <x-m>%.3f</x-m> <y-m>%.3f</y-m> <z-m>%.3f</z-m> </center> <axis> <x>0</x> <y>1</y> <z>0</z> </axis> </animation>""" % (obj, x, y, z))
