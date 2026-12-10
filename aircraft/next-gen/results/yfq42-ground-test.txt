@@ -1,0 +1,9 @@
+General Atomics YFQ-42A (Cosmic concept) ground-attitude test: pivot = main wheels at x 5.80 m, ground z -1.50 m (model axes)
+First touch, by part: fuselage at 14.0 deg, nozzle at 15.6 deg, v_tails at 20.9 deg, wing at 38.8 deg, dorsal_inlet at 49.6 deg
+ 0 deg: nothing scrapes | clearance (m): fuselage 1.02, wing 1.34, nozzle 1.48, v_tails 1.77, dorsal_inlet 1.81
+ 5 deg: nothing scrapes | clearance (m): fuselage 0.84, nozzle 1.01, wing 1.29, v_tails 1.38, dorsal_inlet 1.82
+ 8 deg: nothing scrapes | clearance (m): fuselage 0.56, nozzle 0.73, v_tails 1.13, wing 1.18, dorsal_inlet 1.74
+11 deg: nothing scrapes | clearance (m): fuselage 0.28, nozzle 0.44, v_tails 0.87, wing 1.08, dorsal_inlet 1.64
+13 deg: nothing scrapes | clearance (m): fuselage 0.10, nozzle 0.25, v_tails 0.70, wing 1.01, dorsal_inlet 1.57
+16 deg: SCRAPES: fuselage, nozzle | clearance (m): fuselage -0.18, nozzle -0.04, v_tails 0.43, wing 0.90, dorsal_inlet 1.45
+20 deg: SCRAPES: fuselage, nozzle | clearance (m): fuselage -0.56, nozzle -0.42, v_tails 0.08, wing 0.75, dorsal_inlet 1.30

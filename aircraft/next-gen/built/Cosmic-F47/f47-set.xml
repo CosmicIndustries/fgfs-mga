@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!-- Boeing F-47 (Cosmic concept): Cosmic Industries concept model (Dec 2026). See README.md for every number's source. -->
+<PropertyList>
+  <sim>
+    <description>Boeing F-47 (Cosmic concept)</description>
+    <author>Cosmic Industries</author>
+    <status>concept</status>
+    <aircraft-version>0.1</aircraft-version>
+    <flight-model>jsb</flight-model>
+    <aero>f47</aero>
+    <startup> <splash-texture>Aircraft/Cosmic-F47/splash.png</splash-texture> </startup>
+    <previews>
+      <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
+    </previews>
+    <model> <path>Aircraft/Cosmic-F47/Models/f47.xml</path> </model>
+    <view n="0">
+      <internal archive="y">true</internal>
+      <config>
+        <x-offset-m archive="y">0.00</x-offset-m>
+        <y-offset-m archive="y">0.75</y-offset-m>
+        <z-offset-m archive="y">4.10</z-offset-m>
+        <pitch-offset-deg>-8</pitch-offset-deg>
+      </config>
+    </view>
+  </sim>
+  <controls>
+    <gear> <brake-parking>1</brake-parking> </gear>
+  </controls>
+  <engines>
+      <engine n="0"> <running>true</running> </engine>
+      <engine n="1"> <running>true</running> </engine>
+  </engines>
+</PropertyList>

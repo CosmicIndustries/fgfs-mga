@@ -1,0 +1,9 @@
+Northrop Grumman B-21 Raider (Cosmic concept) ground-attitude test: pivot = main wheels at x 8.63 m, ground z -3.00 m (model axes)
+First touch, by part: wing at 16.7 deg, elevon_out_L at 18.4 deg, elevon_out_R at 18.4 deg, exhaust at 22.5 deg, elevon_in_L at 23.9 deg
+ 0 deg: nothing scrapes | clearance (m): wing 1.75, elevon_in_L 2.85, elevon_in_R 2.85, elevon_out_L 2.93, elevon_out_R 2.93, exhaust 3.06, engine_humps 3.20, cockpit_hump 3.25, inlets 3.88, windows 4.29
+ 5 deg: nothing scrapes | clearance (m): wing 1.82, elevon_out_L 2.20, elevon_out_R 2.20, elevon_in_L 2.40, elevon_in_R 2.40, exhaust 2.41, engine_humps 2.77, cockpit_hump 3.06, inlets 4.07, windows 4.69
+ 8 deg: nothing scrapes | clearance (m): wing 1.56, elevon_out_L 1.72, elevon_out_R 1.72, exhaust 2.00, elevon_in_L 2.03, elevon_in_R 2.03, engine_humps 2.47, cockpit_hump 2.90, inlets 4.18, windows 4.91
+11 deg: nothing scrapes | clearance (m): wing 1.04, elevon_out_L 1.23, elevon_out_R 1.23, exhaust 1.60, elevon_in_L 1.65, elevon_in_R 1.65, engine_humps 2.16, cockpit_hump 2.69, inlets 4.27, windows 5.12
+13 deg: nothing scrapes | clearance (m): wing 0.68, elevon_out_L 0.90, elevon_out_R 0.90, exhaust 1.32, elevon_in_L 1.40, elevon_in_R 1.40, engine_humps 1.96, cockpit_hump 2.55, inlets 4.33, windows 5.25
+16 deg: nothing scrapes | clearance (m): wing 0.13, elevon_out_L 0.40, elevon_out_R 0.40, exhaust 0.91, elevon_in_L 1.02, elevon_in_R 1.02, engine_humps 1.64, cockpit_hump 2.34, inlets 4.40, windows 5.43
+20 deg: SCRAPES: wing, elevon_out_L, elevon_out_R | clearance (m): wing -0.59, elevon_out_L -0.26, elevon_out_R -0.26, exhaust 0.35, elevon_in_L 0.50, elevon_in_R 0.50, engine_humps 1.22, cockpit_hump 2.04, inlets 4.48, windows 5.65

@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!-- General Atomics YFQ-42A (Cosmic concept): Cosmic Industries concept model (Dec 2026). See README.md for every number's source. -->
+<PropertyList>
+  <sim>
+    <description>General Atomics YFQ-42A (Cosmic concept)</description>
+    <author>Cosmic Industries</author>
+    <status>concept</status>
+    <aircraft-version>0.1</aircraft-version>
+    <flight-model>jsb</flight-model>
+    <aero>yfq42</aero>
+    <startup> <splash-texture>Aircraft/Cosmic-YFQ42/splash.png</splash-texture> </startup>
+    <previews>
+      <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
+    </previews>
+    <model> <path>Aircraft/Cosmic-YFQ42/Models/yfq42.xml</path> </model>
+    <view n="0">
+      <internal archive="y">true</internal>
+      <config>
+        <x-offset-m archive="y">0.00</x-offset-m>
+        <y-offset-m archive="y">0.35</y-offset-m>
+        <z-offset-m archive="y">1.00</z-offset-m>
+        <pitch-offset-deg>-8</pitch-offset-deg>
+      </config>
+    </view>
+  </sim>
+  <controls>
+    <gear> <brake-parking>1</brake-parking> </gear>
+  </controls>
+  <engines>
+      <engine n="0"> <running>true</running> </engine>
+  </engines>
+</PropertyList>

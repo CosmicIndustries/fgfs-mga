@@ -1,0 +1,957 @@
+#!/usr/bin/env python3
+"""Cosmic concept aircraft builder: B-21, RQ-180, F-47, SR-72 (Dec 2026).
+
+For each aircraft it writes a FlightGear-ready folder: 3D model (.ac + model .xml),
+JSBSim flight model, engine files, -set.xml and a README with every number's source.
+Usage: build.py OUTDIR [name ...]     names: b21 rq180 f47 sr72"""
+import json, math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from aclib import *          # noqa: F401,F403  (Obj, loft, body_of_revolution, cylinder, box, write_ac, materials)
+import fdmgen
+
+# ------------------------------------------------------------------ geometry helpers
+def lerp_pts(pts, y):
+    """Piecewise-linear x(|y|) through [(y, x), ...] sorted by y."""
+    y = abs(y)
+    for (y0, x0), (y1, x1) in zip(pts, pts[1:]):
+        if y <= y1 + 1e-9:
+            return x0 + (x1 - x0) * (y - y0) / (y1 - y0)
+    return pts[-1][1]
+
+
+DETAIL = 2   # sharper meshes (Dec 10): twice the points around and along every surface
+_bor = body_of_revolution
+
+
+def body_of_revolution(obj, stations, mat, n=12, squash=1.0):
+    """Smoother bodies: Catmull-Rom between the given stations (DETAIL x as many), DETAIL x the ring points."""
+    if DETAIL <= 1 or len(stations) < 3:
+        return _bor(obj, stations, mat, n, squash)
+    st = list(stations); out = []
+    for i in range(len(st) - 1):
+        p0 = st[max(i - 1, 0)]; p1 = st[i]; p2 = st[i + 1]; p3 = st[min(i + 2, len(st) - 1)]
+        for k in range(DETAIL):
+            u = k / DETAIL
+            pt = tuple(0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u ** 3)
+                       for a, b, c, d in zip(p0, p1, p2, p3))
+            pt = (pt[0], pt[1], max(0.0, pt[2]), max(0.0, pt[3]))
+            if (p1[2] == 0 or p2[2] == 0) and k: pt = (pt[0], pt[1], max(pt[2], 0.0), max(pt[3], 0.0))
+            out.append(pt)
+    out.append(st[-1])
+    return _bor(obj, out, mat, n * DETAIL, squash)
+
+
+def section(chord, t, n=10 * DETAIL):
+    xs = [(1 - math.cos(math.pi * i / (n - 1))) / 2 for i in range(n)]
+    def half(xc):
+        return 5 * t * (0.2969 * math.sqrt(xc) - 0.1260 * xc - 0.3516 * xc ** 2 + 0.2843 * xc ** 3 - 0.1036 * xc ** 4)
+    up = [(xc * chord, half(xc) * chord) for xc in reversed(xs)]
+    lo = [(xc * chord, -half(xc) * chord) for xc in xs[1:-1]]
+    return up + lo
+
+
+def section_seg(chord, t, f0, f1, n=8 * DETAIL):
+    """Closed airfoil piece between chord fractions f0 and f1 (for a control surface or the wing in front of it)."""
+    def half(xc):
+        return 5 * t * (0.2969 * math.sqrt(xc) - 0.1260 * xc - 0.3516 * xc ** 2 + 0.2843 * xc ** 3 - 0.1036 * xc ** 4)
+    xs = [f0 + (f1 - f0) * (1 - math.cos(math.pi * i / (n - 1))) / 2 for i in range(n)]
+    up = [(xc * chord, half(xc) * chord) for xc in reversed(xs)]
+    lo = [(xc * chord, -half(xc) * chord) for xc in xs]
+    return up + lo
+
+
+def lifting_surface_cs(main, stations, mat, surfaces, anims, kinds, n=8 * DETAIL):
+    """A wing with control surfaces cut out of its trailing edge. surfaces: (Obj, y0, y1, frac); each surface becomes
+    its own object hinged at (1 - frac) of the local chord, and its hinge line goes into anims for the model XML."""
+    st = sorted(stations, key=lambda s_: s_[1])
+    cuts = sorted({y for _, y0, y1, _ in surfaces for y in (y0, y1)} | {s_[1] for s_ in st})
+    def at(y):
+        for a, b in zip(st, st[1:]):
+            if a[1] - 1e-9 <= y <= b[1] + 1e-9:
+                u = 0 if b[1] == a[1] else (y - a[1]) / (b[1] - a[1])
+                return tuple(a[k] + (b[k] - a[k]) * u for k in range(5))
+        return st[-1]
+    pts = [at(y) for y in cuts if st[0][1] - 1e-9 <= y <= st[-1][1] + 1e-9]
+    for a, b in zip(pts, pts[1:]):
+        ym = 0.5 * (a[1] + b[1])
+        sf = next((x for x in surfaces if min(x[1], x[2]) - 1e-9 <= ym <= max(x[1], x[2]) + 1e-9), None)
+        f = 1 - sf[3] if sf else 1.0
+        rings = [[(p[0] + px, p[1], p[2] + pz) for px, pz in section_seg(p[3], p[4], 0.0, f, n)] for p in (a, b)]
+        loft(main, rings, mat)
+        if sf:
+            rings = [[(p[0] + px, p[1], p[2] + pz) for px, pz in section_seg(p[3], p[4], f + 0.005, 1.0, n)] for p in (a, b)]
+            loft(sf[0], rings, mat)
+    for o, y0, y1, frac in surfaces:
+        p0, p1 = at(y0), at(y1)
+        hinge = [(p[0] + (1 - frac) * p[3], p[1], p[2]) for p in (p0, p1)]
+        if hinge[0][1] > hinge[1][1]: hinge = hinge[::-1]
+        anims.append((o.name, hinge, kinds[o.name]))
+
+
+def lifting_surface(obj, stations, mat, n=10 * DETAIL):
+    """stations: (x_le, y, z, chord, t) list across the span (left tip -> right tip)."""
+    rings = []
+    for x_le, y, z, c, t in stations:
+        rings.append([(x_le + px, y, z + pz) for px, pz in section(c, t, n)])
+    loft(obj, rings, mat)
+
+
+def fin(obj, root, tip, mat, n=8 * DETAIL):
+    """Vertical/canted fin: root=(x_le, y, z, chord, t), tip=(x_le, y, z, chord, t). Section in the fin plane."""
+    rings = []
+    for x_le, y, z, c, t in (root, tip):
+        # thickness across the fin's normal; the fin plane contains x and (root->tip)
+        rings.append([(x_le + px, y + pz, z) for px, pz in section(c, t, n)])
+    loft(obj, rings, mat)
+
+
+def planform_props(le, te, semi, steps=400):
+    """Area, MAC and MAC leading-edge x for a planform given LE(y), TE(y) breakpoints."""
+    S = 0.0; m2 = 0.0; xm = 0.0; ym = 0.0; dy = semi / steps
+    for i in range(steps):
+        y = (i + 0.5) * dy
+        c = lerp_pts(te, y) - lerp_pts(le, y)
+        S += 2 * c * dy; m2 += 2 * c * c * dy; xm += 2 * c * lerp_pts(le, y) * dy; ym += 2 * c * y * dy
+    return S, m2 / S, xm / S, ym / S
+
+
+def wheel(obj, x, y, z_ground, r, w, mat):
+    cylinder(obj, (x, y - w / 2, z_ground + r), (x, y + w / 2, z_ground + r), r, mat, n=12)
+
+
+def strut(obj, x, y, z_ground, r, z_top, mat):
+    cylinder(obj, (x, y, z_ground + r), (x, y, z_top), 0.09, mat, n=6)
+
+
+def gear_set(spec, z_top_fn, objs):
+    """Builds nose + main gear objects at the spec's gear points."""
+    g = Obj("landing_gear")
+    zg = spec["z_ground"]
+    for name, (x, y, z), share, steer, brake in spec["gear"]["wheels"]:
+        r = spec["wheel_r"] * (0.75 if "NOSE" in name else 1.0)
+        zt = z_top_fn(x, y)
+        strut(g, x, y, zg, r, zt, METAL)
+        if "NOSE" in name:
+            wheel(g, x, y - 0.18, zg, r, 0.25, DARK); wheel(g, x, y + 0.18, zg, r, 0.25, DARK)
+        else:
+            wheel(g, x - r * 1.1, y, zg, r, 0.35, DARK); wheel(g, x + r * 1.1, y, zg, r, 0.35, DARK)
+            cylinder(g, (x - r * 1.1, y, zg + r), (x + r * 1.1, y, zg + r), 0.07, METAL, n=6)
+    objs.append(g)
+
+
+def gear_pts(cg_x, x_nose, nose_share, track, zg, steer=50):
+    """Nose wheel at x_nose; mains placed aft of the CG so the nose carries nose_share of the weight."""
+    d = nose_share * (cg_x - x_nose) / (1 - nose_share)
+    ms = (1 - nose_share) / 2
+    return [("NOSE_LG", (x_nose, 0, zg), nose_share, steer, "NONE"),
+            ("LEFT_MLG", (cg_x + d, -track / 2, zg), ms, 0, "LEFT"),
+            ("RIGHT_MLG", (cg_x + d, track / 2, zg), ms, 0, "RIGHT")]
+
+
+def auto_structure(objs, extra=(), pivot=None):
+    """Lowest likely ground-strike points: nose, aft-most, wingtips, and the point that
+    touches first when the aircraft pitches up about its main wheels (from the mesh)."""
+    pts = [p for o in objs if o.name != "landing_gear" for p in o.v]
+    if pivot:
+        px, pz = pivot
+        ft = min((p for p in pts if p[0] > px + 0.05), key=lambda p: math.atan2(p[2] - pz, p[0] - px))
+        extra = list(extra) + [("FIRST_TOUCH_L", (ft[0], -abs(ft[1]), ft[2])), ("FIRST_TOUCH_R", (ft[0], abs(ft[1]), ft[2]))]
+    nose = min(pts, key=lambda p: p[0]); tail = max(pts, key=lambda p: (p[0], -p[2]))
+    low_aft = min((p for p in pts if p[0] > tail[0] - 3.0), key=lambda p: p[2])
+    tipL = min(pts, key=lambda p: p[1]); tipR = max(pts, key=lambda p: p[1])
+    s = [("NOSE_TIP", nose), ("TAIL_END", tail), ("AFT_LOW", low_aft), ("TIP_L", tipL), ("TIP_R", tipR)]
+    return s + list(extra)
+
+
+# ------------------------------------------------------------------ aircraft
+def b21():
+    semi = 46.3 / 2
+    le = [(0, 0.0), (semi, 0.70 * semi)]                       # 35 deg leading edge
+    te = [(0, 18.6), (9.5, 13.2), (semi, 0.70 * semi + 1.6)]   # W trailing edge
+    S, mac, xmac, ymac = planform_props(le, te, semi)
+    ys = [-semi, -16, -9.5, -4.5, -1.6, 0, 1.6, 4.5, 9.5, 16, semi]
+    def tk(y): return 0.135 if abs(y) < 2 else (0.12 if abs(y) <= 4.5 else (0.09 if abs(y) <= 9.5 else 0.07))
+    wingo = Obj("wing"); anims = []; surfs = []; kinds = {}
+    for side, nm in ((-1, "L"), (1, "R")):
+        a_, b_ = Obj("elevon_in_" + nm), Obj("elevon_out_" + nm)
+        surfs += [(a_, side * 9.5, side * 16.0, 0.25), (b_, side * 16.0, side * 22.6, 0.22)]
+        kinds[a_.name] = kinds[b_.name] = "elevon_" + nm
+    lifting_surface_cs(wingo, [(lerp_pts(le, y), y, 0.0, lerp_pts(te, y) - lerp_pts(le, y), tk(y)) for y in ys], STEALTH, surfs, anims, kinds)
+    hump = Obj("cockpit_hump")
+    body_of_revolution(hump, [(1.2, 0.55, 0.0, 0.0), (2.5, 0.75, 0.9, 0.45), (4.5, 0.95, 1.3, 0.62), (7.5, 0.85, 1.25, 0.5),
+                              (10.5, 0.55, 0.9, 0.3), (12.0, 0.4, 0.0, 0.0)], STEALTH, n=14, squash=1.3)
+    glass = Obj("windows")
+    for s in (-1, 1):
+        box(glass, 3.45, s * 0.55, 1.32, 0.9, 0.55, 0.05, GLASS)
+    eng = Obj("engine_humps"); inl = Obj("inlets"); exh = Obj("exhaust")
+    hump_st = [(5.2, 0.6, 0.0, 0.0), (6.0, 0.75, 0.75, 0.42), (9.0, 0.8, 0.85, 0.45), (12.5, 0.45, 0.7, 0.25),
+               (14.0, 0.25, 0.0, 0.0)]
+    for s in (-1, 1):
+        tmp = Obj("tmp")
+        body_of_revolution(tmp, hump_st, STEALTHDK, n=12, squash=1.4)
+        off = len(eng.v)
+        eng.v += [(x, y + s * 3.4, z) for x, y, z in tmp.v]
+        eng.f += [(fl, m, [i + off for i in ix]) for fl, m, ix in tmp.f]
+        box(inl, 6.05, s * 3.4, 1.05, 0.25, 1.2, 0.35, DARK)
+        box(exh, 15.2, s * 3.6, 0.12, 1.6, 1.4, 0.12, EXHAUST)
+    objs = [wingo, hump, glass, eng, inl, exh] + [x[0] for x in surfs]
+    cg_x = xmac + 0.25 * mac
+    spec = dict(anims=anims, name="b21", folder="Cosmic-B21", title="Northrop Grumman B-21 Raider (Cosmic concept)",
+                length_m=18.6, b_m=46.3, S_m2=S, mac_m=mac, z_ground=-3.0, wheel_r=0.55,
+                cg=(cg_x, 0, -0.2), eye=(3.6, -0.5, 1.25))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 2.6, 0.12, 8.4, -3.0))
+    def ztop(x, y): return -0.06 * (lerp_pts(te, y) - lerp_pts(le, y))
+    gear_set(spec, ztop, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    A = 46.3 ** 2 / S
+    spec["mass"] = dict(empty_lb=120000, payload_lb=20000, radii=(0.30, 0.34, 0.45),
+                        tanks=[((cg_x, -5.0, -0.2), 55000), ((cg_x, 5.0, -0.2), 55000)])
+    spec["engines"] = [("B21-engine-cosmic", (15.0, -3.6, 0.1)), ("B21-engine-cosmic", (15.0, 3.6, 0.1))]
+    spec["engine_defs"] = [dict(name="B21-engine-cosmic", mil=28000, tsfc=0.62, bpr=0.6, kind="fan", lapse=0.7)]
+    spec["aero"] = dict(CLa=3.8, alpha_stall=17, CLmax=1.10, CL0=0.0, mach_cl_cap=1.3, CLde=0.35, CLflap=0.0,
+                        CD0=[(0, 0.0070), (0.75, 0.0070), (0.85, 0.0085), (0.92, 0.016), (1.0, 0.035), (1.2, 0.04)],
+                        k=[(0, 1 / (math.pi * A * 0.85)), (0.9, 1.1 / (math.pi * A * 0.85)), (1.2, 0.3)],
+                        CDgear=0.012, CDsb=0.02, CDdr=0.03, static_margin=0.05, Cm0=0.0, Cmq=-8.0, Cmde=-0.45,
+                        CYb=-0.08, Clb=-0.05, Clp=-0.45, Clr=0.10, Clda=0.10, Cnb=0.012, Cnr=-0.06, Cndr=-0.025, Cnda=-0.002)
+    spec["fcs"] = dict(kq=0.9, kp=0.6, kr=2.5, kb=1.5, de_max=0.45)
+    spec["vr_kt"] = 155; spec["cruise"] = (40000, 0.80); spec["top"] = (40000, 0.85, "dry")
+    spec["notes"] = dict(planform=(S, mac, xmac, A))
+    return spec, objs
+
+
+def rq180():
+    semi = 39.6 / 2
+    le = [(0, 0.0), (5.5, 5.5), (semi, 5.5 + (semi - 5.5) * math.tan(math.radians(30)))]
+    te = [(0, 14.0), (5.5, 10.0), (semi, le[-1][1] + 1.45)]
+    S, mac, xmac, ymac = planform_props(le, te, semi)
+    ys = [-semi, -12, -5.5, -2, 0, 2, 5.5, 12, semi]
+    def tk(y): return 0.13 if abs(y) < 2.5 else (0.10 if abs(y) <= 5.5 else 0.08)
+    wingo = Obj("wing"); anims = []; surfs = []; kinds = {}
+    for side, nm in ((-1, "L"), (1, "R")):
+        a_, b_ = Obj("elevon_in_" + nm), Obj("elevon_out_" + nm)
+        surfs += [(a_, side * 5.5, side * 12.0, 0.25), (b_, side * 12.0, side * 19.0, 0.25)]
+        kinds[a_.name] = kinds[b_.name] = "elevon_" + nm
+    lifting_surface_cs(wingo, [(lerp_pts(le, y), y, 0.0, lerp_pts(te, y) - lerp_pts(le, y), tk(y)) for y in ys], BODY, surfs, anims, kinds)
+    hump = Obj("spine")
+    body_of_revolution(hump, [(1.0, 0.3, 0.0, 0.0), (3.0, 0.55, 0.9, 0.4), (7.0, 0.6, 1.0, 0.42), (11.0, 0.35, 0.7, 0.2),
+                              (12.5, 0.2, 0.0, 0.0)], BODY, n=12, squash=1.3)
+    inl = Obj("inlet"); exh = Obj("exhaust")
+    box(inl, 4.0, 0, 0.85, 0.3, 1.1, 0.25, DARK)
+    box(exh, 12.2, 0, 0.15, 1.2, 1.4, 0.08, EXHAUST)
+    objs = [wingo, hump, inl, exh] + [x[0] for x in surfs]
+    cg_x = xmac + 0.25 * mac
+    spec = dict(anims=anims, name="rq180", folder="Cosmic-RQ180", title="Northrop Grumman RQ-180 (Cosmic concept)",
+                length_m=15.2, b_m=39.6, S_m2=S, mac_m=mac, z_ground=-1.9, wheel_r=0.33,
+                cg=(cg_x, 0, -0.1), eye=(2.0, 0, 1.2))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 2.4, 0.12, 5.2, -1.9))
+    def ztop(x, y): return -0.05 * (lerp_pts(te, y) - lerp_pts(le, y))
+    gear_set(spec, ztop, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    A = 39.6 ** 2 / S
+    spec["mass"] = dict(empty_lb=15000, radii=(0.33, 0.30, 0.45),
+                        tanks=[((cg_x, -4.0, -0.1), 12000), ((cg_x, 4.0, -0.1), 12000)])
+    spec["engines"] = [("RQ180-engine-cosmic", (12.2, -0.4, 0.15)), ("RQ180-engine-cosmic", (12.2, 0.4, 0.15))]
+    spec["engine_defs"] = [dict(name="RQ180-engine-cosmic", mil=8500, tsfc=0.55, bpr=4.0, kind="fan")]
+    spec["aero"] = dict(CLa=4.6, alpha_stall=15, CLmax=1.25, CL0=0.05, mach_cl_cap=1.3, CLde=0.35,
+                        CD0=[(0, 0.0080), (0.65, 0.0080), (0.75, 0.0095), (0.85, 0.020), (1.0, 0.05)],
+                        k=[(0, 1 / (math.pi * A * 0.85)), (0.8, 1.1 / (math.pi * A * 0.85)), (1.0, 0.2)],
+                        CDgear=0.015, CDsb=0.02, CDdr=0.03, static_margin=0.06, Cm0=0.01, Cmq=-9.0, Cmde=-0.5,
+                        CYb=-0.08, Clb=-0.06, Clp=-0.55, Clr=0.12, Clda=0.12, Cnb=0.015, Cnr=-0.07, Cndr=-0.03, Cnda=-0.002)
+    spec["fcs"] = dict(kq=0.9, kp=0.6, kr=2.5, kb=1.5, de_max=0.45)
+    spec["vr_kt"] = 105; spec["cruise"] = (60000, 0.60); spec["top"] = (40000, 0.75, "dry")
+    spec["notes"] = dict(planform=(S, mac, xmac, A))
+    return spec, objs
+
+
+def f47():
+    fus = Obj("fuselage")
+    body_of_revolution(fus, [(0, -0.1, 0.0, 0.0), (1.2, -0.08, 0.32, 0.25), (3.0, 0.0, 0.70, 0.55), (5.5, 0.0, 1.15, 0.70),
+                             (8.5, 0.0, 1.55, 0.78), (13.5, 0.0, 1.65, 0.75), (17.5, 0.0, 1.45, 0.6), (19.6, 0.0, 1.15, 0.5),
+                             (20.1, 0.0, 1.05, 0.45)], STEALTH, n=16, squash=1.7)
+    can = Obj("canopy")
+    body_of_revolution(can, [(2.3, 0.45, 0.0, 0.0), (3.2, 0.62, 0.38, 0.38), (4.6, 0.72, 0.48, 0.45), (6.2, 0.6, 0.35, 0.3),
+                             (6.8, 0.5, 0.0, 0.0)], GLASS, n=12)
+    semi = 7.0
+    le = [(0, 8.3), (1.4, 10.0), (semi, 10.0 + (semi - 1.4) * math.tan(math.radians(50)))]
+    te = [(0, 18.6), (1.4, 18.6), (semi, le[-1][1] + 1.4)]
+    S, mac, xmac, ymac = planform_props(le, te, semi)
+    ys = [-semi, -1.4, 0, 1.4, semi]
+    dih = math.tan(math.radians(3))
+    wingo = Obj("wing"); anims = []; surfs = []; kinds = {}
+    for side, nm in ((-1, "L"), (1, "R")):
+        a_ = Obj("elevon_" + nm); surfs.append((a_, side * 1.6, side * 6.6, 0.25)); kinds[a_.name] = "elevon_" + nm
+    lifting_surface_cs(wingo, [(lerp_pts(le, y), y, -0.25 + (abs(y) - 1.4) * dih if abs(y) > 1.4 else -0.25,
+                                lerp_pts(te, y) - lerp_pts(le, y), 0.045 if abs(y) > 1.4 else 0.06) for y in ys], STEALTH, surfs, anims, kinds)
+    cand = Obj("canards")
+    cl = [(0, 5.0), (1.1, 5.0), (3.3, 5.0 + 2.2 * math.tan(math.radians(50)))]
+    cstn = []
+    for y in (-3.3, -1.1, 1.1, 3.3):
+        x_le = lerp_pts(cl, y); c = 2.6 if abs(y) <= 1.1 else 0.9
+        cstn.append((x_le, y, 0.1 + (abs(y) - 1.1) * math.tan(math.radians(6)), c, 0.05))
+    canL, canR = Obj("canard_L"), Obj("canard_R")
+    lifting_surface(canL, cstn[:2], STEALTHDK); lifting_surface(canR, cstn[2:], STEALTHDK)
+    for o_, (r_, t_) in ((canL, (cstn[1], cstn[0])), (canR, (cstn[2], cstn[3]))):
+        hinge = sorted([(r_[0] + 0.45 * r_[3], r_[1], r_[2]), (t_[0] + 0.45 * t_[3], t_[1], t_[2])], key=lambda p_: p_[1])
+        anims.append((o_.name, hinge, "canard"))
+    inl = Obj("inlets"); noz = Obj("nozzles")
+    for s in (-1, 1):
+        box(inl, 6.6, s * 1.35, -0.35, 0.3, 0.6, 0.75, DARK)
+        cylinder(noz, (19.6, s * 0.62, -0.05), (20.35, s * 0.62, -0.05), 0.48, EXHAUST, n=10)
+    objs = [fus, can, wingo, canL, canR, inl, noz] + [x[0] for x in surfs]
+    cg_x = xmac + 0.28 * mac
+    spec = dict(anims=anims, name="f47", folder="Cosmic-F47", title="Boeing F-47 (Cosmic concept)",
+                length_m=20.35, b_m=14.0, S_m2=S, mac_m=mac, z_ground=-2.35, wheel_r=0.42,
+                cg=(cg_x, 0, -0.1), eye=(4.1, 0, 0.75))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 6.6, 0.11, 3.8, -2.35, 45))
+    def ztop(x, y): return -0.55
+    gear_set(spec, ztop, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    spec["mass"] = dict(empty_lb=45000, radii=(0.28, 0.34, 0.47),
+                        tanks=[((cg_x, -0.6, -0.1), 12500), ((cg_x, 0.6, -0.1), 12500)])
+    spec["engines"] = [("F47-engine-cosmic", (20.3, -0.62, -0.05)), ("F47-engine-cosmic", (20.3, 0.62, -0.05))]
+    spec["engine_defs"] = [dict(name="F47-engine-cosmic", mil=27000, max=38000, tsfc=0.72, atsfc=1.9, bpr=0.4, kind="jet")]
+    spec["aero"] = dict(CLa=3.2, alpha_stall=28, CLmax=1.45, CL0=0.0, CLde=0.25,
+                        CD0=[(0, 0.016), (0.85, 0.016), (0.95, 0.024), (1.1, 0.040), (1.4, 0.037), (2.0, 0.036), (2.5, 0.042)],
+                        k=[(0, 0.16), (0.9, 0.18), (1.2, 0.25), (2.0, 0.36), (2.5, 0.42)],
+                        CDgear=0.02, CDsb=0.04, CDdr=0.02, static_margin=0.03, Cm0=0.0, Cmq=-5.0, Cmde=-0.75,
+                        CYb=-0.5, Clb=-0.06, Clp=-0.35, Clr=0.08, Clda=0.08, Cnb=0.025, Cnr=-0.12, Cndr=-0.05, Cnda=-0.003,
+                        mach_tuck=0.15)
+    spec["fcs"] = dict(kq=0.8, kp=0.5, kr=2.0, kb=1.2, de_max=0.45)
+    spec["vr_kt"] = 145; spec["cruise"] = (40000, 0.9); spec["top"] = (40000, 2.0, "burner")
+    spec["notes"] = dict(planform=(S, mac, xmac, 14.0 ** 2 / S))
+    return spec, objs
+
+
+def sr72():
+    fus = Obj("fuselage")
+    body_of_revolution(fus, [(0, 0.0, 0.0, 0.0), (3.0, 0.05, 0.75, 0.32), (8.0, 0.1, 1.7, 0.62), (12.0, 0.1, 2.4, 0.85),
+                             (18.0, 0.1, 2.8, 1.0), (24.0, 0.1, 2.6, 0.95), (29.0, 0.1, 2.0, 0.8), (31.6, 0.1, 1.5, 0.62),
+                             (32.0, 0.1, 1.4, 0.6)], BLACK, n=16, squash=2.6)
+    semi = 9.0
+    le = [(0, 9.0), (2.0, 13.0), (semi, 13.0 + 7.0 * math.tan(math.radians(65)))]
+    te = [(0, 31.0), (2.0, 31.0), (semi, le[-1][1] + 2.0)]
+    S, mac, xmac, ymac = planform_props(le, te, semi)
+    wingo = Obj("wing"); anims = []; surfs = []; kinds = {}
+    for side, nm in ((-1, "L"), (1, "R")):
+        a_ = Obj("elevon_" + nm); surfs.append((a_, side * 2.4, side * 8.6, 0.2)); kinds[a_.name] = "elevon_" + nm
+    lifting_surface_cs(wingo, [(lerp_pts(le, y), y, -0.1, lerp_pts(te, y) - lerp_pts(le, y), 0.035) for y in (-semi, -2.0, 0, 2.0, semi)],
+                       BLACK, surfs, anims, kinds)
+    tails = Obj("tails"); rudders = []
+    for s in (-1, 1):
+        rud = Obj("rudder_" + ("L" if s < 0 else "R")); rudders.append(rud)
+        sec = [(x_le, h, c, s * (2.0 + (h - 0.7) * math.tan(math.radians(15)))) for (x_le, h, c) in ((25.0, 0.7, 6.0), (29.2, 3.6, 1.8))]
+        loft(tails, [[(x_le + px, y + pz, h) for px, pz in section_seg(c, 0.05, 0.0, 0.7)] for x_le, h, c, y in sec], BLACK)
+        loft(rud, [[(x_le + px, y + pz, h) for px, pz in section_seg(c, 0.05, 0.705, 1.0)] for x_le, h, c, y in sec], BLACK)
+        anims.append((rud.name, [(x_le + 0.7 * c, y, h) for x_le, h, c, y in sec], "rudder"))
+    inl = Obj("inlet"); noz = Obj("nozzle"); win = Obj("windows")
+    box(inl, 10.5, 0, -0.95, 3.0, 2.2, 0.5, DARK)
+    box(noz, 31.9, 0, 0.1, 0.4, 2.4, 0.9, EXHAUST)
+    box(win, 5.2, 0, 0.62, 1.2, 0.7, 0.06, GLASS)
+    objs = [fus, wingo, tails, inl, noz, win] + [x[0] for x in surfs] + rudders
+    cg_x = xmac + 0.25 * mac
+    spec = dict(anims=anims, name="sr72", folder="Cosmic-SR72", title="Lockheed Martin SR-72 (Cosmic concept)",
+                length_m=32.0, b_m=18.0, S_m2=S, mac_m=mac, z_ground=-3.0, wheel_r=0.48,
+                cg=(cg_x, 0, -0.1), eye=(5.0, 0, 0.7))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 9.0, 0.14, 4.6, -3.0, 45))
+    def ztop(x, y): return -0.7
+    gear_set(spec, ztop, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    spec["mass"] = dict(empty_lb=70000, radii=(0.25, 0.36, 0.45),
+                        tanks=[((cg_x, -1.2, -0.1), 35000), ((cg_x, 1.2, -0.1), 35000)])
+    spec["engines"] = [("SR72-turbine-cosmic", (31.8, -0.7, 0.1)), ("SR72-turbine-cosmic", (31.8, 0.7, 0.1)),
+                       ("SR72-scramjet-cosmic", (31.8, 0.0, 0.1))]
+    spec["engine_defs"] = [dict(name="SR72-turbine-cosmic", mil=24000, max=34000, tsfc=0.8, atsfc=2.0, bpr=0.2, kind="tbcc", mach_cut=3.4, strat=0.7),
+                           dict(name="SR72-scramjet-cosmic", mil=90000, tsfc=2.4, bpr=0.0, kind="scram")]
+    spec["aero"] = dict(CLa=2.4, alpha_stall=30, CLmax=1.15, CL0=0.0, mach_cl_cap=1.3, CLde=0.2,
+                        CD0=[(0, 0.012), (0.85, 0.012), (1.05, 0.030), (1.5, 0.026), (2.0, 0.022), (3.0, 0.018),
+                             (4.0, 0.0155), (5.0, 0.014), (6.0, 0.0135), (8.0, 0.0135)],
+                        k=[(0, 0.30), (0.9, 0.32), (1.5, 0.40), (2.0, 0.50), (4.0, 0.70), (6.0, 0.85), (8.0, 0.95)],
+                        CDgear=0.02, CDsb=0.03, static_margin=0.03, Cm0=0.0, Cmq=-4.0, Cmde=-0.45,
+                        CYb=-0.6, Clb=-0.05, Clp=-0.30, Clr=0.06, Clda=0.06, Cnb=0.10, Cnr=-0.20, Cndr=-0.06, Cnda=-0.002,
+                        mach_tuck=0.10)
+    spec["fcs"] = dict(kq=0.7, kp=0.5, kr=1.0, kb=0.0, de_max=0.40)
+    spec["vr_kt"] = 175; spec["cruise"] = (80000, 6.0); spec["top"] = (60000, 3.0, "burner")
+    spec["notes"] = dict(planform=(S, mac, xmac, 18.0 ** 2 / S))
+    return spec, objs
+
+
+def fury():
+    """Anduril YFQ-44A Fury (estimates from public figures: 6.1 m long, 5.2 m span, 5,000 lb, FJ44-4M)."""
+    fus = Obj("fuselage")
+    body_of_revolution(fus, [(0, 0.0, 0.0, 0.0), (0.6, 0.0, 0.22, 0.18), (1.6, 0.05, 0.38, 0.32), (3.0, 0.05, 0.45, 0.36),
+                             (4.6, 0.05, 0.42, 0.34), (5.8, 0.05, 0.30, 0.26), (6.1, 0.05, 0.26, 0.22)], STEALTH, n=14, squash=1.6)
+    inl = Obj("inlet"); noz = Obj("nozzle")
+    box(inl, 1.9, 0, -0.38, 0.5, 0.55, 0.3, DARK)
+    cylinder(noz, (5.95, 0, 0.05), (6.2, 0, 0.05), 0.2, EXHAUST, n=10)
+    le = [(0, 2.4), (0.35, 2.4), (2.6, 3.75)]; te = [(0, 4.6), (0.35, 4.6), (2.6, 4.45)]
+    S, mac, xmac, ymac = planform_props(le, te, 2.6)
+    wingo = Obj("wing")
+    lifting_surface(wingo, [(lerp_pts(le, y), y, 0.0, lerp_pts(te, y) - lerp_pts(le, y), 0.05) for y in (-2.6, -0.35, 0, 0.35, 2.6)], STEALTH)
+    stab = Obj("stabilators")
+    for side in (-1, 1):
+        lifting_surface(stab, [(5.0, side * 0.3, 0.05, 1.0, 0.05), (5.6, side * 1.5, 0.05, 0.45, 0.05)][::side], STEALTHDK)
+    tail = Obj("fin")
+    fin(tail, (4.6, 0, 0.3, 1.4, 0.06), (5.5, 0, 1.45, 0.55, 0.06), STEALTHDK)
+    objs = [fus, inl, noz, wingo, stab, tail]
+    cg_x = xmac + 0.25 * mac
+    spec = dict(name="fury", folder="Cosmic-YFQ44", title="Anduril YFQ-44A Fury (Cosmic concept)",
+                length_m=6.1, b_m=5.2, S_m2=S, mac_m=mac, z_ground=-0.95, wheel_r=0.2,
+                cg=(cg_x, 0, 0.0), eye=(0.6, 0, 0.25))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 1.4, 0.12, 1.5, -0.95, 45))
+    gear_set(spec, lambda x, y: -0.25, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    spec["mass"] = dict(empty_lb=3100, payload_lb=400, radii=(0.30, 0.36, 0.48),
+                        tanks=[((cg_x, -0.3, 0.0), 750), ((cg_x, 0.3, 0.0), 750)])
+    spec["engines"] = [("YFQ44-FJ44-cosmic", (6.1, 0, 0.05))]
+    spec["engine_defs"] = [dict(name="YFQ44-FJ44-cosmic", mil=3800, tsfc=0.48, bpr=2.3, kind="fan", lapse=0.8)]
+    A = 5.2 ** 2 / S
+    spec["aero"] = dict(CLa=3.4, alpha_stall=22, CLmax=1.25, CL0=0.0, CLde=0.25, mach_cl_cap=1.3,
+                        CD0=[(0, 0.020), (0.80, 0.020), (0.90, 0.024), (0.97, 0.040), (1.05, 0.060)],
+                        k=[(0, 1 / (math.pi * A * 0.8)), (0.9, 1.1 / (math.pi * A * 0.8)), (1.05, 0.25)],
+                        CDgear=0.025, CDsb=0.03, static_margin=0.08, Cm0=0.0, Cmq=-12.0, Cmde=-1.0,
+                        CYb=-0.6, Clb=-0.08, Clp=-0.35, Clr=0.08, Clda=0.08, Cnb=0.12, Cnr=-0.25, Cndr=-0.08, Cnda=-0.002)
+    spec["fcs"] = dict(kq=0.6, kp=0.4, kr=1.0, kb=0.0, de_max=0.40)
+    spec["vr_kt"] = 125; spec["cruise"] = (30000, 0.80); spec["top"] = (25000, 0.90, "dry")
+    spec["notes"] = dict(planform=(S, mac, xmac, A))
+    return spec, objs
+
+
+def yfq42():
+    """General Atomics YFQ-42A (no official figures; Army Recognition estimates ~11 m long, ~9 m span, ~8,000 kg)."""
+    fus = Obj("fuselage")
+    body_of_revolution(fus, [(0, 0.0, 0.0, 0.0), (1.0, 0.0, 0.35, 0.3), (2.6, 0.05, 0.62, 0.5), (5.0, 0.1, 0.72, 0.58),
+                             (7.5, 0.1, 0.68, 0.52), (9.8, 0.1, 0.48, 0.38), (11.0, 0.1, 0.35, 0.3)], STEALTH, n=14, squash=1.8)
+    inl = Obj("dorsal_inlet"); noz = Obj("nozzle")
+    body_of_revolution(inl, [(3.6, 0.55, 0.0, 0.0), (4.2, 0.62, 0.45, 0.3), (6.0, 0.62, 0.42, 0.28), (7.5, 0.5, 0.0, 0.0)], DARK, n=10, squash=1.4)
+    box(noz, 10.95, 0, 0.15, 0.25, 0.7, 0.35, EXHAUST)
+    t35 = math.tan(math.radians(35))
+    le = [(0, 3.8), (0.6, 3.8), (4.5, 3.8 + 3.9 * t35)]; te = [(0, 7.6), (0.6, 7.6), (4.5, 3.8 + 3.9 * t35 + 0.9)]
+    S, mac, xmac, ymac = planform_props(le, te, 4.5)
+    wingo = Obj("wing")
+    lifting_surface(wingo, [(lerp_pts(le, y), y, -0.05, lerp_pts(te, y) - lerp_pts(le, y), 0.06) for y in (-4.5, -0.6, 0, 0.6, 4.5)], STEALTH)
+    vt = Obj("v_tails")
+    c35, s35 = math.cos(math.radians(35)), math.sin(math.radians(35))
+    for side in (-1, 1):
+        rings = []
+        for (x_le, r, c) in ((8.6, 0.0, 1.9), (9.9, 1.7, 0.7)):
+            y0 = side * (0.4 + r * s35); z0 = 0.3 + r * c35
+            rings.append([(x_le + px, y0 + pz * c35 * side, z0 - pz * s35) for px, pz in section(c, 0.05, 8)])
+        loft(vt, rings, STEALTHDK)
+    objs = [fus, inl, noz, wingo, vt]
+    cg_x = xmac + 0.25 * mac
+    spec = dict(name="yfq42", folder="Cosmic-YFQ42", title="General Atomics YFQ-42A (Cosmic concept)",
+                length_m=11.0, b_m=9.0, S_m2=S, mac_m=mac, z_ground=-1.5, wheel_r=0.3,
+                cg=(cg_x, 0, 0.0), eye=(1.0, 0, 0.35))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 2.4, 0.12, 2.4, -1.5, 45))
+    gear_set(spec, lambda x, y: -0.4, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    spec["mass"] = dict(empty_lb=11000, payload_lb=800, radii=(0.30, 0.34, 0.47),
+                        tanks=[((cg_x, -0.5, 0.0), 2900), ((cg_x, 0.5, 0.0), 2900)])
+    spec["engines"] = [("YFQ42-engine-cosmic", (11.0, 0, 0.15))]
+    spec["engine_defs"] = [dict(name="YFQ42-engine-cosmic", mil=9000, tsfc=0.75, bpr=0.6, kind="fan", lapse=0.75)]
+    A = 9.0 ** 2 / S
+    spec["aero"] = dict(CLa=3.8, alpha_stall=18, CLmax=1.15, CL0=0.0, CLde=0.25, mach_cl_cap=1.3,
+                        CD0=[(0, 0.016), (0.82, 0.016), (0.92, 0.022), (1.0, 0.040), (1.1, 0.050)],
+                        k=[(0, 1 / (math.pi * A * 0.82)), (0.9, 1.1 / (math.pi * A * 0.82)), (1.1, 0.25)],
+                        CDgear=0.022, CDsb=0.03, static_margin=0.06, Cm0=0.0, Cmq=-10.0, Cmde=-0.8,
+                        CYb=-0.5, Clb=-0.07, Clp=-0.40, Clr=0.08, Clda=0.09, Cnb=0.08, Cnr=-0.18, Cndr=-0.06, Cnda=-0.002)
+    spec["fcs"] = dict(kq=0.7, kp=0.5, kr=1.2, kb=0.0, de_max=0.40)
+    spec["vr_kt"] = 150; spec["cruise"] = (35000, 0.80); spec["top"] = (30000, 0.90, "dry")
+    spec["notes"] = dict(planform=(S, mac, xmac, A))
+    return spec, objs
+
+
+def faxx():
+    """Boeing F/A-XX (award Sept 29, 2026; no design figures public). Carrier fighter sized to Super Hornet decks."""
+    fus = Obj("fuselage")
+    body_of_revolution(fus, [(0, -0.1, 0.0, 0.0), (1.2, -0.08, 0.34, 0.27), (3.0, 0.0, 0.75, 0.58), (5.5, 0.0, 1.25, 0.72),
+                             (8.5, 0.0, 1.65, 0.80), (13.0, 0.0, 1.75, 0.78), (17.0, 0.0, 1.55, 0.62), (19.0, 0.0, 1.2, 0.5),
+                             (19.5, 0.0, 1.1, 0.46)], STEALTH, n=16, squash=1.7)
+    can = Obj("canopy")
+    body_of_revolution(can, [(2.4, 0.47, 0.0, 0.0), (3.3, 0.65, 0.38, 0.38), (4.8, 0.75, 0.48, 0.46), (6.4, 0.62, 0.35, 0.3),
+                             (7.0, 0.52, 0.0, 0.0)], GLASS, n=12)
+    semi = 7.25; t45 = math.tan(math.radians(45))
+    le = [(0, 7.8), (1.5, 9.4), (semi, 9.4 + (semi - 1.5) * t45)]
+    te = [(0, 18.2), (1.5, 18.2), (semi, le[-1][1] + 1.6)]
+    S, mac, xmac, ymac = planform_props(le, te, semi)
+    dih = math.tan(math.radians(2))
+    wingo = Obj("wing")
+    lifting_surface(wingo, [(lerp_pts(le, y), y, -0.25 + max(0, abs(y) - 1.5) * dih, lerp_pts(te, y) - lerp_pts(le, y),
+                             0.05 if abs(y) > 1.5 else 0.06) for y in (-semi, -1.5, 0, 1.5, semi)], STEALTH)
+    cand = Obj("canards"); cl = [(0, 4.8), (1.15, 4.8), (3.6, 4.8 + 2.45 * math.tan(math.radians(50)))]
+    cst = [(lerp_pts(cl, y), y, 0.1 + max(0, abs(y) - 1.15) * math.tan(math.radians(5)), 2.7 if abs(y) <= 1.15 else 0.95, 0.05)
+           for y in (-3.6, -1.15, 1.15, 3.6)]
+    lifting_surface(cand, cst[:2], STEALTHDK); lifting_surface(cand, cst[2:], STEALTHDK)
+    inl = Obj("inlets"); noz = Obj("nozzles"); hook = Obj("tailhook")
+    for side in (-1, 1):
+        box(inl, 6.4, side * 1.4, -0.35, 0.3, 0.65, 0.8, DARK)
+        cylinder(noz, (18.8, side * 0.65, -0.05), (19.6, side * 0.65, -0.05), 0.5, EXHAUST, n=10)
+    cylinder(hook, (16.5, 0, -0.55), (18.6, 0, -0.75), 0.06, METAL, n=6)
+    objs = [fus, can, wingo, cand, inl, noz, hook]
+    cg_x = xmac + 0.28 * mac
+    spec = dict(name="faxx", folder="Cosmic-FAXX", title="Boeing F/A-XX (Cosmic concept)",
+                length_m=19.6, b_m=14.5, S_m2=S, mac_m=mac, z_ground=-2.3, wheel_r=0.42,
+                cg=(cg_x, 0, -0.1), eye=(4.2, 0, 0.78))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 5.8, 0.12, 3.6, -2.3, 70))
+    gear_set(spec, lambda x, y: -0.55, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    spec["mass"] = dict(empty_lb=40000, payload_lb=4000, radii=(0.28, 0.34, 0.47),
+                        tanks=[((cg_x, -0.6, -0.1), 9500), ((cg_x, 0.6, -0.1), 9500)])
+    spec["engines"] = [("FAXX-engine-cosmic", (19.5, -0.65, -0.05)), ("FAXX-engine-cosmic", (19.5, 0.65, -0.05))]
+    spec["engine_defs"] = [dict(name="FAXX-engine-cosmic", mil=22000, max=32000, tsfc=0.74, atsfc=1.9, bpr=0.5, kind="jet")]
+    spec["aero"] = dict(CLa=3.3, alpha_stall=28, CLmax=1.5, CL0=0.0, CLde=0.25, CLflap=0.25, CDflap=0.03,
+                        CD0=[(0, 0.017), (0.85, 0.017), (0.95, 0.026), (1.1, 0.042), (1.4, 0.039), (2.0, 0.038), (2.5, 0.044)],
+                        k=[(0, 0.15), (0.9, 0.17), (1.2, 0.25), (2.0, 0.36), (2.5, 0.42)],
+                        CDgear=0.022, CDsb=0.04, CDdr=0.02, static_margin=0.03, Cm0=0.0, Cmq=-5.0, Cmde=-0.75, Cmflap=-0.02,
+                        CYb=-0.5, Clb=-0.06, Clp=-0.35, Clr=0.08, Clda=0.08, Cnb=0.025, Cnr=-0.12, Cndr=-0.05, Cnda=-0.003,
+                        mach_tuck=0.15)
+    spec["fcs"] = dict(kq=0.8, kp=0.5, kr=2.0, kb=1.2, de_max=0.45)
+    spec["vr_kt"] = 140; spec["cruise"] = (40000, 0.85); spec["top"] = (40000, 1.8, "burner")
+    spec["notes"] = dict(planform=(S, mac, xmac, 14.5 ** 2 / S))
+    return spec, objs
+
+
+def x59():
+    """Lockheed Martin X-59 Quesst: 30.4 m long, 9.0 m span, MTOW 32,300 lb, one F414 (22,000 lbf with burner),
+    cruise Mach 1.42 at 55,000 ft, top Mach 1.5 (NASA / Wikipedia). Everything else estimated."""
+    fus = Obj("fuselage")
+    body_of_revolution(fus, [(0, 0.0, 0.0, 0.0), (3.0, 0.0, 0.18, 0.15), (7.0, 0.05, 0.40, 0.33), (10.0, 0.1, 0.60, 0.50),
+                             (13.0, 0.1, 0.75, 0.60), (18.0, 0.15, 0.85, 0.65), (23.0, 0.15, 0.80, 0.60), (27.0, 0.15, 0.60, 0.50),
+                             (30.4, 0.15, 0.35, 0.35)], BODY, n=16, squash=1.5)
+    win = Obj("side_windows")
+    for side in (-1, 1): box(win, 11.0, side * 0.55, 0.55, 1.2, 0.05, 0.28, GLASS)
+    nac = Obj("engine_nacelle"); inl = Obj("top_inlet"); noz = Obj("nozzle")
+    body_of_revolution(nac, [(18.0, 0.95, 0.0, 0.0), (19.0, 1.05, 0.55, 0.45), (25.0, 1.0, 0.60, 0.45), (28.6, 0.8, 0.45, 0.36)], BODY, n=12)
+    box(inl, 18.6, 0, 1.15, 0.4, 1.0, 0.45, DARK)
+    cylinder(noz, (28.5, 0, 0.8), (29.2, 0, 0.8), 0.38, EXHAUST, n=10)
+    le = [(0, 13.5), (0.8, 13.5), (2.5, 17.5), (4.5, 22.0)]; te = [(0, 26.0), (0.8, 26.0), (4.5, 24.5)]
+    S, mac, xmac, ymac = planform_props(le, te, 4.5)
+    wingo = Obj("wing")
+    lifting_surface(wingo, [(lerp_pts(le, y), y, -0.2, lerp_pts(te, y) - lerp_pts(le, y), 0.035) for y in (-4.5, -2.5, -0.8, 0, 0.8, 2.5, 4.5)], BODY)
+    can = Obj("canards")
+    lifting_surface(can, [(12.9, -2.0, 0.15, 0.6, 0.05), (12.4, -0.6, 0.15, 1.2, 0.05)], DARK)
+    lifting_surface(can, [(12.4, 0.6, 0.15, 1.2, 0.05), (12.9, 2.0, 0.15, 0.6, 0.05)], DARK)
+    stab = Obj("stabilators")
+    lifting_surface(stab, [(28.6, -2.4, 0.1, 1.0, 0.05), (27.4, -0.4, 0.1, 2.2, 0.05)], BODY)
+    lifting_surface(stab, [(27.4, 0.4, 0.1, 2.2, 0.05), (28.6, 2.4, 0.1, 1.0, 0.05)], BODY)
+    tail = Obj("fin_and_t_tail")
+    fin(tail, (25.4, 0, 1.2, 4.0, 0.05), (28.3, 0, 3.6, 1.5, 0.05), BODY)
+    lifting_surface(tail, [(28.6, -1.8, 3.6, 1.0, 0.05), (28.3, 0, 3.6, 1.5, 0.05), (28.6, 1.8, 3.6, 1.0, 0.05)], BODY)
+    objs = [fus, win, nac, inl, noz, wingo, can, stab, tail]
+    cg_x = xmac + 0.25 * mac
+    spec = dict(name="x59", folder="Cosmic-X59", title="Lockheed Martin X-59 Quesst (Cosmic concept)",
+                length_m=30.4, b_m=9.0, S_m2=S, mac_m=mac, z_ground=-2.2, wheel_r=0.33,
+                cg=(cg_x, 0, 0.0), eye=(11.0, 0, 0.75))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 9.0, 0.10, 3.0, -2.2, 45))
+    gear_set(spec, lambda x, y: -0.45, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    spec["mass"] = dict(empty_lb=24500, payload_lb=300, radii=(0.22, 0.38, 0.47),
+                        tanks=[((cg_x, -0.4, 0.0), 3750), ((cg_x, 0.4, 0.0), 3750)])
+    spec["engines"] = [("X59-F414-cosmic", (29.0, 0, 0.8))]
+    spec["engine_defs"] = [dict(name="X59-F414-cosmic", mil=13000, max=22000, tsfc=0.80, atsfc=1.85, bpr=0.25, kind="jet")]
+    A = 9.0 ** 2 / S
+    spec["aero"] = dict(CLa=2.7, alpha_stall=20, CLmax=1.05, CL0=0.0, CLde=0.2, mach_cl_cap=1.3,
+                        CD0=[(0, 0.0105), (0.85, 0.0105), (0.95, 0.016), (1.1, 0.023), (1.42, 0.0195), (1.55, 0.0235), (2.0, 0.030)],
+                        k=[(0, 1 / (math.pi * A * 0.75)), (0.9, 1.1 / (math.pi * A * 0.75)), (1.2, 0.30), (1.5, 0.36), (2.0, 0.45)],
+                        CDgear=0.015, CDsb=0.02, static_margin=0.05, Cm0=0.0, Cmq=-8.0, Cmde=-0.9,
+                        CYb=-0.5, Clb=-0.06, Clp=-0.30, Clr=0.06, Clda=0.06, Cnb=0.10, Cnr=-0.25, Cndr=-0.06, Cnda=-0.002,
+                        mach_tuck=0.10)
+    spec["fcs"] = dict(kq=0.7, kp=0.5, kr=1.0, kb=0.0, de_max=0.40)
+    spec["vr_kt"] = 175; spec["cruise"] = (30000, 0.80); spec["top"] = (45000, 1.42, "burner"); spec["top_start"] = 1.2
+    spec["notes"] = dict(planform=(S, mac, xmac, A))
+    return spec, objs
+
+
+def vectis():
+    """Lockheed Martin Skunk Works Vectis: about 34 ft long, 38 ft span, tailless lambda wing, single engine,
+    submerged top inlet (Skunk Works via TWZ). Weights, engine and performance are estimates."""
+    fus = Obj("fuselage")
+    body_of_revolution(fus, [(0, -0.05, 0.0, 0.0), (0.8, -0.05, 0.35, 0.18), (2.5, 0.0, 0.75, 0.40), (5.0, 0.0, 0.85, 0.46),
+                             (7.8, 0.0, 0.75, 0.40), (9.8, 0.0, 0.45, 0.28), (10.4, 0.0, 0.35, 0.22)], STEALTH, n=16, squash=2.2)
+    inl = Obj("submerged_inlet"); noz = Obj("nozzle"); turret = Obj("sensor_fairing")
+    box(inl, 4.0, 0, 0.42, 0.9, 0.9, 0.06, DARK)
+    box(noz, 10.3, 0, 0.05, 0.25, 0.9, 0.25, EXHAUST)
+    box(turret, 1.6, 0, -0.32, 0.6, 0.35, 0.2, STEALTHDK)
+    t42 = math.tan(math.radians(42))
+    le = [(0, 3.4), (0.7, 3.4), (5.8, 3.4 + 5.1 * t42)]; te = [(0, 10.0), (2.2, 8.8), (5.8, 3.4 + 5.1 * t42 + 1.0)]
+    S, mac, xmac, ymac = planform_props(le, te, 5.8)
+    wingo = Obj("wing")
+    lifting_surface(wingo, [(lerp_pts(le, y), y, -0.05, lerp_pts(te, y) - lerp_pts(le, y), 0.06 if abs(y) > 0.7 else 0.08)
+                            for y in (-5.8, -2.2, -0.7, 0, 0.7, 2.2, 5.8)], STEALTH)
+    objs = [fus, inl, noz, turret, wingo]
+    cg_x = xmac + 0.25 * mac
+    spec = dict(name="vectis", folder="Cosmic-Vectis", title="Lockheed Martin Vectis (Cosmic concept)",
+                length_m=10.4, b_m=11.6, S_m2=S, mac_m=mac, z_ground=-1.4, wheel_r=0.28,
+                cg=(cg_x, 0, 0.0), eye=(1.4, 0, 0.15))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 2.6, 0.12, 2.6, -1.4, 45))
+    gear_set(spec, lambda x, y: -0.35, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    spec["mass"] = dict(empty_lb=8500, payload_lb=800, radii=(0.32, 0.33, 0.47),
+                        tanks=[((cg_x, -0.6, 0.0), 2350), ((cg_x, 0.6, 0.0), 2350)])
+    spec["engines"] = [("Vectis-engine-cosmic", (10.4, 0, 0.05))]
+    spec["engine_defs"] = [dict(name="Vectis-engine-cosmic", mil=7500, tsfc=0.72, bpr=0.6, kind="fan", lapse=0.75)]
+    A = 11.6 ** 2 / S
+    spec["aero"] = dict(CLa=3.4, alpha_stall=20, CLmax=1.1, CL0=0.0, CLde=0.3, mach_cl_cap=1.3,
+                        CD0=[(0, 0.0125), (0.82, 0.0125), (0.92, 0.019), (1.0, 0.040), (1.1, 0.050)],
+                        k=[(0, 1 / (math.pi * A * 0.82)), (0.9, 1.1 / (math.pi * A * 0.82)), (1.1, 0.25)],
+                        CDgear=0.02, CDsb=0.02, CDdr=0.03, static_margin=0.05, Cm0=0.0, Cmq=-7.0, Cmde=-0.5,
+                        CYb=-0.10, Clb=-0.05, Clp=-0.40, Clr=0.08, Clda=0.10, Cnb=0.012, Cnr=-0.06, Cndr=-0.03, Cnda=-0.002)
+    spec["fcs"] = dict(kq=0.8, kp=0.6, kr=2.5, kb=1.5, de_max=0.45)
+    spec["vr_kt"] = 140; spec["cruise"] = (35000, 0.80); spec["top"] = (30000, 0.88, "dry")
+    spec["notes"] = dict(planform=(S, mac, xmac, A))
+    return spec, objs
+
+
+def x57():
+    """NASA X-57 Maxwell Mod IV: 10.0 m span, 6.22 m2 wing, 3,000 lb, two 60 kW wingtip cruise motors, twelve 10.5 kW
+    high-lift motors, cruise 149 kt at 8,000 ft, stall 58 kt with the high-lift props (NASA / Wikipedia). Program cancelled
+    June 2023 before it flew. Fuselage: Tecnam P2006T (8.7 m). High-lift props are modelled as flap lift."""
+    fus = Obj("fuselage")
+    body_of_revolution(fus, [(0, 0.05, 0.0, 0.0), (0.4, 0.05, 0.35, 0.40), (1.5, 0.15, 0.58, 0.68), (3.5, 0.2, 0.62, 0.72),
+                             (5.0, 0.25, 0.45, 0.55), (7.0, 0.4, 0.22, 0.30), (8.7, 0.5, 0.08, 0.10)], BODY, n=14, squash=1.3)
+    win = Obj("windows")
+    for side in (-1, 1): box(win, 2.0, side * 0.6, 0.45, 1.6, 0.05, 0.45, GLASS)
+    box(win, 1.2, 0, 0.62, 0.05, 0.9, 0.35, GLASS)
+    semi = 5.0; c = 6.22 / (2 * semi) * 1.0
+    wingo = Obj("wing")
+    lifting_surface(wingo, [(2.2, -semi, 0.75, 0.52, 0.13), (2.15, 0, 0.75, 0.72, 0.15), (2.2, semi, 0.75, 0.52, 0.13)], BODY)
+    S = 6.22; mac = 0.63; xmac = 2.18
+    tails = Obj("tail")
+    fin(tails, (7.0, 0, 0.6, 1.4, 0.10), (8.0, 0, 2.0, 0.8, 0.10), BODY)
+    lifting_surface(tails, [(8.0, -1.6, 2.0, 0.75, 0.10), (7.9, 0, 2.0, 0.85, 0.10), (8.0, 1.6, 2.0, 0.75, 0.10)], BODY)
+    motors = Obj("motors"); discs = Obj("propellers")
+    for side in (-1, 1):
+        cylinder(motors, (1.9, side * semi, 0.75), (2.7, side * semi, 0.75), 0.12, METAL, n=8)
+        disc_x(discs, 1.88, side * semi, 0.75, 0.76, PROP)
+        for k in range(6):
+            yy = side * (0.95 + k * 0.62)
+            cylinder(motors, (1.75, yy, 0.72), (2.25, yy, 0.72), 0.07, METAL, n=6)
+            disc_x(discs, 1.73, yy, 0.72, 0.29, PROP)
+    objs = [fus, win, wingo, tails, motors, discs]
+    cg_x = xmac + 0.25 * mac
+    spec = dict(name="x57", folder="Cosmic-X57", title="NASA X-57 Maxwell Mod IV (Cosmic concept)",
+                length_m=8.7, b_m=10.0, S_m2=S, mac_m=mac, z_ground=-1.05, wheel_r=0.22,
+                cg=(cg_x, 0, 0.35), eye=(1.6, -0.3, 0.55))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 0.9, 0.12, 2.6, -1.05, 30))
+    gear_set(spec, lambda x, y: -0.6, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    # The battery is part of the empty weight. JSBSim's electric engine kicks the airframe hard when its propeller
+    # spins up, so each motor+prop is written as a thrust curve (efficiency x power / airspeed) on a 'direct' thruster.
+    # The 1 lb 'fuel' tank only keeps JSBSim's engine fed: tsfc is zero, so nothing burns.
+    spec["mass"] = dict(empty_lb=2800, payload_lb=200, radii=(0.30, 0.32, 0.42), tanks=[((cg_x, 0, 0.1), 1)])
+    spec["engines"] = [("X57-cruise-motor", (1.88, -semi, 0.75)), ("X57-cruise-motor", (1.88, semi, 0.75))]
+    spec["engine_defs"] = [dict(name="X57-cruise-motor", mil=300, watts=60000, eta=0.82, tsfc=0.0, bpr=0.0, kind="eprop")]
+    spec["electric"] = True
+    A = 10.0 ** 2 / S
+    spec["aero"] = dict(CLa=5.4, alpha_stall=14, CLmax=1.6, CL0=0.25, CLde=0.35, CLflap=2.3, CDflap=0.12, Cmflap=-0.05,
+                        mach_cl_cap=1.2, CD0=[(0, 0.037), (0.3, 0.037), (0.5, 0.040)],
+                        k=[(0, 1 / (math.pi * A * 0.85)), (0.5, 1 / (math.pi * A * 0.85))],
+                        CDgear=0.010, CDsb=0.0, static_margin=0.12, Cm0=-0.02, Cmq=-18.0, Cmde=-2.6,
+                        CYb=-0.5, Clb=-0.08, Clp=-0.45, Clr=0.12, Clda=0.15, Cnb=0.07, Cnr=-0.10, Cndr=-0.07, Cnda=-0.005,
+                        mach_tuck=0.0)
+    spec["fcs"] = dict(kq=0.3, kp=0.2, kr=0.4, kb=0.0, de_max=0.40)
+    spec["vr_kt"] = 58; spec["cruise"] = (8000, 0.233); spec["top"] = (8000, 0.23, "dry")
+    spec["notes"] = dict(planform=(S, mac, xmac, A))
+    return spec, objs
+
+
+def x66():
+    """Boeing / NASA X-66A truss-braced wing demonstrator: modified MD-90 (46.5 m), 52 m (170 ft) braced high wing,
+    cruise Mach 0.80 (NASA / Wikipedia). Paused by Boeing in 2025. Weights and engines estimated."""
+    fus = Obj("fuselage")
+    body_of_revolution(fus, [(0, -0.3, 0.0, 0.0), (1.2, -0.2, 0.9, 0.95), (4.0, 0.0, 1.62, 1.67), (30.0, 0.0, 1.67, 1.60),
+                             (36.0, 0.7, 1.35, 1.15), (42.0, 1.2, 0.85, 0.70), (46.5, 1.4, 0.25, 0.25)], BODY, n=18)
+    win = Obj("cockpit_windows")
+    box(win, 2.4, 0, 0.9, 0.9, 1.6, 0.35, GLASS)
+    semi = 26.0; t14 = math.tan(math.radians(14))
+    le = [(0, 17.0), (1.7, 17.0), (semi, 17.0 + (semi - 1.7) * t14)]; te = [(0, 21.2), (1.7, 21.2), (semi, le[-1][1] + 1.45)]
+    S, mac, xmac, ymac = planform_props(le, te, semi)
+    wingo = Obj("wing")
+    lifting_surface(wingo, [(lerp_pts(le, y), y, 1.85, lerp_pts(te, y) - lerp_pts(le, y), 0.10)
+                            for y in (-semi, -14.0, -1.7, 0, 1.7, 14.0, semi)], BODY)
+    struts = Obj("truss_struts")
+    for side in (-1, 1):
+        xw = lerp_pts(le, 14.0) + 0.6
+        cylinder(struts, (19.5, side * 1.4, -1.0), (xw, side * 14.0, 1.75), 0.14, METAL, n=8)
+        cylinder(struts, (xw - 1.0, side * 8.5, 0.15), (xw - 1.3, side * 8.5, 1.75), 0.08, METAL, n=6)
+    nac = Obj("engines")
+    for side in (-1, 1):
+        x0 = lerp_pts(le, 6.5) - 3.2
+        body_of_revolution_y = None
+        tmp = Obj("tmp")
+        body_of_revolution(tmp, [(x0, 0.0, 0.0, 0.0), (x0 + 0.3, 0.0, 1.0, 1.0), (x0 + 3.5, 0.0, 1.0, 1.0), (x0 + 4.4, 0.0, 0.5, 0.5)], STEALTHDK, n=14)
+        off = len(nac.v); nac.v += [(x, y + side * 6.5, z + 0.5) for x, y, z in tmp.v]
+        nac.f += [(fl, m, [i + off for i in ix]) for fl, m, ix in tmp.f]
+        cylinder(nac, (x0 + 2.2, side * 6.5, 1.4), (x0 + 3.2, side * 6.5, 1.9), 0.18, BODY, n=6)
+    tail = Obj("t_tail")
+    fin(tail, (39.5, 0, 1.2, 6.0, 0.10), (44.0, 0, 7.0, 2.8, 0.10), BODY)
+    lifting_surface(tail, [(45.3, -6.2, 7.0, 1.4, 0.10), (43.8, 0, 7.0, 3.0, 0.10), (45.3, 6.2, 7.0, 1.4, 0.10)], BODY)
+    objs = [fus, win, wingo, struts, nac, tail]
+    cg_x = xmac + 0.25 * mac
+    spec = dict(name="x66", folder="Cosmic-X66", title="Boeing X-66A truss-braced wing (Cosmic concept)",
+                length_m=46.5, b_m=52.0, S_m2=S, mac_m=mac, z_ground=-3.2, wheel_r=0.55,
+                cg=(cg_x, 0, 0.0), eye=(2.3, -0.5, 0.9))
+    spec["gear"] = dict(wheels=gear_pts(cg_x, 4.0, 0.08, 5.0, -3.2, 70))
+    gear_set(spec, lambda x, y: -1.2, objs)
+    spec["gear"]["structure"] = auto_structure(objs, pivot=(spec["gear"]["wheels"][1][1][0], spec["z_ground"]))
+    spec["mass"] = dict(empty_lb=90000, payload_lb=6000, radii=(0.30, 0.36, 0.47),
+                        tanks=[((cg_x, -6.0, 1.85), 19000), ((cg_x, 6.0, 1.85), 19000)])
+    ex = lerp_pts(le, 6.5) + 1.2
+    spec["engines"] = [("X66-engine-cosmic", (ex, -6.5, 0.5)), ("X66-engine-cosmic", (ex, 6.5, 0.5))]
+    spec["engine_defs"] = [dict(name="X66-engine-cosmic", mil=25000, tsfc=0.55, bpr=6.0, kind="fan", lapse=0.8)]
+    A = 52.0 ** 2 / S
+    spec["aero"] = dict(CLa=5.6, alpha_stall=14, CLmax=1.45, CL0=0.25, CLde=0.35, CLflap=0.6, CDflap=0.04, Cmflap=-0.10,
+                        mach_cl_cap=1.5, CD0=[(0, 0.0185), (0.76, 0.0185), (0.82, 0.0205), (0.86, 0.030), (0.95, 0.060)],
+                        k=[(0, 1 / (math.pi * A * 0.80)), (0.8, 1.1 / (math.pi * A * 0.80)), (0.95, 0.06)],
+                        CDgear=0.015, CDsb=0.03, static_margin=0.12, Cm0=0.02, Cmq=-25.0, Cmde=-1.3,
+                        CYb=-0.8, Clb=-0.08, Clp=-0.50, Clr=0.15, Clda=0.12, Cnb=0.10, Cnr=-0.18, Cndr=-0.08, Cnda=-0.004,
+                        mach_tuck=0.0)
+    spec["fcs"] = dict(kq=0.8, kp=0.5, kr=1.5, kb=0.0, de_max=0.40)
+    spec["vr_kt"] = 135; spec["cruise"] = (35000, 0.80); spec["top"] = (35000, 0.82, "dry")
+    spec["notes"] = dict(planform=(S, mac, xmac, A))
+    return spec, objs
+
+
+BUILDERS = dict(b21=b21, rq180=rq180, f47=f47, sr72=sr72, fury=fury, yfq42=yfq42, faxx=faxx,
+                x59=x59, vectis=vectis, x57=x57, x66=x66)
+
+
+# ------------------------------------------------------------------ refuel ports and carrier gear (Dec 10)
+REFUEL = dict(b21="boom", rq180="boom", f47="boom", sr72="boom", faxx="probe", fury="probe", yfq42="probe", vectis="probe")
+MARITIME = ("faxx", "fury", "yfq42", "vectis")
+
+
+def fit_out(name, spec, objs):
+    """Adds an air-refuelling port (boom receptacle or probe) and, for the carrier types, a nose-gear
+    catapult launch bar and an arresting hook. Hook and launch bar are drawn in their reference pose and
+    turned by animations; their numbers go into spec["maritime"] for the flight model."""
+    body = [o for o in objs if o.name != "landing_gear"]
+    V = [v for o in body for v in o.v]
+    L = spec["length_m"]; sc = min(1.3, max(0.45, L / 20.0)); zg = spec["z_ground"]
+    def near(x, dx, ymax, ymin=None):
+        return [v for v in V if abs(v[0] - x) < dx and abs(v[1]) < ymax and (ymin is None or v[1] > ymin)]
+    def top_z(x): return max(v[2] for v in near(x, 0.35 * sc, 0.35 * sc))
+    def bot_z(x):
+        pts = near(x, 0.35 * sc, 0.5 * sc); return min(v[2] for v in pts) if pts else None
+    ex = spec["eye"][0]; nose_x = min(v[0] for v in V)
+    kind = REFUEL.get(name)
+    if kind == "boom":
+        o = Obj("refuel_receptacle"); x = ex + max(1.2, 0.06 * L); z = top_z(x)
+        box(o, x, 0, z + 0.01, 0.75 * sc, 0.45 * sc, 0.06, DARK)
+        for side in (-1, 1):                                    # white lead-in lines painted ahead of the slipway
+            box(o, x - 1.4 * sc, side * 0.28 * sc, top_z(x - 1.4 * sc) + 0.012, 1.8 * sc, 0.05 * sc, 0.02, BODY)
+        objs.append(o); spec["refuel"] = dict(type="boom", pos=(round(x, 2), 0, round(z, 2)))
+    elif kind == "probe":
+        o = Obj("refuel_probe"); xb = ex + 0.6 * sc
+        side = [v for v in near(xb, 0.4 * sc, 9.0, 0.0)]
+        yp = 0.6 * max(v[1] for v in side); zp = top_z(xb) - 0.18 * sc
+        tip = (nose_x - 0.45 * sc, yp, zp + 0.10 * sc)
+        cylinder(o, (xb, yp, zp), tip, 0.045 * sc, METAL, n=8)
+        cylinder(o, (tip[0] - 0.22 * sc, yp, tip[2]), (tip[0] + 0.02, yp, tip[2]), 0.085 * sc, METAL, n=10)
+        objs.append(o); spec["refuel"] = dict(type="probe", pos=tuple(round(c, 2) for c in tip))
+    if name not in MARITIME:
+        return
+    objs[:] = [o for o in objs if o.name != "tailhook"]          # F/A-XX's fixed hook is replaced by the moving one
+    body = [o for o in objs if o.name != "landing_gear"]
+    # launch bar: hinged on the nose strut, drawn down (tip on the deck ahead of the nose wheel)
+    nx = spec["gear"]["wheels"][0][1][0]; rn = spec["wheel_r"] * 0.75
+    hinge = (nx - 0.05, 0, zg + 2.0 * rn); lb_len = max(0.45, 2.6 * rn)
+    a = math.asin(min(0.95, (hinge[2] - (zg + 0.06)) / lb_len))
+    lb_tip = (hinge[0] - lb_len * math.cos(a), 0, hinge[2] - lb_len * math.sin(a))
+    lb = Obj("launchbar"); cylinder(lb, hinge, lb_tip, 0.05 * max(0.6, rn / 0.3), METAL, n=6)
+    box(lb, lb_tip[0], 0, lb_tip[2] + 0.04, 0.14, 0.22 * max(0.6, rn / 0.3), 0.08, HIVIS)
+    objs.append(lb)
+    # arresting hook: root under the aft fuselage, drawn straight aft (0 deg); FG/JSBSim turns it down
+    xm = spec["gear"]["wheels"][1][1][0]
+    x_aft = max(v[0] for v in V if abs(v[1]) < 0.6 * sc)
+    xh = xm + 0.55 * (x_aft - xm); zh = bot_z(xh)
+    hl = min(2.4, max(0.9, 0.11 * L)); drop = zh - zg + 0.25
+    if drop > 0.95 * hl: hl = drop / 0.95
+    fi_max = math.degrees(math.asin(drop / hl))
+    zb = bot_z(min(xh + hl, x_aft - 0.05)); zb = zh if zb is None else zb
+    fi_min = math.degrees(math.asin(max(-0.9, min(0.9, (zh - zb) / hl)))) - 1.0
+    hk = Obj("arresting_hook")
+    cylinder(hk, (xh, 0, zh), (xh + hl, 0, zh), 0.045 * max(0.6, sc), METAL, n=6)
+    box(hk, xh + hl - 0.08, 0, zh - 0.03, 0.16, 0.16 * max(0.6, sc), 0.07, HIVIS)
+    objs.append(hk)
+    spec["anims"] = spec.get("anims", []) + [("arresting_hook", ((xh, -1.0, zh), (xh, 1.0, zh)), "hook"),
+                                              ("launchbar", ((hinge[0], -1.0, hinge[2]), (hinge[0], 1.0, hinge[2])), "launchbar")]
+    Wmax = spec["mass"]["empty_lb"] + sum(t[1] for t in spec["mass"]["tanks"]) + spec["mass"].get("payload_lb", 0)
+    d = spec["engine_defs"][0]; n_eng = len(spec["engines"]); T = n_eng * d.get("max", d["mil"])
+    v_end = (spec["vr_kt"] + 10) * 1.68781; stroke = 300.0
+    f_cat = max(0.0, Wmax / 32.174 * v_end ** 2 / (2 * stroke) - 0.85 * T)
+    spec["maritime"] = dict(hook_root=(xh, 0, zh), hook_len_m=hl, fi_min=fi_min, fi_max=fi_max, hinge=hinge, lb_len=lb_len,
+                            cat_force_lbf=round(f_cat, -2), stroke_ft=stroke, runout_ft=320.0, v_end_kt=spec["vr_kt"] + 10,
+                            Wmax_lb=Wmax)
+
+
+# ------------------------------------------------------------------ FlightGear files
+EXPR = {
+    "elevon_L": "<sum> <product> <property>surface-positions/elevator-pos-norm</property> <value>20</value> </product> "
+                "<product> <property>surface-positions/left-aileron-pos-norm</property> <value>20</value> </product> </sum>",
+    "elevon_R": "<sum> <product> <property>surface-positions/elevator-pos-norm</property> <value>20</value> </product> "
+                "<product> <property>surface-positions/left-aileron-pos-norm</property> <value>-20</value> </product> </sum>",
+    "canard": "<product> <property>surface-positions/elevator-pos-norm</property> <value>-15</value> </product>",
+    "rudder": "<product> <property>surface-positions/rudder-pos-norm</property> <value>-25</value> </product>",
+    "hook": "<property>fdm/jsbsim/systems/hook/tailhook-pos-deg</property>",
+    "launchbar": "<product> <difference> <value>1</value> <property>fdm/jsbsim/systems/launchbar/pos-norm</property> </difference> <value>25</value> </product>",
+}
+
+
+def anim_xml(spec):
+    out = []
+    for name, (p1, p2), kind in spec.get("anims", []):
+        out.append("""  <animation>
+    <type>rotate</type>
+    <object-name>%s</object-name>
+    <expression> %s </expression>
+    <axis> <x1-m>%.3f</x1-m> <y1-m>%.3f</y1-m> <z1-m>%.3f</z1-m> <x2-m>%.3f</x2-m> <y2-m>%.3f</y2-m> <z2-m>%.3f</z2-m> </axis>
+  </animation>""" % (name, EXPR[kind], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]))
+    return "\n".join(out)
+
+
+def model_xml(spec):
+    return """<?xml version="1.0"?>
+<!-- %s 3D model. Generated by cosmic-mil/tools/build.py. Gear hidden when retracted. -->
+<PropertyList>
+  <path>%s.ac</path>
+  <animation>
+    <type>select</type>
+    <object-name>landing_gear</object-name>%s
+    <condition> <greater-than> <property>gear/gear[0]/position-norm</property> <value>0.05</value> </greater-than> </condition>
+  </animation>
+%s
+</PropertyList>
+""" % (spec["title"], spec["name"], "\n    <object-name>launchbar</object-name>" if spec.get("maritime") else "", anim_xml(spec))
+
+
+KEYS = [(67, "C", "Catapult launch (hold until the shuttle fires)", "/controls/gear/catapult-launch-cmd", "bool", True),
+        (79, "O", "Arresting hook down", "/controls/gear/tailhook", "double", 1.0),
+        (111, "o", "Arresting hook up", "/controls/gear/tailhook", "double", 0.0)]
+
+
+def extras_xml(spec):
+    """-set.xml additions: air-to-air refuelling (FlightGear's generic aar.nas, AI and multiplayer tankers)
+    and, for carrier types, key bindings plus a property rule that feeds the controls to JSBSim."""
+    out = ""
+    r = spec.get("refuel")
+    if r:
+        out += """
+  <systems>
+    <refuel>
+      <type>%s</type>
+      <serviceable type="bool">true</serviceable>
+      <max-fuel-transfer-lbs-min type="double">%d</max-fuel-transfer-lbs-min>
+    </refuel>
+  </systems>
+  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> </nasal>""" % (r["type"], 6000 if r["type"] == "boom" else 2000)
+    if spec.get("maritime"):
+        keys = []
+        for n, name, desc, prop, typ, val in KEYS:
+            up = ""
+            if name == "C":
+                up = "<mod-up> <binding> <command>property-assign</command> <property>%s</property> <value type=\"bool\">false</value> </binding> </mod-up>" % prop
+            keys.append("""      <key n="%d"> <name>%s</name> <desc>%s</desc>
+        <binding> <command>property-assign</command> <property>%s</property> <value type="%s">%s</value> </binding> %s
+      </key>""" % (n, name, desc, prop, typ, str(val).lower() if typ == "bool" else val, up))
+        keys.append("""      <key n="76"> <name>L</name> <desc>Launch bar down/up</desc>
+        <binding> <command>property-toggle</command> <property>/controls/gear/launchbar</property> </binding>
+      </key>""")
+        out += """
+  <input>
+    <keyboard>
+%s
+    </keyboard>
+  </input>
+  <!-- Carrier keys: L launch bar down/up, C catapult (hold), O/o hook down/up. -->""" % "\n".join(keys)
+    return out
+
+
+def maritime_rules_xml(spec):
+    pairs = [("/controls/gear/tailhook", "/fdm/jsbsim/systems/hook/tailhook-cmd-norm"),
+             ("/controls/gear/launchbar", "/fdm/jsbsim/systems/launchbar/cmd-norm"),
+             ("/controls/gear/catapult-launch-cmd", "/fdm/jsbsim/systems/catapult/cmd"),
+             ("/fdm/jsbsim/systems/hook/tailhook-pos-norm", "/gear/tailhook/position-norm"),
+             ("/fdm/jsbsim/systems/launchbar/pos-norm", "/gear/launchbar/position-norm")]
+    f = "\n".join("""  <filter> <name>%s</name> <type>gain</type> <gain>1</gain> <input>%s</input> <output>%s</output> </filter>""" % (b.split("/")[-2] + "-" + b.split("/")[-1], a, b) for a, b in pairs)
+    return '<?xml version="1.0"?>\n<!-- Carrier controls to JSBSim (Cosmic Industries). -->\n<PropertyList>\n%s\n</PropertyList>\n' % f
+
+
+def set_xml(spec):
+    ex, ey, ez = spec["eye"]
+    engines = "\n".join('      <engine n="%d"> <running>true</running> </engine>' % i for i in range(len(spec["engines"])))
+    return """<?xml version="1.0"?>
+<!-- %s: Cosmic Industries concept model (Dec 2026). See README.md for every number's source. -->
+<PropertyList>
+  <sim>
+    <description>%s</description>
+    <author>Cosmic Industries</author>
+    <status>concept</status>
+    <aircraft-version>0.1</aircraft-version>
+    <flight-model>jsb</flight-model>
+    <aero>%s</aero>
+    <startup> <splash-texture>Aircraft/%s/splash.png</splash-texture> </startup>
+    <previews>
+      <preview> <type>exterior</type> <splash type="bool">true</splash> <path>splash.png</path> </preview>
+    </previews>
+    <model> <path>Aircraft/%s/Models/%s.xml</path> </model>
+    <view n="0">
+      <internal archive="y">true</internal>
+      <config>
+        <x-offset-m archive="y">%.2f</x-offset-m>
+        <y-offset-m archive="y">%.2f</y-offset-m>
+        <z-offset-m archive="y">%.2f</z-offset-m>
+        <pitch-offset-deg>-8</pitch-offset-deg>
+      </config>
+    </view>%s
+  </sim>
+  <controls>
+    <gear> <brake-parking>1</brake-parking> </gear>
+  </controls>
+  <engines>
+%s
+  </engines>%s%s
+</PropertyList>
+""" % (spec["title"], spec["title"], spec["name"], spec["folder"], spec["folder"], spec["name"], ey, ez, ex,
+       ("\n    <systems> <property-rule n=\"100\"> <name>maritime-controls</name> <path>Aircraft/%s/Systems/maritime-controls.xml</path> </property-rule> </systems>" % spec["folder"]) if spec.get("maritime") else "",
+       engines,
+       "\n  <fdm> <jsbsim> <propulsion> <refuel type=\"bool\">true</refuel> </propulsion> </jsbsim> </fdm>" if spec.get("electric") else "",
+       extras_xml(spec))
+
+
+def build(outdir, name):
+    spec, objs = BUILDERS[name]()
+    if os.environ.get("COSMIC_FITOUT") == "1":   # refuel ports + carrier gear: in progress, off by default
+        fit_out(name, spec, objs)
+    d = os.path.join(outdir, spec["folder"])
+    os.makedirs(os.path.join(d, "Models"), exist_ok=True); os.makedirs(os.path.join(d, "Engines"), exist_ok=True)
+    write_ac(os.path.join(d, "Models", spec["name"] + ".ac"), objs)
+    open(os.path.join(d, "Models", spec["name"] + ".xml"), "w").write(model_xml(spec))
+    open(os.path.join(d, spec["name"] + ".xml"), "w").write(fdmgen.fdm_xml(spec))
+    for e in spec["engine_defs"]:
+        open(os.path.join(d, "Engines", e["name"] + ".xml"), "w").write(fdmgen.engine_xml(e))
+    for pr in spec.get("props", []):
+        open(os.path.join(d, "Engines", pr["name"] + ".xml"), "w").write(fdmgen.prop_xml(pr))
+    open(os.path.join(d, "Engines", "direct.xml"), "w").write(
+        '<?xml version="1.0"?>\n<direct name="Direct"> </direct>\n')
+    open(os.path.join(d, spec["name"] + "-set.xml"), "w").write(set_xml(spec))
+    if spec.get("maritime"):
+        os.makedirs(os.path.join(d, "Systems"), exist_ok=True)
+        open(os.path.join(d, "Systems", "maritime-controls.xml"), "w").write(maritime_rules_xml(spec))
+    tris = sum(max(len(ix) - 2, 0) for o in objs for _, _, ix in o.f)
+    info = dict(S_m2=round(spec["S_m2"], 1), S_ft2=round(spec["S_m2"] * 10.7639, 0), mac_m=round(spec["mac_m"], 2),
+                cg_x=round(spec["cg"][0], 2), triangles=tris,
+                gear=[(n, [round(c, 2) for c in p]) for n, p, *_ in spec["gear"]["wheels"]],
+                structure=[(n, [round(c, 2) for c in p]) for n, p in spec["gear"]["structure"]])
+    json.dump(dict(info=info, spec={k: v for k, v in spec.items() if k not in ("gear",)}), open(os.path.join(d, "build-info.json"), "w"),
+              indent=1, default=str)
+    import pickle
+    pickle.dump((spec, objs), open(os.path.join(d, ".mesh.pkl"), "wb"))
+    return spec, objs, info
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    for n in (sys.argv[2:] or list(BUILDERS)):
+        s, o, i = build(out, n)
+        print(n, json.dumps(i))
