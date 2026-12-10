@@ -91,6 +91,11 @@
       <spring_coeff unit="LBS/FT"> 64600 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 16150 </damping_coeff>
     </contact>
+    <contact type="STRUCTURE" name="GROUND_CACHE_REACH"> <location unit="IN"> <x> 722.88 </x> <y> 0.00 </y> <z> 1314.99 </z> </location>
+      <static_friction> 0 </static_friction> <dynamic_friction> 0 </dynamic_friction>
+      <spring_coeff unit="LBS/FT"> 1 </spring_coeff>
+      <damping_coeff unit="LBS/FT/SEC"> 0 </damping_coeff>
+    </contact>
   </ground_reactions>
   <propulsion>
     <engine file="X59-F414-cosmic">
