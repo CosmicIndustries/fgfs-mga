@@ -163,11 +163,33 @@ var tick = func {
     var ve = getprop("/velocities/speed-east-fps") or 0;
     var vu = -(getprop("/velocities/speed-down-fps") or 0);
     var vm = math.sqrt(vn * vn + ve * ve + vu * vu);
-    if (dist > 1 and vm > 1) {
+    var rx = 0; var ry = 0; var rz = 0;
+    var vc = "/sim/view[" ~ view ~ "]/config/";
+    if (getprop("/sim/view[" ~ view ~ "]/type") == "lookat" and getprop(vc ~ "at-model") and !getprop(vc ~ "eye-fixed")
+        and getprop(vc ~ "eye-lat-deg-path") == nil) {
+      # an eye that rides along with the jet (chase, helicopter): place it from the view's own offsets. Its
+      # world position runs a frame apart from the jet's, and at 450 m/s that alone put a chase eye 20 m behind
+      # the jet "ahead" of it and cut the engines (Cosmic Dec 10 2026). Behind the jet and inside the cone, a
+      # chase pilot hears the engines; swing the eye out in front and it goes quiet, as it should.
+      var fw = getprop("/sim/current-view/z-offset-m") or 0; var rt = getprop("/sim/current-view/x-offset-m") or 0;
+      var up = getprop("/sim/current-view/y-offset-m") or 0;
+      var h = (getprop("/sim/current-view/heading-offset-deg") or 0) * D2R;
+      var p = (getprop("/sim/current-view/pitch-offset-deg") or 0) * D2R;
+      var f1 = fw * math.cos(p) - up * math.sin(p); up = fw * math.sin(p) + up * math.cos(p);
+      var f2 = f1 * math.cos(h) - rt * math.sin(h); rt = f1 * math.sin(h) + rt * math.cos(h);
+      var te = getprop(vc ~ "eye-pitch-deg-path") != nil ? (getprop("/orientation/pitch-deg") or 0) * D2R : 0;
+      var pe = getprop(vc ~ "eye-heading-deg-path") != nil ? (getprop("/orientation/true-heading-deg") or 0) * D2R : 0;
+      var fh = f2 * math.cos(te) - up * math.sin(te); rz = f2 * math.sin(te) + up * math.cos(te);
+      ry = fh * math.cos(pe) - rt * math.sin(pe); rx = fh * math.sin(pe) + rt * math.cos(pe);
+      dist = math.sqrt(rx * rx + ry * ry + rz * rz);
+    } elsif (dist > 1) {
       var hd = ac.distance_to(vw); var crs = ac.course_to(vw) * D2R;
-      var rx = hd * math.sin(crs); var ry = hd * math.cos(crs); var rz = vw.alt() - ac.alt();
-      var c = -(rx * ve + ry * vn + rz * vu) / (dist * vm);    # cosine of the angle from straight behind
+      rx = hd * math.sin(crs); ry = hd * math.cos(crs); rz = vw.alt() - ac.alt();
+    }
+    if (dist > 1 and vm > 1) {
+      var c = -(rx * ve * 0.3048 + ry * vn * 0.3048 + rz * vu * 0.3048) / (dist * vm * 0.3048);   # cosine of the angle from straight behind
       ahead = c < math.cos(math.asin(1 / m));                  # outside the cone: the shock has not reached you
+      setprop(S ~ "eye-c", c);
     }
   }
   if (view != last_view) t_view = now;

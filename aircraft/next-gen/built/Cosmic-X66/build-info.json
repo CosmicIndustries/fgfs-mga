@@ -226,7 +226,12 @@
    "Cnr": -0.18,
    "Cndr": -0.08,
    "Cnda": -0.004,
-   "mach_tuck": 0.0
+   "mach_tuck": 0.0,
+   "korn": {
+    "mcrit0": 0.7485,
+    "kcl": 0.111,
+    "cl_ref": 0.35
+   }
   },
   "fcs": {
    "kq": 0.8,

@@ -150,36 +150,22 @@
 
 			</help>
 
-<!--	<hud>
-	<path n="1"><path>Aircraft/Lockheed-Martin-FA-22A-Raptor/Hud/F-22-hud.xml</path>
-	<visibility n="1">false</visibility>
-	<palette>
-		<color n="0">
-			<alpha type="float">1</alpha>
-			<antialiased type="bool">true</antialiased>
-			<brightness type="float">1</brightness>
-			<transparent type="bool">true</transparent>
-			<red type="float">0.38</red>
-			<green type="float">1.0</green>
-			<blue type="float">0.22</blue>
-		</color>
-		<color n="1">
-			<alpha type="float">1</alpha>
-			<antialiased type="bool">true</antialiased>
-			<brightness type="float">1</brightness>
-			<transparent type="bool">true</transparent>
-			<red type="float">1.0</red>
-			<green type="float">0.2</green>
-			<blue type="float">0.0</blue>
-		</color>
-	</palette>
-	<clipping>
-		<left type="double">-80</left>
-		<right type="double">80</right>
-		<top type="double">30</top>
-		<bottom type="double">-130</bottom>
-	</clipping>
-</hud> -->
+<hud>
+		<!-- Cosmic Dec 10 2026: the F-22's own HUD (Hud/F-22-cosmic-hud.xml, from f22/tools/hud.py). Press h to show it. -->
+		<path n="1">Aircraft/Lockheed-Martin-FA-22A-Raptor/Hud/F-22-cosmic-hud.xml</path>
+		<visibility n="1">false</visibility>
+		<palette>
+			<color n="0">
+				<alpha type="float">1</alpha>
+				<antialiased type="bool">true</antialiased>
+				<brightness type="float">1</brightness>
+				<transparent type="bool">true</transparent>
+				<red type="float">0.38</red>
+				<green type="float">1.0</green>
+				<blue type="float">0.22</blue>
+			</color>
+		</palette>
+	</hud>
 
 	<model>
 		<path>Aircraft/Lockheed-Martin-FA-22A-Raptor/Models/F-22-cosmic-Model.xml</path>

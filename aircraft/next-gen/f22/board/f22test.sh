@@ -23,25 +23,30 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     for (var i = 0; i < 2; i += 1) setprop("/controls/engines/engine[" ~ i ~ "]/throttle", thr);
     var cam = func(v, h, p) { setprop("/sim/current-view/view-number", v); setprop("/sim/current-view/heading-offset-deg", h); setprop("/sim/current-view/pitch-offset-deg", p); };
     var snap = func(w) { fgcommand("screen-capture"); print("F22SHOT " ~ w); };
-    at(t, 1, func { setprop("/sim/hud/visibility[1]", 0); setprop("/controls/gear/gear-down", 0); });
-    at(t, 2, func setprop("/sim/current-view/view-number", 2));
-    at(t, 12, func snap("chase full burner"));
-    at(t, 13, func cam(1, 160, -6));
-    at(t, 18, func snap("rear quarter low"));
-    at(t, 19, func cam(1, 90, -5));
-    at(t, 24, func snap("side"));
-    at(t, 25, func setprop("/sim/current-view/view-number", 6));
+    # Dec 10 2026 polish check: the F-22 HUD in the cockpit, then whether the engines stay audible from eyes that
+    # ride along behind the jet (chase, helicopter) and go quiet from eyes ahead or abeam of the Mach cone.
+    at(t, 1, func { setprop("/sim/hud/visibility[1]", 1); setprop("/controls/gear/gear-down", 0); cam(0, 0, -4); });
+    at(t, 6, func snap("cockpit with the F-22 HUD"));
+    at(t, 7, func { setprop("/sim/hud/visibility[1]", 0); cam(2, 0, 0); });
+    at(t, 14, func snap("chase full burner (engines should be heard)"));
+    at(t, 15, func cam(1, 0, 0));
+    at(t, 22, func cam(1, 180, -5));
+    at(t, 27, func snap("helicopter eye out in front (quiet)"));
+    at(t, 28, func cam(1, 90, -5));
+    at(t, 34, func cam(1, 160, -6));
+    at(t, 35, func setprop("/sim/current-view/view-number", 6));
     at(t, 58, func cam(2, 0, 0));
     at(t, 61, func snap("throttle back to 90 percent"));
     at(t, 68, func snap("burner relit"));
-    printf("F22 t=%.1f mach=%.2f alt=%.0f pitch=%.1f roll=%.1f g=%.2f view=%s thr=%.2f n2=%.1f/%.1f b0=%.2f b1=%.2f aug=%d thrust=%.0f silent=%d boom=%d booms=%d vol=%.2f",
+    printf("F22 t=%.1f mach=%.2f alt=%.0f pitch=%.1f roll=%.1f g=%.2f view=%s thr=%.2f n2=%.1f/%.1f b0=%.2f b1=%.2f aug=%d thrust=%.0f silent=%d eyec=%.2f hoff=%.0f boom=%d booms=%d vol=%.2f hud=%s",
       t, getprop("/velocities/mach") or 0, getprop("/position/altitude-ft") or 0, getprop("/orientation/pitch-deg") or 0, getprop("/orientation/roll-deg") or 0,
       -(getprop("/fdm/jsbsim/accelerations/n-pilot-z-norm") or 0), getprop("/sim/current-view/name") or "", thr,
       getprop("/engines/engine[0]/n2") or 0, getprop("/engines/engine[1]/n2") or 0,
       getprop("/fdm/jsbsim/fcs/burner-pos-0") or 0, getprop("/fdm/jsbsim/fcs/burner-pos-1") or 0,
       getprop("/engines/engine[0]/augmentation") or 0, getprop("/engines/engine[0]/thrust_lb") or 0,
-      getprop("/sim/cosmic/sonic/silent") or 0, getprop("/sim/cosmic/sonic/boom") or 0, getprop("/sim/cosmic/sonic/booms") or 0,
-      getprop("/sim/cosmic/sonic/boom-vol") or 0);
+      getprop("/sim/cosmic/sonic/silent") or 0, getprop("/sim/cosmic/sonic/eye-c") or 0, getprop("/sim/current-view/heading-offset-deg") or 0,
+      getprop("/sim/cosmic/sonic/boom") or 0, getprop("/sim/cosmic/sonic/booms") or 0,
+      getprop("/sim/cosmic/sonic/boom-vol") or 0, getprop("/sim/hud/current-path") or "");
   });
   seq.start();
 }, 0, 0);

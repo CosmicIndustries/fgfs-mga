@@ -9,6 +9,7 @@ and writes the install tree ../fgaddon:
   is ahead of the cone (Nasal/cosmic-supersonic.nas, Sounds/cosmic-boom.wav).
 - Afterburner sound follows the burner's light-off (fcs/burner-pos-n) instead of switching on at full volume.
 - Outside views look at the centre of gravity (1.70 m aft of the model origin), not the origin.
+- Its own HUD (Hud/F-22-cosmic-hud.xml from tools/hud.py) in place of FlightGear's generic one.
 Usage: make_overlay.py   (paths are relative to this file)"""
 import os, re, sys
 
@@ -16,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 F22 = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(F22, "..", "tools"))
 import supersonic
+import hud
 from aclib import write_ac
 
 BASE = os.path.join(F22, "fgaddon-base"); OUT = os.path.join(F22, "fgaddon")
@@ -90,7 +92,10 @@ t = rep(t, '<target-z-offset-m archive="y" type="double">0</target-z-offset-m>',
 t = rep(t, '<target-z-offset-m archive="y" type="double">0.0</target-z-offset-m>',
         '<target-z-offset-m archive="y" type="double">%.2f</target-z-offset-m>' % CG_X, 5)
 t = rep(t, "\t\t</F-22>\n\t</nasal>", "\t\t</F-22>\n\t\t<cosmic_supersonic>\n\t\t\t<file>%s/Nasal/cosmic-supersonic.nas</file>\n\t\t</cosmic_supersonic>\n\t</nasal>" % AC)
+hud_old = t[t.index("<!--\t<hud>"):t.index("</hud> -->") + len("</hud> -->")]
+t = rep(t, hud_old, hud.HUD_SET.lstrip("\t").rstrip("\n") % AC)
 wr("f22-cosmic-set.xml", t)
+wr("Hud/F-22-cosmic-hud.xml", hud.xml())
 
 wr("Nasal/cosmic-supersonic.nas", supersonic.nasal("f22"))
 os.makedirs(os.path.join(OUT, "Sounds"), exist_ok=True)

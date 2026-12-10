@@ -271,6 +271,10 @@
             </tableData>
           </table>
       </product> </function>
+      <function name="aero/coefficient/CDwave-cl"> <description>Wave drag above the cruise lift coefficient</description> <product>
+        <property>aero/qbar-psf</property> <property>metrics/Sw-sqft</property> <value>20</value>
+        <max> <value>0</value> <difference> <pow> <max> <value>0</value> <difference> <property>velocities/mach</property> <difference> <value>0.7485</value> <product> <value>0.1110</value> <pow> <property>aero/cl-squared</property> <value>0.5</value> </pow> </product> </difference> </difference> </max> <value>4</value> </pow> <pow> <max> <value>0</value> <difference> <property>velocities/mach</property> <difference> <value>0.7485</value> <value>0.0388</value> </difference> </difference> </max> <value>4</value> </pow> </difference> </max>
+      </product> </function>
       <function name="aero/coefficient/CDgear"> <description>Gear drag</description> <product>
         <property>aero/qbar-psf</property> <property>metrics/Sw-sqft</property> <property>gear/gear-pos-norm</property>
         <value>0.0150</value>
