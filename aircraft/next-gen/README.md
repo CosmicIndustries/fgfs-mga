@@ -251,3 +251,10 @@ be trimmable"), but nothing is left wound up, so the start is clean.
   line, so it is not far wrong aerodynamically. The MD-90's 37,000 ft is a certified (pressurisation) limit, not
   an aerodynamic one, and airline crews keep a 1.3 g buffet margin, which puts a practical cruise ceiling near
   43,000 ft.
+
+FlightGear checks for this pass. F-22 (`f22/results/fg-check-7/`, 3,000 ft, Mach 1.1 to 1.34, full burner): the new
+HUD shows in the cockpit (shot 1); engines stay on from the chase eye (20 m behind) and the helicopter eye behind
+the jet, and go quiet with the eye swung out in front or abeam; the fly-by view logged 3 booms. F-47 takeoff
+(`results/fg-check-takeoff-f47/`): inconclusive. The parking brake stayed set through the whole run although the
+script released it, so the jet dragged its brakes (slow roll, nose pitched down) and never rotated. The offline
+takeoff test of the same flight model lifts off at 191 kt. Next step: find what keeps the parking brake set.
