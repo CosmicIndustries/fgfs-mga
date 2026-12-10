@@ -45,3 +45,13 @@ First touch, by part: nozzle at 16.9 deg, fuselage at 16.9 deg, stabilators at 2
 16 deg: nothing scrapes | clearance (m): fuselage 0.04, nozzle 0.04, stabilators 0.27, fin 0.52, wing 0.62, inlet 0.78
 20 deg: SCRAPES: nozzle, fuselage | clearance (m): nozzle -0.15, fuselage -0.15, stabilators 0.08, fin 0.33, wing 0.53, inlet 0.87
 ```
+
+## Refuelling and carrier gear (Dec 10, 2026)
+
+- Air refuelling: fixed refuelling probe on the right side of the nose (tip at x -0.20 m), for probe-and-drogue tankers through the generic `aar.nas` (up to 2,000 lb/min). It is always out; there is no retract yet. Position is an estimate.
+- Catapult launch bar on the nose gear, 24 deg down to the shuttle. Keys: L lowers or raises it, C fires the catapult (hold it until the shot starts; once fired it runs the whole 300 ft stroke). Shuttle force 11,600 lbf, set so a full-weight launch ends about 140 kt. The catapult fires wherever the nose wheel is on the ground with the bar down; it does not lock onto a carrier's catapult track.
+- Arresting hook: 0.96 m long, hinged under the aft fuselage, swings -6 to 72 deg. Keys: O hook down, o hook up. FlightGear's JSBSim interface finds the carrier wire and the pull direction; this flight model supplies the pull as a constant run-out of about 320 ft from the speed at engagement (`systems/hook/force`).
+- Nose gear is three times stiffer than the land version, for catapult and trap loads.
+- Tests (standalone JSBSim): catapult launch, full weight (5000 lb) PASS launch bar down, shuttle 11600 lbf: off the end at 139 kt after 308 ft in 2.6 s, peak 2.9 g; sank 7 ft below the deck (water at 60 ft); 25 s after the shot +1089 ft and climbing 5448 ft/min; anything but wheels touched: no
+- arrested landing, 125 kt approach, 3950 lb PASS trimmed on the glide slope; touchdown at 12.8 ft/s sink, 125 kt, 10.3 deg pitch; wire run-out 315 ft in 3.1 s, peak 2.2 g; anything but wheels touched: no
+- The hook and launch-bar animations and the key bindings are not checked inside FlightGear yet.

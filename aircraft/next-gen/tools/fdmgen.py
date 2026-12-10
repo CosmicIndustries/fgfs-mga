@@ -169,11 +169,12 @@ def maritime_xml(p):
     (systems/hook/force) as a Mk 7-style constant run-out set from the speed at engagement. Catapult: a
     shuttle force on the launch bar for a fixed stroke, fired with the launch bar down and the nose wheel
     on the deck; it is latched, so it runs the whole stroke once fired."""
-    mt = p["maritime"]; hx, hy, hz = mt["hook_root"]; bx, by, bz = mt["hinge"]
+    mt = p["maritime"]; hx, hy, hz = mt["hook_root"]; bx, by, bz = mt["lb_tip"]
+    ca, sa = math.cos(math.radians(mt["lb_angle_deg"])), math.sin(math.radians(mt["lb_angle_deg"]))
     run2 = 2 * mt["runout_ft"]
     ext = ['  <external_reactions>',
            '    <force name="catapult" frame="BODY"> %s' % loc(None, bx, 0, bz),
-           '      <direction> <x>1</x> <y>0</y> <z>0</z> </direction> </force>',
+           '      <direction> <x>%.3f</x> <y>0</y> <z>%.3f</z> </direction> </force>' % (ca, sa),   # along the launch bar: forward and down
            '    <force name="hook" frame="BODY"> %s' % loc(None, hx, hy, hz),
            '      <direction> <x>-1</x> <y>0</y> <z>0.1</z> </direction> </force>',
            '  </external_reactions>']
@@ -282,7 +283,7 @@ def fdm_xml(p):
     o.append("  <ground_reactions>")
     Wmax = m["empty_lb"] + sum(t[1] for t in m["tanks"]) + m.get("payload_lb", 0)
     for name, (x, y, z), share, steer, brake in g["wheels"]:
-        k = share * Wmax / 0.30
+        k = share * Wmax / 0.30 * (g.get("nose_stiff", 1.0) if "NOSE" in name else 1.0)
         c = 2 * 0.8 * math.sqrt(k * share * Wmax / 32.174)
         o += ['    <contact type="BOGEY" name="%s">' % name, "      " + loc(None, x, y, z),
               "      <static_friction> 0.8 </static_friction> <dynamic_friction> 0.5 </dynamic_friction>",

@@ -30,4 +30,12 @@
       <engine n="0"> <running>true</running> </engine>
       <engine n="1"> <running>true</running> </engine>
   </engines>
+  <systems>
+    <refuel>
+      <type>boom</type>
+      <serviceable type="bool">true</serviceable>
+      <max-fuel-transfer-lbs-min type="double">6000</max-fuel-transfer-lbs-min>
+    </refuel>
+  </systems>
+  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> </nasal>
 </PropertyList>

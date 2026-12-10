@@ -30,8 +30,8 @@
       <location unit="IN"> <x> 102.36 </x> <y> 0.00 </y> <z> -55.12 </z> </location>
       <static_friction> 0.8 </static_friction> <dynamic_friction> 0.5 </dynamic_friction>
       <rolling_friction> 0.02 </rolling_friction>
-      <spring_coeff unit="LBS/FT"> 5600 </spring_coeff>
-      <damping_coeff unit="LBS/FT/SEC"> 865 </damping_coeff>
+      <spring_coeff unit="LBS/FT"> 16800 </spring_coeff>
+      <damping_coeff unit="LBS/FT/SEC"> 1499 </damping_coeff>
       <max_steer unit="DEG"> 45 </max_steer>
       <brake_group> NONE </brake_group>
       <retractable>1</retractable>
@@ -56,7 +56,7 @@
       <brake_group> RIGHT </brake_group>
       <retractable>1</retractable>
     </contact>
-    <contact type="STRUCTURE" name="NOSE_TIP"> <location unit="IN"> <x> 0.00 </x> <y> 0.00 </y> <z> -1.97 </z> </location>
+    <contact type="STRUCTURE" name="NOSE_TIP"> <location unit="IN"> <x> -13.72 </x> <y> 11.62 </y> <z> 9.09 </z> </location>
       <static_friction> 1 </static_friction> <dynamic_friction> 1 </dynamic_friction>
       <spring_coeff unit="LBS/FT"> 28000 </spring_coeff>
       <damping_coeff unit="LBS/FT/SEC"> 7000 </damping_coeff>
@@ -92,6 +92,12 @@
       <damping_coeff unit="LBS/FT/SEC"> 7000 </damping_coeff>
     </contact>
   </ground_reactions>
+  <external_reactions>
+    <force name="catapult" frame="BODY"> <location unit="IN"> <x> 73.54 </x> <y> 0.00 </y> <z> -52.76 </z> </location>
+      <direction> <x>0.928</x> <y>0</y> <z>0.373</z> </direction> </force>
+    <force name="hook" frame="BODY"> <location unit="IN"> <x> 337.07 </x> <y> 0.00 </y> <z> -13.39 </z> </location>
+      <direction> <x>-1</x> <y>0</y> <z>0.1</z> </direction> </force>
+  </external_reactions>
   <propulsion>
     <engine file="Vectis-engine-cosmic">
       <feed>0</feed>
@@ -103,6 +109,71 @@
     <tank type="FUEL"> <location unit="IN"> <x> 231.06 </x> <y> 23.62 </y> <z> 0.00 </z> </location>
       <capacity unit="LBS"> 2350 </capacity> <contents unit="LBS"> 2350 </contents> </tank>
   </propulsion>
+  <system name="maritime">
+    <property value="337.07">systems/hook/tailhook-offset-x-in</property>
+    <property value="0.00">systems/hook/tailhook-offset-y-in</property>
+    <property value="-13.39">systems/hook/tailhook-offset-z-in</property>
+    <property value="4.524">systems/hook/tailhook-length-ft</property>
+    <property value="-3.5">systems/hook/tailhook-pos-min-deg</property>
+    <property value="71.8">systems/hook/tailhook-pos-max-deg</property>
+    <property value="0">systems/hook/tailhook-cmd-norm</property>
+    <property value="0">systems/hook/arrestor-wire-engaged-hook</property>
+    <property value="0">systems/hook/tailhook-release-cmd</property>
+    <property value="0">systems/launchbar/cmd-norm</property>
+    <property value="0">systems/catapult/cmd</property>
+    <property value="44000">systems/catapult/force-lbs</property>
+    <property value="300">systems/catapult/stroke-max-ft</property>
+    <channel name="Hook">
+      <kinematic name="systems/hook/tailhook-pos-norm"> <input>systems/hook/tailhook-cmd-norm</input>
+        <traverse> <setting><position>0</position><time>0</time></setting> <setting><position>1</position><time>1.5</time></setting> </traverse>
+        <output>systems/hook/tailhook-pos-norm</output> </kinematic>
+      <switch name="systems/hook/engage-speed-fps">
+        <default value="systems/hook/engage-speed-fps"/>
+        <test value="0"> systems/hook/arrestor-wire-engaged-hook LT 0.5 </test>
+        <test logic="AND" value="velocities/vg-fps"> systems/hook/engage-speed-fps LT 1
+          systems/hook/arrestor-wire-engaged-hook GE 0.5 </test>
+      </switch>
+      <fcs_function name="systems/hook/force"> <function> <product>
+        <property>systems/hook/arrestor-wire-engaged-hook</property>
+        <sum>
+          <quotient> <product> <property>inertia/mass-slugs</property> <property>systems/hook/engage-speed-fps</property>
+            <property>systems/hook/engage-speed-fps</property> </product> <value>640</value> </quotient>
+          <max> <value>0</value> <property>forces/fbx-prop-lbs</property> </max>
+        </sum>
+        <table> <independentVar>velocities/vg-fps</independentVar> <tableData>
+          0 0.0
+          2 0.0
+          8 1.0
+        </tableData> </table>
+      </product> </function> <output>external_reactions/hook/magnitude</output> </fcs_function>
+    </channel>
+    <channel name="Catapult">
+      <kinematic name="systems/launchbar/pos-norm"> <input>systems/launchbar/cmd-norm</input>
+        <traverse> <setting><position>0</position><time>0</time></setting> <setting><position>1</position><time>2</time></setting> </traverse>
+        <output>systems/launchbar/pos-norm</output> </kinematic>
+      <switch name="systems/catapult/launch">
+        <default value="0"/>
+        <test logic="AND" value="1"> systems/catapult/cmd GE 0.5
+          systems/launchbar/pos-norm GE 0.9
+          gear/unit[0]/WOW GE 1
+          systems/catapult/stroke-ft LT 1 </test>
+        <test logic="AND" value="1"> systems/catapult/launch GE 0.5
+          systems/catapult/stroke-ft LT systems/catapult/stroke-max-ft </test>
+      </switch>
+      <switch name="systems/catapult/reset">
+        <default value="0"/>
+        <test logic="AND" value="1"> systems/catapult/cmd LT 0.5
+          systems/catapult/launch LT 0.5 </test>
+      </switch>
+      <fcs_function name="systems/catapult/stroke-rate"> <function> <product>
+        <property>systems/catapult/launch</property> <property>velocities/vg-fps</property> </product> </function> </fcs_function>
+      <integrator name="systems/catapult/stroke-ft"> <input>systems/catapult/stroke-rate</input> <c1>1</c1>
+        <trigger>systems/catapult/reset</trigger> </integrator>
+      <fcs_function name="systems/catapult/force"> <function> <product>
+        <property>systems/catapult/launch</property> <property>systems/catapult/force-lbs</property> </product> </function>
+        <output>external_reactions/catapult/magnitude</output> </fcs_function>
+    </channel>
+  </system>
   <flight_control name="FCS">
     <channel name="Pitch">
       <summer name="fcs/pitch-trim-sum"> <input>fcs/elevator-cmd-norm</input> <input>fcs/pitch-trim-cmd-norm</input> <clipto><min>-1</min><max>1</max></clipto> </summer>

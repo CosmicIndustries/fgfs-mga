@@ -1,9 +1,9 @@
 Boeing F/A-XX (Cosmic concept) ground-attitude test: pivot = main wheels at x 13.57 m, ground z -2.30 m (model axes)
-First touch, by part: nozzles at 16.4 deg, tailhook at 16.6 deg, fuselage at 17.2 deg, wing at 23.9 deg
- 0 deg: nothing scrapes | clearance (m): fuselage 1.49, tailhook 1.50, inlets 1.55, wing 1.74, nozzles 1.77, canards 2.33, canopy 2.57
- 5 deg: nothing scrapes | clearance (m): tailhook 1.05, nozzles 1.24, fuselage 1.31, wing 1.64, inlets 2.16, canards 2.92, canopy 3.24
- 8 deg: nothing scrapes | clearance (m): tailhook 0.78, nozzles 0.92, fuselage 1.00, wing 1.39, inlets 2.51, canards 3.22, canopy 3.59
-11 deg: nothing scrapes | clearance (m): tailhook 0.51, nozzles 0.59, fuselage 0.68, wing 1.13, inlets 2.86, canards 3.50, canopy 3.94
-13 deg: nothing scrapes | clearance (m): tailhook 0.33, nozzles 0.37, fuselage 0.46, wing 0.96, inlets 3.09, canards 3.65, canopy 4.17
-16 deg: nothing scrapes | clearance (m): nozzles 0.04, tailhook 0.06, fuselage 0.14, wing 0.70, inlets 3.43, canards 3.86, canopy 4.48
-20 deg: SCRAPES: nozzles, tailhook, fuselage | clearance (m): nozzles -0.39, tailhook -0.31, fuselage -0.30, wing 0.34, inlets 3.86, canards 4.13, canopy 4.87
+First touch, by part: nozzles at 16.4 deg, fuselage at 17.2 deg, arresting_hook at 18.1 deg, wing at 23.9 deg
+ 0 deg: nothing scrapes | clearance (m): launchbar 0.02, fuselage 1.49, inlets 1.55, arresting_hook 1.64, wing 1.74, nozzles 1.77, canards 2.33, canopy 2.57, refuel_probe 3.29
+ 5 deg: nothing scrapes | clearance (m): launchbar 0.79, nozzles 1.24, arresting_hook 1.29, fuselage 1.31, wing 1.64, inlets 2.16, canards 2.92, canopy 3.24, refuel_probe 4.04
+ 8 deg: nothing scrapes | clearance (m): nozzles 0.92, fuselage 1.00, arresting_hook 1.00, launchbar 1.25, wing 1.39, inlets 2.51, canards 3.22, canopy 3.59, refuel_probe 4.48
+11 deg: nothing scrapes | clearance (m): nozzles 0.59, fuselage 0.68, arresting_hook 0.71, wing 1.13, launchbar 1.71, inlets 2.86, canards 3.50, canopy 3.94, refuel_probe 4.91
+13 deg: nothing scrapes | clearance (m): nozzles 0.37, fuselage 0.46, arresting_hook 0.51, wing 0.96, launchbar 2.01, inlets 3.09, canards 3.65, canopy 4.17, refuel_probe 5.18
+16 deg: nothing scrapes | clearance (m): nozzles 0.04, fuselage 0.14, arresting_hook 0.21, wing 0.70, launchbar 2.46, inlets 3.43, canards 3.86, canopy 4.48, refuel_probe 5.58
+20 deg: SCRAPES: nozzles, fuselage, arresting_hook | clearance (m): nozzles -0.39, fuselage -0.30, arresting_hook -0.18, wing 0.34, launchbar 3.01, inlets 3.86, canards 4.13, canopy 4.87, refuel_probe 6.10

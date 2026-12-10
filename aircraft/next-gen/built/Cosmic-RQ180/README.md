@@ -48,3 +48,7 @@ First touch, by part: wing at 14.2 deg, elevon_out_R at 14.7 deg, elevon_out_L a
 16 deg: SCRAPES: wing, elevon_out_R, elevon_out_L | clearance (m): wing -0.25, elevon_out_R -0.17, elevon_out_L -0.17, exhaust 0.52, elevon_in_L 0.53, elevon_in_R 0.53, spine 0.69, inlet 3.50
 20 deg: SCRAPES: wing, elevon_out_L, elevon_out_R | clearance (m): wing -0.79, elevon_out_L -0.69, elevon_out_R -0.69, exhaust 0.14, elevon_in_L 0.18, elevon_in_R 0.18, spine 0.32, inlet 3.67
 ```
+
+## Refuelling and carrier gear (Dec 10, 2026)
+
+- Air refuelling: boom receptacle on the spine at x 3.20 m, with painted lead-in lines. Works with FlightGear's AI and multiplayer boom tankers through the generic `aar.nas` (`/systems/refuel/type` = boom, up to 6,000 lb/min). Position is an estimate.
