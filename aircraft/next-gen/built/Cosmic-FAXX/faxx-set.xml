@@ -25,7 +25,7 @@
     </view>
     <gui>
       <style n="20">
-      <name>Cosmic Neon</name>
+      <name>Cosmic Military Neon</name>
     <fonts>
       <gui> <name type="string">HELVETICA_12</name> <baseline-height type="float">21</baseline-height> </gui>
       <splash> <name type="string">default.txf</name> <size type="float">19</size> <slant type="float">0</slant> </splash>
@@ -41,32 +41,36 @@
       <stopwatch> <name>TIMES_24</name> </stopwatch>
     </fonts>
       <colors>
-      <background> <red type="float">0.02</red> <green type="float">0.07</green> <blue type="float">0.07</blue> <alpha type="float">0.94</alpha> </background>
-      <label> <red type="float">0.00</red> <green type="float">0.90</green> <blue type="float">1.00</blue> <alpha type="float">1.00</alpha> </label>
-      <combo-editfield> <red type="float">0.87</red> <green type="float">1.00</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </combo-editfield>
-      <select-editfield> <red type="float">0.87</red> <green type="float">1.00</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </select-editfield>
-      <checkbox-foreground> <red type="float">0.03</red> <green type="float">0.12</green> <blue type="float">0.12</blue> <alpha type="float">1.00</alpha> </checkbox-foreground>
-      <checkbox-highlight> <red type="float">1.00</red> <green type="float">0.18</green> <blue type="float">0.78</blue> <alpha type="float">0.80</alpha> </checkbox-highlight>
-      <checkbox-misc> <red type="float">0.87</red> <green type="float">1.00</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </checkbox-misc>
-      <radio-foreground> <red type="float">0.87</red> <green type="float">1.00</green> <blue type="float">0.00</blue> <alpha type="float">0.80</alpha> </radio-foreground>
-      <input> <red type="float">0.87</red> <green type="float">1.00</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </input>
-      <input-legend> <red type="float">0.00</red> <green type="float">0.25</green> <blue type="float">0.28</blue> <alpha type="float">1.00</alpha> </input-legend>
-      <input-misc> <red type="float">1.00</red> <green type="float">0.18</green> <blue type="float">0.78</blue> <alpha type="float">1.00</alpha> </input-misc>
-      <button> <red type="float">0.04</red> <green type="float">0.16</green> <blue type="float">0.16</blue> <alpha type="float">1.00</alpha> </button>
-      <button-legend> <red type="float">0.87</red> <green type="float">1.00</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </button-legend>
-      <dial-misc> <red type="float">1.00</red> <green type="float">0.18</green> <blue type="float">0.78</blue> <alpha type="float">0.80</alpha> </dial-misc>
-      <hrule> <red type="float">1.00</red> <green type="float">0.18</green> <blue type="float">0.78</blue> <alpha type="float">1.00</alpha> </hrule>
-      <vrule> <red type="float">1.00</red> <green type="float">0.18</green> <blue type="float">0.78</blue> <alpha type="float">1.00</alpha> </vrule>
-      <slider> <red type="float">0.00</red> <green type="float">0.90</green> <blue type="float">1.00</blue> <alpha type="float">1.00</alpha> </slider>
-      <textbox-editable> <red type="float">0.87</red> <green type="float">1.00</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </textbox-editable>
-      <splash-font> <red type="float">0.87</red> <green type="float">1.0</green> <blue type="float">0.0</blue> </splash-font>
+      <background> <red type="float">0.03</red> <green type="float">0.05</green> <blue type="float">0.03</blue> <alpha type="float">0.94</alpha> </background>
+      <label> <red type="float">0.25</red> <green type="float">1.00</green> <blue type="float">0.35</blue> <alpha type="float">1.00</alpha> </label>
+      <combo-editfield> <red type="float">1.00</red> <green type="float">0.69</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </combo-editfield>
+      <select-editfield> <red type="float">1.00</red> <green type="float">0.69</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </select-editfield>
+      <checkbox-foreground> <red type="float">0.09</red> <green type="float">0.13</green> <blue type="float">0.08</blue> <alpha type="float">1.00</alpha> </checkbox-foreground>
+      <checkbox-highlight> <red type="float">1.00</red> <green type="float">0.69</green> <blue type="float">0.00</blue> <alpha type="float">0.80</alpha> </checkbox-highlight>
+      <checkbox-misc> <red type="float">0.25</red> <green type="float">1.00</green> <blue type="float">0.35</blue> <alpha type="float">1.00</alpha> </checkbox-misc>
+      <radio-foreground> <red type="float">0.25</red> <green type="float">1.00</green> <blue type="float">0.35</blue> <alpha type="float">0.80</alpha> </radio-foreground>
+      <input> <red type="float">1.00</red> <green type="float">0.69</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </input>
+      <input-legend> <red type="float">0.00</red> <green type="float">0.00</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </input-legend>
+      <input-misc> <red type="float">1.00</red> <green type="float">0.69</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </input-misc>
+      <button> <red type="float">0.09</red> <green type="float">0.13</green> <blue type="float">0.08</blue> <alpha type="float">1.00</alpha> </button>
+      <button-legend> <red type="float">0.25</red> <green type="float">1.00</green> <blue type="float">0.35</blue> <alpha type="float">1.00</alpha> </button-legend>
+      <dial-misc> <red type="float">1.00</red> <green type="float">0.69</green> <blue type="float">0.00</blue> <alpha type="float">0.80</alpha> </dial-misc>
+      <hrule> <red type="float">0.10</red> <green type="float">0.45</green> <blue type="float">0.16</blue> <alpha type="float">1.00</alpha> </hrule>
+      <vrule> <red type="float">0.10</red> <green type="float">0.45</green> <blue type="float">0.16</blue> <alpha type="float">1.00</alpha> </vrule>
+      <slider> <red type="float">0.25</red> <green type="float">1.00</green> <blue type="float">0.35</blue> <alpha type="float">1.00</alpha> </slider>
+      <textbox-editable> <red type="float">1.00</red> <green type="float">0.69</green> <blue type="float">0.00</blue> <alpha type="float">1.00</alpha> </textbox-editable>
+      <splash-font> <red type="float">0.25</red> <green type="float">1.0</green> <blue type="float">0.35</blue> </splash-font>
       <splash-screen> <red type="float">0.0</red> <green type="float">0.0</green> <blue type="float">0.0</blue> </splash-screen>
       </colors>
       </style>
     </gui>
     <systems> <property-rule n="100"> <name>maritime-controls</name> <path>Aircraft/Cosmic-FAXX/Systems/maritime-controls.xml</path> </property-rule> </systems>
+    <menubar> <default> <menu n="91"> <label>Cosmic</label> <enabled type="bool">true</enabled>
+      <item> <label>Refuel probe out/in</label> <binding> <command>property-toggle</command> <property>/controls/refuel/probe-cmd</property> </binding> </item>
+    </menu> </default> </menubar>
   </sim>
   <controls>
+    <refuel> <probe-cmd type="bool">false</probe-cmd> </refuel>
     <gear> <brake-parking>1</brake-parking> </gear>
   </controls>
   <engines>
@@ -76,11 +80,11 @@
   <systems>
     <refuel>
       <type>probe</type>
-      <serviceable type="bool">true</serviceable>
+      <serviceable type="bool">false</serviceable>
       <max-fuel-transfer-lbs-min type="double">2000</max-fuel-transfer-lbs-min>
     </refuel>
   </systems>
-  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> <cosmic_displays> <file>Aircraft/Cosmic-FAXX/Nasal/cockpit-displays.nas</file> </cosmic_displays> <cosmic_neon> <file>Aircraft/Cosmic-FAXX/Nasal/neon-ui.nas</file> </cosmic_neon> </nasal>
+  <nasal> <aar> <file>Aircraft/Generic/aar.nas</file> </aar> <cosmic_probe> <file>Aircraft/Cosmic-FAXX/Nasal/refuel-probe.nas</file> </cosmic_probe> <cosmic_displays> <file>Aircraft/Cosmic-FAXX/Nasal/cockpit-displays.nas</file> </cosmic_displays> <cosmic_neon> <file>Aircraft/Cosmic-FAXX/Nasal/neon-ui.nas</file> </cosmic_neon> </nasal>
   <input>
     <keyboard>
       <key n="67"> <name>C</name> <desc>Catapult launch (hold until the shuttle fires)</desc>

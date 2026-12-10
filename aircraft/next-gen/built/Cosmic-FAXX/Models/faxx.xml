@@ -30,4 +30,8 @@
     <axis> <x>-1</x> <y>0</y> <z>0</z> </axis> </animation>
   <animation> <type>select</type> <object-name>pit_bezel</object-name> <object-name>disp_l_0</object-name> <object-name>disp_r_1</object-name> <object-name>pit_lower</object-name> <object-name>disp_c_eng</object-name> <object-name>gear_handle</object-name> <object-name>pit_console_l</object-name> <object-name>pit_console_r</object-name> <object-name>stick</object-name> <object-name>throttle</object-name>
     <condition> <property>sim/current-view/internal</property> </condition> </animation>
+  <animation> <type>translate</type> <object-name>refuel_probe</object-name> <property>systems/refuel/probe-pos-norm</property>
+    <factor>-5.48</factor> <offset-m>5.48</offset-m> <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>
+  <animation> <type>select</type> <object-name>refuel_probe</object-name>
+    <condition> <greater-than> <property>systems/refuel/probe-pos-norm</property> <value>0.02</value> </greater-than> </condition> </animation>
 </PropertyList>

@@ -20,4 +20,8 @@
     <expression> <product> <difference> <value>1</value> <property>fdm/jsbsim/systems/launchbar/pos-norm</property> </difference> <value>25</value> </product> </expression>
     <axis> <x1-m>2.550</x1-m> <y1-m>-1.000</y1-m> <z1-m>-1.066</z1-m> <x2-m>2.550</x2-m> <y2-m>1.000</y2-m> <z2-m>-1.066</z2-m> </axis>
   </animation>
+  <animation> <type>translate</type> <object-name>refuel_probe</object-name> <property>systems/refuel/probe-pos-norm</property>
+    <factor>-2.20</factor> <offset-m>2.20</offset-m> <axis> <x>1</x> <y>0</y> <z>0</z> </axis> </animation>
+  <animation> <type>select</type> <object-name>refuel_probe</object-name>
+    <condition> <greater-than> <property>systems/refuel/probe-pos-norm</property> <value>0.02</value> </greater-than> </condition> </animation>
 </PropertyList>

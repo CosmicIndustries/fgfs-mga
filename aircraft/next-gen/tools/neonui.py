@@ -1,17 +1,18 @@
 """Neon UI theme for the Cosmic jets (Cosmic Industries, Dec 2026).
 
-A FlightGear GUI style (menus, dialogs, buttons, sliders) in neon: glowing acid-lime and
-electric-cyan legends with hot-pink highlights on near-black seafoam panels, after the Aquila
-colours. Each jet carries it as /sim/gui/style[20]; Nasal/neon-ui.nas switches to it when the
+A FlightGear GUI style (menus, dialogs, buttons, sliders) in military neon: night-vision
+phosphor green on near-black olive, with amber for what is selected or needs attention. Each jet carries it as /sim/gui/style[20]; Nasal/neon-ui.nas switches to it when the
 jet loads and puts the pilot's own style back when FlightGear closes, so other aircraft keep theirs."""
 
-LIME = (0.87, 1.0, 0.0); CYAN = (0.0, 0.90, 1.0); PINK = (1.0, 0.18, 0.78); BG = (0.02, 0.07, 0.07)
-COLORS = [("background", BG, 0.94), ("label", CYAN, 1.0), ("combo-editfield", LIME, 1.0), ("select-editfield", LIME, 1.0),
-          ("checkbox-foreground", (0.03, 0.12, 0.12), 1.0), ("checkbox-highlight", PINK, 0.8), ("checkbox-misc", LIME, 1.0),
-          ("radio-foreground", LIME, 0.8), ("input", LIME, 1.0), ("input-legend", (0.0, 0.25, 0.28), 1.0),
-          ("input-misc", PINK, 1.0), ("button", (0.04, 0.16, 0.16), 1.0), ("button-legend", LIME, 1.0),
-          ("dial-misc", PINK, 0.8), ("hrule", PINK, 1.0), ("vrule", PINK, 1.0), ("slider", CYAN, 1.0),
-          ("textbox-editable", LIME, 1.0)]
+# Military neon: night-vision phosphor green on near-black olive, amber for what is selected or needs
+# attention, no retro pinks or cyans.
+GRN = (0.25, 1.0, 0.35); AMB = (1.0, 0.69, 0.0); BG = (0.03, 0.05, 0.03); OLIVE = (0.09, 0.13, 0.08); DIMG = (0.10, 0.45, 0.16)
+COLORS = [("background", BG, 0.94), ("label", GRN, 1.0), ("combo-editfield", AMB, 1.0), ("select-editfield", AMB, 1.0),
+          ("checkbox-foreground", OLIVE, 1.0), ("checkbox-highlight", AMB, 0.8), ("checkbox-misc", GRN, 1.0),
+          ("radio-foreground", GRN, 0.8), ("input", AMB, 1.0), ("input-legend", (0.0, 0.0, 0.0), 1.0),
+          ("input-misc", AMB, 1.0), ("button", OLIVE, 1.0), ("button-legend", GRN, 1.0),
+          ("dial-misc", AMB, 0.8), ("hrule", DIMG, 1.0), ("vrule", DIMG, 1.0), ("slider", GRN, 1.0),
+          ("textbox-editable", AMB, 1.0)]
 FONTS = """    <fonts>
       <gui> <name type="string">HELVETICA_12</name> <baseline-height type="float">21</baseline-height> </gui>
       <splash> <name type="string">default.txf</name> <size type="float">19</size> <slant type="float">0</slant> </splash>
@@ -34,22 +35,21 @@ def style_xml(indent="    "):
     for n, (r, g, b), a in COLORS:
         c.append('      <%s> <red type="float">%.2f</red> <green type="float">%.2f</green> <blue type="float">%.2f</blue> <alpha type="float">%.2f</alpha> </%s>'
                  % (n, r, g, b, a, n))
-    c.append('      <splash-font> <red type="float">0.87</red> <green type="float">1.0</green> <blue type="float">0.0</blue> </splash-font>')
+    c.append('      <splash-font> <red type="float">0.25</red> <green type="float">1.0</green> <blue type="float">0.35</blue> </splash-font>')
     c.append('      <splash-screen> <red type="float">0.0</red> <green type="float">0.0</green> <blue type="float">0.0</blue> </splash-screen>')
-    return ("\n    <gui>\n      <style n=\"%d\">\n      <name>Cosmic Neon</name>\n%s\n      <colors>\n%s\n      </colors>\n      </style>\n    </gui>"
+    return ("\n    <gui>\n      <style n=\"%d\">\n      <name>Cosmic Military Neon</name>\n%s\n      <colors>\n%s\n      </colors>\n      </style>\n    </gui>"
             % (INDEX, FONTS, "\n".join(c)))
 
 
-CANVAS = {"bg_color": (5, 18, 18, 0.95), "fg_color": (0, 229, 255, 1), "text_color": (0, 229, 255, 1),
-          "backdrop_fg_color": (0, 140, 160, 1), "placeholder_color": (0, 120, 140, 1), "backdrop_placeholder_color": (0, 100, 120, 1),
-          "text_color_bg_selected": (255, 46, 199, 1), "text_color_selected": (0, 0, 0, 1), "backdrop_text_color_bg_selected": (150, 30, 120, 1),
-          "menu_item_bg": (5, 18, 18, 0.94), "menu_item_bg_hovered": (223, 255, 0, 1), "menu_item_fg": (0, 229, 255, 1),
-          "menu_item_fg_hovered": (0, 0, 0, 1), "menu_item_fg_disabled": (50, 90, 90, 1),
-          "menu_item_submenu_indicator": (255, 46, 199, 1), "menu_item_submenu_indicator_hovered": (0, 0, 0, 1),
-          "list_item_bg": (5, 18, 18, 1), "list_item_fg": (0, 229, 255, 1), "list_item_bg_selected": (223, 255, 0, 1),
-          "list_item_fg_selected": (0, 0, 0, 1), "title": (5, 22, 22, 1), "title-unfocused": (4, 14, 14, 1),
-          "title-text": (223, 255, 0, 1), "title-text-unfocused": (0, 140, 160, 1), "title-highlight": (255, 46, 199, 1),
-          "title-highlight-unfocused": (90, 20, 75, 1), "tab_widget_tab_button_selected_indicator_selected": (255, 46, 199, 1)}
+G = (64, 255, 90, 1); A = (255, 176, 0, 1); K = (0, 0, 0, 1); BGC = (8, 12, 7, 0.95); DG = (25, 115, 40, 1)
+CANVAS = {"bg_color": BGC, "fg_color": G, "text_color": G, "backdrop_fg_color": DG, "placeholder_color": DG,
+          "backdrop_placeholder_color": (20, 80, 30, 1), "text_color_bg_selected": A, "text_color_selected": K,
+          "backdrop_text_color_bg_selected": (120, 85, 0, 1), "menu_item_bg": BGC, "menu_item_bg_hovered": G,
+          "menu_item_fg": G, "menu_item_fg_hovered": K, "menu_item_fg_disabled": (30, 70, 35, 1),
+          "menu_item_submenu_indicator": A, "menu_item_submenu_indicator_hovered": K,
+          "list_item_bg": BGC, "list_item_fg": G, "list_item_bg_selected": A, "list_item_fg_selected": K,
+          "title": (14, 20, 12, 1), "title-unfocused": (8, 12, 7, 1), "title-text": G, "title-text-unfocused": DG,
+          "title-highlight": A, "title-highlight-unfocused": (90, 65, 0, 1), "tab_widget_tab_button_selected_indicator_selected": A}
 
 NASAL = r'''# Cosmic Neon UI theme while this jet is loaded. Generated by cosmic-mil/tools/neonui.py.
 # FlightGear 2024 draws its menu bar, menus and dialogs with the Canvas GUI: its colours are
