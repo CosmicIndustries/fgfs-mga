@@ -66,6 +66,10 @@ def _resolve_reference(reference: str, panel_dir: Path, aircraft_dir: Path):
     probes = []
     if candidate.is_absolute():
         probes.append(candidate)
+        # FlightGear XML commonly uses root-relative references such as
+        # /Aircraft/Instruments/fps.xml; these are not host filesystem paths.
+        for fg_root in _fg_roots(aircraft_dir):
+            probes.append(fg_root / str(candidate).lstrip("/"))
     else:
         probes.extend([
             panel_dir / candidate,
@@ -123,6 +127,40 @@ def _instrument_blocks(root):
             ):
                 blocks.append(child)
     return blocks
+
+
+def _panel_parameter_values(root):
+    """Read scalar panel <params> so instrument alias coordinates can resolve."""
+    values = {}
+    for node in root.iter():
+        if _tag(node) != "params":
+            continue
+        for child in list(node):
+            value = (child.text or "").strip()
+            if value:
+                try:
+                    values[_tag(child)] = float(value)
+                except (TypeError, ValueError):
+                    continue
+    return values
+
+
+def _float_panel_value(element, name, params, default=None):
+    """Read a numeric instrument field, including FlightGear params aliases."""
+    child = next((node for node in list(element) if _tag(node) == name.lower()), None)
+    if child is None:
+        return default
+    value = (child.text or "").strip()
+    if value:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return default
+    alias = child.attrib.get("alias", "").strip().replace("\\", "/")
+    if alias:
+        key = alias.rstrip("/").split("/")[-1].lower()
+        return params.get(key, default)
+    return default
 
 
 def _panel_dimensions(root):
@@ -272,6 +310,7 @@ def import_panel(panel_path: str, aircraft_dir: str):
     panel_width, panel_height = _panel_dimensions(root)
     panel_name = _child_text(root, "name", "") or panel.stem
     blocks = _instrument_blocks(root)
+    panel_params = _panel_parameter_values(root)
     components = []
     diagnostics = []
     missing_position = 0
@@ -292,10 +331,10 @@ def import_panel(panel_path: str, aircraft_dir: str):
         if not label:
             label = Path(definition_ref).stem if definition_ref else _tag(block).replace("-", " ").title()
 
-        source_x = _float_text(block, "x", None)
-        source_y = _float_text(block, "y", None)
-        width = _float_text(block, "w", None) or definition["base_width"] or DEFAULT_INSTRUMENT_SIZE
-        height = _float_text(block, "h", None) or definition["base_height"] or DEFAULT_INSTRUMENT_SIZE
+        source_x = _float_panel_value(block, "x", panel_params, None)
+        source_y = _float_panel_value(block, "y", panel_params, None)
+        width = _float_panel_value(block, "w", panel_params, None) or definition["base_width"] or DEFAULT_INSTRUMENT_SIZE
+        height = _float_panel_value(block, "h", panel_params, None) or definition["base_height"] or DEFAULT_INSTRUMENT_SIZE
 
         if source_x is None or source_y is None:
             missing_position += 1

@@ -2,9 +2,17 @@
 from __future__ import annotations
 
 import os
+import json
 from pathlib import Path
 
 from .fg_renderer import render_instrument_definition
+
+
+def build_trainer_courses():
+    """Load the authored course sequence metadata shipped with Panel Studio."""
+    path = Path(__file__).resolve().parent.parent / "data" / "trainer_courses.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return list(data.get("courses", []))
 
 
 LESSONS = [

@@ -1,4 +1,4 @@
-# Panel Studio v0.5.5 — Flight Asset Foundry, visual trainer, systems graph, live telemetry, and Livery Studio
+# Panel Studio v0.5.22 — Flight Asset Foundry, visual trainer, systems graph, live telemetry, and Livery Studio
 
 Panel Studio is a universal FlightGear cockpit engineering environment. PSIR remains the canonical panel project representation; source aircraft files are read-only unless the user deliberately applies an exported livery texture.
 
@@ -72,7 +72,7 @@ python -m pip install -r requirements.txt
 - **Apply to PA-28 aircraft** creates a timestamped backup beside the original PNG before replacing it.
 - The MGA PA-28 default texture is `PA28/Models/Liveries/MGA-N0MGA.png`.
 
-## MGA PA-28 livery correction in v0.5.5
+## MGA PA-28 livery correction
 
 The default registration offset is now −16 texture pixels. That moves both `N0MGA` decals 8 additional pixels upward from the previous −8 px placement, toward the fuselage stripe. The two mirrored projections remain linked. The source texture is 2048×2048 RGBA; original shading, paint stripes, and the remaining UV artwork are retained.
 
@@ -97,6 +97,13 @@ VTracer tracing is an approximation, never lossless vectorization. Photographs a
 - The PySide6 Balsam asset converter shipped in the PySide6 installation.
 - A working Qt Quick 3D graphics backend. On the ROCK 5B, Panel Studio selects the OpenGL RHI backend so rendering uses the Mali-G610 instead of CPU software rendering.
 - The 2D-only editor and trainer still use Qt Quick; aircraft 3D preview is enabled when the selected aircraft provides FlightGear model profiles and AC3D assets.
+
+## 3D translation gizmo
+
+- In Cockpit Studio, load a 3D aircraft profile and open **3D Inspect**. Select a mesh-owning model reference, then enable **Viewport Move**.
+- The viewport overlays camera-projected X/Y/Z handles on the selected model origin. Drag a colored axis handle to translate only along that FlightGear axis.
+- Translation snapping is selectable at 1 cm, 5 cm, or 10 cm. Numeric translation overrides remain available in the inspector.
+- A drag is committed as one project edit, so it participates in undo/redo. The override is stored in the cockpit project; source XML, AC3D, and texture files remain read-only.
 
 ## Source handling
 
