@@ -200,12 +200,32 @@ def ground_sit_quiet():
     return f
 
 
+def highq():
+    """Low and fast (Cosmic, Dec 10 2026): hands off at 3,000 ft and Mach 1.15 the pitch loop used to shake the jet
+    about 5 times a second between -4.6 and +5.5 g; and a held full pull overshot 9 g to 11.5-13 g."""
+    f = air(3000, mach=1.15, throttle=0.9)
+    nz = []
+    while f.get_sim_time() < 20:
+        f.run()
+        if f.get_sim_time() > 8: nz.append(-f["accelerations/n-pilot-z-norm"])
+    ok1 = report("hands-off 3000 ft M1.15", 0.8 < min(nz) and max(nz) < 1.2,
+                 "seconds 8-20: g %.2f to %.2f (qbar %.0f psf)" % (min(nz), max(nz), f["aero/qbar-psf"]))
+    f = air(3000, mach=0.9, throttle=0.9)
+    while f.get_sim_time() < 3: f.run()
+    f["fcs/elevator-cmd-norm"] = -1; g = []
+    while f.get_sim_time() < 8: f.run(); g.append(-f["accelerations/n-pilot-z-norm"])
+    ok2 = report("full aft stick 3000 ft M0.9", 8.0 <= max(g) <= 9.5 and min(g[360:]) > 7.5,
+                 "5 s pull: peak %.1f g, last 2 s %.1f to %.1f g; F-22 limit 9 g" % (max(g), min(g[360:]), max(g[360:])))
+    return ok1 and ok2
+
+
 if __name__ == "__main__":
-    which = sys.argv[3:] or ["ground", "engine", "trim", "takeoff", "speed", "ceiling"]
+    which = sys.argv[3:] or ["ground", "engine", "trim", "highq", "takeoff", "speed", "ceiling"]
     res = []
     if "ground" in which: res.append(ground_sit())
     if "engine" in which: res.append(engine())
     if "trim" in which: res.append(trims())
+    if "highq" in which: res.append(highq())
     if "takeoff" in which: res.append(takeoff())
     if "speed" in which: res.append(speed())
     if "ceiling" in which: res.append(ceiling())
