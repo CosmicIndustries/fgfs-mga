@@ -109,7 +109,15 @@ def model_xml(name):
       <blue-prop>/sim/cosmic/ab/plume-b[%d]</blue-prop>
     </emission>
   </animation>
-""" % (i, i, i, i))
+  <animation>
+    <!-- the AC3D writer gives every material a grey (white) emission; the diamonds need their own colour or
+         they glow white, which is how they looked in the F-22 check (Dec 10): white tiles from the side and a
+         white column from behind -->
+    <type>material</type>
+    <object-name>ab_diamonds_%d</object-name>
+    <emission> <red>1.0</red> <green>0.52</green> <blue>0.18</blue> </emission>
+  </animation>
+""" % (i, i, i, i, i))
     if JETS[name].get("heat"):
         out.append("""  <animation>
     <type>material</type>

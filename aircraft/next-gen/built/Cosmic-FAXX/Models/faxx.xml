@@ -67,6 +67,14 @@
     </emission>
   </animation>
   <animation>
+    <!-- the AC3D writer gives every material a grey (white) emission; the diamonds need their own colour or
+         they glow white, which is how they looked in the F-22 check (Dec 10): white tiles from the side and a
+         white column from behind -->
+    <type>material</type>
+    <object-name>ab_diamonds_0</object-name>
+    <emission> <red>1.0</red> <green>0.52</green> <blue>0.18</blue> </emission>
+  </animation>
+  <animation>
     <type>select</type>
     <object-name>ab_plume_1</object-name>
     <condition> <and> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.03</value> </greater-than> <greater-than> <property>/engines/engine[1]/thrust_lb</property> <value>500</value> </greater-than> </and> </condition>
@@ -94,6 +102,14 @@
       <green-prop>/sim/cosmic/ab/plume-g[1]</green-prop>
       <blue-prop>/sim/cosmic/ab/plume-b[1]</blue-prop>
     </emission>
+  </animation>
+  <animation>
+    <!-- the AC3D writer gives every material a grey (white) emission; the diamonds need their own colour or
+         they glow white, which is how they looked in the F-22 check (Dec 10): white tiles from the side and a
+         white column from behind -->
+    <type>material</type>
+    <object-name>ab_diamonds_1</object-name>
+    <emission> <red>1.0</red> <green>0.52</green> <blue>0.18</blue> </emission>
   </animation>
 
 </PropertyList>
