@@ -219,3 +219,7 @@ stabilators directly instead of adding to the pitch-rate command, where a trimme
 fly-by-wire still holds 1 g hands off. The lateral trim now converges; the pitch trim still reports failed, but
 the jet starts clean: offline after the same trim, no roll and 0.7 to 1.2 g. New test: in-air start after the trim
 at 3,000, 10,000 and 30,000 ft; 15 of 15 pass. Change: `f22/f22-fcs-trim-2026-12-10.patch`.
+FlightGear check 6 (in-air start at 3,000 ft and Mach 1.2, full burner, hands off): wings level the whole 2 minutes
+(roll 0.0), g 0.96 to 1.17 in the first seconds and 0.99 to 1.01 after, and a slow climb from 3,000 to about
+5,300 ft while accelerating to Mach 1.3. FlightGear still logs the pitch trim as failed ("udot doesn't appear to
+be trimmable"), but nothing is left wound up, so the start is clean.
