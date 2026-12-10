@@ -65,7 +65,8 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
 - Boom receptacle on the spine: B-21, RQ-180, F-47, SR-72. Refuelling probe on the nose (stowed; Cosmic menu): F/A-XX,
   Fury, YFQ-42A, Vectis. Both use FlightGear's generic `aar.nas` with AI or multiplayer tankers.
 - Carrier gear on F/A-XX, Fury, YFQ-42A and Vectis, set to Nimitz-class gear: C-13-1 catapult (309 ft 8 3/4 in
-  power stroke; shuttle force what the jet needs, never more than a C-13-1's 80,000 lb to 140 kt) and Mk 7 Mod 3
+  power stroke; each shot set like a catapult crew sets it, for the jet's weight, thrust and the wind over the deck,
+  to leave at rotation speed plus 15 kt, never more than a C-13-1's 80,000 lb to 140 kt) and Mk 7 Mod 3
   arresting gear (wire pull set to stop the jet in about 325 ft, inside the 344 ft deck pendant run-out).
   Keys: L launch bar down/up, C fire, O/o hook down/up. Hook catching is FlightGear's own JSBSim wire code.
 - Holdback bar: with the launch bar down on the deck, the jet sits at full afterburner on the catapult until the
@@ -86,8 +87,8 @@ its `-set.xml` at `<aero>f22-cosmic</aero>`.
   the VRP (the nose tip here) sized by the farthest contact from the CG, and the main wheels sat at its edge. On
   a runway that never showed; on a carrier the jet was thrown off the deck as soon as it rolled.
 - FlightGear on the ROCK 5B+ (Dec 10 2026, F/A-XX, Nimitz, 15 kt wind plus the ship's 16 kt, through
-  `fgfs-mga demo`): catapult at full fuel, off the bow at 181 kt over the deck, sank 10 ft, climbed at 300 kt, handed back
-  at 1,500 ft. Landing at 49,700 lb: on speed (AoA 8.8 deg), glide slope within 1 ft at the ramp, 3-wire,
+  `fgfs-mga demo`): catapult at full fuel, shot set for 30 kt over the deck, off the bow at about 155 kt airspeed,
+  sank 12 ft while rotating, climbed at 300 kt. Landing at 49,700 lb: on speed (AoA 8.8 deg), glide slope within 1 ft at the ramp, 3-wire,
   engaged at 98 kt over the deck (Mk 7 Mod 3 rating: 130 kt at 50,000 lb).
 - Standalone tests (`python3 tools/tests.py OUTDIR faxx carrier`): full-weight shots end at 139 to 160 kt;
   arrested landings from a 3.5 deg glide slope stop in 321 to 338 ft at 2.1 to 3.0 g, under 47.5 M ft-lb.
