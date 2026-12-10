@@ -36,12 +36,12 @@
     <condition> <greater-than> <property>systems/refuel/probe-pos-norm</property> <value>0.02</value> </greater-than> </condition> </animation>  <animation>
     <type>select</type>
     <object-name>ab_plume_0</object-name>
-    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.03</value> </greater-than> </condition>
+    <condition> <and> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.03</value> </greater-than> <greater-than> <property>/engines/engine[0]/thrust_lb</property> <value>500</value> </greater-than> </and> </condition>
   </animation>
   <animation>
     <type>select</type>
     <object-name>ab_diamonds_0</object-name>
-    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.6</value> </greater-than> </condition>
+    <condition> <and> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.6</value> </greater-than> <greater-than> <property>/engines/engine[0]/thrust_lb</property> <value>500</value> </greater-than> </and> </condition>
   </animation>
   <animation>
     <type>scale</type>
@@ -56,12 +56,12 @@
   <animation>
     <type>select</type>
     <object-name>ab_plume_1</object-name>
-    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.03</value> </greater-than> </condition>
+    <condition> <and> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.03</value> </greater-than> <greater-than> <property>/engines/engine[1]/thrust_lb</property> <value>500</value> </greater-than> </and> </condition>
   </animation>
   <animation>
     <type>select</type>
     <object-name>ab_diamonds_1</object-name>
-    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.6</value> </greater-than> </condition>
+    <condition> <and> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-1</property> <value>0.6</value> </greater-than> <greater-than> <property>/engines/engine[1]/thrust_lb</property> <value>500</value> </greater-than> </and> </condition>
   </animation>
   <animation>
     <type>scale</type>

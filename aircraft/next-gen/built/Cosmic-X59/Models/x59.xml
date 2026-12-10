@@ -20,12 +20,12 @@
     <condition> <property>sim/current-view/internal</property> </condition> </animation>  <animation>
     <type>select</type>
     <object-name>ab_plume_0</object-name>
-    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.03</value> </greater-than> </condition>
+    <condition> <and> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.03</value> </greater-than> <greater-than> <property>/engines/engine[0]/thrust_lb</property> <value>500</value> </greater-than> </and> </condition>
   </animation>
   <animation>
     <type>select</type>
     <object-name>ab_diamonds_0</object-name>
-    <condition> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.6</value> </greater-than> </condition>
+    <condition> <and> <greater-than> <property>/fdm/jsbsim/fcs/burner-pos-0</property> <value>0.6</value> </greater-than> <greater-than> <property>/engines/engine[0]/thrust_lb</property> <value>500</value> </greater-than> </and> </condition>
   </animation>
   <animation>
     <type>scale</type>
