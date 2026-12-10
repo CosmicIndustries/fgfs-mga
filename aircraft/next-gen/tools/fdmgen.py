@@ -488,7 +488,7 @@ def approach_xml(p):
          '      <fcs_function name="ap/at-reset"> <function> <difference> <value>1</value> <property>ap/engaged</property> </difference> </function> </fcs_function>',
          '      <integrator name="ap/at-integrator"> <input>ap/aoa-error-deg</input> <c1>0.12</c1> <trigger>ap/at-reset</trigger> <clipto><min>-0.35</min><max>0.35</max></clipto> </integrator>',
          '      <fcs_function name="ap/autothrottle"> <function> <sum> <value>0.35</value> <property>ap/at-integrator</property>',
-         '        <product> <value>0.12</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0.2</min><max>1</max></clipto> </fcs_function>']
+         '        <product> <value>0.12</value> <property>ap/aoa-error-deg</property> </product> </sum> </function> <clipto><min>0.12</min><max>1</max></clipto> </fcs_function>']
     for i in range(n):
         o.append('      <switch name="ap/throttle-%d"> <default value="fcs/throttle-cmd-norm[%d]"/> <test logic="AND" value="ap/autothrottle"> ap/engaged GE 0.5\n'
                  '          ap/at-engage GE 0.5 </test> <output>fcs/throttle-pos-norm[%d]</output> </switch>' % (i, i, i))
