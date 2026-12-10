@@ -50,5 +50,13 @@
       <blue-prop>/sim/cosmic/ab/plume-b[0]</blue-prop>
     </emission>
   </animation>
+  <animation>
+    <!-- the AC3D writer gives every material a grey (white) emission; the diamonds need their own colour or
+         they glow white, which is how they looked in the F-22 check (Dec 10): white tiles from the side and a
+         white column from behind -->
+    <type>material</type>
+    <object-name>ab_diamonds_0</object-name>
+    <emission> <red>1.0</red> <green>0.52</green> <blue>0.18</blue> </emission>
+  </animation>
 
 </PropertyList>
