@@ -5,18 +5,18 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     if (!n.getBoolValue()) return;
     var c = getprop("/sim/presets/carrier");
     if (c == nil or c == "" or !getprop("/sim/presets/onground")) return;
-    # A trim asked for while the deck is still loading fails and stops the flight model, so wait until the
-    # deck is under the jet (height above it under 20 ft), and trim only if the jet is not already level on
-    # all three wheels. Gives up after 10 s.
+    # A trim asked for while the deck is still loading fails and stops the flight model (a trim 0.25 s and
+    # 0.5 s after start froze FlightGear; 2 s and 2.5 s worked). So start looking 2 s after start, and trim
+    # once JSBSim's own main wheels touch the deck, unless the jet is already level on all three wheels.
     var tries = 0;
     var t = maketimer(0.25, func {
         tries += 1;
-        if (tries > 40) { t.stop(); return; }
-        if ((getprop("/position/altitude-agl-ft") or 999) > 20) return;
+        if (tries > 32) { t.stop(); return; }
+        if (!getprop("/fdm/jsbsim/gear/unit[1]/WOW") or !getprop("/fdm/jsbsim/gear/unit[2]/WOW")) return;
         t.stop();
         var level = math.abs(getprop("/orientation/pitch-deg") or 0) < 3 and math.abs(getprop("/orientation/roll-deg") or 0) < 3;
-        if (level and getprop("/fdm/jsbsim/gear/unit[0]/WOW") and getprop("/fdm/jsbsim/gear/unit[1]/WOW")) return;
+        if (level and getprop("/fdm/jsbsim/gear/unit[0]/WOW")) return;
         setprop("/fdm/jsbsim/simulation/do_simple_trim", 2);
     });
-    t.start();
+    settimer(func t.start(), 1.75);
 }, 0, 0);
