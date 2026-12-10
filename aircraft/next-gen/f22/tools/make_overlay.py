@@ -9,7 +9,6 @@ and writes the install tree ../fgaddon:
   is ahead of the cone (Nasal/cosmic-supersonic.nas, Sounds/cosmic-boom.wav).
 - Afterburner sound follows the burner's light-off (fcs/burner-pos-n) instead of switching on at full volume.
 - Outside views look at the centre of gravity (1.70 m aft of the model origin), not the origin.
-- No startup trim in the air: FlightGear's trim fails on this fly-by-wire and threw the jet into a roll.
 Usage: make_overlay.py   (paths are relative to this file)"""
 import os, re, sys
 
@@ -90,12 +89,6 @@ t = rep(t, '<target-z-offset-m archive="y" type="double">0</target-z-offset-m>',
         '<target-z-offset-m archive="y" type="double">%.2f</target-z-offset-m>' % CG_X)
 t = rep(t, '<target-z-offset-m archive="y" type="double">0.0</target-z-offset-m>',
         '<target-z-offset-m archive="y" type="double">%.2f</target-z-offset-m>' % CG_X, 5)
-# FlightGear trims a JSBSim aircraft that starts in the air. The F-22's rate-command fly-by-wire makes that trim
-# fail, and the failed trim leaves the jet in a bad state: 180 degrees of roll for a moment, then roll swings past
-# 90 degrees each way for about 4 seconds, a -10 g kick, and a bank it keeps (seen Dec 10, and reproduced offline
-# with JSBSim's own trim). The fly-by-wire holds 1 g by itself, so the start needs no trim: without it the jet
-# settles from 1.4 g to 1.0 g in about a second, wings level.
-t = rep(t, "<aero>f22-cosmic</aero>", "<aero>f22-cosmic</aero>\n\t\t\t<presets> <trim type=\"bool\">false</trim> </presets> <!-- Cosmic Dec 10 2026: see make_overlay.py -->")
 t = rep(t, "\t\t</F-22>\n\t</nasal>", "\t\t</F-22>\n\t\t<cosmic_supersonic>\n\t\t\t<file>%s/Nasal/cosmic-supersonic.nas</file>\n\t\t</cosmic_supersonic>\n\t</nasal>" % AC)
 wr("f22-cosmic-set.xml", t)
 
