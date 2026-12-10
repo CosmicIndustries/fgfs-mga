@@ -10,6 +10,9 @@ MATERIAL "stealth" rgb 0.330 0.350 0.370 amb 0.25 0.25 0.25 emis 0.0 0.0 0.0 spe
 MATERIAL "stealthdk" rgb 0.220 0.230 0.250 amb 0.22 0.22 0.22 emis 0.0 0.0 0.0 spec 0.12 0.12 0.12 shi 20 trans 0.00
 MATERIAL "black" rgb 0.060 0.060 0.070 amb 0.15 0.15 0.15 emis 0.0 0.0 0.0 spec 0.30 0.30 0.30 shi 40 trans 0.00
 MATERIAL "exhaust" rgb 0.300 0.220 0.180 amb 0.25 0.25 0.25 emis 0.0 0.0 0.0 spec 0.40 0.40 0.40 shi 40 trans 0.00
+MATERIAL "screen" rgb 0.030 0.090 0.140 amb 0.10 0.10 0.10 emis 0.1 0.1 0.1 spec 0.80 0.80 0.80 shi 90 trans 0.00
+MATERIAL "panel" rgb 0.190 0.200 0.210 amb 0.30 0.30 0.30 emis 0.0 0.0 0.0 spec 0.10 0.10 0.10 shi 10 trans 0.00
+MATERIAL "seat" rgb 0.090 0.090 0.080 amb 0.25 0.25 0.25 emis 0.0 0.0 0.0 spec 0.10 0.10 0.10 shi 10 trans 0.00
 OBJECT world
 kids 9
 OBJECT poly

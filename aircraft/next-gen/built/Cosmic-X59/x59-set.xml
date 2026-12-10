@@ -22,6 +22,7 @@
         <pitch-offset-deg>-8</pitch-offset-deg>
       </config>
     </view>
+    <hud> <path n="1">Huds/default.xml</path> <visibility n="1">true</visibility> </hud>
   </sim>
   <controls>
     <gear> <brake-parking>1</brake-parking> </gear>

@@ -14,14 +14,16 @@
     </previews>
     <model> <path>Aircraft/Cosmic-RQ180/Models/rq180.xml</path> </model>
     <view n="0">
+      <name>Nose camera</name>
       <internal archive="y">true</internal>
       <config>
         <x-offset-m archive="y">0.00</x-offset-m>
-        <y-offset-m archive="y">1.20</y-offset-m>
-        <z-offset-m archive="y">2.00</z-offset-m>
+        <y-offset-m archive="y">0.00</y-offset-m>
+        <z-offset-m archive="y">-0.25</z-offset-m>
         <pitch-offset-deg>-8</pitch-offset-deg>
       </config>
     </view>
+    <hud> <path n="1">Huds/default.xml</path> <visibility n="1">true</visibility> </hud>
   </sim>
   <controls>
     <gear> <brake-parking>1</brake-parking> </gear>

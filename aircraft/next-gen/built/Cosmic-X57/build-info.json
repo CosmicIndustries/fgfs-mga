@@ -4,7 +4,7 @@
   "S_ft2": 67.0,
   "mac_m": 0.63,
   "cg_x": 2.34,
-  "triangles": 2292,
+  "triangles": 2672,
   "gear": [
    [
     "NOSE_LG",
@@ -233,6 +233,102 @@
     0.63,
     2.18,
     16.077170418006432
+   ]
+  },
+  "cockpit": {
+   "kind": "ga",
+   "placements": [
+    [
+     "asi",
+     "Aircraft/Instruments-3d/asi300/asi300-3d.xml",
+     0.8840000000000001,
+     -0.3,
+     0.30000000000000004
+    ],
+    [
+     "adi",
+     "Aircraft/Instruments-3d/attitude-indicator.xml",
+     0.8840000000000001,
+     -0.3,
+     0.21000000000000002
+    ],
+    [
+     "alt",
+     "Aircraft/Instruments-3d/alt/alt.xml",
+     0.8840000000000001,
+     -0.3,
+     0.12000000000000005
+    ],
+    [
+     "hdg",
+     "Aircraft/Instruments-3d/hi/hi.xml",
+     0.8840000000000001,
+     -0.3,
+     0.030000000000000027
+    ],
+    [
+     "vsi",
+     "Aircraft/Instruments-3d/vsi/vsi.xml",
+     0.8840000000000001,
+     -0.39,
+     0.12000000000000005
+    ],
+    [
+     "asi",
+     "Aircraft/Instruments-3d/asi300/asi300-3d.xml",
+     0.8840000000000001,
+     0.3,
+     0.30000000000000004
+    ],
+    [
+     "adi",
+     "Aircraft/Instruments-3d/attitude-indicator.xml",
+     0.8840000000000001,
+     0.3,
+     0.21000000000000002
+    ],
+    [
+     "alt",
+     "Aircraft/Instruments-3d/alt/alt.xml",
+     0.8840000000000001,
+     0.3,
+     0.12000000000000005
+    ],
+    [
+     "hdg",
+     "Aircraft/Instruments-3d/hi/hi.xml",
+     0.8840000000000001,
+     0.3,
+     0.030000000000000027
+    ],
+    [
+     "vsi",
+     "Aircraft/Instruments-3d/vsi/vsi.xml",
+     0.8840000000000001,
+     0.39,
+     0.12000000000000005
+    ]
+   ],
+   "movers": [
+    [
+     "stick",
+     1.1,
+     -0.3,
+     0.13000000000000006,
+     "yoke"
+    ],
+    [
+     "stick_r",
+     1.1,
+     0.3,
+     0.13000000000000006,
+     "yoke"
+    ]
+   ],
+   "throttle": [
+    1.1800000000000002,
+    0.0,
+    -0.22999999999999998
    ]
   }
  }
