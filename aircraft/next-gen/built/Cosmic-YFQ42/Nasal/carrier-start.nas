@@ -154,6 +154,33 @@ var demo_trap = func {
     fly.start();
 };
 
+# ---- carrier start, no demo (fgfs-mga carrier JET [deck], fgfs-mga JET --carrier, or the launcher's Location page) ----
+# The ship does what a real carrier does for flight ops: on deck it steams into the real wind for about 25 kt over
+# the deck (FlightGear's own launch course); for an approach in the air it takes the recovery course. On a
+# catapult the launch bar goes down onto the shuttle. Nothing else is automatic: the pilot flies from here.
+var free_start = func {
+    var name = getprop("/sim/presets/carrier"); var ground = getprop("/sim/presets/onground");
+    var ship = nil;
+    foreach (var c; props.globals.getNode("/ai/models", 1).getChildren("carrier"))
+        if (c.getValue("name") == name) ship = c;
+    if (ship != nil) {
+        ship.setValue(ground ? "controls/turn-to-launch-hdg" : "controls/turn-to-recovery-hdg", 1);
+        var wd = getprop("/environment/config/boundary/entry[0]/wind-from-heading-deg") or 0;
+        var ws = getprop("/environment/config/boundary/entry[0]/wind-speed-kt") or 0;
+        print(sprintf("Cosmic carrier: %s, wind %03d at %.0f kt, ship on its %s course", name, wd, ws, ground ? "launch" : "recovery"));
+    }
+    if (!ground) return;
+    var pp = getprop("/sim/presets/parkpos") or "";
+    if (left(pp, 3) == "cat") {
+        settimer(func {
+            setprop("/controls/gear/brake-parking", 0); setprop("/controls/gear/launchbar", 1);
+            say("On " ~ pp ~ " with the launch bar on the shuttle. Flaps down, full power, then hold C to fire.");
+        }, 5);
+    } else {
+        settimer(func say("Parked on deck. Taxi to a catapult, L puts the launch bar down, hold C to fire."), 5);
+    }
+};
+
 var demo = func(which) {
     if (!on_carrier()) { say("Carrier demos need a carrier start (fgfs-mga demo catapult|trap)."); return; }
     if (which == "catapult") demo_catapult(); elsif (which == "trap") demo_trap();
@@ -165,4 +192,5 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     var d = getprop("/sim/cosmic/demo") or "";
     if (d == "catapult") settimer(func demo("catapult"), 5);
     if (d == "trap") settimer(func demo("trap"), 1);
+    if (d == "") settimer(free_start, 1);
 }, 0, 0);
