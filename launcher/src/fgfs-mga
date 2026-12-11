@@ -871,7 +871,9 @@ preset_args "$PRESET"
 
 ARGS+=("--fg-root=$FG_ROOT_DIR" "--fg-scenery=$FG_SCENERY_DIRS" "--fg-aircraft=$AIRCRAFT_DIRS")
 [[ -n "$AC_ID" ]] && ARGS+=("--aircraft-dir=$AC_DIR" "--aircraft=$AC_ID")
-if [[ -z "$CARRIER_START" ]]; then
+# In the launcher window its Location page decides where you start; an --airport from here would override
+# it (a carrier picked there started at KEZM). Pass one only when it was given on the command line.
+if [[ -z "$CARRIER_START" ]] && (( ! LAUNCHER || PLACE_GIVEN )); then
   ARGS+=("--airport=$AIRPORT")
   [[ -n "$RUNWAY" ]] && ARGS+=("--runway=$RUNWAY")
 fi
