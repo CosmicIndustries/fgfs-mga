@@ -67,7 +67,14 @@ var set_shot = func {
     setprop("/fdm/jsbsim/systems/catapult/force-lbs", f);
     say(sprintf("Shot set for %.0f kt over the deck: %.0f kt end airspeed.", wod, ve));
 };
-setlistener("/controls/gear/catapult-launch-cmd", func(n) { if (n.getBoolValue() and on_carrier()) set_shot(); }, 0, 0);
+# The shooter fires only once the pilot is at full power: a jet at idle would leave the bow far too slow.
+setlistener("/controls/gear/catapult-launch-cmd", func(n) {
+    if (!n.getBoolValue() or !on_carrier()) return;
+    var thr = 0;
+    for (var i = 0; i < 4; i += 1) thr = math.max(thr, getprop("/controls/engines/engine[" ~ i ~ "]/throttle") or 0);
+    if (thr < 0.9) { setprop("/controls/gear/catapult-launch-cmd", 0); say("Shooter holds the launch: full power first."); return; }
+    set_shot();
+}, 0, 0);
 
 var demo_catapult = func {
     if (!getprop("/fdm/jsbsim/gear/unit[0]/WOW")) { say("Catapult demo: start on a catapult (--parkpos=cat-1)."); return; }
@@ -158,6 +165,10 @@ var demo_trap = func {
 # The ship does what a real carrier does for flight ops: on deck it steams into the real wind for about 25 kt over
 # the deck (FlightGear's own launch course); for an approach in the air it takes the recovery course. On a
 # catapult the launch bar goes down onto the shuttle. Nothing else is automatic: the pilot flies from here.
+var where = func {   # the ship's area as fgfs-mga gave it (mga-carrier-live add-on), if any
+    var s = getprop("/sim/cosmic/carrier-live/source");
+    return (s == nil or s == "") ? "" : " Ship in the " ~ s ~ " (a rough area).";
+};
 var free_start = func {
     var name = getprop("/sim/presets/carrier"); var ground = getprop("/sim/presets/onground");
     var ship = nil;
@@ -174,10 +185,10 @@ var free_start = func {
     if (left(pp, 3) == "cat") {
         settimer(func {
             setprop("/controls/gear/brake-parking", 0); setprop("/controls/gear/launchbar", 1);
-            say("On " ~ pp ~ " with the launch bar on the shuttle. Flaps down, full power, then hold C to fire.");
+            say("On " ~ pp ~ " with the launch bar on the shuttle. Flaps down, full power, then hold C to fire." ~ where());
         }, 5);
     } else {
-        settimer(func say("Parked on deck. Taxi to a catapult, L puts the launch bar down, hold C to fire."), 5);
+        settimer(func say("Parked on deck. Taxi to a catapult, L puts the launch bar down, hold C to fire." ~ where()), 5);
     }
 };
 
