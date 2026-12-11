@@ -30,11 +30,11 @@ try:
         best = {"lat": hit[1], "lon": hit[2], "area": area.strip(), "date": date.strip()}
 except Exception:
     pass
-# Newer still: the latest tracker in USNI News's own news feed (RSS), read at most every 6 hours. Only the
+# Newer still: the latest tracker in USNI News's own news feed (RSS), read at most once a day. Only the
 # sentence that names the Nimitz is read, and only an area from the tables above is taken from it.
 feedcache = os.path.expanduser("~/.cache/fgfs-mga/carrier-feed.txt")
 try:
-    fresh = time.time() - os.path.getmtime(feedcache) < 6 * 3600
+    fresh = time.time() - os.path.getmtime(feedcache) < 24 * 3600
 except OSError:
     fresh = False
 if not fresh and dry != "1":
