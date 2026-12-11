@@ -81,7 +81,11 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   `flightgear-2024.1.7/flightgear-sky-texture-path.patch`, which lets the overlay supply the sky textures (it links
   FlightGear's own). FlightGear's glare quads still draw over the disc, so the spots are easiest to see when the sun
   is low and dim, and at a narrow field of view.
-- Not changed: the low sun is still nearly white at sunset (the real one is orange).
+- Sun colour: FlightGear's estimate left the sun nearly white at sunset. The SimGear patch
+  `flightgear-2024.1.7/simgear-sky-sun-color.patch` (simgear/scene/sky/oursun.cxx) colours it from the real
+  extinction along its path through the air (Rayleigh plus haze from the visibility, Beer-Lambert), so it is warm
+  white high up and orange to red near the horizon, and less red from altitude where the path is shorter.
+  This is in the SimGear build, so --no-sky doesn't turn it off.
 - Sun and moon sizes: FlightGear drew them at their mean sizes (0.533 and 0.518 deg) every day.
   `flightgear-2024.1.7/flightgear-sky-sun-moon-distance.patch` (src/Viewer/renderer.cxx) places them at the real
   distance for the date from FlightGear's own ephemeris, so the moon goes 0.49 to 0.57 deg and the sun 0.524 to
