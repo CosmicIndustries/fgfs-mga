@@ -670,7 +670,7 @@ carrier_live() {   # prints "lat lon|area|date"; writes the scenario unless $1 =
   mkdir -p "$FG_HOME_DIR/Scenarios" 2>/dev/null
   python3 - "$FG_ROOT_DIR/AI/nimitz_demo.xml" "$FG_HOME_DIR/Scenarios/cosmic-carrier-live.xml" \
     "${CONF%/*}/carrier-area" "${1:-0}" "$CARRIER_LIVE_NAME" <<'__CARRIER_LIVE__'
-import html, re, sys
+import html, os, re, sys, time, urllib.request
 src, out, cache, dry, name = sys.argv[1:6]
 # A spot in open water for each area the tracker names, most specific first.
 AREAS = [("north arabian sea", 22.0, 62.0), ("arabian sea", 16.0, 63.0), ("gulf of oman", 24.5, 58.5),
@@ -686,9 +686,9 @@ AREAS = [("north arabian sea", 22.0, 62.0), ("arabian sea", 16.0, 63.0), ("gulf 
 PORTS = [("norfolk", 36.95, -75.6), ("newport news", 36.95, -75.6), ("san diego", 32.55, -117.5), ("north island", 32.55, -117.5),
   ("bremerton", 47.9, -125.3), ("everett", 47.9, -125.3), ("puget sound", 47.9, -125.3), ("yokosuka", 34.6, 139.8),
   ("pearl harbor", 20.8, -158.3)]
-# USNI News doesn't let scripts read its site, so the area comes from the tracker as read by a person: the
-# built-in one below, or the newer one in the area file ("AREA|YYYY-MM-DD", e.g. "Arabian Sea|2027-01-04"),
-# with AREA as the tracker words it (a sea, an ocean, or a home port).
+# USNI News's pages turn scripts away, but its news feed doesn't. The newest of these wins: the built-in area
+# below, the area file ("AREA|YYYY-MM-DD", e.g. "Arabian Sea|2027-01-04", AREA as the tracker words it: a sea,
+# an ocean or a home port), and the latest tracker in the feed.
 best = {"lat": 36.8, "lon": -74.8, "area": "Western Atlantic", "date": "2026-12-07"}  # Dec. 7, 2026: "underway in the Western Atlantic"
 try:
     area, date = open(cache).read().strip().split("|")[:2]
@@ -696,6 +696,45 @@ try:
     hit = next((a for a in AREAS if a[0] in low), None) or next((p for p in PORTS if p[0] in low), None)
     if hit and date.strip() >= best["date"]:
         best = {"lat": hit[1], "lon": hit[2], "area": area.strip(), "date": date.strip()}
+except Exception:
+    pass
+# Newer still: the latest tracker in USNI News's own news feed (RSS), read at most every 6 hours. Only the
+# sentence that names the Nimitz is read, and only an area from the tables above is taken from it.
+feedcache = os.path.expanduser("~/.cache/fgfs-mga/carrier-feed.txt")
+try:
+    fresh = time.time() - os.path.getmtime(feedcache) < 6 * 3600
+except OSError:
+    fresh = False
+if not fresh and dry != "1":
+    # Both feeds, newest tracker of all: the fleet-tracker category's feed can lag the main one by weeks.
+    items = []
+    for url in ("https://news.usni.org/feed", "https://news.usni.org/category/fleet-tracker/feed"):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "fgfs-mga (FlightGear launcher)"})
+            rss = urllib.request.urlopen(req, timeout=10).read(4000000).decode("utf-8", "replace")
+        except Exception:
+            continue
+        for i in re.findall(r"(?s)<item>.*?</item>", rss):
+            m = re.search(r"<link>[^<]*/(\d{4})/(\d\d)/(\d\d)/usni-news-fleet-and-marine-tracker", i)
+            if m: items.append(("-".join(m.groups()), i))
+    for d, item in sorted(items, key=lambda t: t[0], reverse=True)[:1]:
+        m = re.search(r"/(\d{4})/(\d\d)/(\d\d)/", item)
+        body = item.replace("<![CDATA[", " ").replace("]]>", " ")
+        text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(body))))
+        for s in re.split(r"(?<=[.!?])\s+", text):
+            if not re.search(r"USS Nimitz|Nimitz \(CVN-68\)", s): continue
+            low = s.lower()
+            hit = next((a for a in AREAS if a[0] in low), None) or next((p for p in PORTS if p[0] in low), None)
+            if hit:
+                os.makedirs(os.path.dirname(feedcache), exist_ok=True)
+                open(feedcache, "w").write("%s|%s\n" % (hit[0].title(), d))
+                break
+        break
+try:
+    area, date = open(feedcache).read().strip().split("|")[:2]
+    hit = next((a for a in AREAS if a[0] == area.lower()), None) or next((p for p in PORTS if p[0] == area.lower()), None)
+    if hit and date > best["date"]:
+        best = {"lat": hit[1], "lon": hit[2], "area": area, "date": date}
 except Exception:
     pass
 if dry != "1":
