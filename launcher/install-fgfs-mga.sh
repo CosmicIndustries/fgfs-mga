@@ -868,10 +868,13 @@ do_carrier() {   # fgfs-mga carrier [JET] [cat|deck] [options]
 do_demo() {
   local d="${1:-}"; [[ $# -gt 0 ]] && shift
   local jet="faxx"
-  if [[ -n "${1:-}" && "${1:0:1}" != "-" ]]; then jet="$1"; shift; fi
+  if [[ -n "${1:-}" && "${1:0:1}" != "-" ]] && ! is_preset "$1"; then jet="$1"; shift; fi
   local id; id="$(jet_id "$jet")"
   local vapp=140    # approach airspeed at the start of the carrier landing, kt (the jet's own approach speed)
   case "$id" in Cosmic-YFQ42) vapp=150 ;; Cosmic-YFQ44) vapp=125 ;; esac
+  # the carrier demos use the same ship as the carrier start: the Nimitz in its last reported area
+  local a dry=0; for a in "$@"; do [[ "$a" == -n || "$a" == --dry-run ]] && dry=1; done
+  case "$d" in catapult|cat|launch|trap|landing|recovery) carrier_live "$dry" >/dev/null 2>&1 ;; esac
   case "$d" in
     ""|list|help)
       say "Demos (fgfs-mga demo NAME [JET] [options]):"
@@ -881,9 +884,9 @@ do_demo() {
       say "JET for catapult and trap: faxx (default), vectis, yfq42, fury. In flight, the Cosmic menu has the same two"
       say "carrier demos."; exit 0 ;;
     catapult|cat|launch)
-      exec "$0" "$id" "$@" --carrier=Nimitz --parkpos=cat-1 --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=catapult ;;
+      exec "$0" "$id" "$@" --carrier=$CARRIER_LIVE_NAME --parkpos=cat-1 --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=catapult ;;
     trap|landing|recovery)
-      exec "$0" "$id" "$@" --carrier=Nimitz --carrier-position=FLOLS --offset-distance=1.5 --vc=$vapp --in-air \
+      exec "$0" "$id" "$@" --carrier=$CARRIER_LIVE_NAME --carrier-position=FLOLS --offset-distance=1.5 --vc=$vapp --in-air \
         --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=trap ;;
     walker|helmet)
       exec "$0" "$id" "$@" --timeofday=noon --prop:/sim/cosmic/demo=walker ;;
