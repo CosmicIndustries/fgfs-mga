@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# carrier-live.py (mga-carrier-live add-on, fgfs-mga): puts FlightGear's Nimitz, as "Nimitz-Live", in the area the
+# carrier-live.py (mga-carrier-live add-on, fgfs-mga): puts FlightGear's Nimitz, as "USS Nimitz", in the area the
 # USNI News Fleet and Marine Tracker last gave for the real USS Nimitz, and writes that ship as a scenario.
 # Usage: carrier-live.py NIMITZ_DEMO_XML OUT_SCENARIO AREA_FILE DRY(0|1) NAME   -> prints "lat lon|area|date"
 import html, os, re, sys, time, urllib.request

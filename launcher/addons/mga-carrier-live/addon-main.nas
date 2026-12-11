@@ -3,5 +3,5 @@
 # carrier jets put in their start message.
 var main = func(addon) {
     var s = getprop("/sim/cosmic/carrier-live/source");
-    print("mga-carrier-live: ", (s == nil or s == "") ? "no live carrier this flight" : "Nimitz-Live in the " ~ s);
+    print("mga-carrier-live: ", (s == nil or s == "") ? "no live carrier this flight" : "USS Nimitz in the " ~ s);
 };
