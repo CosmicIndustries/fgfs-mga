@@ -82,6 +82,7 @@
       <item> <label>Carrier: catapult launch (on a catapult)</label> <binding> <command>nasal</command> <script>cosmic_carrier.demo("catapult");</script> </binding> </item>
       <item> <label>Carrier: automatic landing (behind the ship)</label> <binding> <command>nasal</command> <script>cosmic_carrier.demo("trap");</script> </binding> </item>
     </menu> </default> </menubar>
+    <help> <title>Carrier operations</title> <key> <name>L</name> <desc>Launch bar down/up (on a catapult: hooks onto the shuttle)</desc> </key> <key> <name>C</name> <desc>Fire the catapult: hold it, at full power (the shooter waits for full power)</desc> </key> <key> <name>O</name> <desc>Arresting hook down</desc> </key> <key> <name>o</name> <desc>Arresting hook up</desc> </key> <line>Carrier: fgfs-mga starts these jets on catapult 1 of the Nimitz (--land or --airport for a runway).</line> <line>TACAN to the ship: channel 29Y, bearing and range on screen when in range.</line> </help>
   </sim>
   <controls>
     <refuel> <probe-cmd type="bool">false</probe-cmd> </refuel>

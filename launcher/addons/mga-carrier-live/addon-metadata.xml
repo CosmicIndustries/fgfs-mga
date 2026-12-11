@@ -15,7 +15,7 @@
             </author>
         </authors>
         <short-description type="string">The Nimitz in the area the USNI News Fleet Tracker last gave for the real ship.</short-description>
-        <long-description type="string">carrier-live.py reads the newest USNI News Fleet and Marine Tracker from USNI News's own news feed (at most once a day), takes the area it gives for USS Nimitz and writes FlightGear's Nimitz there as the carrier Nimitz-Live. fgfs-mga runs it before each carrier start. The tracker gives a rough area about once a week, not the ship's real-time position. In flight, this add-on says where the ship is and which tracker that came from.</long-description>
+        <long-description type="string">carrier-live.py reads the newest USNI News Fleet and Marine Tracker from USNI News's own news feed (at most once a day), takes the area it gives for USS Nimitz and writes FlightGear's Nimitz there as the carrier USS Nimitz. fgfs-mga runs it before each carrier start. The tracker gives a rough area about once a week, not the ship's real-time position. In flight, this add-on says where the ship is and which tracker that came from.</long-description>
         <license>
             <designation type="string">GPL-2.0-or-later</designation>
         </license>

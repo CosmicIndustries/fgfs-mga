@@ -34,6 +34,67 @@ var retrim = func {
     settimer(func t.start(), 1.75);
 };
 
+# ---- TACAN to the ship ----
+# Carriers send TACAN, not VOR; FlightGear's Nimitz is on channel 29Y. The jets' TACAN receiver (FlightGear's own)
+# is tuned to it unless already set, and its bearing and range to the ship show on the screen when in range.
+var tacan = "/instrumentation/tacan/";
+var tacan_tune = func(ch) {   # e.g. "029Y"
+    for (var i = 0; i < 4; i += 1) setprop(tacan ~ "frequencies/selected-channel[" ~ (i + 1) ~ "]", substr(ch, i, 1));
+};
+if ((getprop(tacan ~ "frequencies/selected-channel[4]") or "") == "") tacan_tune("029Y");
+setprop("/sim/cosmic/tacan/readout", "");
+var tacan_view = nil;
+var tacan_show = maketimer(1, func {
+    var ch = "";
+    for (var i = 1; i <= 4; i += 1) ch ~= (getprop(tacan ~ "frequencies/selected-channel[" ~ i ~ "]") or "");
+    while (size(ch) > 2 and substr(ch, 0, 1) == "0") ch = substr(ch, 1);   # 029Y reads 29Y
+    var txt = "";
+    # Channel 29Y is the Nimitz. FlightGear's receiver binds 29Y to the first carrier with "Nimitz" in its name,
+    # which can be the stock one off San Francisco when that scenario is loaded too, so for 29Y work it out the
+    # way the receiver would, from the ship you started on (or USS Nimitz): slant range and bearing to the
+    # antenna about 200 ft up the island, out to the radio horizon between the two, 200 nm at most.
+    var ship = nil;
+    if (ch == "29Y") {
+        var want = getprop("/sim/presets/carrier") or "";
+        foreach (var c; props.globals.getNode("/ai/models", 1).getChildren("carrier")) {
+            var n = c.getValue("name") or "";
+            if (n == want or (ship == nil and n == "USS Nimitz")) ship = c;
+        }
+        if (ship != nil and find("Nimitz", ship.getValue("name") or "") < 0) ship = nil;
+    }
+    if (ship != nil) {
+        var ant = geo.Coord.new().set_latlon(ship.getValue("position/latitude-deg"), ship.getValue("position/longitude-deg"),
+            ((ship.getValue("position/altitude-ft") or 0) + 200) * FT2M);
+        var jet = geo.aircraft_position();
+        var nm = jet.direct_distance_to(ant) * M2NM;
+        var h = math.max(0, getprop("/position/altitude-ft") or 0);
+        if (nm <= math.min(200, 1.23 * (math.sqrt(h) + math.sqrt(200))))
+            txt = sprintf("TACAN %s NMZ  BRG %03dT  %.1f NM", ch, math.mod(jet.course_to(ant), 360), nm);
+    } elsif (getprop(tacan ~ "in-range")) {
+        txt = sprintf("TACAN %s %s  BRG %03dT  %.1f NM", ch, getprop(tacan ~ "ident") or "",
+            math.mod(getprop(tacan ~ "indicated-bearing-true-deg") or 0, 360), getprop(tacan ~ "indicated-distance-nm") or 0);
+    }
+    setprop("/sim/cosmic/tacan/readout", txt);
+});
+setlistener("/sim/signals/fdm-initialized", func(n) {
+    if (!n.getBoolValue()) return;
+    # FlightGear's TACAN works only with power on its bus output; give it some if nothing else does.
+    if (!getprop("/systems/electrical/outputs/tacan")) setprop("/systems/electrical/outputs/tacan", 28);
+    if (getprop(tacan ~ "serviceable") == nil) setprop(tacan ~ "serviceable", 1);
+    if (tacan_view == nil) tacan_view = screen.display.new(20, -80, 0).setcolor(0.45, 1, 0.55).add("/sim/cosmic/tacan/readout");
+    tacan_show.start();
+}, 0, 0);
+
+# Say what L and O did: the launch bar and hook are small and hard to see from the cockpit.
+setlistener("/controls/gear/launchbar", func(n) {
+    if ((getprop("/sim/cosmic/demo") or "") != "") return;
+    setprop("/sim/messages/copilot", n.getBoolValue() ? "Launch bar down." : "Launch bar up.");
+}, 0, 0);
+setlistener("/controls/gear/tailhook", func(n) {
+    if ((getprop("/sim/cosmic/demo") or "") != "") return;
+    setprop("/sim/messages/copilot", n.getBoolValue() ? "Hook down." : "Hook up.");
+}, 0, 0);
+
 # ---- catapult demo ----
 var climb = nil;
 var climb_out = func {

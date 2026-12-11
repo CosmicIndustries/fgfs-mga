@@ -22,7 +22,7 @@
 #       steams into the real wind.
 #       Same as: fgfs-mga JET --carrier   or   fgfs-mga JET --carrier-deck. The carrier jets (faxx vectis
 #       yfq42 fury) start on catapult 1 anyway; --airport ICAO (or --land for KEZM) starts them on land.
-#       The launcher window's Location page lists the same ship as Nimitz-Live.
+#       The launcher window's Location page lists the same ship as USS Nimitz.
 #   fgfs-mga legacy [aeonwave] ... run your original training launcher from the backup
 # Tools (your own scripts, kept as they were):
 #   fgfs-mga gui [low|balanced|visual]  FlightGear's own launcher window (was fg-rock5b)
@@ -666,7 +666,7 @@ do_legacy() {
 # Tracker, a rough area (e.g. "the Western Atlantic") about once a week. This puts FlightGear's Nimitz in open
 # water in that area, as its own scenario in $FG_HOME/Scenarios, so the launcher's Location page lists it too.
 # The feed reader is the mga-carrier-live add-on's carrier-live.py.
-CARRIER_LIVE_NAME="Nimitz-Live"
+CARRIER_LIVE_NAME="USS Nimitz"   # must be part of "USS Nimitz TACAN" (carrier_nav.dat) for its TACAN to work
 carrier_live() {   # prints "lat lon|area|date"; writes the scenario unless $1 = 1 (dry run)
   mkdir -p "$FG_HOME_DIR/Scenarios" 2>/dev/null
   local dir; dir="$(find_addon mga-carrier-live)" || { warn "the mga-carrier-live add-on isn't installed (looked in: $ADDON_DIRS)"; return 1; }
@@ -714,9 +714,9 @@ do_demo() {
       say "JET for catapult and trap: faxx (default), vectis, yfq42, fury. In flight, the Cosmic menu has the same two"
       say "carrier demos."; exit 0 ;;
     catapult|cat|launch)
-      exec "$0" "$id" "$@" --carrier=$CARRIER_LIVE_NAME --parkpos=cat-1 --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=catapult ;;
+      exec "$0" "$id" "$@" --carrier="$CARRIER_LIVE_NAME" --parkpos=cat-1 --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=catapult ;;
     trap|landing|recovery)
-      exec "$0" "$id" "$@" --carrier=$CARRIER_LIVE_NAME --carrier-position=FLOLS --offset-distance=1.5 --vc=$vapp --in-air \
+      exec "$0" "$id" "$@" --carrier="$CARRIER_LIVE_NAME" --carrier-position=FLOLS --offset-distance=1.5 --vc=$vapp --in-air \
         --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=trap ;;
     walker|helmet)
       exec "$0" "$id" "$@" --timeofday=noon --prop:/sim/cosmic/demo=walker ;;
@@ -737,7 +737,7 @@ case "${1:-}" in
   gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test)
            DRY=0; t="$1"; shift
            [[ "${1:-}" == -n || "${1:-}" == --dry-run ]] && { DRY=1; shift; }
-           # the launcher window's Location page lists Nimitz-Live: move it to the latest reported area first
+           # the launcher window's Location page lists USS Nimitz: move it to the latest reported area first
            [[ "$t" == gui ]] && (( ! DRY )) && { carrier_live >/dev/null 2>&1 || true; }
            run_tool "$t" "$@" ;;
   version|--version) say "fgfs-mga $VERSION"; exit 0 ;;
@@ -890,7 +890,7 @@ if [[ -n "$CARRIER_START" ]]; then
   AIRPORT="USS Nimitz $pos, $cl_area (USNI News $cl_date), live weather"
   COM_TUNE=0
 elif (( LAUNCHER && ! DRY )); then
-  carrier_live >/dev/null 2>&1 || true     # so the Location page's Nimitz-Live sits in the latest reported area
+  carrier_live >/dev/null 2>&1 || true     # so the Location page's USS Nimitz sits in the latest reported area
 fi
 (( FULLSCREEN )) && ARGS+=(--enable-fullscreen)
 [[ -n "$WINDOW" ]] && ARGS+=("--geometry=$WINDOW")
