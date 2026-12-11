@@ -951,6 +951,12 @@ done
 pick_binary "$AUDIO"
 export FG_HOME="$FG_HOME_DIR"     # fgfs reads FG_HOME only from the environment
 run_fgfs() {   # exec fgfs, inside a memory-protected user scope when we can (same pid, so FFB/audio fix keep it)
+  # fgfs overwrites fgfs.log on every start: keep the last two flights' logs (fgfs.log.1, fgfs.log.2)
+  local lg="$FG_HOME_DIR/fgfs.log"
+  if [[ -s "$lg" ]]; then
+    [[ -f "$lg.1" ]] && mv -f "$lg.1" "$lg.2" 2>/dev/null
+    mv -f "$lg" "$lg.1" 2>/dev/null
+  fi
   if [[ "$MEM_PROTECT" != 0 && -n "$MEM_PROTECT" ]] && command -v systemd-run >/dev/null 2>&1 \
      && [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/systemd/private" ]]; then
     exec systemd-run --user --scope --quiet --collect -p "MemoryLow=$MEM_PROTECT" \
@@ -1021,6 +1027,12 @@ if [[ -n "$CARRIER_START" ]]; then
   COM_TUNE=0
 elif (( LAUNCHER && ! DRY )); then
   carrier_live >/dev/null 2>&1 || true     # so the Location page's USS Nimitz sits in the latest reported area
+fi
+# Name the live carrier's scenario outright. FlightGear only adds it for --carrier at first start, so a
+# reset (respawn) dropped the ship and left the jet in the water; an --ai-scenario option is applied again.
+car_pass=0; for a in "${PASS[@]}"; do [[ "$a" == --carrier=* ]] && car_pass=1; done
+if [[ -n "$CARRIER_START" ]] || (( LAUNCHER || car_pass )); then
+  ARGS+=(--ai-scenario=cosmic-carrier-live)
 fi
 (( FULLSCREEN )) && ARGS+=(--enable-fullscreen)
 [[ -n "$WINDOW" ]] && ARGS+=("--geometry=$WINDOW")
