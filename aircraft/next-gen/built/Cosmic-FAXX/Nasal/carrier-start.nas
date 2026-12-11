@@ -131,9 +131,12 @@ var set_shot = func {
 # The shooter fires only once the pilot is at full power: a jet at idle would leave the bow far too slow.
 setlistener("/controls/gear/catapult-launch-cmd", func(n) {
     if (!n.getBoolValue() or !on_carrier()) return;
+    var hold = func(why) { setprop("/controls/gear/catapult-launch-cmd", 0); say("Shooter holds the launch: " ~ why); };
+    if ((getprop("/fdm/jsbsim/systems/launchbar/pos-norm") or 0) < 0.9) return hold("launch bar isn't down on the shuttle (press L).");
+    if (!getprop("/fdm/jsbsim/gear/unit[0]/WOW")) return hold("nose wheel isn't on the deck.");
     var thr = 0;
     for (var i = 0; i < 4; i += 1) thr = math.max(thr, getprop("/controls/engines/engine[" ~ i ~ "]/throttle") or 0);
-    if (thr < 0.9) { setprop("/controls/gear/catapult-launch-cmd", 0); say("Shooter holds the launch: full power first."); return; }
+    if (thr < 0.9) return hold("full power first.");
     set_shot();
 }, 0, 0);
 
