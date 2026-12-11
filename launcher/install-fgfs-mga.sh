@@ -150,7 +150,8 @@ else
 #       USNI News Fleet Tracker gave for the real Nimitz (a rough area, about weekly; a newer one goes in
 #       ~/.config/fgfs-mga/carrier-area as "AREA|YYYY-MM-DD"), with the real weather and time there, and it
 #       steams into the real wind.
-#       Same as: fgfs-mga JET --carrier   or   fgfs-mga JET --carrier-deck
+#       Same as: fgfs-mga JET --carrier   or   fgfs-mga JET --carrier-deck. The carrier jets (faxx vectis
+#       yfq42 fury) start on catapult 1 anyway; --airport ICAO (or --land for KEZM) starts them on land.
 #       The launcher window's Location page lists the same ship as Nimitz-Live.
 #   fgfs-mga legacy [aeonwave] ... run your original training launcher from the backup
 # Tools (your own scripts, kept as they were):
@@ -933,7 +934,7 @@ fi
 
 AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0
 INPUT="$INPUT_MODE"
-TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""
+TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0
 
 need() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
 while [[ "$MODE" == run && $# -gt 0 ]]; do
@@ -941,14 +942,15 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     -a|--aircraft) need "$@"; AIRCRAFT="$2"; shift ;;
     --aircraft=*)  AIRCRAFT="${1#*=}" ;;
     -p|--preset)   need "$@"; PRESET="$2"; shift ;;
-    --airport)     need "$@"; AIRPORT="$2"; shift ;;
-    --airport=*)   AIRPORT="${1#*=}" ;;
+    --airport)     need "$@"; AIRPORT="$2"; PLACE_GIVEN=1; shift ;;
+    --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1 ;;
     --runway)      need "$@"; RUNWAY="$2"; shift ;;
     --runway=*)    RUNWAY="${1#*=}" ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
     --build=*)     AUDIO="${1#*=}" ;;
     --carrier)     CARRIER_START=cat ;;      # (--carrier=NAME still goes to fgfs as it is)
     --carrier-deck|--deck) CARRIER_START=deck ;;
+    --no-carrier|--land) PLACE_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
     --telemetry)   TELEMETRY=1 ;;
     --weather-in)  WEATHER_IN=1 ;;
     --aeonwave)    AUDIO=aeonwave ;;
@@ -1023,6 +1025,13 @@ elif ! resolve_aircraft "$AIRCRAFT"; then
   else
     die "aircraft '$AIRCRAFT' not found. Try: fgfs-mga list"
   fi
+fi
+# The carrier jets start on the Nimitz's catapult unless told where else (an airport, a carrier, a position)
+# or started from the launcher window, which picks its own location.
+if [[ -z "$CARRIER_START" && "$PLACE_GIVEN" == 0 && "$LAUNCHER" == 0 && "$AC_ID" =~ ^(faxx|vectis|yfq42|fury)$ ]]; then
+  CARRIER_START=cat
+  for a in "${PASS[@]}"; do case "$a" in --carrier=*|--lat=*|--lon=*|--vor=*|--ndb=*|--fix=*|--runway=*) CARRIER_START="" ;; esac; done
+  [[ -n "$RUNWAY" ]] && CARRIER_START=""
 fi
 PRESET_ARGS=()
 preset_args "$PRESET"
