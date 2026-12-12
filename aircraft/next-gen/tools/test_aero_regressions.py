@@ -2,7 +2,7 @@
 """Regression tests for next-gen aerodynamic coefficient table generation.
 
 Run from this directory:
-    python3 -m unittest discover -s tests -p 'test_*.py' -v
+    python3 -m unittest discover -s . -p 'test_*.py' -v
 
 These tests intentionally describe physical/numerical invariants. On the current
 implementation, the stall-breakpoint and CL0-offset tests are expected to expose
