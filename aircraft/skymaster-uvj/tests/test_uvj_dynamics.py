@@ -42,9 +42,9 @@ class UVJointDynamicsTests(unittest.TestCase):
 
     def test_positive_tail_lift_produces_expected_nose_down_moment(self):
         body = build_uvj.AERO["PITCH"]
-        self.assertIn(
-            "<value>-15.47</value><property>uvjoint/htail-dL-lbs</property>",
+        self.assertRegex(
             body,
+            r"<value>-15\\.47</value>\\s*<property>uvjoint/htail-dL-lbs</property>",
         )
 
     def test_lumped_tail_inertia_is_positive_and_falls_as_joint_moves_aft(self):
