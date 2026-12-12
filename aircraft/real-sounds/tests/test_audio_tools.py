@@ -67,7 +67,11 @@ class AudioToolTests(unittest.TestCase):
             text, fixed = gen_sounds.lengthen_short(xml, acroot, td, "Plane")
             self.assertEqual(len(fixed), 1)
             self.assertIn("aax/", text)
-            copy_path = os.path.join(acroot, "Plane", "Sounds", "real", "aax", os.path.basename(fixed[0]))
+            import xml.etree.ElementTree as ET
+            root = ET.fromstring(text)
+            copy_ref = root.find("./fx/engine/path").text
+            self.assertTrue(copy_ref.startswith("Aircraft/Plane/"))
+            copy_path = os.path.join(acroot, copy_ref[len("Aircraft/"):])
             self.assertGreaterEqual(os.path.getsize(copy_path), gen_sounds.MIN_DATA_BYTES)
             with wave.open(copy_path, "rb") as w:
                 self.assertGreater(w.getnframes(), 0)
