@@ -137,6 +137,13 @@ out="$(fgfs-mga --lat=32.2 --lon=-82.8 -n 2>&1)"
 has "$out" "--lat=32.2" "explicit latitude is passed through"
 has "$out" "--lon=-82.8" "explicit longitude is passed through"
 hasnt "$out" "--airport=KEZM" "explicit coordinates suppress the default airport"
+# An explicit airport is retained, while explicit land mode uses the default airport.
+out="$(fgfs-mga --airport=KJAX -n 2>&1)"
+has "$out" "--airport=KJAX" "explicit airport is passed through"
+hasnt "$out" "--airport=KEZM" "explicit airport suppresses default airport"
+out="$(fgfs-mga fury --no-carrier -n 2>&1)"
+has "$out" "--airport=KEZM" "no-carrier mode uses the default airport"
+
 out="$(fgfs-mga --lat 32.2 --lon -82.8 -n 2>&1)"
 has "$out" "--lat 32.2" "separate latitude value is preserved"
 has "$out" "--lon -82.8" "separate longitude value is preserved"
