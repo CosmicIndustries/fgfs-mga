@@ -3,8 +3,8 @@
 
 usage: patch_fgdata.py STAGE_DIR FGROOT BACKUP_DIR [--undo]
 
-Only files created by this installer are removed on undo. Existing destination
-assets are refused unless a prior installer manifest proves ownership.
+Existing destination assets are backed up before replacement. Undo restores
+pre-existing assets and removes only files first created by this installer.
 """
 import json
 import os
@@ -56,6 +56,17 @@ def save_manifest(path, data):
             os.remove(tmp)
 
 
+def validate_manifest(state):
+    if state.get("schema") != 1 or state.get("asset_files") != OURS:
+        raise SystemExit("ERROR: invalid or incompatible Aquila FGData install manifest")
+    created = state.get("created_files", [])
+    replaced = state.get("replaced_files", [])
+    if (len(set(created)) != len(created) or len(set(replaced)) != len(replaced)
+            or set(created) & set(replaced)
+            or not set(created + replaced).issubset(OURS)):
+        raise SystemExit("ERROR: manifest contains invalid asset ownership records")
+
+
 def main():
     if len(sys.argv) < 4:
         raise SystemExit("usage: patch_fgdata.py STAGE_DIR FGROOT BACKUP_DIR [--undo]")
@@ -71,64 +82,78 @@ def main():
     backup_models = os.path.join(backup, "fgdata/Aircraft/Generic/Human/Models")
     backup_nas = os.path.join(backup, "fgdata/Aircraft/Generic/Human/Nasal/walk.nas")
 
+    shared_backup_map = {
+        "walker-inc.xml": os.path.join(backup_models, "walker-inc.xml"),
+        "walker.xml": os.path.join(backup_models, "walker.xml"),
+        "Nasal/walk.nas": backup_nas,
+    }
+
     if undo:
         if not os.path.isfile(manifest_path):
             print("no Aquila FGData install manifest; nothing removed")
             return
         with open(manifest_path, encoding="utf-8") as fh:
             state = json.load(fh)
-        targets = state.get("created_files", [])
-        backups = state.get("backups", [])
-        # Validate all recovery sources before deleting or restoring anything.
-        backup_map = {
-            "walker-inc.xml": os.path.join(backup_models, "walker-inc.xml"),
-            "walker.xml": os.path.join(backup_models, "walker.xml"),
-            "Nasal/walk.nas": backup_nas,
-        }
-        missing = [key for key in backups if not os.path.isfile(backup_map[key])]
+        validate_manifest(state)
+        shared = state.get("shared_backups", [])
+        replaced = state.get("replaced_files", [])
+        missing = [key for key in shared if not os.path.isfile(shared_backup_map[key])]
+        missing += [rel for rel in replaced if not os.path.isfile(os.path.join(backup_models, rel))]
         if missing:
             raise SystemExit("ERROR: missing recovery backup(s); no files changed: " + ", ".join(missing))
-        for key in backups:
+
+        # Restore first; only after all backup sources have been validated do
+        # we remove installer-created files.
+        for key in shared:
             target = nas if key == "Nasal/walk.nas" else os.path.join(models, key)
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy2(backup_map[key], target)
+            shutil.copy2(shared_backup_map[key], target)
             print("restored", key)
-        for rel in targets:
+        for rel in replaced:
+            shutil.copy2(os.path.join(backup_models, rel), os.path.join(models, rel))
+            print("restored pre-existing", rel)
+        for rel in state.get("created_files", []):
             target = os.path.join(models, rel)
-            if os.path.isfile(target):
+            if os.path.isfile(target) or os.path.islink(target):
                 os.remove(target)
                 print("removed", rel)
         os.remove(manifest_path)
         print("Aquila FGData patch undone")
         return
 
-    # Preflight: verify all dependencies and anchors before creating backups or
-    # touching fgdata. This also prevents a partial copy from looking installed.
+    # Preflight every dependency and insertion point before modifying fgdata.
     for path in (inc, wlk, nas,
                  os.path.join(models, "outfit/flightsuit-m.ac"),
                  os.path.join(models, "outfit/flightsuit-f.ac")):
         if not os.path.isfile(path):
             raise SystemExit("ERROR: required FlightGear file missing: " + path)
     for rel in OURS:
-        if rel.endswith(".ac") and rel.startswith("outfit/"):
-            continue
+        if rel.startswith("outfit/") and rel.endswith(".ac"):
+            continue  # generated from the stock suit meshes below
         source = os.path.join(stage_models, rel)
         if not os.path.isfile(source):
             raise SystemExit("ERROR: staged Aquila asset missing: " + source)
 
-    manifest = None
     if os.path.isfile(manifest_path):
         with open(manifest_path, encoding="utf-8") as fh:
-            manifest = json.load(fh)
-        if manifest.get("created_files") != OURS:
-            raise SystemExit("ERROR: install manifest does not match this asset set; refusing update")
+            state = json.load(fh)
+        validate_manifest(state)
+        shared = state.get("shared_backups", [])
+        missing = [key for key in shared if not os.path.isfile(shared_backup_map[key])]
+        missing += [rel for rel in state["replaced_files"]
+                    if not os.path.isfile(os.path.join(backup_models, rel))]
+        if missing:
+            raise SystemExit("ERROR: missing recovery backup(s); refusing update: " + ", ".join(missing))
+        owned = set(state["created_files"]) | set(state["replaced_files"])
+        unowned_collisions = [rel for rel in OURS
+                              if rel not in owned and os.path.lexists(os.path.join(models, rel))]
+        if unowned_collisions:
+            raise SystemExit("ERROR: new destination collision(s); refusing to overwrite: " +
+                             ", ".join(unowned_collisions))
     else:
-        inc_text, wlk_text = read(inc), read(wlk)
+        inc_text, wlk_text, nas_text = read(inc), read(wlk), read(nas)
         if MARK in inc_text or MARK_H in inc_text or MARK in wlk_text:
-            raise SystemExit("ERROR: Aquila markers exist without an install manifest; refusing to guess file ownership")
-        collisions = [rel for rel in OURS if os.path.lexists(os.path.join(models, rel))]
-        if collisions:
-            raise SystemExit("ERROR: destination asset(s) already exist; refusing to overwrite: " + ", ".join(collisions))
+            raise SystemExit("ERROR: Aquila markers exist without an install manifest; refusing to guess ownership")
         if "<outfit4>Aircraft/Generic/Human/Models/outfit/coat-m.xml</outfit4>" not in inc_text:
             raise SystemExit("ERROR: walker-inc.xml outfit4 anchor not found")
         if "<!-- Outfits -->" not in inc_text:
@@ -140,32 +165,44 @@ def main():
         if "<outfit3>Aircraft/Generic/Human/Models/outfit/airliner-f.xml</outfit3>" not in wlk_text:
             raise SystemExit("ERROR: walker.xml female outfit anchor not found")
 
-        nas_text = read(nas)
-        backups = ["walker-inc.xml", "walker.xml"]
-        if 'var c_airspeed_mps = getprop("velocities/airspeed-kt") * 0.51444444;' in nas_text:
-            backups.append("Nasal/walk.nas")
-        # Create recovery snapshots before publishing the manifest.
+        created, replaced = [], []
+        for rel in OURS:
+            target = os.path.join(models, rel)
+            if os.path.lexists(target):
+                if os.path.islink(target) or not os.path.isfile(target):
+                    raise SystemExit("ERROR: refusing non-regular destination asset: " + target)
+                replaced.append(rel)
+            else:
+                created.append(rel)
+
+        shared = ["walker-inc.xml", "walker.xml"]
+        old_walker_velocity = 'var c_airspeed_mps = getprop("velocities/airspeed-kt") * 0.51444444;'
+        if old_walker_velocity in nas_text:
+            shared.append("Nasal/walk.nas")
+
+        # Snapshot all shared and replaced files before publishing ownership.
         os.makedirs(backup_models, exist_ok=True)
         shutil.copy2(inc, os.path.join(backup_models, "walker-inc.xml"))
         shutil.copy2(wlk, os.path.join(backup_models, "walker.xml"))
-        if "Nasal/walk.nas" in backups:
+        for rel in replaced:
+            target_backup = os.path.join(backup_models, rel)
+            os.makedirs(os.path.dirname(target_backup), exist_ok=True)
+            shutil.copy2(os.path.join(models, rel), target_backup)
+        if "Nasal/walk.nas" in shared:
             os.makedirs(os.path.dirname(backup_nas), exist_ok=True)
             shutil.copy2(nas, backup_nas)
-        manifest = {"schema": 1, "created_files": OURS, "backups": backups}
-        save_manifest(manifest_path, manifest)
 
-    # If a prior manifest exists, verify its recovery material before modifying.
-    backup_map = {
-        "walker-inc.xml": os.path.join(backup_models, "walker-inc.xml"),
-        "walker.xml": os.path.join(backup_models, "walker.xml"),
-        "Nasal/walk.nas": backup_nas,
-    }
-    missing = [key for key in manifest.get("backups", []) if not os.path.isfile(backup_map[key])]
-    if missing:
-        raise SystemExit("ERROR: missing recovery backup(s); no files changed: " + ", ".join(missing))
+        state = {
+            "schema": 1,
+            "asset_files": OURS,
+            "created_files": created,
+            "replaced_files": replaced,
+            "shared_backups": shared,
+        }
+        save_manifest(manifest_path, state)
 
-    # Copy new assets. The manifest has already recorded exactly what this
-    # operation owns, so an interrupted install can be safely undone.
+    # The manifest proves ownership and retains the first copies of replaced
+    # files across repeated installation runs.
     for rel in OURS:
         if rel.startswith("outfit/") and rel.endswith(".ac"):
             continue
@@ -195,7 +232,6 @@ def main():
                  "\t\t<property alias=\"../../../../appearence-props/outfit\"/>\n    <value>5</value>\n"
                  "   </equals>\n  </condition>\n </animation>\n")
         inc_text = inc_text.replace(anchor, block, 1)
-
     if MARK_H not in inc_text:
         anchor = "  <object-name>headgear3</object-name>\n </animation>"
         inc_text = inc_text.replace(anchor, "  <object-name>headgear3</object-name>\n  <object-name>headgear4</object-name>\n </animation>", 1)
@@ -205,7 +241,6 @@ def main():
                  "  <condition>\n   <equals>\n\t\t<property alias=\"../../../../appearence-props/headgear\"/>\n    <value>4</value>\n"
                  "   </equals>\n  </condition>\n </animation>\n\n")
         inc_text = inc_text.replace(anchor, block + anchor, 1)
-
     if MARK not in wlk_text:
         anchor = "<outfit3>Aircraft/Generic/Human/Models/outfit/airliner-f.xml</outfit3>"
         wlk_text = wlk_text.replace(anchor, anchor + "\n\t\t" + MARK +
@@ -219,7 +254,7 @@ def main():
     if old in nas_text:
         write(nas, nas_text.replace(old, new, 1))
     print("Aquila FGData patch installed")
-    
+
 
 if __name__ == "__main__":
     main()
