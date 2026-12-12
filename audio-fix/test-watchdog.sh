@@ -14,10 +14,10 @@ mkdir -p "$T/asound/card9/pcm0p/sub0" "$T/bin"
 S="$T/asound/card9/pcm0p/sub0/status"
 cat > "$T/bin/pactl" <<EOF
 #!/usr/bin/env bash
-if [[ "$1" == list ]]; then
+if [[ "\$1" == list ]]; then
   printf 'Sink #5\\n\\tState: RUNNING\\n\\tName: alsa_output.fake-hdmi.pro-output-0\\n\\t\\talsa.card = "9"\\n\\t\\talsa.device = "0"\\nSink #6\\n\\tState: SUSPENDED\\n\\tName: alsa_output.other\\n\\t\\talsa.card = "8"\\n\\t\\talsa.device = "0"\\n'
 else
-  echo "$*" >> "$T/calls"
+  echo "\$*" >> "$T/calls"
 fi
 EOF
 cat > "$T/bin/fsleep" <<EOF
