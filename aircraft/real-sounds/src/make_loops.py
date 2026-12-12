@@ -47,7 +47,7 @@ def profile(x):
     if len(x) < int(0.5 * RATE):
         raise ValueError("recording must be at least 0.5 seconds long to profile")
     n = int(0.5 * RATE)
-    for i in range(0, len(x) - n, n):
+    for i in range(0, len(x) - n + 1, n):
         seg = x[i:i + n]
         spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg))))
         f = np.fft.rfftfreq(len(seg), 1 / RATE)
