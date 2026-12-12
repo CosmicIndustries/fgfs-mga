@@ -395,4 +395,8 @@ if __name__ == "__main__":
         report("scramjet run to Mach 6 at 80,000 ft", ok_trim and b >= 5.9 and 75000 <= h <= 85000 and fu > 0,
                "reaches Mach %.2f%s; altitude %.0f ft; %.0f lb fuel left; trim %s" % (
                    b, (" (Mach 6 after %.0f s)" % t6) if t6 else "", h, fu, "PASS" if ok_trim else "FAIL"))
-    print("ALL PASS" if all(r[1] for r in RESULTS) else "SOME FAILED")
+    if all(result[1] for result in RESULTS):
+        print("ALL PASS")
+    else:
+        print("SOME FAILED")
+        sys.exit(1)
