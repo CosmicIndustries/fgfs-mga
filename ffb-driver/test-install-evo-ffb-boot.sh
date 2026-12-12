@@ -18,7 +18,12 @@ EOF
 cat > "$ROOT/bin/depmod" <<'EOF'
 #!/usr/bin/env bash
 printf 'depmod %s\n' "$*" >> "$FFB_TEST_LOG"
-[[ "${FAIL_DEPMOD:-0}" != 1 ]]
+if [[ "${FAIL_DEPMOD_ONCE:-0}" == 1 ]]; then
+  calls=$(wc -l < "$FFB_TEST_LOG")
+  [[ "$calls" -gt 1 ]]
+else
+  [[ "${FAIL_DEPMOD:-0}" != 1 ]]
+fi
 EOF
 cat > "$ROOT/bin/mv" <<'EOF'
 #!/usr/bin/env bash
@@ -108,12 +113,12 @@ pass 'vermagic mismatch is rejected before any installation'
 mkdir -p "$FFB_MODULE_ROOT/kernel-f/extra"
 printf 'old ffb module\n' > "$FFB_MODULE_ROOT/kernel-f/extra/hid_universal_pidff.ko"
 printf 'old ffb config\n' > "$FFB_CONFIG_ROOT/evo-ffb.conf"
-expect_failure env FFB_KERNEL_RELEASE=kernel-f FAIL_DEPMOD=1 \
+expect_failure env FFB_KERNEL_RELEASE=kernel-f FAIL_DEPMOD_ONCE=1 \
   bash "$INSTALLER" install
 [[ "$(cat "$FFB_MODULE_ROOT/kernel-f/extra/hid_universal_pidff.ko")" == 'old ffb module' ]] || fail 'failed install did not restore module'
 [[ "$(cat "$FFB_CONFIG_ROOT/evo-ffb.conf")" == 'old ffb config' ]] || fail 'failed install did not restore config'
 [[ ! -e "$FFB_STATE_ROOT/kernel-f" ]] || fail 'failed install left unusable state'
-pass 'depmod failure rolls back both replacements and clears partial state'
+pass 'transient depmod failure restores both replacements and clears partial state'
 
 # If restoring the previous module fails, keep all recorded recovery files.
 mkdir -p "$FFB_MODULE_ROOT/kernel-g/extra"
