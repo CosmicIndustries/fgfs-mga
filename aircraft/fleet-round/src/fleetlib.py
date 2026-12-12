@@ -24,11 +24,21 @@ class Obj:
         self.f = []  # (flags, mat, [idx...])
 
     def add_v(self, p):
-        self.v.append(tuple(p))
+        point = tuple(p)
+        if len(point) != 3 or not all(math.isfinite(float(value)) for value in point):
+            raise ValueError("vertex must contain three finite coordinates")
+        self.v.append(point)
         return len(self.v) - 1
 
     def face(self, idx, mat, flags=SMOOTH_2SIDED):
-        self.f.append((flags, mat, list(idx)))
+        indices = list(idx)
+        if len(indices) < 3:
+            raise ValueError("AC3D face must have at least three vertices")
+        if not isinstance(mat, int) or not 0 <= mat < len(MATERIALS):
+            raise ValueError("face material index %r is not defined" % (mat,))
+        if any(not isinstance(index, int) or index < 0 or index >= len(self.v) for index in indices):
+            raise ValueError("face contains an invalid vertex index")
+        self.f.append((flags, mat, indices))
 
 
 # ---------------------------------------------------------------- primitives
@@ -46,9 +56,28 @@ def ring_x(x, cy, cz, ry, rz, n=12, squash=1.0):
     return pts
 
 
+def _validate_rings(rings):
+    if len(rings) < 2:
+        raise ValueError("loft requires at least two rings")
+    point_count = len(rings[0])
+    if point_count < 3:
+        raise ValueError("loft rings must contain at least three points")
+    for ring_number, ring in enumerate(rings):
+        if len(ring) != point_count:
+            raise ValueError("loft ring %d has %d points; expected %d" %
+                             (ring_number, len(ring), point_count))
+        for point_number, point in enumerate(ring):
+            if len(point) != 3 or not all(math.isfinite(float(value)) for value in point):
+                raise ValueError("loft ring %d point %d is not a finite 3D coordinate" %
+                                 (ring_number, point_number))
+    return point_count
+
+
 def loft(obj, rings, mat, cap_start=True, cap_end=True, flags=SMOOTH_2SIDED):
-    """Join rings (each the same point count) with quads; cap the ends."""
-    n = len(rings[0])
+    """Join validated, equal-sized rings with quads; cap the ends."""
+    n = _validate_rings(rings)
+    if not isinstance(mat, int) or not 0 <= mat < len(MATERIALS):
+        raise ValueError("loft material index %r is not defined" % (mat,))
     base = []
     for r in rings:
         base.append([obj.add_v(p) for p in r])
@@ -109,9 +138,15 @@ def box(obj, cx, cy, cz, sx, sy, sz, mat):
 
 
 def cylinder(obj, p0, p1, r, mat, n=8):
-    """Round bar between two points."""
+    """Round bar between two points; invalid geometry fails before any vertices are added."""
+    if not math.isfinite(float(r)) or r <= 0:
+        raise ValueError("cylinder radius must be positive and finite")
+    if not isinstance(n, int) or n < 3:
+        raise ValueError("cylinder resolution must be an integer of at least three sides")
     d = [p1[i] - p0[i] for i in range(3)]
     L = math.sqrt(sum(c * c for c in d))
+    if not math.isfinite(L) or L <= 1e-9:
+        raise ValueError("cylinder endpoints must be distinct")
     d = [c / L for c in d]
     # any vector not parallel to d
     a = (0, 0, 1) if abs(d[2]) < 0.9 else (1, 0, 0)
@@ -145,6 +180,18 @@ def mirror_y(obj_src, name):
 
 # ---------------------------------------------------------------- writer
 def write_ac(path, objects):
+    """Validate all generated geometry before serializing the AC3D file."""
+    for obj in objects:
+        for point in obj.v:
+            if len(point) != 3 or not all(math.isfinite(float(value)) for value in point):
+                raise ValueError("object %s contains a non-finite or malformed vertex" % obj.name)
+        for flags, material, indices in obj.f:
+            if not isinstance(material, int) or not 0 <= material < len(MATERIALS):
+                raise ValueError("object %s contains undefined material index %r" %
+                                 (obj.name, material))
+            if len(indices) < 3 or any(not isinstance(index, int) or index < 0 or index >= len(obj.v)
+                                       for index in indices):
+                raise ValueError("object %s contains an invalid face index list" % obj.name)
     out = ["AC3Db"]
     for name, rgb, amb, emis, spec, shi, trans in MATERIALS:
         e = [c * emis for c in rgb]
