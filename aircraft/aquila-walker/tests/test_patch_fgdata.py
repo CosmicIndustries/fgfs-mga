@@ -41,8 +41,8 @@ class AquilaFGDataPatchTests(unittest.TestCase):
         os.makedirs(os.path.join(fgroot, "Aircraft", "Generic", "Human", "Nasal"), exist_ok=True)
 
         for rel in OURS:
-            if rel.endswith(".ac"):
-                continue
+            if rel in ("outfit/aquila-flightsuit-m.ac", "outfit/aquila-flightsuit-f.ac"):
+                continue  # These two meshes are regenerated from the stock suit.
             with open(os.path.join(stage_models, rel), "w", encoding="utf-8") as fh:
                 fh.write("staged:" + rel)
 
