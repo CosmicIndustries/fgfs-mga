@@ -157,26 +157,88 @@ def engine_xml(e):
     return "\n".join(out) + "\n"
 
 
+def _hermite(y0, slope0, y1, t):
+    """Cubic Hermite interpolation with a zero slope at the end point."""
+    t2 = t * t
+    t3 = t2 * t
+    return ((2 * t3 - 3 * t2 + 1) * y0
+            + (t3 - 2 * t2 + t) * slope0
+            + (-2 * t3 + 3 * t2) * y1)
+
+
+def _cl_at_alpha(alpha, cla, alpha_stall, clmax, clmin, cl0):
+    """Continuous, signed lift curve; alpha and alpha_stall are radians."""
+    ar = abs(alpha)
+    positive = alpha >= 0.0
+    end_cl = clmax if positive else clmin
+
+    if ar <= alpha_stall:
+        # Preserve CL0 at zero and CLa as the local slope, while meeting the
+        # declared positive/negative stall coefficient with zero slope.
+        t = ar / alpha_stall
+        slope0 = (1.0 if positive else -1.0) * cla * alpha_stall
+        return _hermite(cl0, slope0, end_cl, t)
+
+    # Smooth post-stall decay to zero at +/-90 degrees. The cosine segment
+    # joins the pre-stall curve with zero slope and avoids the old CL0 step
+    # at +/-20 degrees.
+    u = (ar - alpha_stall) / (math.pi / 2.0 - alpha_stall)
+    return end_cl * 0.5 * (1.0 + math.cos(math.pi * u))
+
+
 def cl_tables(a):
-    """Lift: CL(alpha) at low speed times a Mach factor."""
-    cla, al_s, clmax = a["CLa"], math.radians(a["alpha_stall"]), a["CLmax"]
+    """Build continuous CL(alpha) and Mach-factor lookup tables.
+
+    CLa is the small-angle lift slope, alpha_stall is the positive stall
+    breakpoint, CLmax is the positive peak coefficient, and CL0 is the
+    zero-angle coefficient. CLmin may optionally define the negative-stall
+    coefficient; otherwise the negative branch uses the linear CLa projection
+    at -alpha_stall. This is an empirical coefficient model, not CFD.
+    """
+    cla = float(a["CLa"])
+    alpha_stall_deg = float(a["alpha_stall"])
+    clmax = float(a["CLmax"])
+    cl0 = float(a.get("CL0", 0.0))
+    mach_cl_cap = float(a.get("mach_cl_cap", 1.5))
+
+    values = (cla, alpha_stall_deg, clmax, cl0, mach_cl_cap)
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("lift-table inputs must be finite")
+    if cla <= 0.0:
+        raise ValueError("CLa must be positive")
+    if not 0.0 < alpha_stall_deg < 90.0:
+        raise ValueError("alpha_stall must be between 0 and 90 degrees")
+    if clmax <= 0.0 or cl0 >= clmax:
+        raise ValueError("CLmax must be positive and greater than CL0")
+    if mach_cl_cap <= 0.0:
+        raise ValueError("mach_cl_cap must be positive")
+
+    alpha_stall = math.radians(alpha_stall_deg)
+    clmin = float(a.get("CLmin", cl0 - cla * alpha_stall))
+    if not math.isfinite(clmin) or clmin >= cl0:
+        raise ValueError("CLmin must be finite and less than CL0")
+
+    # Keep a symmetric base grid, but always insert the aircraft's actual
+    # positive and negative stall breakpoints as exact lookup-table knots.
+    base_angles = (-90, -60, -45, -40, -35, -30, -25, -20, -15, -10, -5,
+                   0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 60, 90)
+    angles_deg = sorted(set(base_angles + (-alpha_stall_deg, alpha_stall_deg)))
     rows = []
-    for d in (-90, -45, -30, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 60, 90):
-        r = math.radians(d)
-        s = 1 if r >= 0 else -1; ar = abs(r)
-        if ar <= al_s: cl = cla * ar
-        elif ar <= math.radians(45): cl = clmax - (clmax * 0.35) * (ar - al_s) / (math.radians(45) - al_s)
-        else: cl = clmax * 0.65 * (math.radians(90) - ar) / math.radians(45)
-        cl = min(cl, clmax) if ar <= al_s else cl
-        rows.append((r, s * cl + (a.get("CL0", 0) if abs(d) <= 20 else 0)))
+    for degrees in angles_deg:
+        alpha = math.radians(degrees)
+        cl = _cl_at_alpha(alpha, cla, alpha_stall, clmax, clmin, cl0)
+        rows.append((alpha, cl))
+
     mrows = []
     for M in (0, 0.4, 0.6, 0.8, 0.9, 0.95, 1.05, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0):
-        if M <= 0.9: f = 1 / math.sqrt(1 - min(M, 0.9) ** 2)
-        elif M < 1.2: f = 2.29 + (sup(1.2, cla) - 2.29) * (M - 0.9) / 0.3
-        else: f = sup(M, cla)
-        mrows.append((M, min(f, a.get("mach_cl_cap", 1.5))))
+        if M <= 0.9:
+            f = 1 / math.sqrt(1 - min(M, 0.9) ** 2)
+        elif M < 1.2:
+            f = 2.29 + (sup(1.2, cla) - 2.29) * (M - 0.9) / 0.3
+        else:
+            f = sup(M, cla)
+        mrows.append((M, min(f, mach_cl_cap)))
     return rows, mrows
-
 
 def sup(M, cla):
     return min(1.4, (4 / math.sqrt(M * M - 1)) / cla)
