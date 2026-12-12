@@ -216,9 +216,10 @@ def genome(prof, N, kmax=64):
     pw = amp ** 2
     even = float(pw[ks % N == 0].sum())
     odd = float(pw[ks % N != 0].sum())
-    # JSON has no standard NaN/Infinity values. null marks the ratio undefined
-    # when the firing-harmonic energy is absent.
-    out["unevenness_amp_ratio"] = float(np.sqrt(odd / even)) if even > 0 else None
+    # Treat energy at floating-point noise level as absent. JSON has no
+    # standard NaN/Infinity values, so an undefined ratio is emitted as null.
+    even_floor = np.finfo(np.float64).eps * max(even + odd, np.finfo(np.float64).tiny) * 16.0
+    out["unevenness_amp_ratio"] = float(np.sqrt(odd / even)) if even > even_floor else None
     out["_keep"] = keep
     return out
 
