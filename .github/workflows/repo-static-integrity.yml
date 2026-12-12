@@ -97,3 +97,9 @@ jobs:
 
       - name: Generate all fleet-round aircraft geometry
         run: python aircraft/fleet-round/src/gen_fleet.py "$RUNNER_TEMP/fleet-round-built"
+
+      - name: Run Aquila walker include-generation tests
+        run: python -m unittest discover -s aircraft/aquila-walker/tests -p 'test_*.py' -v
+
+      - name: Generate agricultural formation add-on meshes
+        run: python aircraft/cosmic-ag-docking-addons/gen_formation_addons.py "$RUNNER_TEMP/ag-formation-addons"
