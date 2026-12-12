@@ -39,6 +39,15 @@ class AudioToolTests(unittest.TestCase):
         self.assertEqual(result.size, int(0.5 * make_loops.RATE))
         self.assertTrue(np.isfinite(result).all())
 
+    def test_profile_reports_an_exact_half_second_recording(self):
+        import contextlib
+        import io
+        samples = np.sin(2 * np.pi * 200 * np.arange(int(0.5 * make_loops.RATE)) / make_loops.RATE)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            make_loops.profile(samples)
+        self.assertIn("0.0 s", output.getvalue())
+
     def test_wav_writer_rejects_empty_audio(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaisesRegex(ValueError, "non-empty finite"):
