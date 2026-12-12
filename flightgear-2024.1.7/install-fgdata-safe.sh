@@ -63,7 +63,8 @@ root = "fgdata_2024_1"
 
 
 def reject(message, member):
-    raise SystemExit("ERROR: %s: %s" % (message, member.name))
+    print("ERROR: %s: %s" % (message, member.name), file=sys.stderr)
+    raise SystemExit(74)
 
 
 with tarfile.open(archive, "r:xz") as tf:
