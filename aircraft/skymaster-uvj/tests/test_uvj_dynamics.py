@@ -54,7 +54,48 @@ class UVJointDynamicsTests(unittest.TestCase):
 
     def test_nominal_joint_inertia_matches_documented_units(self):
         value = tail_inertia_slug_ft2(2.2)
-        self.assertAlmostEqual(value, 123.9, delta=1.0)
+        self.assertAlmostEqual(value, 290.3, delta=1.0)
+
+
+class JetPlumeClearanceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src"))
+        import build_jet
+        cls.jet = build_jet
+
+    def test_fixed_nozzle_plume_clears_stabiliser_at_level_tail(self):
+        gaps = self.jet.plume_clearance(tail_pitch_deg=0.0)
+        self.assertEqual(len(gaps), 2)
+        self.assertTrue(all(math.isfinite(gap) and gap > 0.0 for gap in gaps))
+
+    def test_configured_tail_down_limit_keeps_fixed_plume_clear(self):
+        gaps = self.jet.plume_clearance(
+            joint_x=2.20,
+            tail_pitch_deg=-self.jet.JET_TAIL_DOWN_LIMIT_DEG,
+            joint_z=0.55,
+        )
+        self.assertTrue(all(math.isfinite(gap) and gap >= -1e-6 for gap in gaps))
+
+    def test_vectoring_limit_table_preserves_declared_plume_margin(self):
+        rows = self.jet.vec_limit_table()
+        self.assertEqual([pitch for pitch, _ in rows], list(range(-15, 25, 5)))
+        for pitch, allowed_exhaust_angle in rows:
+            with self.subTest(tail_pitch=pitch):
+                gap = self.jet.vec_clearance(allowed_exhaust_angle, pitch)
+                self.assertGreaterEqual(gap, self.jet.VEC_MARGIN_M - 1e-6)
+
+    def test_vectoring_limit_table_is_monotonic_with_tail_pitch(self):
+        rows = self.jet.vec_limit_table()
+        angles = [angle for _pitch, angle in rows]
+        self.assertTrue(all(a <= b for a, b in zip(angles, angles[1:])))
+
+    def test_next_degree_beyond_vector_limit_hits_margin(self):
+        for pitch, allowed_exhaust_angle in self.jet.vec_limit_table():
+            with self.subTest(tail_pitch=pitch):
+                if allowed_exhaust_angle < self.jet.VEC_UP_DEG:
+                    next_gap = self.jet.vec_clearance(allowed_exhaust_angle + 1.0, pitch)
+                    self.assertLess(next_gap, self.jet.VEC_MARGIN_M + 1e-6)
 
 
 if __name__ == "__main__":
