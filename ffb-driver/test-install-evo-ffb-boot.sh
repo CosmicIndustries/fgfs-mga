@@ -110,6 +110,7 @@ expect_failure env FFB_KERNEL_RELEASE=kernel-e TEST_VERMAGIC=wrong \
 pass 'vermagic mismatch is rejected before any installation'
 
 # depmod failure rolls back the module and config replacements.
+: > "$FFB_TEST_LOG"
 mkdir -p "$FFB_MODULE_ROOT/kernel-f/extra"
 printf 'old ffb module\n' > "$FFB_MODULE_ROOT/kernel-f/extra/hid_universal_pidff.ko"
 printf 'old ffb config\n' > "$FFB_CONFIG_ROOT/evo-ffb.conf"
