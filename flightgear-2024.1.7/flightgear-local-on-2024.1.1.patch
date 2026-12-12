@@ -755,8 +755,8 @@ index 3f0ce7630..a527aadff 100644
 +                    width: (parent.width - Style.margin) / 2
 +                    height: Style.strutSize * 0.68
 +                    font.pixelSize: Style.baseFontPixelSize
-+                    text: qsTr("MGA / KMCN")
-+                    onClicked: Qt.openUrlExternally("https://www.openstreetmap.org/?mlat=32.6928&mlon=-83.6492#map=12/32.6928/-83.6492")
++                    text: qsTr("MGA / KEZM")
++                    onClicked: Qt.openUrlExternally("https://www.openstreetmap.org/?mlat=32.2133&mlon=-83.1283#map=13/32.2133/-83.1283")
 +                }
 +                Button {
 +                    width: (parent.width - Style.margin) / 2

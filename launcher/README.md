@@ -50,6 +50,49 @@ Left alone: `/usr/local/bin/fgfs` and the three system FlightGear menu entries (
 Archived by `archive-downloads.sh`: the old `fgfs-mga-training` copy (KCON + R44), `fg_aeonwave_3124_compat_build.sh`, `fg_aeonwave_3124_zeroxml_fix.sh`, `fg_aeonwave_audio_triage.sh` (all aimed at a `build-aeonwave-3124` folder that's no longer on the board), `fg_aircraft_launcher_cleanup.py`, `fg_aircraft_search_path_dedup.py`, `fg_aircraft_sweeper.py`, and the `cosmicindustries.github.io-*.log`.
 Kept: the four `patch_launcher_*.py` (needed again if the FG source is reset), and `FG_INTEGRATION_README.md`, `fg_telemetry_out.xml`, `fg_weather_in.xml`.
 
+## Sky at altitude (Dec 10)
+FlightGear's ALS haze treats the air above the boundary layer as one uniform haze, so from a jet at 30,000 to
+100,000 ft the ground below is veiled white, and past the scenery FlightGear draws (about 30 km) the ground is
+one flat haze colour. fgfs-mga now passes a small sky overlay with `--data` (FlightGear looks there before
+FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shaders and changes them.
+- `Shaders/hazes.frag`: above 6 km (about 20,000 ft) the haze thins with the mean air density of the column
+  below the eye (scale height 8.5 km): 1.0 at 6 km, 0.45 at 80,000 ft, never below 0.3. Lower down nothing changes.
+- `Effects/stars.eff`: stars are drawn as 2-pixel points. A real star is a point, but one dim pixel on a 1280x720
+  screen (about 3 arcminutes) can't show how bright it is, so most stars were lost. Positions, brightness cutoffs and
+  the moon's position and phase are FlightGear's own (Yale Bright Star Catalog; checked against an ephemeris).
+- `Shaders/skydome-ALS.frag`: from above the haze layer, the ground past the drawn scenery shows through the
+  haze (darker and bluer looking down, hazy and bright toward the horizon) with the same thinning.
+- The installer writes it to `~/.local/share/fgfs-mga/sky-overlay` from your FlightGear data. fgfs-mga only uses it
+  when it was made from the same FlightGear data version; `--no-sky` (or `SKY=0` in the config) flies without it.
+- Moon: FlightGear lit it with the scene's sun light, which it darkens at night, so the full moon was dim grey.
+  The overlay lights it by the sun's direction alone (Lommel-Seeliger, so the full moon stays bright to its edge) and
+  takes its colours from FlightGear's own measured lunar map (Textures/Sky/moon_color.png).
+- Aurora from live space weather: fgfs-mga reads the latest observed planetary Kp index (NOAA SWPC,
+  cached 20 min, under 6 h old when offline, else no aurora) and `mga-aurora.nas` turns on FlightGear's own ALS
+  aurora only where it would really be seen: under the auroral oval (equatorward edge about 66 - 2 x Kp degrees
+  geomagnetic) it fills the sky, up to 6 degrees further out it sits low on the poleward horizon, elsewhere
+  nothing. Over Georgia (about 41 deg geomagnetic) that takes a Kp 8-9 storm, as in May 2024. Live Kp is only used
+  while the sim clock is within 3 hours of real time. The overlay aims it at the magnetic pole (FlightGear drew it
+  toward the sun's azimuth) and draws it 3.5x brighter, like the stars, so it shows on a small screen.
+  Southern-hemisphere aurora isn't drawn yet. `--no-live-sky` or LIVE_SKY=0 turns it off.
+- Sunspots: today's, from NASA SDO's latest visible-light image (HMI intensitygram, cached 6 h; offline the last
+  one stays). space-weather.py turns it into the sun texture (FlightGear's size and colour, a clean round edge,
+  lifted toward white because a screen can't show the sun's brightness). It needs the FlightGear patch
+  `flightgear-2024.1.7/flightgear-sky-texture-path.patch`, which lets the overlay supply the sky textures (it links
+  FlightGear's own). FlightGear's glare quads still draw over the disc, so the spots are easiest to see when the sun
+  is low and dim, and at a narrow field of view.
+- Sun colour: FlightGear's estimate left the sun nearly white at sunset. The SimGear patch
+  `flightgear-2024.1.7/simgear-sky-sun-color.patch` (simgear/scene/sky/oursun.cxx) colours it from the real
+  extinction along its path through the air (Rayleigh plus haze from the visibility, Beer-Lambert), so it is warm
+  white high up and orange to red near the horizon, and less red from altitude where the path is shorter.
+  This is in the SimGear build, so --no-sky doesn't turn it off.
+- Sun and moon sizes: FlightGear drew them at their mean sizes (0.533 and 0.518 deg) every day.
+  `flightgear-2024.1.7/flightgear-sky-sun-moon-distance.patch` (src/Viewer/renderer.cxx) places them at the real
+  distance for the date from FlightGear's own ephemeris, so the moon goes 0.49 to 0.57 deg and the sun 0.524 to
+  0.542 deg. Parallax was already right. This is in the FlightGear build, so --no-sky doesn't turn it off.
+- Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
+  100,000 ft), and above about 200,000 ft the ground past the scenery is black (FlightGear's own space colour).
+
 ## 1.3.0 (Nov 24): FlightGear launcher pages
 
 These live in the FlightGear source patch (`flightgear-2024.1.7/`), so they arrive with the rebuilt `fgfs`.

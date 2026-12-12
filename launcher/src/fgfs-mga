@@ -8,6 +8,21 @@
 #   fgfs-mga list                  aircraft, presets, builds and tools, and what's installed
 #   fgfs-mga audit                 read-only scan for every FlightGear launcher on this machine
 #   fgfs-mga raw [options] -- ARGS fgfs + add-ons + ARGS, nothing else
+#   fgfs-mga demo [NAME] [JET] [options]  demos with the Cosmic jets (no NAME: list them)
+#       catapult   F/A-XX on the Nimitz's catapult 1: launch bar, run-up on the holdback, shot, climb-out
+#       trap       F/A-XX 1.5 nm behind the Nimitz: automatic carrier landing onto the wires
+#       walker     F/A-XX at KEZM: the pilot climbs out in the Aquila jet helmet, orbit view
+#     JET: faxx (default), vectis, yfq42, fury for catapult and trap; any Cosmic crewed jet for walker
+#     (f47 faxx x59 sr72 b21 x66 x57). Carrier demos use 15 kt of wind down the angled deck, which with the
+#     ship's own speed gives the 25 to 30 kt over the deck that carriers make for launches and recoveries.
+#   fgfs-mga carrier [JET] [deck] [options]  start a carrier jet on the Nimitz and fly it yourself, no demo:
+#       on catapult 1 with the launch bar down (default), or parked on deck (deck). The ship sits in the area the
+#       USNI News Fleet Tracker gave for the real Nimitz (a rough area, about weekly; a newer one goes in
+#       ~/.config/fgfs-mga/carrier-area as "AREA|YYYY-MM-DD"), with the real weather and time there, and it
+#       steams into the real wind.
+#       Same as: fgfs-mga JET --carrier   or   fgfs-mga JET --carrier-deck. The carrier jets (faxx vectis
+#       yfq42 fury) start on catapult 1 anyway; --airport ICAO (or --land for KEZM) starts them on land.
+#       The launcher window's Location page lists the same ship as USS Nimitz.
 #   fgfs-mga legacy [aeonwave] ... run your original training launcher from the backup
 # Tools (your own scripts, kept as they were):
 #   fgfs-mga gui [low|balanced|visual]  FlightGear's own launcher window (was fg-rock5b)
@@ -23,7 +38,7 @@
 #
 # Words can come in any order:  fgfs-mga seminole fast   =   fgfs-mga fast seminole
 #
-# Aircraft: warrior archer arrow seminole seneca cabri r22 r44 citabria decathlon zlin
+# Aircraft: warrior archer archer-trainer arrow seminole seneca cabri r22 r44 citabria decathlon zlin
 #           c182 c182rg pa18 c337 dromader agcat at502b at802 an2   (or any aircraft id, e.g. c172p)
 # Presets:  fast balanced training high   (default: balanced)
 #           also accepted: low performance medium visual quality ultra lesson
@@ -42,6 +57,8 @@
 #       --addons "A B"      load only these add-ons (folder names or full paths)
 #       --input MODE        event (default: Saitek sticks on this kernel) | joystick | both | off
 #       --no-photoscenery   don't turn on the photoscenery overlay
+#       --no-sky            FlightGear's own sky and haze (leave out the fgfs-mga sky overlay)
+#       --no-live-sky       no live space weather (aurora from NOAA's Kp index)
 #       --no-terrasync      don't download scenery
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
@@ -55,7 +72,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.2.0"
+VERSION="1.3.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -85,12 +102,17 @@ OPENAL_DEVICE=""                    # source/system builds: sound device, empty 
 ADDON_ROOT=""                       # old setting; if set, the only add-on folder searched
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
-ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist"
+ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
                                     #   frozen (PipeWire says RUNNING, the card stopped; HDMI 1, Nov 2026). 0 = off
 PHOTOSCENERY=1                      # turn on the photoscenery overlay when Scenery-Addons/Orthophotos exists
+SKY=1                               # fgfs-mga sky overlay: above 20,000 ft the haze thins with the air and the
+                                    #   ground past the drawn scenery shows through it (0 = FlightGear's own sky)
+SKY_OVERLAY=""                      # empty = ~/.local/share/fgfs-mga/sky-overlay (a FlightGear --data folder)
+LIVE_SKY=1                          # with the sky overlay: aurora from the live NOAA Kp index (needs the network;
+                                    #   offline: cache under 6 h old, else no aurora). 0 = off
 DEVELOPER=0                         # 1 = FlightGear developer mode (shows developer alerts, e.g. one
                                     #     "texture size not a power-of-two" line per GUI image)
 FFB="auto"                          # force feedback bridge: auto = on when the Evo Force has its force-feedback
@@ -122,18 +144,19 @@ if [[ -z "$FG_SCENERY_DIRS" ]]; then
 fi
 
 PRESETS="fast balanced training high"
-FLEET_NAMES="warrior archer arrow seminole seneca cabri r22 r44 citabria decathlon zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2"
+FLEET_NAMES="warrior archer archer-trainer arrow seminole seneca cabri r22 r44 citabria decathlon zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2"
 
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'fgfs-mga: %s\n' "$*" >&2; }
 die()  { printf 'fgfs-mga: %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,48p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,63p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # Short name -> "folder id". Same table the old fgfs-mga-fleet used.
 fleet_map() {
   case "$1" in
     warrior)                 echo "PA28 PA28-161-160" ;;
-    archer)                  echo "PA28 PA28-161-180" ;;
+    archer)                  echo "PA28 PA28-181-MGA"  ;;
+    archer-trainer|archertrainer|trainer) echo "PA28 PA28-181-MGA-trainer" ;;
     arrow|pa28r)             echo "PA28 PA28R-201" ;;
     seminole|pa44)           echo "SenecaII PA44-180" ;;
     seneca)                  echo "SenecaII SenecaII" ;;
@@ -193,7 +216,7 @@ resolve_aircraft() {
         if [[ -f "$AC_DIR/$id-set.xml" ]]; then
           AC_ID="$id"
         else
-          f="$(find "$AC_DIR" -maxdepth 1 -name '*-set.xml' -print 2>/dev/null | sort | head -n 1)"
+          f="$(find "$AC_DIR/" -maxdepth 1 -name '*-set.xml' -print 2>/dev/null | sort | head -n 1)"
           [[ -n "$f" ]] || return 1
           f="${f##*/}"; AC_ID="${f%-set.xml}"
         fi
@@ -204,13 +227,13 @@ resolve_aircraft() {
   fi
   # Not a short name: treat it as an aircraft id (the part before -set.xml).
   while IFS= read -r root; do
-    f="$(find "$root" -maxdepth 2 -name "$want-set.xml" -print -quit 2>/dev/null)"
+    f="$(find -L "$root" -maxdepth 2 -name "$want-set.xml" -print -quit 2>/dev/null)"
     if [[ -n "$f" ]]; then AC_DIR="$(dirname "$f")"; AC_ID="$want"; return 0; fi
   done < <(aircraft_roots)
   # Or a folder name (e.g. R44): use its first -set.xml.
   while IFS= read -r root; do
     if [[ -d "$root/$want" ]]; then
-      f="$(find "$root/$want" -maxdepth 1 -name '*-set.xml' -print 2>/dev/null | sort | head -n 1)"
+      f="$(find "$root/$want/" -maxdepth 1 -name '*-set.xml' -print 2>/dev/null | sort | head -n 1)"
       [[ -n "$f" ]] || continue
       AC_DIR="$root/$want"; f="${f##*/}"; AC_ID="${f%-set.xml}"; return 0
     fi
@@ -330,9 +353,15 @@ run_tool() {
     [[ -x "$f" ]] && exec "$f" "$@"
     exec bash "$f" "$@"
   fi
-  if [[ "$sub" == gui ]]; then          # no fg-rock5b: open FlightGear's own launcher
-    DRY=${DRY:-0}; pick_binary system; export FG_HOME="$FG_HOME_DIR"
-    exec "$BIN" --launcher "$@"
+  if [[ "$sub" == gui ]]; then          # native launcher on the same AeonWave stack as flight sessions
+    DRY=${DRY:-0}
+    pick_binary aeonwave
+    export FG_HOME="$FG_HOME_DIR"
+    # Keep the spatial-audio backend, output device and PipeWire quantum when
+    # the native launcher later starts the simulator from its Fly button.
+    exec "$BIN" --launcher \
+      --prop:/sim/sound/backend=aeonwave \
+      --sound-device="$AEONWAVE_DEVICE" "$@"
   fi
   die "the $sub tool ($(tool_file "$sub")) isn't on this machine"
 }
@@ -632,6 +661,69 @@ do_legacy() {
   exec bash "$f" "$@"
 }
 
+# ---------- live carrier: the Nimitz in the area USNI News last reported ----------
+# The Navy doesn't publish where its carriers are. The closest public source is the USNI News Fleet and Marine
+# Tracker, a rough area (e.g. "the Western Atlantic") about once a week. This puts FlightGear's Nimitz in open
+# water in that area, as its own scenario in $FG_HOME/Scenarios, so the launcher's Location page lists it too.
+# The feed reader is the mga-carrier-live add-on's carrier-live.py.
+CARRIER_LIVE_NAME="USS Nimitz"   # must be part of "USS Nimitz TACAN" (carrier_nav.dat) for its TACAN to work
+carrier_live() {   # prints "lat lon|area|date"; writes the scenario unless $1 = 1 (dry run)
+  mkdir -p "$FG_HOME_DIR/Scenarios" 2>/dev/null
+  local dir; dir="$(find_addon mga-carrier-live)" || { warn "the mga-carrier-live add-on isn't installed (looked in: $ADDON_DIRS)"; return 1; }
+  python3 "$dir/carrier-live.py" "$FG_ROOT_DIR/AI/nimitz_demo.xml" "$FG_HOME_DIR/Scenarios/cosmic-carrier-live.xml" \
+    "${CONF%/*}/carrier-area" "${1:-0}" "$CARRIER_LIVE_NAME"
+}
+
+# ---------- demos ----------
+jet_id() {
+  case "${1,,}" in
+    faxx|f/a-xx|fa-xx) echo Cosmic-FAXX ;;  vectis) echo Cosmic-Vectis ;;  yfq42|yfq-42|yfq-42a) echo Cosmic-YFQ42 ;;
+    fury|yfq44|yfq-44|yfq-44a) echo Cosmic-YFQ44 ;;  f47|f-47) echo Cosmic-F47 ;;  x59|x-59) echo Cosmic-X59 ;;
+    sr72|sr-72) echo Cosmic-SR72 ;;  b21|b-21) echo Cosmic-B21 ;;  x66|x-66|x-66a) echo Cosmic-X66 ;;  x57|x-57) echo Cosmic-X57 ;;
+    *) echo "$1" ;;
+  esac
+}
+do_carrier() {   # fgfs-mga carrier [JET] [cat|deck] [options]
+  local jet="" where="--carrier" rest=() a
+  for a in "$@"; do   # deck/cat anywhere; the first other word that isn't a preset is the jet; the rest goes on
+    case "${a,,}" in
+      deck|park|parked) where="--carrier-deck" ;;
+      cat|catapult)     where="--carrier" ;;
+      -*)               rest+=("$a") ;;
+      *) if [[ -z "$jet" ]] && ! is_preset "$a"; then jet="$a"; else rest+=("$a"); fi ;;
+    esac
+  done
+  exec "$0" "$(jet_id "${jet:-faxx}")" "$where" "${rest[@]}"
+}
+do_demo() {
+  local d="${1:-}"; [[ $# -gt 0 ]] && shift
+  local jet="faxx"
+  if [[ -n "${1:-}" && "${1:0:1}" != "-" ]] && ! is_preset "$1"; then jet="$1"; shift; fi
+  local id; id="$(jet_id "$jet")"
+  local vapp=140    # approach airspeed at the start of the carrier landing, kt (the jet's own approach speed)
+  case "$id" in Cosmic-YFQ42) vapp=150 ;; Cosmic-YFQ44) vapp=125 ;; esac
+  # the carrier demos use the same ship as the carrier start: the Nimitz in its last reported area
+  local a dry=0; for a in "$@"; do [[ "$a" == -n || "$a" == --dry-run ]] && dry=1; done
+  case "$d" in catapult|cat|launch|trap|landing|recovery) carrier_live "$dry" >/dev/null 2>&1 ;; esac
+  case "$d" in
+    ""|list|help)
+      say "Demos (fgfs-mga demo NAME [JET] [options]):"
+      say "  catapult   on the Nimitz's catapult 1: launch bar, run-up on the holdback, shot, climb-out to 1,500 ft"
+      say "  trap       1.5 nm behind the Nimitz: automatic carrier landing onto the wires (30% fuel)"
+      say "  walker     at KEZM: the pilot climbs out in the Aquila jet helmet, orbit view"
+      say "JET for catapult and trap: faxx (default), vectis, yfq42, fury. In flight, the Cosmic menu has the same two"
+      say "carrier demos."; exit 0 ;;
+    catapult|cat|launch)
+      exec "$0" "$id" "$@" --carrier="$CARRIER_LIVE_NAME" --parkpos=cat-1 --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=catapult ;;
+    trap|landing|recovery)
+      exec "$0" "$id" "$@" --carrier="$CARRIER_LIVE_NAME" --carrier-position=FLOLS --offset-distance=1.5 --vc=$vapp --in-air \
+        --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=trap ;;
+    walker|helmet)
+      exec "$0" "$id" "$@" --timeofday=noon --prop:/sim/cosmic/demo=walker ;;
+    *) die "no demo called '$d' (fgfs-mga demo lists them)" ;;
+  esac
+}
+
 # ---------- argument parsing ----------
 DRY=0
 MODE=run
@@ -640,9 +732,13 @@ case "${1:-}" in
   audit)   shift; do_audit; exit 0 ;;
   legacy)  shift; do_legacy "$@" ;;
   raw)     shift; MODE=raw ;;
+  demo|demos) shift; do_demo "$@" ;;
+  carrier) shift; do_carrier "$@" ;;
   gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test)
            DRY=0; t="$1"; shift
            [[ "${1:-}" == -n || "${1:-}" == --dry-run ]] && { DRY=1; shift; }
+           # the launcher window's Location page lists USS Nimitz: move it to the latest reported area first
+           [[ "$t" == gui ]] && (( ! DRY )) && { carrier_live >/dev/null 2>&1 || true; }
            run_tool "$t" "$@" ;;
   version|--version) say "fgfs-mga $VERSION"; exit 0 ;;
   help|-h|--help) usage; exit 0 ;;
@@ -671,7 +767,7 @@ fi
 
 AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0
 INPUT="$INPUT_MODE"
-TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"
+TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0
 
 need() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
 while [[ "$MODE" == run && $# -gt 0 ]]; do
@@ -679,12 +775,15 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     -a|--aircraft) need "$@"; AIRCRAFT="$2"; shift ;;
     --aircraft=*)  AIRCRAFT="${1#*=}" ;;
     -p|--preset)   need "$@"; PRESET="$2"; shift ;;
-    --airport)     need "$@"; AIRPORT="$2"; shift ;;
-    --airport=*)   AIRPORT="${1#*=}" ;;
+    --airport)     need "$@"; AIRPORT="$2"; PLACE_GIVEN=1; shift ;;
+    --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1 ;;
     --runway)      need "$@"; RUNWAY="$2"; shift ;;
     --runway=*)    RUNWAY="${1#*=}" ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
     --build=*)     AUDIO="${1#*=}" ;;
+    --carrier)     CARRIER_START=cat ;;      # (--carrier=NAME still goes to fgfs as it is)
+    --carrier-deck|--deck) CARRIER_START=deck ;;
+    --no-carrier|--land) PLACE_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
     --telemetry)   TELEMETRY=1 ;;
     --weather-in)  WEATHER_IN=1 ;;
     --aeonwave)    AUDIO=aeonwave ;;
@@ -698,6 +797,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --input)       need "$@"; INPUT="$2"; shift ;;
     --input=*)     INPUT="${1#*=}" ;;
     --no-photoscenery) PHOTOSCENERY=0 ;;
+    --no-sky)      SKY=0 ;;
+    --no-live-sky) LIVE_SKY=0 ;;
     --fullscreen)  FULLSCREEN=1 ;;
     --window)      need "$@"; WINDOW="$2"; shift ;;
     --fps)         FPS=1 ;;
@@ -720,6 +821,12 @@ done
 pick_binary "$AUDIO"
 export FG_HOME="$FG_HOME_DIR"     # fgfs reads FG_HOME only from the environment
 run_fgfs() {   # exec fgfs, inside a memory-protected user scope when we can (same pid, so FFB/audio fix keep it)
+  # fgfs overwrites fgfs.log on every start: keep the last two flights' logs (fgfs.log.1, fgfs.log.2)
+  local lg="$FG_HOME_DIR/fgfs.log"
+  if [[ -s "$lg" ]]; then
+    [[ -f "$lg.1" ]] && mv -f "$lg.1" "$lg.2" 2>/dev/null
+    mv -f "$lg" "$lg.1" 2>/dev/null
+  fi
   if [[ "$MEM_PROTECT" != 0 && -n "$MEM_PROTECT" ]] && command -v systemd-run >/dev/null 2>&1 \
      && [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/systemd/private" ]]; then
     exec systemd-run --user --scope --quiet --collect -p "MemoryLow=$MEM_PROTECT" \
@@ -758,15 +865,45 @@ elif ! resolve_aircraft "$AIRCRAFT"; then
     die "aircraft '$AIRCRAFT' not found. Try: fgfs-mga list"
   fi
 fi
+# The carrier jets start on the Nimitz's catapult unless told where else (an airport, a carrier, a position)
+# or started from the launcher window, which picks its own location.
+if [[ -z "$CARRIER_START" && "$PLACE_GIVEN" == 0 && "$LAUNCHER" == 0 && "$AC_ID" =~ ^(faxx|vectis|yfq42|fury)$ ]]; then
+  CARRIER_START=cat
+  for a in "${PASS[@]}"; do case "$a" in --carrier=*|--lat=*|--lon=*|--vor=*|--ndb=*|--fix=*|--runway=*) CARRIER_START="" ;; esac; done
+  [[ -n "$RUNWAY" ]] && CARRIER_START=""
+fi
 PRESET_ARGS=()
 preset_args "$PRESET"
 
 ARGS+=("--fg-root=$FG_ROOT_DIR" "--fg-scenery=$FG_SCENERY_DIRS" "--fg-aircraft=$AIRCRAFT_DIRS")
 [[ -n "$AC_ID" ]] && ARGS+=("--aircraft-dir=$AC_DIR" "--aircraft=$AC_ID")
-ARGS+=("--airport=$AIRPORT")
-[[ -n "$RUNWAY" ]] && ARGS+=("--runway=$RUNWAY")
+# In the launcher window its Location page decides where you start; an --airport from here would override
+# it (a carrier picked there started at KEZM). Pass one only when it was given on the command line.
+if [[ -z "$CARRIER_START" ]] && (( ! LAUNCHER || PLACE_GIVEN )); then
+  ARGS+=("--airport=$AIRPORT")
+  [[ -n "$RUNWAY" ]] && ARGS+=("--runway=$RUNWAY")
+fi
 if (( TERRASYNC )); then ARGS+=(--enable-terrasync); else ARGS+=(--disable-terrasync); fi
 ARGS+=("${PRESET_ARGS[@]}")
+if [[ -n "$CARRIER_START" ]]; then
+  # Live carrier start: the Nimitz in the area USNI News last reported, the real weather there, the real time
+  # of day, and no demo automation. The ship turns into the real wind itself (carrier-start.nas in the jet).
+  cl="$(carrier_live "$DRY")" || die "couldn't set up the live carrier (needs $FG_ROOT_DIR/AI/nimitz_demo.xml)"
+  pos=cat-1; [[ "$CARRIER_START" == deck ]] && pos=park-1
+  ARGS+=("--carrier=$CARRIER_LIVE_NAME" "--parkpos=$pos" --enable-real-weather-fetch)
+  IFS='|' read -r _ cl_area cl_date <<<"$cl"
+  ARGS+=("--prop:/sim/cosmic/carrier-live/source=$cl_area, per USNI News $cl_date")
+  AIRPORT="USS Nimitz $pos, $cl_area (USNI News $cl_date), live weather"
+  COM_TUNE=0
+elif (( LAUNCHER && ! DRY )); then
+  carrier_live >/dev/null 2>&1 || true     # so the Location page's USS Nimitz sits in the latest reported area
+fi
+# Name the live carrier's scenario outright. FlightGear only adds it for --carrier at first start, so a
+# reset (respawn) dropped the ship and left the jet in the water; an --ai-scenario option is applied again.
+car_pass=0; for a in "${PASS[@]}"; do [[ "$a" == --carrier=* ]] && car_pass=1; done
+if [[ -n "$CARRIER_START" ]] || (( LAUNCHER || car_pass )); then
+  ARGS+=(--ai-scenario=cosmic-carrier-live)
+fi
 (( FULLSCREEN )) && ARGS+=(--enable-fullscreen)
 [[ -n "$WINDOW" ]] && ARGS+=("--geometry=$WINDOW")
 (( FPS )) && ARGS+=(--prop:/sim/rendering/fps-display=true)
@@ -808,6 +945,27 @@ INPUT_ARGS=(); input_args "$INPUT"; ARGS+=("${INPUT_ARGS[@]}")
 PHOTO=""
 if (( PHOTOSCENERY )) && [[ ":$FG_SCENERY_DIRS:" == *":$FG_HOME_DIR/Scenery-Addons:"* && -d "$FG_HOME_DIR/Scenery-Addons/Orthophotos" ]]; then
   ARGS+=(--prop:bool:/sim/rendering/photoscenery/enabled=true); PHOTO=", photoscenery"
+fi
+# Sky overlay: two ALS shaders made from this FlightGear data's own (launcher/sky/make-sky-overlay.py).
+# Only used when it was made from the same fgdata version, so a FlightGear update never mixes shaders.
+[[ -n "$SKY_OVERLAY" ]] || SKY_OVERLAY="$HOME/.local/share/fgfs-mga/sky-overlay"
+if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
+  if [[ "$(cat "$SKY_OVERLAY/fgdata-version" 2>/dev/null)" == "$(cat "$FG_ROOT_DIR/version" 2>/dev/null)" ]]; then
+    ARGS+=("--data=$SKY_OVERLAY"); PHOTO="$PHOTO, sky"
+    # Aurora where and when it would really show, from the latest observed planetary Kp (NOAA SWPC), and
+    # the sun with today's sunspots (NASA SDO; shown only by a FlightGear built with the fgfs-mga sun patch).
+    if (( LIVE_SKY )) && [[ -f "$SKY_OVERLAY/mga-aurora.nas" && -f "$SKY_OVERLAY/space-weather.py" ]]; then
+      ARGS+=("--prop:/nasal/mgaaurora/file=$SKY_OVERLAY/mga-aurora.nas")
+      if (( ! DRY )); then
+        sw="$(timeout 20 python3 "$SKY_OVERLAY/space-weather.py" "$HOME/.cache/fgfs-mga" \
+              "$FG_ROOT_DIR/Textures/Sky/sun.png" "$SKY_OVERLAY/Textures/Sky/sun.png" 2>/dev/null)" || sw=""
+        for a in $sw; do ARGS+=("$a"); done
+        [[ "$sw" == *kp=* ]] && PHOTO="$PHOTO, live Kp ${sw#*kp=}" && PHOTO="${PHOTO%% --prop*}"
+      fi
+    fi
+  else
+    warn "sky overlay left out: made for another FlightGear data version (rebuild: python3 launcher/sky/make-sky-overlay.py)"
+  fi
 fi
 # FlightGear saves the last sound device; an AeonWave-only name left there makes OpenAL fail over with errors,
 # and the AeonWave "Audio Stream" device writes to a file instead of the speakers. Set it every start.

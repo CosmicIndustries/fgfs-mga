@@ -1,0 +1,54 @@
+#!/bin/bash
+# g5_only.sh NAME...: the G5 check of g5_check.sh alone, under the board lock.
+# (from g5_check.sh) queue14. Lets the running Arrow flight test finish, then starts the Archer and the Arrow from
+# scratch the way the user does (sound off) to check the G5 standby fix in glass.nas: screenshot as started,
+# then battery + avionics master on, wait, screenshot again. Then carries on with the gross-weight flight tests
+# (Seminole, Decathlon, Citabria) that queue13 had left.
+L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g5check; port=5511
+mkdir -p $G; S=$G/status.txt
+while true; do
+  q=0
+  while [ $q -lt 3 ]; do
+    if [ -e $L ] || pgrep -x fgfs >/dev/null || pgrep -f scenery_test.sh >/dev/null; then q=0; else q=$((q+1)); fi
+    sleep 1
+  done
+  if ( set -o noclobber; echo "fleet-models $(date +%T)" > $L ) 2>/dev/null; then break; fi
+done
+echo "lock $(date +%T)" >> $S
+for n in "$@"; do
+  log=$G/$n.log; res=$G/$n.result; : > $res
+  setsid ~/.local/bin/fgfs-mga "$n" -- --telnet=$port --disable-sound > "$log" 2>&1 &
+  lp=$!; t0=$(date +%s); ok=0
+  while [ $(( $(date +%s) - t0 )) -lt 420 ]; do
+    sleep 5
+    pgrep -g $lp -x fgfs >/dev/null || { echo "EXITED early" >> $res; break; }
+    s=$(timeout 30 python3 ~/cosmic-fleet/tools/probe1.py $port /sim/sceneryloaded 2>/dev/null)
+    if [ "$s" = "true" ] || [ "$s" = "1" ]; then ok=1; echo "scenery loaded at $(( $(date +%s) - t0 ))s" >> $res; break; fi
+  done
+  if [ $ok = 1 ]; then
+    sleep 20
+    for p in /options/attitude-indicator /instrumentation/G5/start /systems/electrical/outputs/G5 /cosmic/glass/status; do
+      echo "as started: $p = $(timeout 20 python3 ~/cosmic-fleet/tools/probe1.py $port $p)" >> $res; done
+    timeout 60 python3 $R/g500/live_shot.py $port $G/$n-as-started.png -16 8 >> $res 2>&1
+    python3 - $port <<'EOF'
+import socket, sys, time
+s = socket.create_connection(("127.0.0.1", int(sys.argv[1])), 10)
+s.sendall(b"data\r\n"); time.sleep(0.3)   # data mode: no prompt replies left unread (prompt mode jammed the telnet port)
+for c in ("set /controls/electrical/switches/battery true", "set /controls/electrical/switches/alternator true",
+          "set /controls/electrical/switches/avionics-master true"):
+    s.sendall((c + "\r\n").encode()); time.sleep(0.5)
+time.sleep(1); s.close()
+EOF
+    sleep 10
+    for p in /options/attitude-indicator /instrumentation/G5/start /systems/electrical/outputs/G5; do
+      echo "avionics on: $p = $(timeout 20 python3 ~/cosmic-fleet/tools/probe1.py $port $p)" >> $res; done
+    timeout 60 python3 $R/g500/live_shot.py $port $G/$n-avionics-on.png -16 8 >> $res 2>&1
+  fi
+  kill -TERM -- -$lp 2>/dev/null; sleep 5; kill -KILL -- -$lp 2>/dev/null
+  grep -aiE "cosmic glass|nasal.*error|runtime error" "$log" | grep -viE "svg layer|Widget.nas" | sort | uniq -c | head -15 >> $res
+  echo DONE >> $res
+  echo "$n done $(date +%T)" >> $S
+  sleep 5
+done
+grep -q fleet-models $L && rm -f $L
+echo "g5 only done $(date +%T)" >> $S

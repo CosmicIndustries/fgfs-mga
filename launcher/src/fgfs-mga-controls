@@ -390,7 +390,16 @@ def evdev_mod():
         import evdev  # noqa: F401
         return evdev
     except ImportError:
-        sys.exit("python3-evdev is missing: sudo apt install python3-evdev")
+        # Debian's python3-evdev installs into system dist-packages. A venv
+        # hides that directory even when it uses the same CPython ABI.
+        system_packages = "/usr/lib/python3/dist-packages"
+        if os.path.isdir(system_packages) and system_packages not in sys.path:
+            sys.path.append(system_packages)
+        try:
+            import evdev  # noqa: F401
+            return evdev
+        except ImportError:
+            sys.exit("python3-evdev is missing for this Python ABI: sudo apt install python3-evdev")
 
 
 SYS_INPUT = os.environ.get("FGFS_MGA_SYS_INPUT", "/sys/class/input")
