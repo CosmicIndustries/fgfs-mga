@@ -217,9 +217,14 @@ def write_ac(path, objects):
 
 # ---------------------------------------------------------------- additions for the fleet round
 def loft_mat(obj, rings, matfn, cap_start=True, cap_end=True, capmat=None):
-    """Like loft, but each quad's material comes from matfn(centroid) so one skin can be
-    part paint, part glass."""
-    n = len(rings[0])
+    """Like loft, but each quad's material comes from matfn(centroid).
+
+    A None material omits a quad or cap, which lets callers cut openings in
+    the skin without inventing a transparent polygon.
+    """
+    n = _validate_rings(rings)
+    if not callable(matfn):
+        raise ValueError("loft material selector must be callable")
     base = [[obj.add_v(p) for p in r] for r in rings]
     for a, b in zip(base, base[1:]):
         for i in range(n):
@@ -230,9 +235,9 @@ def loft_mat(obj, rings, matfn, cap_start=True, cap_end=True, capmat=None):
             if m is not None:          # None = leave an opening (e.g. the cockpit under a canopy)
                 obj.face(q, m)
     cm = capmat if capmat is not None else matfn(rings[0][0])
-    if cap_start:
+    if cap_start and cm is not None:
         obj.face(list(reversed(base[0])), cm, FLAT_2SIDED)
-    if cap_end:
+    if cap_end and cm is not None:
         obj.face(base[-1], cm, FLAT_2SIDED)
 
 
