@@ -1,0 +1,37 @@
+name: Next-gen aerodynamic regression tests
+
+on:
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "aircraft/next-gen/tools/fdmgen.py"
+      - "aircraft/next-gen/tools/test_aero_regressions.py"
+      - ".github/workflows/nextgen-aero-tests.yml"
+  pull_request:
+    paths:
+      - "aircraft/next-gen/tools/fdmgen.py"
+      - "aircraft/next-gen/tools/test_aero_regressions.py"
+      - ".github/workflows/nextgen-aero-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aerodynamic-unit-tests:
+    name: Aerodynamic coefficient regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run standard-library regression tests
+        working-directory: aircraft/next-gen/tools
+        run: python -m unittest discover -s . -p 'test_*.py' -v
