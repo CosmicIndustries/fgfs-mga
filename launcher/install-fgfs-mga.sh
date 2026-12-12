@@ -966,7 +966,7 @@ run_fgfs() {   # exec fgfs, inside a memory-protected user scope when we can (sa
   if [[ "$MEM_PROTECT" != 0 && -n "$MEM_PROTECT" ]] && command -v systemd-run >/dev/null 2>&1 \
      && [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/systemd/private" ]]; then
     exec systemd-run --user --scope --quiet --collect -p "MemoryLow=$MEM_PROTECT" \
-      --unit="fgfs-mga-$" -- "$BIN" "$@"
+      --unit="fgfs-mga-$$" -- "$BIN" "$@"
   fi
   exec "$BIN" "$@"
 }
@@ -1130,8 +1130,8 @@ say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARG
 if (( DRY )); then print_cmd "${ARGS[@]}"; exit 0; fi
 controls_check
 wake_output
-start_audio_fix "$"
-start_ffb "$"
+start_audio_fix "$$"
+start_ffb "$$"
 run_fgfs "${ARGS[@]}"
 __FGFS_MGA_LAUNCHER__
   if bash -n "$TMPN"; then chmod 755 "$TMPN"; mv -f -- "$TMPN" "$NEW"; say "Installed $NEW"
