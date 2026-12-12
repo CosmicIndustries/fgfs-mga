@@ -175,7 +175,7 @@ AERO = {
     </function>
     <function name="aero/moment/uvj-pitch-reaction">
       <description>UV joint: reaction of the tail mass being swung about the joint</description>
-      <product><property>uvjoint/inertia-slugft2</property><property>uvjoint/pitch-accel-rps2</property></product>
+      <product><value>-1</value><property>uvjoint/inertia-slugft2</property><property>uvjoint/pitch-accel-rps2</property></product>
     </function>
 """,
  "YAW": """
@@ -189,7 +189,7 @@ AERO = {
     </function>
     <function name="aero/moment/uvj-yaw-reaction">
       <description>UV joint: reaction of the tail mass being swung about the joint</description>
-      <product><property>uvjoint/inertia-slugft2</property><property>uvjoint/yaw-accel-rps2</property></product>
+      <product><value>-1</value><property>uvjoint/inertia-slugft2</property><property>uvjoint/yaw-accel-rps2</property></product>
     </function>
 """,
 }
