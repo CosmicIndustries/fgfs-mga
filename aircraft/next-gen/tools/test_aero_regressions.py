@@ -67,7 +67,7 @@ class LiftTableRegressionTests(unittest.TestCase):
         params = self.spec(cla=5.5, stall=12.0, clmax=1.4, cl0=0.1)
         alpha_stall = math.radians(params["alpha_stall"])
         clmin = params["CL0"] - params["CLa"] * alpha_stall
-        epsilon = 1e-6
+        epsilon = 1e-9
         positive = fdmgen._cl_at_alpha(
             epsilon, params["CLa"], alpha_stall, params["CLmax"], clmin, params["CL0"]
         )
@@ -104,7 +104,7 @@ class LiftTableRegressionTests(unittest.TestCase):
         self.assertTrue(all(a >= b for a, b in zip(positive, positive[1:])))
         self.assertTrue(all(a <= b for a, b in zip(negative, negative[1:])))
 
-    def test_unchambered_consistent_curve_is_antisymmetric(self):
+    def test_uncambered_consistent_curve_is_antisymmetric(self):
         stall = math.radians(12.0)
         clmax = 5.5 * stall
         params = self.spec(cla=5.5, stall=12.0, clmax=clmax, cl0=0.0)
