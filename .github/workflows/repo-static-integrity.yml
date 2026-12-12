@@ -91,3 +91,6 @@ jobs:
             count=$((count + 1))
           done < <(find . -type f -name '*.sh' -not -path './.git/*' -not -path '*/.venv/*' -not -path '*/__pycache__/*' -print0)
           printf 'Parsed %s shell scripts successfully.\\n' "$count"
+
+      - name: Run fleet geometry invariant tests
+        run: python -m unittest discover -s aircraft/fleet-round/tests -p 'test_*.py' -v
