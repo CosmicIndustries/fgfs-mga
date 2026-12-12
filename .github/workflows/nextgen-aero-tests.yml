@@ -41,10 +41,26 @@ jobs:
         working-directory: aircraft/next-gen/tools
         run: python -m unittest discover -s . -p 'test_*.py' -v
 
-  jsbsim-flight-smoke:
-    name: JSBSim build and aircraft smoke tests
+  jsbsim-flight-tests:
+    name: JSBSim full-fleet tests (\${{ matrix.aircraft }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        aircraft:
+          - b21
+          - rq180
+          - f47
+          - sr72
+          - fury
+          - yfq42
+          - faxx
+          - x59
+          - vectis
+          - x57
+          - x66
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -59,14 +75,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "jsbsim==1.3.3" "numpy==2.4.6" Pillow
 
-      - name: Generate a clean B-21 JSBSim model
+      - name: Generate aircraft JSBSim model
         working-directory: aircraft/next-gen/tools
         env:
-          COSMIC_FITOUT: "0"
           COSMIC_COCKPIT: "0"
           COSMIC_SUPERSONIC: "0"
-        run: python build.py "$RUNNER_TEMP/nextgen-built" b21
+        run: python build.py "$RUNNER_TEMP/nextgen-built" "\${{ matrix.aircraft }}"
 
-      - name: Run JSBSim ground, trim, and takeoff tests
+      - name: Run standalone JSBSim flight tests
         working-directory: aircraft/next-gen/tools
-        run: python tests.py "$RUNNER_TEMP/nextgen-built" b21 ground trim takeoff
+        run: python tests.py "$RUNNER_TEMP/nextgen-built" "\${{ matrix.aircraft }}"
