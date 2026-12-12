@@ -49,27 +49,54 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Permit members only under FlightGear's expected top-level data directory.
-while IFS= read -r member; do
-  [[ -n "$member" ]] || continue
-  [[ "$member" != /* ]] || {
-    printf 'ERROR: absolute archive member path refused: %s\n' "$member" >&2
-    exit 74
-  }
-  normalized=$member
-  while [[ "$normalized" == ./* ]]; do normalized=${normalized#./}; done
-  case "$normalized" in
-    fgdata_2024_1|fgdata_2024_1/*) ;;
-    *) printf 'ERROR: unexpected FGData archive path refused: %s\n' "$member" >&2; exit 74 ;;
-  esac
-  IFS='/' read -r -a parts <<< "$normalized"
-  for part in "${parts[@]}"; do
-    [[ "$part" != .. ]] || {
-      printf 'ERROR: parent traversal in archive member refused: %s\n' "$member" >&2
-      exit 74
-    }
-  done
-done < <(tar -tJf "$archive")
+# Preflight every member before extracting. In addition to path traversal, reject
+# links whose resolved targets leave the FGData root, plus device/FIFO entries.
+# The staging directory is private, but a hostile symlink in an archive could
+# otherwise redirect a later member write outside it.
+python3 - "$archive" <<'PY'
+import posixpath
+import sys
+import tarfile
+
+archive = sys.argv[1]
+root = "fgdata_2024_1"
+
+
+def reject(message, member):
+    raise SystemExit("ERROR: %s: %s" % (message, member.name))
+
+
+with tarfile.open(archive, "r:xz") as tf:
+    for member in tf:
+        name = member.name
+        while name.startswith("./"):
+            name = name[2:]
+        if not name or name.startswith("/") or "\x00" in name:
+            reject("absolute or empty archive member path refused", member)
+
+        parts = name.split("/")
+        if any(part == ".." for part in parts):
+            reject("parent traversal in archive member refused", member)
+        if parts[0] != root:
+            reject("unexpected archive root refused", member)
+
+        if member.issym():
+            link = member.linkname
+            if not link or posixpath.isabs(link):
+                reject("absolute or empty symbolic-link target refused", member)
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), link))
+            if target != root and not target.startswith(root + "/"):
+                reject("symbolic-link target escapes FGData root", member)
+        elif member.islnk():
+            link = member.linkname
+            if not link or posixpath.isabs(link):
+                reject("absolute or empty hard-link target refused", member)
+            target = posixpath.normpath(link)
+            if target != root and not target.startswith(root + "/"):
+                reject("hard-link target escapes FGData root", member)
+        elif not (member.isfile() or member.isdir()):
+            reject("special archive member type refused", member)
+PY
 
 tar --extract --xz --file="$archive" --directory="$stage" \
   --no-same-owner --no-same-permissions
