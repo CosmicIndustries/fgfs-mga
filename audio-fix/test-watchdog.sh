@@ -23,7 +23,7 @@ EOF
 cat > "$T/bin/fsleep" <<EOF
 #!/usr/bin/env bash
 if [[ -f "$T/flowing" ]]; then
-  p=\$(awk '/hw_ptr/{print \$3}' "$S")
+  p=\$(awk '/hw_ptr/{print \$NF}' "$S")
   printf 'state: RUNNING\\nhw_ptr      : %d\\n' \$((p + 4800)) > "$S"
 fi
 EOF
