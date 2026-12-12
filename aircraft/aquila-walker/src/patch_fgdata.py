@@ -35,13 +35,18 @@ def main():
         for f in ours:
             p = os.path.join(H, f)
             b = os.path.join(bdir, f)
+            created = b + ".created"
             if os.path.exists(b):
                 os.makedirs(os.path.dirname(p), exist_ok=True)
                 shutil.copy2(b, p)
                 print("restored", f)
+            elif os.path.exists(created):
+                if os.path.exists(p):
+                    os.remove(p)
+                    print("removed", f)
+                os.remove(created)
             elif os.path.exists(p):
-                os.remove(p)
-                print("removed", f)
+                print("left untracked file untouched (no backup/ownership record):", f)
         return
     os.makedirs(bdir, exist_ok=True)
     for f in ("walker-inc.xml", "walker.xml"):
@@ -55,10 +60,15 @@ def main():
         saved = os.path.join(bdir, f)
         # Preserve a pre-existing destination before replacing it. This
         # includes the two .ac files generated from the stock flight-suit mesh.
-        if os.path.exists(dst) and not os.path.exists(saved):
+        created = saved + ".created"
+        if os.path.exists(dst) and not os.path.exists(saved) and not os.path.exists(created):
             os.makedirs(os.path.dirname(saved), exist_ok=True)
             shutil.copy2(dst, saved)
             print("backed up", f)
+        elif not os.path.exists(dst) and not os.path.exists(saved) and not os.path.exists(created):
+            os.makedirs(os.path.dirname(created), exist_ok=True)
+            with open(created, "w", encoding="utf-8") as marker:
+                marker.write("created by Aquila walker FGData patcher\\n")
         if f.startswith("outfit/") and f.endswith(".ac"):
             continue                       # made below from the stock flight suit meshes
         shutil.copy2(os.path.join(sH, f), dst)
