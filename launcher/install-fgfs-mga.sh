@@ -898,7 +898,7 @@ fi
 
 AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0
 INPUT="$INPUT_MODE"
-TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0
+TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
 need() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
 while [[ "$MODE" == run && $# -gt 0 ]]; do
@@ -906,8 +906,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     -a|--aircraft) need "$@"; AIRCRAFT="$2"; shift ;;
     --aircraft=*)  AIRCRAFT="${1#*=}" ;;
     -p|--preset)   need "$@"; PRESET="$2"; shift ;;
-    --airport)     need "$@"; AIRPORT="$2"; PLACE_GIVEN=1; shift ;;
-    --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1 ;;
+    --airport)     need "$@"; AIRPORT="$2"; PLACE_GIVEN=1; AIRPORT_GIVEN=1; shift ;;
+    --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;
     --runway)      need "$@"; RUNWAY="$2"; shift ;;
     --runway=*)    RUNWAY="${1#*=}" ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
@@ -919,7 +919,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --carrier-position|--lat|--lon|--vor|--ndb|--fix)
                    need "$@"; PLACE_GIVEN=1; COM_TUNE=0; PASS+=("$1" "$2"); shift ;;
     --carrier-deck|--deck) CARRIER_START=deck ;;
-    --no-carrier|--land) PLACE_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
+    --no-carrier|--land) PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
     --telemetry)   TELEMETRY=1 ;;
     --weather-in)  WEATHER_IN=1 ;;
     --aeonwave)    AUDIO=aeonwave ;;
@@ -1015,7 +1015,7 @@ ARGS+=("--fg-root=$FG_ROOT_DIR" "--fg-scenery=$FG_SCENERY_DIRS" "--fg-aircraft=$
 [[ -n "$AC_ID" ]] && ARGS+=("--aircraft-dir=$AC_DIR" "--aircraft=$AC_ID")
 # In the launcher window its Location page decides where you start; an --airport from here would override
 # it (a carrier picked there started at KEZM). Pass one only when it was given on the command line.
-if [[ -z "$CARRIER_START" ]] && (( ! LAUNCHER || PLACE_GIVEN )); then
+if [[ -z "$CARRIER_START" ]] && (( AIRPORT_GIVEN || (! LAUNCHER && ! PLACE_GIVEN) )); then
   ARGS+=("--airport=$AIRPORT")
   [[ -n "$RUNWAY" ]] && ARGS+=("--runway=$RUNWAY")
 fi
