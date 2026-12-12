@@ -118,9 +118,10 @@ class AP:
 
 
 def trim(f):
+    """Run JSBSim trim and require its explicit completion flag."""
     try:
         f["simulation/do_simple_trim"] = 1
-        return True
+        return f["simulation/trim-completed"] == 1
     except Exception:
         return False
 
@@ -147,7 +148,7 @@ def trim_hands_off():
             if k > 21: late_b = max(late_b, abs(f["aero/beta-deg"]))
         endbank = f["attitude/phi-deg"]
         label = "hands-off %d ft %s%s" % (alt, ("%d kt" % kt) if kt else ("M%.1f" % mach), " gear down" if gear else "")
-        report(label, worst < 45 and late_b < 2 and abs(dh) < 1500 and 0.85 < g < 1.15,
+        report(label, ok_trim and worst < 45 and late_b < 2 and abs(dh) < 1500 and 0.85 < g < 1.15,
                ("trimmed" if ok_trim else "TRIM FAILED") + ", 30 s hands-off: altitude %+.0f ft, %.2f g. After a 1 s aileron+rudder kick: max bank %.0f deg, bank %.0f deg 30 s later, sideslip settles under %.1f deg" % (
                    dh, g, worst, endbank, late_b))
 
@@ -179,9 +180,16 @@ def takeoff():
             lift = (v, f["position/distance-from-start-mag-mt"], f.get_sim_time() - t0, f["attitude/theta-deg"], maxth)
         if lift and f.get_sim_time() > lift[2] + t0 + 15: break
     if lift:
-        return report("takeoff (%s), rotate %d kt" % ("full burner" if full == 1.0 else "full dry power", vr), not strike,
-                      "airborne at %.0f kt after %.0f ft of runway at %.1f deg pitch (max %.1f on the runway); anything but wheels touched: %s; 15 s later %.0f ft" % (
-                          lift[0], lift[1] * 3.281, lift[3], lift[4], "yes" if strike else "no", f["position/h-agl-ft"]))
+        h_after_15s = f["position/h-agl-ft"]
+        speed_ok = 0.95 * vr <= lift[0] <= 1.25 * vr
+        climb_ok = h_after_15s >= 100.0
+        attitude_ok = 0.0 <= lift[3] <= 25.0
+        ok = not strike and speed_ok and climb_ok and attitude_ok
+        return report("takeoff (%s), rotate %d kt" % ("full burner" if full == 1.0 else "full dry power", vr), ok,
+                      "airborne at %.0f kt (target %.0f-%.0f kt) after %.0f ft of runway at %.1f deg pitch (max %.1f on the runway); 15 s later %.0f ft AGL; speed %s, climb %s, structure strike %s" % (
+                          lift[0], 0.95 * vr, 1.25 * vr, lift[1] * 3.281, lift[3], lift[4],
+                          h_after_15s, "PASS" if speed_ok else "FAIL",
+                          "PASS" if climb_ok else "FAIL", "yes" if strike else "no"))
     return report("takeoff", False, "no liftoff in 90 s; speed %.0f kt" % f["velocities/vc-kts"])
 
 
@@ -202,7 +210,7 @@ def cruise():
     if NAME == "x57":
         kw = sum(f["propulsion/engine[%d]/thrust-lbs" % i] for i in range(NENG)) * f["velocities/vtrue-fps"] / 0.82 / 737.6
         hours = 47.0 / (kw / 0.90)
-        ok = abs(f["velocities/mach"] - M) < 0.01 and abs(f["position/h-sl-ft"] - alt) < 300 and thr < 0.97
+        ok = ok_trim and abs(f["velocities/mach"] - M) < 0.01 and abs(f["position/h-sl-ft"] - alt) < 300 and thr < 0.97
         return report("cruise %d ft %.0f kt" % (alt, f["velocities/vtrue-kts"]), ok,
                       "holds it at %.0f%% power, %.0f kW at the shafts; the 47 kWh usable battery lasts about %.0f min (no climb or reserve)" % (
                           100 * thr, kw, hours * 60))
@@ -210,7 +218,7 @@ def cruise():
     fuel = sum(t[1] for t in SPEC["mass"]["tanks"])
     tas_kt = f["velocities/vtrue-kts"]
     hours = 0.85 * fuel / max(pph, 1)
-    ok = abs(f["velocities/mach"] - M) < 0.03 and abs(f["position/h-sl-ft"] - alt) < 500 and thr < 0.97
+    ok = ok_trim and abs(f["velocities/mach"] - M) < 0.03 and abs(f["position/h-sl-ft"] - alt) < 500 and thr < 0.97
     return report("cruise %d ft Mach %.2f" % (alt, M), ok,
                   "holds it at %.0f%% throttle, %.0f lb/h; with 85%% of %.0f lb fuel: about %.1f h, %.0f nm (no climb or reserve)" % (
                       100 * thr, pph, fuel, hours, hours * tas_kt))
@@ -221,11 +229,12 @@ def top():
     full = 1.0 if mode == "burner" else 0.98
     f = air(alt, mach=SPEC.get("top_start", 0.85 if NAME != "sr72" else 2.0) if NAME != "x57" else 0.18, thr=full)
     if NAME == "sr72": throttle(f, full, scram=0.0)
-    trim(f); throttle(f, full, scram=0.0 if NAME == "sr72" else None); ap = AP()
+    ok_trim = trim(f)
+    throttle(f, full, scram=0.0 if NAME == "sr72" else None); ap = AP()
     best = 0; t0 = f.get_sim_time()
     while f.get_sim_time() < t0 + 900:
         ap(f, alt=alt); best = max(best, f["velocities/mach"])
-    return best
+    return best, ok_trim
 
 
 def ceiling():
@@ -236,7 +245,7 @@ def ceiling():
     else: f = air(alt - 10000 if alt > 30000 else 30000, mach=min(M, 0.85), thr=0.98)
     for i, (_, cap) in enumerate(SPEC["mass"]["tanks"]):
         f["propulsion/tank[%d]/contents-lbs" % i] = 0.5 * cap
-    trim(f); throttle(f, 1.0 if NAME in SUP else 0.98); ap = AP()
+    ok_trim = trim(f); throttle(f, 1.0 if NAME in SUP else 0.98); ap = AP()
     m_hold = SUP.get(NAME, 0.19 if NAME == "x57" else min(M, 0.85))
     t0 = f.get_sim_time(); log = []; n = 0
     while f.get_sim_time() < t0 + 3600 and (NAME == "x57" or f["propulsion/total-fuel-lbs"] > 0.1 * sum(t[1] for t in SPEC["mass"]["tanks"])):
@@ -251,18 +260,18 @@ def ceiling():
         if (h_b - h_a) / (t_b - t_a) * 60 >= 100 and min(x[2] for x in log[i - 60:i + 1]) >= m_hold - 0.04 \
                 and max(x[2] for x in log[i - 60:i + 1]) <= m_hold + 0.04:
             hi = max(hi, h_b)
-    return hi
+    return hi, ok_trim
 
 
 def hyper():
     """SR-72: from Mach 3.2 at 75,000 ft, scramjet full, climb to 80,000 ft and accelerate."""
     f = air(75000, mach=3.2, thr=0.0)
-    throttle(f, 0.0, scram=0.6); trim(f); throttle(f, 0.0, scram=1.0); ap = AP()
+    throttle(f, 0.0, scram=0.6); ok_trim = trim(f); throttle(f, 0.0, scram=1.0); ap = AP()
     best = 0; t0 = f.get_sim_time(); t6 = None
     while f.get_sim_time() < t0 + 900 and f["propulsion/total-fuel-lbs"] > 5000:
         ap(f, alt=80000); m = f["velocities/mach"]; best = max(best, m)
         if t6 is None and m >= 6.0: t6 = f.get_sim_time() - t0
-    return best, t6, f["position/h-sl-ft"], f["propulsion/total-fuel-lbs"]
+    return best, t6, f["position/h-sl-ft"], f["propulsion/total-fuel-lbs"], ok_trim
 
 
 def catapult():
@@ -348,7 +357,7 @@ def trap():
             if stop and f.get_sim_time() > td[0] + stop[1] + 3: break
     if td is None:
         return report("arrested landing", False, "never touched down in 40 s")
-    ok = stop is not None and stop[0] <= 344 and peak <= 5 and not strike and td[1] < 20 and e_eng <= 47.5e6
+    ok = ok_trim and stop is not None and stop[0] <= 344 and peak <= 5 and not strike and td[1] < 20 and e_eng <= 47.5e6
     return report("arrested landing, %.0f kt approach, %.0f lb" % (vapp, W), ok,
                   "%s; %.0f kt wind over the deck; touchdown at %.1f ft/s sink, %.0f kt airspeed, %.0f kt engaging (Mk 7 Mod 3: 130 kt at 50,000 lb), "
                   "%.1f M ft-lb (limit 47.5 M), %.1f deg pitch; wire run-out %s (deck pendant run-out 344 ft), peak %.1f g; anything but wheels touched: %s" % (
@@ -365,12 +374,14 @@ if __name__ == "__main__":
     if "cruise" in which: cruise()
     if "top" in which:
         alt, ref, mode = SPEC["top"]
-        b = top()
-        report("top speed at %d ft (%s)" % (alt, mode), b >= ref - 0.05, "reaches Mach %.2f; target about %.2f" % (b, ref))
+        b, ok_trim = top()
+        report("top speed at %d ft (%s)" % (alt, mode), ok_trim and b >= ref - 0.05,
+               "reaches Mach %.2f; target about %.2f; trim %s" % (b, ref, "PASS" if ok_trim else "FAIL"))
     if "ceiling" in which:
         tgt = dict(b21=50000, rq180=60000, f47=55000, sr72=60000, fury=45000, yfq42=45000, faxx=50000, x59=55000, vectis=45000, x57=14000, x66=37000)[NAME]
-        h = ceiling()
-        report("service ceiling (half fuel)", h >= tgt, "still climbing 100 ft/min at %.0f ft; target %d ft or more" % (h, tgt))
+        h, ok_trim = ceiling()
+        report("service ceiling (half fuel)", ok_trim and h >= tgt,
+               "still climbing 100 ft/min at %.0f ft; target %d ft or more; trim %s" % (h, tgt, "PASS" if ok_trim else "FAIL"))
     if NAME == "x59" and ("top" in which):
         f = air(55000, mach=1.42, thr=1.0); trim(f); throttle(f, 1.0); ap = AP(); t0 = f.get_sim_time()
         while f.get_sim_time() < t0 + 180: ap(f, alt=55000)
@@ -380,7 +391,8 @@ if __name__ == "__main__":
     if "carrier" in which or ("maritime" in SPEC and not sys.argv[3:]):
         catapult(); trap()
     if "hyper" in which:
-        b, t6, h, fu = hyper()
-        report("scramjet run to Mach 6 at 80,000 ft", b >= 5.9, "reaches Mach %.2f%s; altitude %.0f ft; %.0f lb fuel left" % (
-            b, (" (Mach 6 after %.0f s)" % t6) if t6 else "", h, fu))
+        b, t6, h, fu, ok_trim = hyper()
+        report("scramjet run to Mach 6 at 80,000 ft", ok_trim and b >= 5.9 and 75000 <= h <= 85000 and fu > 0,
+               "reaches Mach %.2f%s; altitude %.0f ft; %.0f lb fuel left; trim %s" % (
+                   b, (" (Mach 6 after %.0f s)" % t6) if t6 else "", h, fu, "PASS" if ok_trim else "FAIL"))
     print("ALL PASS" if all(r[1] for r in RESULTS) else "SOME FAILED")
