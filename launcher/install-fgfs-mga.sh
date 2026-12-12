@@ -798,7 +798,8 @@ do_legacy() {
 # The feed reader is the mga-carrier-live add-on's carrier-live.py.
 CARRIER_LIVE_NAME="USS Nimitz"   # must be part of "USS Nimitz TACAN" (carrier_nav.dat) for its TACAN to work
 carrier_live() {   # prints "lat lon|area|date"; writes the scenario unless $1 = 1 (dry run)
-  mkdir -p "$FG_HOME_DIR/Scenarios" 2>/dev/null
+  # Dry runs are observational: do not create the Scenarios directory or touch its contents.
+  [[ "${1:-0}" == 1 ]] || mkdir -p "$FG_HOME_DIR/Scenarios" 2>/dev/null
   local dir; dir="$(find_addon mga-carrier-live)" || { warn "the mga-carrier-live add-on isn't installed (looked in: $ADDON_DIRS)"; return 1; }
   python3 "$dir/carrier-live.py" "$FG_ROOT_DIR/AI/nimitz_demo.xml" "$FG_HOME_DIR/Scenarios/cosmic-carrier-live.xml" \
     "${CONF%/*}/carrier-area" "${1:-0}" "$CARRIER_LIVE_NAME"
@@ -911,7 +912,12 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --runway=*)    RUNWAY="${1#*=}" ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
     --build=*)     AUDIO="${1#*=}" ;;
-    --carrier)     CARRIER_START=cat ;;      # (--carrier=NAME still goes to fgfs as it is)
+    --carrier)     CARRIER_START="cat" ;;
+    --carrier=*)    PLACE_GIVEN=1; COM_TUNE=0; PASS+=("$1") ;;
+    --carrier-position=*|--lat=*|--lon=*|--vor=*|--ndb=*|--fix=*)
+                   PLACE_GIVEN=1; COM_TUNE=0; PASS+=("$1") ;;
+    --carrier-position|--lat|--lon|--vor|--ndb|--fix)
+                   need "$@"; PLACE_GIVEN=1; COM_TUNE=0; PASS+=("$1" "$2"); shift ;;
     --carrier-deck|--deck) CARRIER_START=deck ;;
     --no-carrier|--land) PLACE_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
     --telemetry)   TELEMETRY=1 ;;
@@ -960,7 +966,7 @@ run_fgfs() {   # exec fgfs, inside a memory-protected user scope when we can (sa
   if [[ "$MEM_PROTECT" != 0 && -n "$MEM_PROTECT" ]] && command -v systemd-run >/dev/null 2>&1 \
      && [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/systemd/private" ]]; then
     exec systemd-run --user --scope --quiet --collect -p "MemoryLow=$MEM_PROTECT" \
-      --unit="fgfs-mga-$$" -- "$BIN" "$@"
+      --unit="fgfs-mga-$" -- "$BIN" "$@"
   fi
   exec "$BIN" "$@"
 }
@@ -998,7 +1004,7 @@ fi
 # The carrier jets start on the Nimitz's catapult unless told where else (an airport, a carrier, a position)
 # or started from the launcher window, which picks its own location.
 if [[ -z "$CARRIER_START" && "$PLACE_GIVEN" == 0 && "$LAUNCHER" == 0 && "$AC_ID" =~ ^(faxx|vectis|yfq42|fury)$ ]]; then
-  CARRIER_START=cat
+  CARRIER_START="cat"
   for a in "${PASS[@]}"; do case "$a" in --carrier=*|--lat=*|--lon=*|--vor=*|--ndb=*|--fix=*|--runway=*) CARRIER_START="" ;; esac; done
   [[ -n "$RUNWAY" ]] && CARRIER_START=""
 fi
@@ -1124,8 +1130,8 @@ say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARG
 if (( DRY )); then print_cmd "${ARGS[@]}"; exit 0; fi
 controls_check
 wake_output
-start_audio_fix "$$"
-start_ffb "$$"
+start_audio_fix "$"
+start_ffb "$"
 run_fgfs "${ARGS[@]}"
 __FGFS_MGA_LAUNCHER__
   if bash -n "$TMPN"; then chmod 755 "$TMPN"; mv -f -- "$TMPN" "$NEW"; say "Installed $NEW"
