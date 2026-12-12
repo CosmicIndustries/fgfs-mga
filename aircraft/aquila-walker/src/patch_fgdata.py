@@ -34,8 +34,14 @@ def main():
             shutil.copy2(nb, os.path.join(fgroot, "Aircraft/Generic/Human/Nasal/walk.nas")); print("restored walk.nas")
         for f in ours:
             p = os.path.join(H, f)
-            if os.path.exists(p):
-                os.remove(p); print("removed", f)
+            b = os.path.join(bdir, f)
+            if os.path.exists(b):
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                shutil.copy2(b, p)
+                print("restored", f)
+            elif os.path.exists(p):
+                os.remove(p)
+                print("removed", f)
         return
     os.makedirs(bdir, exist_ok=True)
     for f in ("walker-inc.xml", "walker.xml"):
@@ -45,9 +51,17 @@ def main():
             shutil.copy2(src, b); print("backed up", f)
     sH = os.path.join(stage, "Aircraft/Generic/Human/Models")
     for f in ours:
+        dst = os.path.join(H, f)
+        saved = os.path.join(bdir, f)
+        # Preserve a pre-existing destination before replacing it. This
+        # includes the two .ac files generated from the stock flight-suit mesh.
+        if os.path.exists(dst) and not os.path.exists(saved):
+            os.makedirs(os.path.dirname(saved), exist_ok=True)
+            shutil.copy2(dst, saved)
+            print("backed up", f)
         if f.startswith("outfit/") and f.endswith(".ac"):
             continue                       # made below from the stock flight suit meshes
-        shutil.copy2(os.path.join(sH, f), os.path.join(H, f))
+        shutil.copy2(os.path.join(sH, f), dst)
     for g in ("m", "f"):
         txt = open(os.path.join(H, f"outfit/flightsuit-{g}.ac"), encoding="latin-1").read()
         n = txt.count('texture "flightsuit.png"')
