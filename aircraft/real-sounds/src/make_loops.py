@@ -32,6 +32,9 @@ def level(x):
 
 
 def write(path, x):
+    x = np.asarray(x, dtype=np.float64)
+    if x.ndim != 1 or x.size == 0 or not np.isfinite(x).all():
+        raise ValueError("audio output must be a non-empty finite mono array")
     peak = np.max(np.abs(x))
     if peak > 0.98:
         x = x * (0.98 / peak)
@@ -41,6 +44,8 @@ def write(path, x):
 
 
 def profile(x):
+    if len(x) < int(0.5 * RATE):
+        raise ValueError("recording must be at least 0.5 seconds long to profile")
     n = int(0.5 * RATE)
     for i in range(0, len(x) - n, n):
         seg = x[i:i + n]
@@ -51,6 +56,8 @@ def profile(x):
 
 
 def make_loop(x, start, length):
+    if not np.isfinite(start) or not np.isfinite(length) or start < 0 or length <= XFADE:
+        raise ValueError("loop start must be non-negative and loop length must exceed the %.2f s crossfade" % XFADE)
     a, n, xf = int(start * RATE), int(length * RATE), int(XFADE * RATE)
     seg = x[a:a + n + xf]
     if len(seg) < n + xf:
@@ -62,10 +69,16 @@ def make_loop(x, start, length):
 
 
 def make_once(x, start, length):
+    if not np.isfinite(start) or not np.isfinite(length) or start < 0 or length <= 0:
+        raise ValueError("one-shot start must be non-negative and duration positive")
     a, n = int(start * RATE), int(length * RATE)
     out = x[a:a + n].copy()
-    f = int(0.02 * RATE)
-    out[:f] *= np.linspace(0, 1, f); out[-4 * f:] *= np.linspace(1, 0, 4 * f)
+    if len(out) != n or n < 2:
+        raise ValueError("recording is too short for the requested one-shot segment")
+    fade_in = min(int(0.02 * RATE), max(1, n // 5))
+    fade_out = min(int(0.08 * RATE), max(1, n // 5))
+    out[:fade_in] *= np.linspace(0.0, 1.0, fade_in)
+    out[-fade_out:] *= np.linspace(1.0, 0.0, fade_out)
     return level(out)
 
 
