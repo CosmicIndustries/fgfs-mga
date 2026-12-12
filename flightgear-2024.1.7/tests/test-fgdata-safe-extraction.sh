@@ -80,4 +80,37 @@ fi
 [[ ! -e "$UNEXPECTED/target" ]] || fail 'unexpected archive created target'
 pass 'unexpected archive layout is rejected'
 
+
+UNSAFE="$ROOT/unsafe-link"
+mkdir -p "$UNSAFE"
+python3 - "$UNSAFE/fgdata.txz" <<'PY'
+import io
+import sys
+import tarfile
+path = sys.argv[1]
+with tarfile.open(path, 'w:xz') as archive:
+    version = b'2024.1.7\\n'
+    info = tarfile.TarInfo('fgdata_2024_1/version')
+    info.size = len(version)
+    archive.addfile(info, io.BytesIO(version))
+    link = tarfile.TarInfo('fgdata_2024_1/escape')
+    link.type = tarfile.SYMTYPE
+    link.linkname = '../../outside'
+    archive.addfile(link)
+    payload = b'escape attempt\\n'
+    info = tarfile.TarInfo('fgdata_2024_1/escape/pwned.txt')
+    info.size = len(payload)
+    archive.addfile(info, io.BytesIO(payload))
+PY
+digest=$(sha256sum "$UNSAFE/fgdata.txz" | awk '{print $1}')
+if bash "$INSTALLER" "$UNSAFE/fgdata.txz" "$UNSAFE/target" "$digest"; then
+  fail 'archive with escaping symbolic link was accepted'
+else
+  rc=$?
+  [[ $rc -eq 74 ]] || fail "unsafe link archive returned $rc instead of 74"
+fi
+[[ ! -e "$UNSAFE/target" ]] || fail 'unsafe link archive created destination'
+[[ ! -e "$UNSAFE/outside/pwned.txt" ]] || fail 'unsafe link archive wrote outside staging area'
+pass 'symbolic links escaping FGData root are rejected before extraction'
+
 printf 'All safe FGData extraction tests passed.\n'
