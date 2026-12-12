@@ -27,13 +27,14 @@ OLD_WALK = 'var c_airspeed_mps = getprop("velocities/airspeed-kt") * 0.51444444;
 
 class AquilaFGDataPatchTests(unittest.TestCase):
     def make_fixture(self, root):
-        stage = os.path.join(root, "stage", "Aircraft", "Generic", "Human", "Models")
+        stage = os.path.join(root, "stage")
+        stage_models = os.path.join(stage, "Aircraft", "Generic", "Human", "Models")
         fgroot = os.path.join(root, "fgdata")
         backup = os.path.join(root, "backup")
         human = os.path.join(fgroot, "Aircraft", "Generic", "Human", "Models")
-        os.makedirs(os.path.join(stage, "outfit"), exist_ok=True)
-        os.makedirs(os.path.join(stage, "Themes"), exist_ok=True)
-        os.makedirs(os.path.join(stage, "equipment"), exist_ok=True)
+        os.makedirs(os.path.join(stage_models, "outfit"), exist_ok=True)
+        os.makedirs(os.path.join(stage_models, "Themes"), exist_ok=True)
+        os.makedirs(os.path.join(stage_models, "equipment"), exist_ok=True)
         os.makedirs(os.path.join(human, "outfit"), exist_ok=True)
         os.makedirs(os.path.join(human, "Themes"), exist_ok=True)
         os.makedirs(os.path.join(human, "equipment"), exist_ok=True)
@@ -42,7 +43,7 @@ class AquilaFGDataPatchTests(unittest.TestCase):
         for rel in OURS:
             if rel.endswith(".ac"):
                 continue
-            with open(os.path.join(stage, rel), "w", encoding="utf-8") as fh:
+            with open(os.path.join(stage_models, rel), "w", encoding="utf-8") as fh:
                 fh.write("staged:" + rel)
 
         with open(os.path.join(human, "outfit", "flightsuit-m.ac"), "w", encoding="latin-1") as fh:
