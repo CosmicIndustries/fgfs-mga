@@ -196,7 +196,7 @@ def takeoff():
 def cruise():
     """Holds the cruise altitude and Mach with an autothrottle; reports fuel burn and range/endurance."""
     alt, M = SPEC["cruise"]
-    f = air(alt, mach=M, thr=0.7); trim(f); ap = AP()
+    f = air(alt, mach=M, thr=0.7); ok_trim = trim(f); ap = AP()
     if NAME == "sr72": throttle(f, 0.0, scram=0.6)
     t0 = f.get_sim_time(); thr = 0.7 if NAME != "sr72" else 0.6; ff = []
     while f.get_sim_time() < t0 + 240:
