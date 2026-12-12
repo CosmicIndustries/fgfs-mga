@@ -86,7 +86,11 @@ class AquilaFGDataPatchTests(unittest.TestCase):
         args = [sys.executable, SCRIPT, stage, fgroot, backup]
         if undo:
             args.append("--undo")
-        return subprocess.run(args, check=True, capture_output=True, text=True)
+        result = subprocess.run(args, check=False, capture_output=True, text=True)
+        if result.returncode:
+            self.fail("patch_fgdata.py failed (status %d)\\nSTDOUT:\\n%s\\nSTDERR:\\n%s" %
+                      (result.returncode, result.stdout, result.stderr))
+        return result
 
     def test_install_and_undo_restore_preexisting_assets(self):
         with tempfile.TemporaryDirectory() as td:
