@@ -84,6 +84,8 @@ def bandpass(x, sr, lo, hi):
 # ---------------------------------------------------------------- folding
 def phase_cycles(n, sr, rpm, drift=0.0):
     """crank-cycle phase (in 720-degree cycles) of each sample; rpm drifts linearly by +-drift/2 over the clip"""
+    if n <= 0 or not math.isfinite(sr) or sr <= 0 or not math.isfinite(rpm) or rpm <= 0 or not math.isfinite(drift):
+        raise ValueError("phase integration needs positive sample count, sample rate, RPM, and finite drift")
     t = np.arange(n) / sr
     T = n / sr
     return (rpm / 120.0) * (t + drift * (t * t / (2.0 * T) - t / 2.0))
@@ -99,6 +101,10 @@ def fold(x, ph, nbins):
 def fold_score(x, xx, sr, rpm, nbins, drift=0.0):
     if not math.isfinite(xx) or xx <= 0:
         raise ValueError("fold score requires a non-zero input energy")
+    if len(x) == 0 or not np.isfinite(x).all():
+        raise ValueError("fold score requires a non-empty finite clip")
+    if not math.isfinite(sr) or sr <= 0:
+        raise ValueError("fold score sample rate must be positive")
     if not math.isfinite(rpm) or rpm <= 0 or nbins <= 0:
         raise ValueError("fold score requires positive RPM and bin count")
     ph = phase_cycles(len(x), sr, rpm, drift)
