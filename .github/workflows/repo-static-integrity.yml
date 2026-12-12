@@ -94,3 +94,6 @@ jobs:
 
       - name: Run fleet geometry invariant tests
         run: python -m unittest discover -s aircraft/fleet-round/tests -p 'test_*.py' -v
+
+      - name: Generate all fleet-round aircraft geometry
+        run: python aircraft/fleet-round/src/gen_fleet.py "$RUNNER_TEMP/fleet-round-built"
