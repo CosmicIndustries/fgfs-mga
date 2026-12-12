@@ -42,7 +42,7 @@ jobs:
         run: python -m unittest discover -s . -p 'test_*.py' -v
 
   jsbsim-flight-tests:
-    name: JSBSim full-fleet tests (\${{ matrix.aircraft }})
+    name: JSBSim full-fleet tests (${{ matrix.aircraft }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -80,8 +80,8 @@ jobs:
         env:
           COSMIC_COCKPIT: "0"
           COSMIC_SUPERSONIC: "0"
-        run: python build.py "$RUNNER_TEMP/nextgen-built" "\${{ matrix.aircraft }}"
+        run: python build.py "$RUNNER_TEMP/nextgen-built" "${{ matrix.aircraft }}"
 
       - name: Run standalone JSBSim flight tests
         working-directory: aircraft/next-gen/tools
-        run: python tests.py "$RUNNER_TEMP/nextgen-built" "\${{ matrix.aircraft }}"
+        run: python tests.py "$RUNNER_TEMP/nextgen-built" "${{ matrix.aircraft }}"
