@@ -4,6 +4,7 @@ Usage: tests.py AIRCRAFT_ROOT name [test ...]   (AIRCRAFT_ROOT holds Cosmic-<X>/
 Tests: ground trim takeoff cruise top ceiling hyper carrier (catapult + arrested landing, maritime types)"""
 import math, os, pickle, sys
 import jsbsim
+from acceptance import evaluate_steady_window
 
 ROOT, NAME = os.path.abspath(sys.argv[1]), sys.argv[2]
 KT = 1.68781
@@ -45,9 +46,12 @@ def wow(f):
 
 
 def report(name, ok, text):
-    print("%-34s %-5s %s" % (name, "PASS" if ok else "FAIL", text)); sys.stdout.flush()
-    RESULTS.append((name, ok, text))
-    return ok
+    # None means the test is BLOCKED by a missing simulator capability or
+    # prerequisite; it is never counted as a pass.
+    status = "PASS" if ok is True else ("BLOCKED" if ok is None else "FAIL")
+    print("%-34s %-7s %s" % (name, status, text)); sys.stdout.flush()
+    RESULTS.append((name, status, text))
+    return status
 
 
 def ground_ic(f):
@@ -225,16 +229,34 @@ def cruise():
 
 
 def top():
+    """Measure transient peak and a stabilized full-power Mach plateau separately.
+
+    A failed trim invalidates the run. A peak reached during acceleration is
+    diagnostic only and cannot satisfy the steady-state top-speed requirement.
+    """
     alt, mach_ref, mode = SPEC["top"]
     full = 1.0 if mode == "burner" else 0.98
     f = air(alt, mach=SPEC.get("top_start", 0.85 if NAME != "sr72" else 2.0) if NAME != "x57" else 0.18, thr=full)
     if NAME == "sr72": throttle(f, full, scram=0.0)
     ok_trim = trim(f)
-    throttle(f, full, scram=0.0 if NAME == "sr72" else None); ap = AP()
-    best = 0; t0 = f.get_sim_time()
+    if not ok_trim:
+        return {"trim_ok": False, "peak_mach": None, "steady": None}
+    throttle(f, full, scram=0.0 if NAME == "sr72" else None)
+    ap = AP()
+    peak = f["velocities/mach"]
+    t0 = f.get_sim_time()
+    samples = []
+    next_sample = t0 + 1.0
     while f.get_sim_time() < t0 + 900:
-        ap(f, alt=alt); best = max(best, f["velocities/mach"])
-    return best, ok_trim
+        ap(f, alt=alt)
+        mach = f["velocities/mach"]
+        peak = max(peak, mach)
+        now = f.get_sim_time()
+        if now + 1e-9 >= next_sample:
+            samples.append((now - t0, mach, f["position/h-sl-ft"], f["aero/qbar-psf"]))
+            next_sample += 1.0
+    steady = evaluate_steady_window(samples)
+    return {"trim_ok": True, "peak_mach": peak, "steady": steady}
 
 
 def ceiling():
@@ -325,45 +347,22 @@ def catapult():
 
 
 def trap():
-    """Arrested landing: trimmed on a 3.5 deg glide slope, no flare, hook down, wire caught at touchdown,
-    full power at touchdown as the Navy does, idle once stopped. Landing weight: empty + payload + 30% fuel."""
-    mt = SPEC["maritime"]; vapp = SPEC["vr_kt"] * 1.0
-    f = new()
-    for i, (pos, cap) in enumerate(SPEC["mass"]["tanks"]): f["propulsion/tank[%d]/contents-lbs" % i] = 0.3 * cap
-    f["ic/terrain-elevation-ft"] = 0.0; f["ic/h-agl-ft"] = 60; f["ic/vc-kts"] = vapp; f["ic/gamma-deg"] = -3.5
-    f["ic/psi-true-deg"] = 90; f["gear/gear-cmd-norm"] = 1
-    if SPEC["aero"].get("CLflap"): f["fcs/flap-cmd-norm"] = 1.0
-    wod = 0.0                       # still air: engaging speed = approach airspeed, the worst case (JSBSim's trim drops a set wind)
-    f.run_ic(); engines(f, 0.7)
-    for i, (pos, cap) in enumerate(SPEC["mass"]["tanks"]): f["propulsion/tank[%d]/contents-lbs" % i] = 0.3 * cap
-    f["systems/hook/tailhook-cmd-norm"] = 1
-    ok_trim = trim(f)
-    t0 = f.get_sim_time(); td = None; sink = 0; strike = False; peak = 0; x_eng = None; stop = None; W = f["inertia/weight-lbs"]
-    while f.get_sim_time() < t0 + 40:
-        f.run(); w = wow(f)
-        if td is None:
-            sink = -f["velocities/h-dot-fps"]
-            if 1 in w or 2 in w:
-                td = (f.get_sim_time(), sink, f["velocities/vc-kts"], f["attitude/theta-deg"])
-                f["systems/hook/arrestor-wire-engaged-hook"] = 1; x_eng = 0.0; throttle(f, 0.98)
-                v_eng = f["velocities/vg-fps"]; e_eng = 0.5 * f["inertia/mass-slugs"] * v_eng ** 2
-        else:
-            x_eng += f["velocities/vg-fps"] * f.get_delta_t()
-            peak = max(peak, -f["accelerations/udot-ft_sec2"] / 32.174)
-            if any(u >= 3 for u in w): strike = True
-            if f["velocities/vg-fps"] < 25: throttle(f, 0.0)        # pilot pulls power as the wire stops the jet
-            if stop is None and f["velocities/vg-fps"] < 3:
-                stop = (x_eng, f.get_sim_time() - td[0]); throttle(f, 0.0)
-            if stop and f.get_sim_time() > td[0] + stop[1] + 3: break
-    if td is None:
-        return report("arrested landing", False, "never touched down in 40 s")
-    ok = ok_trim and stop is not None and stop[0] <= 344 and peak <= 5 and not strike and td[1] < 20 and e_eng <= 47.5e6
-    return report("arrested landing, %.0f kt approach, %.0f lb" % (vapp, W), ok,
-                  "%s; %.0f kt wind over the deck; touchdown at %.1f ft/s sink, %.0f kt airspeed, %.0f kt engaging (Mk 7 Mod 3: 130 kt at 50,000 lb), "
-                  "%.1f M ft-lb (limit 47.5 M), %.1f deg pitch; wire run-out %s (deck pendant run-out 344 ft), peak %.1f g; anything but wheels touched: %s" % (
-                      "trimmed on the glide slope" if ok_trim else "TRIM FAILED", wod, td[1], td[2], v_eng / 1.68781, e_eng / 1e6, td[3],
-                      ("%.0f ft in %.1f s" % stop) if stop else "DID NOT STOP", peak, "yes" if strike else "no"))
+    """Do not claim a carrier arrestment in standalone JSBSim.
 
+    This harness has no physical wire span/contact geometry. The previous
+    implementation forced the arrestor-wire-engaged property at main-gear WOW,
+    which was not a hook capture event and could create an artificial PASS.
+    The real test must run in FlightGear with a moving deck and prove the
+    engine-generated hook/wire engagement transition.
+    """
+    return report(
+        "carrier wire capture",
+        None,
+        "BLOCKED: standalone JSBSim has no carrier-wire collision geometry; "
+        "never force-set arrestor-wire-engaged-hook. Validate actual hook/wire "
+        "contact, relative deck speed, engagement speed, tension, payout, "
+        "absorbed energy, run-out and bolter in integrated FlightGear."
+    )
 
 if __name__ == "__main__":
     which = sys.argv[3:] or ["ground", "trim", "takeoff", "cruise", "top"] + (["hyper"] if NAME == "sr72" else ["ceiling"])
@@ -374,9 +373,28 @@ if __name__ == "__main__":
     if "cruise" in which: cruise()
     if "top" in which:
         alt, ref, mode = SPEC["top"]
-        b, ok_trim = top()
-        report("top speed at %d ft (%s)" % (alt, mode), ok_trim and b >= ref - 0.05,
-               "reaches Mach %.2f; target about %.2f; trim %s" % (b, ref, "PASS" if ok_trim else "FAIL"))
+        result = top()
+        if not result["trim_ok"]:
+            report("top speed at %d ft (%s)" % (alt, mode), False,
+                   "trim did not converge; no performance result is admissible")
+        elif result["steady"] is None:
+            peak = result["peak_mach"]
+            report("top speed at %d ft (%s)" % (alt, mode), False,
+                   "transient peak Mach %.3f; NO 60 s stabilized window within 900 s; target %.3f" % (peak, ref))
+        else:
+            steady = result["steady"]
+            # ±0.05 Mach is a declared comparison band for approximate public
+            # concept targets, not an uncertainty interval or certification limit.
+            tolerance = float(SPEC.get("top_tolerance_mach", 0.05))
+            steady_mach = steady["mean_mach"]
+            in_band = abs(steady_mach - ref) <= tolerance
+            report("top speed at %d ft (%s)" % (alt, mode), in_band,
+                   "steady Mach %.3f (target %.3f ± %.3f); transient peak %.3f; "
+                   "window %.0f s, Mach span %.4f, altitude drift %.1f ft/min, "
+                   "qbar span %.2f%%" % (
+                       steady_mach, ref, tolerance, result["peak_mach"],
+                       steady["duration_s"], steady["mach_span"],
+                       steady["altitude_drift_fpm"], 100 * steady["qbar_relative_span"]))
     if "ceiling" in which:
         tgt = dict(b21=50000, rq180=60000, f47=55000, sr72=60000, fury=45000, yfq42=45000, faxx=50000, x59=55000, vectis=45000, x57=14000, x66=37000)[NAME]
         h, ok_trim = ceiling()
@@ -395,8 +413,12 @@ if __name__ == "__main__":
         report("scramjet run to Mach 6 at 80,000 ft", ok_trim and b >= 5.9 and 75000 <= h <= 85000 and fu > 0,
                "reaches Mach %.2f%s; altitude %.0f ft; %.0f lb fuel left; trim %s" % (
                    b, (" (Mach 6 after %.0f s)" % t6) if t6 else "", h, fu, "PASS" if ok_trim else "FAIL"))
-    if all(result[1] for result in RESULTS):
+    counts = {state: sum(1 for result in RESULTS if result[1] == state)
+              for state in ("PASS", "FAIL", "BLOCKED")}
+    print("RESULT SUMMARY: %d PASS, %d FAIL, %d BLOCKED" %
+          (counts["PASS"], counts["FAIL"], counts["BLOCKED"]))
+    if counts["FAIL"] == 0 and counts["BLOCKED"] == 0:
         print("ALL PASS")
     else:
-        print("SOME FAILED")
+        print("NOT GREEN: required tests failed or are blocked")
         sys.exit(1)
