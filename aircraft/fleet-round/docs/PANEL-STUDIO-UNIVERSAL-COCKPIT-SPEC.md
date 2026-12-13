@@ -216,3 +216,27 @@ A catalog item cannot be marked `validated` on static source inspection alone. U
 - 15 aircraft/operator profiles: Archer TX, Archer trainer, Arrow, Seminole, seven crewed next-gen cockpits and four uncrewed operator stations.
 
 The catalog references repository source assets, records known fidelity limits, and requires provenance/validity/staleness metadata for every data binding. It is a versioned import contract for Panel Studio; it is not a replacement for the application's runtime plugin loader or UI.
+
+
+## Expanded fleet coverage (Dec 13 2026)
+
+The source inventory now includes more than the initial Garmin-style and next-gen glass displays. The machine-readable catalog adds:
+- Air Tractor AT-502B and AT-802 conventional turbine-gauge / hopper / spray-control cockpits.
+- Citabria 7ECA and Decathlon 8KCAB conventional panels, including the Decathlon's g-meter.
+- F-22 public-information-based custom HUD profile, distinct from the next-gen Canvas PFD/TSD suite.
+- The existing Archer TX/trainer, Arrow, Seminole, six next-gen Canvas aircraft, and four uncrewed operator stations remain represented.
+
+The catalog now contains 20 component families, 48 trainer definitions and 20 aircraft/operator profiles. This is an inventory of the cockpit assets found in this repository, not a claim that every source display is fully functional or that every aircraft is runtime-validated.
+
+### Gauge-source integrity findings
+
+A static property-path audit of the generated AT-502B/AT-802 and Citabria/Decathlon cockpit XML found several gauges displaying a proxy property rather than the physical quantity named on the gauge:
+- AT-502B/AT-802 ITT, oil pressure and oil temperature currently map to engine N2.
+- AT-502B/AT-802 voltage currently maps to the engine-running boolean.
+- Citabria/Decathlon oil pressure, oil temperature and voltage currently map to engine RPM.
+
+Panel Studio must import these as **unvalidated proxy bindings**, display that provenance in the binding editor, and block engine-limit trainer scoring that depends on them. Do not disguise the problem by relabelling the values or substituting unrelated properties. The source YASim/FlightGear property availability must be established first, then the gauge binding corrected and independently tested.
+
+The Air Tractor's hopper mass is mapped to `/sim/weight[1]/weight-lb`, also used by the YASim weight element. It is a simulated payload-mass state, not a calibrated load-cell measurement. Its Nasal application logic currently uses 240 seconds for a full-hopper spray-empty estimate and 6 seconds for dump-empty; both are explicit engineering estimates, not manufacturer data. The ag trainer may teach switch/state workflow, but must not score actual application rates or time-to-empty as validated operational performance.
+
+This is why the data-binding provenance and fault trainer are mandatory parts of the editor: a rendered gauge is not necessarily a valid instrument.
