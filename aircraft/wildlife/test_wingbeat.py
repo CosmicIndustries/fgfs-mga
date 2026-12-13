@@ -58,6 +58,34 @@ class WingbeatRigTests(unittest.TestCase):
                 dataset_id="crawford_2026_untagged_takeoff",
             )
 
+    def test_sparrow_uses_published_takeoff_frequency_and_explicit_visual_geometry(self):
+        rig = WingbeatRig.from_single_pair_frequency_dataset(
+            REGISTRY,
+            species_id="passer_domesticus",
+            dataset_id="crawford_2026_untagged_takeoff",
+            visual_amplitude_deg=35.0,
+            visual_stroke_plane_angle_deg=0.0,
+        )
+        self.assertEqual([item.name for item in rig.channels], ["left", "right"])
+        self.assertEqual(rig.channels[0].frequency_hz, 22.4)
+        self.assertEqual(rig.channels[0].stroke_amplitude_deg, 35.0)
+        self.assertEqual(
+            rig.metadata["animation_parameter_source"],
+            "caller_configured_visual_parameters",
+        )
+        self.assertIn("takeoff", rig.metadata["condition"].lower())
+        self.assertIn("ornithology/ukaf046", rig.metadata["provenance_url"])
+
+    def test_sparrow_visual_profile_requires_explicit_amplitude_and_plane(self):
+        with self.assertRaises(ValueError):
+            WingbeatRig.from_single_pair_frequency_dataset(
+                REGISTRY,
+                species_id="passer_domesticus",
+                dataset_id="crawford_2026_untagged_takeoff",
+                visual_amplitude_deg=0.0,
+                visual_stroke_plane_angle_deg=0.0,
+            )
+
     def test_invalid_channels_and_step_sizes_are_rejected(self):
         with self.assertRaises(ValueError):
             WingbeatChannelProfile("bad", 0, 20, 0)
