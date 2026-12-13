@@ -1,6 +1,6 @@
 # Cosmic Wildlife Fleet — birds, insects, ambient ecology, and flyable species
 
-**Status:** architecture and source audit; no wildlife aircraft or AI implementation is claimed complete yet.
+**Status:** architecture, source-backed partial species data, game-theory primitives, and a standalone ambient flock-steering kernel exist. No FlightGear wildlife subsystem, biomechanical force model, or flyable JSBSim wildlife aircraft is complete.
 **Target simulator:** FlightGear 2024.1.7 on ROCK 5B+.
 **Hard requirement:** do not use FlightGear's UFO flight model for wildlife. The UFO FDM is a scenery-inspection controller with throttle-derived translational speed and directly commanded pitch/roll; it is not animal flight physics.
 
@@ -216,20 +216,41 @@ Engine ingestion is a distinct physical event from a bird striking an external s
 
 - `aircraft/wildlife/impact.py` now contains swept-sphere time-of-impact detection and a translational point-impact solver with restitution, Coulomb-limited friction, momentum conservation, energy loss and average contact force.
 - `aircraft/wildlife/test_impact.py` tests fast-crossing detection, no-contact cases, inelastic impact, a bird/aircraft mass-ratio example, momentum conservation, non-approaching bodies, friction limits and invalid inputs.
-- CI runs those tests alongside the wildlife game-theory tests.
+- `aircraft/wildlife/ambient.py` contains a standalone ambient-agent kinematics/steering kernel: deterministic 3D spatial hashing, species-scoped separation/alignment/cohesion, air-relative alignment under wind, bounded acceleration/airspeed/turn rate, small-step integration and a simple energy budget. It integrates position from velocity and never assigns target positions. This is a steering/kinematics reference, not a 6-DOF or flapping-wing force model.
+- `aircraft/wildlife/test_ambient.py` covers neighbourhood filtering, deterministic order, species isolation, wind-relative alignment, speed/turn/acceleration bounds, timestep limits and energy depletion.
+- CI runs impact tests alongside the ecology, ambient steering and species-provenance tests.
 
 **Not yet implemented:** rotational contact impulses, aircraft-component collision meshes, flexible/deformable tissue or glass, propeller blade strikes, engine ingestion, per-aircraft damage adapters, wildlife injury states, particle debris, and live FlightGear/JSBSim integration. The solver currently operates as a standalone physics reference, not as a live simulator subsystem.
 
 ## 8. Implemented research code (not yet connected to FlightGear)
 
-The branch now contains a pure-Python game-theory kernel at `aircraft/wildlife/ecology.py` with unit tests at `aircraft/wildlife/test_ecology.py`. It implements:
+The branch contains a pure-Python game-theory kernel at `aircraft/wildlife/ecology.py` with unit tests at `aircraft/wildlife/test_ecology.py`. It implements:
 - symmetric volunteer's-dilemma vigilance probability;
 - Hawk-Dove equilibrium frequency and payoff matrix;
 - expected foraging utility including patch share, detection, handling, flight energy and predation risk;
 - stable softmax action probabilities and caller-seeded action selection;
 - pursuit/evasion expected utility including capture reward, energy, injury and collision penalties.
 
-These functions are designed as small, deterministic behavior primitives to call from a future wildlife manager. They do **not** create agents, move models, implement flock flight, or control the flyable JSBSim aircraft yet. CI runs the unit tests; successful unit tests validate the formulas and implementation, not ecological calibration or in-simulator behavior.
+These functions are designed as small, deterministic behavior primitives to call from a future wildlife manager. The separate `ambient.py` kernel now creates and advances reduced-order ambient agents using steering forces and species envelope limits, but it does **not** model lift, drag, wingbeat aerodynamics, attitude/inertia, takeoff/landing, or FlightGear model placement. Neither module controls flyable JSBSim aircraft. CI runs their unit tests; successful unit tests validate formulas and software invariants, not ecological calibration or in-simulator behavior.
+
+## 8.5 Source-backed species research profiles
+
+The initial data registry is `aircraft/wildlife/species-profiles.json`. It intentionally stores measured and model-derived values as separate datasets, with condition and source provenance attached to every dataset.
+
+### House sparrow (*Passer domesticus*)
+
+- Crawford et al. report a mean sample body mass of 24.6 ± 2.1 g and an untagged takeoff wingbeat estimate of 22.4 Hz (95% CI 21.9–22.9 Hz; n=82). That wingbeat figure describes takeoff, not cruise.
+- A historical morphology table attributed to Savile (1957) and reproduced in a NASA technical publication lists 27.6 g, 100 cm² wing surface, 23.1 cm span, 2.76 kg/m² wing loading and aspect ratio 5.34. It is kept as a separate historical dataset, not averaged with Crawford et al.'s newer sample.
+- Sources: [Crawford et al., Ornithology (2026)](https://doi.org/10.1093/ornithology/ukaf046); [NASA technical publication, Table 8](https://ntrs.nasa.gov/api/citations/19800019485/downloads/19800019485.pdf).
+
+### Common hawker dragonfly (*Aeshna juncea*)
+
+- The 2004 computational hovering study uses Norberg's published kinematics and morphology: 754 mg sample mass; fore/hindwing lengths 4.74/4.60 cm; mean fore/hind chord 0.81/1.12 cm; 36 Hz wingbeat frequency; approximately 60° stroke-plane angle; approximately 180° hindwing phase lead.
+- The same paper reports 37 W/kg mass-specific power as a computational aerodynamic result. That is not a directly measured metabolic-power value or a general flight-power limit.
+- This is hovering data. It does not establish forward-flight speed, maximum turn rate, acceleration, or transition performance. Four-wing phasing and unsteady aerodynamics are material, so a simple fixed-wing polar is insufficient.
+- Sources: [Sun and Lan, Journal of Experimental Biology (2004)](https://doi.org/10.1242/jeb.00969); [PubMed record](https://pubmed.ncbi.nlm.nih.gov/15107443/).
+
+The registry deliberately leaves `flight_envelope_limits` unset for both species. Max airspeed, acceleration, turn rate, cruise power and lift/drag/stall data must be independently sourced or experimentally calibrated before they are used by an ambient agent or flyable FDM. Numeric values used in unit-test fixtures are not species claims.
 
 ## 7. FlightGear source findings and implementation decision
 
