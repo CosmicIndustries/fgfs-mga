@@ -21,6 +21,7 @@ class WingbeatChannelProfile:
     stroke_amplitude_deg: float
     stroke_plane_angle_deg: float
     phase_offset_deg: float = 0.0
+    mean_flapping_angle_deg: float = 0.0
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name.strip():
@@ -28,6 +29,7 @@ class WingbeatChannelProfile:
         for name in (
             "frequency_hz", "stroke_amplitude_deg",
             "stroke_plane_angle_deg", "phase_offset_deg",
+            "mean_flapping_angle_deg",
         ):
             value = float(getattr(self, name))
             if not math.isfinite(value):
@@ -39,6 +41,8 @@ class WingbeatChannelProfile:
             raise ValueError("stroke_amplitude_deg must be in (0, 180]")
         if not -90.0 <= self.stroke_plane_angle_deg <= 90.0:
             raise ValueError("stroke_plane_angle_deg must be between -90 and 90")
+        if not -180.0 <= self.mean_flapping_angle_deg <= 180.0:
+            raise ValueError("mean_flapping_angle_deg must be between -180 and 180")
 
 
 @dataclass(frozen=True)
@@ -48,6 +52,7 @@ class WingbeatPose:
     stroke_angle_deg: float
     stroke_rate_deg_s: float
     stroke_plane_angle_deg: float
+    mean_flapping_angle_deg: float
 
 
 class WingbeatRig:
@@ -114,34 +119,27 @@ class WingbeatRig:
         required = (
             "wingbeat_frequency_hz",
             "stroke_plane_angle_deg",
+            "stroke_amplitude_phi_deg",
+            "mean_flapping_angle_forewing_deg",
+            "mean_flapping_angle_hindwing_deg",
             "hindwing_lead_phase_deg",
         )
         missing = [key for key in required if key not in dataset]
-        has_amplitude = (
-            "stroke_amplitude_deg" in dataset or "stroke_angle_range_deg" in dataset
-        )
-        if not has_amplitude:
-            missing.append("stroke_amplitude_deg or stroke_angle_range_deg")
         if missing:
             raise ValueError(
                 f"dataset cannot define a four-wing oscillator; missing: {', '.join(missing)}"
             )
         frequency = float(dataset["wingbeat_frequency_hz"])
-        if "stroke_amplitude_deg" in dataset:
-            amplitude = float(dataset["stroke_amplitude_deg"])
-            amplitude_derivation = "direct dataset amplitude parameter"
-        else:
-            # Norberg's original approximately 60-degree stroke angle is
-            # treated as a full excursion for this illustrative sinusoid.
-            amplitude = float(dataset["stroke_angle_range_deg"]) / 2.0
-            amplitude_derivation = "half of reported stroke-angle excursion; sinusoidal approximation"
+        amplitude = float(dataset["stroke_amplitude_phi_deg"])
         stroke_plane = float(dataset["stroke_plane_angle_deg"])
+        fore_mean = float(dataset["mean_flapping_angle_forewing_deg"])
+        hind_mean = float(dataset["mean_flapping_angle_hindwing_deg"])
         hind_phase = float(dataset["hindwing_lead_phase_deg"])
         channels = (
-            WingbeatChannelProfile("fore-left", frequency, amplitude, stroke_plane, 0.0),
-            WingbeatChannelProfile("fore-right", frequency, amplitude, stroke_plane, 0.0),
-            WingbeatChannelProfile("hind-left", frequency, amplitude, stroke_plane, hind_phase),
-            WingbeatChannelProfile("hind-right", frequency, amplitude, stroke_plane, hind_phase),
+            WingbeatChannelProfile("fore-left", frequency, amplitude, stroke_plane, 0.0, fore_mean),
+            WingbeatChannelProfile("fore-right", frequency, amplitude, stroke_plane, 0.0, fore_mean),
+            WingbeatChannelProfile("hind-left", frequency, amplitude, stroke_plane, hind_phase, hind_mean),
+            WingbeatChannelProfile("hind-right", frequency, amplitude, stroke_plane, hind_phase, hind_mean),
         )
         provenance = dataset.get("provenance", {})
         return cls(
@@ -153,7 +151,10 @@ class WingbeatRig:
                 "provenance_url": str(provenance.get("url", "")),
                 "provenance_doi": str(provenance.get("doi", "")),
                 "animation_parameter_source": "published_kinematic_dataset",
-                "stroke_amplitude_derivation": amplitude_derivation,
+                "stroke_amplitude_source": "Norberg 1975 measured hovering kinematics",
+                "forewing_mean_flapping_angle_deg": str(fore_mean),
+                "hindwing_mean_flapping_angle_deg": str(hind_mean),
+                "wing_motion_model": "symmetric sinusoidal angle approximation; no pitch-flip aerodynamics",
             },
         )
 
@@ -230,9 +231,12 @@ class WingbeatRig:
                 WingbeatPose(
                     channel=channel.name,
                     phase_deg=math.degrees(phase) % 360.0,
-                    stroke_angle_deg=amplitude * math.sin(phase),
+                    stroke_angle_deg=(
+                        channel.mean_flapping_angle_deg + amplitude * math.sin(phase)
+                    ),
                     stroke_rate_deg_s=amplitude * omega * math.cos(phase),
                     stroke_plane_angle_deg=channel.stroke_plane_angle_deg,
+                    mean_flapping_angle_deg=channel.mean_flapping_angle_deg,
                 )
             )
         return tuple(poses)
