@@ -35,6 +35,7 @@ jobs:
             aircraft/wildlife/wing_pitch.py \
             aircraft/wildlife/dragonfly_kinematics.py \
             aircraft/wildlife/ecology.py \
-            aircraft/wildlife/impact.py
+            aircraft/wildlife/impact.py \
+            aircraft/wildlife/flapping_aero.py
       - name: Run wildlife model tests
         run: python -m unittest discover -s aircraft/wildlife -p 'test_*.py' -v
