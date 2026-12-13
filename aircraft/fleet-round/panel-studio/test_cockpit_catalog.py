@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import unittest
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
 CATALOG_PATH = Path(__file__).with_name("cockpit-catalog.json")
@@ -177,6 +178,24 @@ class CockpitCatalogTests(unittest.TestCase):
                     self.assertEqual(finding["quality_class"], "unvalidated-proxy")
                     self.assertTrue(finding["blocking_for_training"])
                     self.assertNotEqual(finding["expected_quantity"], finding["actual_quantity"])
+
+    def test_proxy_gauge_audit_matches_actual_cockpit_xml(self):
+        for audit in self.catalog["binding_audits"]:
+            self.assertTrue(audit.get("source_paths"))
+            for relative in audit["source_paths"]:
+                with self.subTest(source=relative):
+                    root = ET.parse(ROOT / relative).getroot()
+                    bindings = {}
+                    for animation in root.findall("animation"):
+                        object_name = animation.findtext("object-name")
+                        property_path = animation.findtext("property")
+                        if object_name and property_path:
+                            bindings.setdefault(object_name, set()).add(property_path)
+                    for finding in audit["findings"]:
+                        with self.subTest(source=relative, gauge=finding["display"]):
+                            self.assertIn(finding["property_path"],
+                                          bindings.get(finding["object_name"], set()),
+                                          "catalogued proxy finding no longer matches source XML")
 
     def test_all_declared_trainer_modules_have_profiles_and_component_families(self):
         for profile in self.profiles:
