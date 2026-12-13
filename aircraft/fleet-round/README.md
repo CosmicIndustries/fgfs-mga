@@ -133,6 +133,12 @@ three in the sim).
 - Bezels sit 2 mm in front of the panel face (the PA28 hole rims at x -1.7245 showed through the screens at
   first). The launcher's `archer` now opens the MGA Archer TX.
 
+### Archer G1000 engine indication data (2026-12-13)
+
+The Archer TX's G1000 MFD uses FlightGear's stock C182T EIS page. The stock single-engine FG1000 publisher omitted the CHT field even though the page displayed it; the EIS controller therefore defaulted that gauge data to zero. Round 3 now supplies `Models/Cosmic-G500/GenericEISPublisher-PA28.nas`, mapping `CHTDegF` to the JSBSim `/engines/engine[0]/cht-degf` property. The loader selects this publisher only for aircraft with the Cosmic glass MFD enabled, including the Archer trainer by inheritance. A static test checks that the source and built files stay aligned.
+
+This is a data-wiring correction, not a claim that the whole C182T EIS is a validated Archer EIS. Main/essential bus values are still shared generic properties and the stock publisher uses a synthetic 157-hour fallback if engine hours are absent. The Seminole remains PFD-only; a dual-engine EIS requires a separate two-engine publisher and display/controller work. The CHT display itself still needs a live ROCK 5B+ check.
+
 ### No overlapping instruments
 
 `tools/round3/overlap_check.py` checks every pair of bezels (and the radio stack) in the generated cockpits.
