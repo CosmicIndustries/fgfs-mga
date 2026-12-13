@@ -70,10 +70,12 @@ This is the cross-workstream index for the ongoing FlightGear audit, avionics, f
 
 - Pull request: [#14 — FlightGear audit: launcher, fleet safety, avionics, weather and wildlife](https://github.com/CosmicIndustries/fgfs-mga/pull/14)
 - Branch: `audit/fix-carrier-demo-ci`
-- Latest adapter-bearing code head at this checkpoint: `273e39260bb61431ed32f8d9875417e4c49d81db`
-- Comparison with `main`: 128 commits ahead, 0 behind; 59 changed files.
-- The prior head `96bdc3f4417649097eccee20a95c432ef61fc4db` passed both `Launcher checks` and `FFB source checks`.
-- The georeferenced synthetic adapter and its new CI step were added after that green checkpoint. Fresh push and pull-request Actions runs were started for the adapter-bearing head; inspect those exact runs before treating this revision as CI-green.
+- Latest branch head: `5b56b1e7c271cd6a34ed87d902ba0c033464c9b6` (documentation refresh)
+- Latest adapter-bearing code head: `273e39260bb61431ed32f8d9875417e4c49d81db`
+- Comparison with `main`: 129 commits ahead, 0 behind; 59 changed files.
+- The adapter-bearing code head passed `Launcher checks` on both push and pull-request events, and `FFB source checks` on the pull-request event.
+- The successful Launcher job explicitly ran and passed `Test georeferenced synthetic weather adapter`, as well as the radar solver, wildlife, patch-hunk, board-lock, installer, launcher, controls, FFB bridge and Qt test steps.
+- The latest branch-head change after that green code checkpoint only refreshed this migration-radar evidence section.
 - The adapter is a preparation layer only. It consumes a coherent FlightGear property snapshot supplied by its caller and instructor-authored synthetic storm cells; it does not provide a socket/property-tree transport, plugin/Nasal bridge, live reflectivity feed, or display renderer.
 - Hosted CI evidence does not prove a FlightGear/SimGear build on the ROCK 5B+, live avionics values, audio/FFB operation, wildlife runtime, or multi-display behavior.
 
