@@ -1,8 +1,9 @@
 """Read-only, low-rate FlightGear property snapshot client.
 
-This wraps only the four position/orientation properties used by the synthetic
-weather training adapter. FlightGear's telnet server itself is more powerful:
-keep it bound to loopback and never expose the port to an untrusted network.
+This wraps only four position/orientation properties and connects to literal
+loopback by default. FlightGear's Telnet listener in the pinned source binds
+an unspecified address; restrict inbound access with the host firewall because
+the server itself also accepts property writes and commands.
 """
 from __future__ import annotations
 
