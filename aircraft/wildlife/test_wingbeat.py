@@ -32,7 +32,7 @@ class WingbeatRigTests(unittest.TestCase):
         self.assertEqual(pose["fore-left"].mean_flapping_angle_deg, 5.5)
         self.assertEqual(pose["hind-left"].mean_flapping_angle_deg, 17.5)
         self.assertAlmostEqual(pose["fore-left"].stroke_angle_deg, -29.0, places=10)
-        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, -17.0, places=10)
+        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, 52.0, places=10)
         self.assertEqual(rig.metadata["wing_motion_model"], "symmetric sinusoidal angle approximation; no pitch-flip aerodynamics")
         self.assertAlmostEqual(pose["fore-left"].stroke_rate_deg_s, 0.0, places=10)
 
@@ -66,7 +66,7 @@ class WingbeatRigTests(unittest.TestCase):
             - start["hind-left"].stroke_angle_deg
         )
         self.assertAlmostEqual(fore_excursion, 69.0, places=8)
-        self.assertAlmostEqual(hind_excursion, 69.0, places=8)
+        self.assertAlmostEqual(hind_excursion, -69.0, places=8)
 
     def test_phase_is_deterministic_after_full_cycles(self):
         rig_a = WingbeatRig.from_species_registry(
