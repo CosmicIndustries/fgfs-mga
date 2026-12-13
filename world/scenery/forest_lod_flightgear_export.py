@@ -18,7 +18,7 @@ import zlib
 from pathlib import Path
 from typing import Callable, Mapping
 
-from forest_lod import ForestPatch, TileBounds, build_forest_tile
+from forest_lod import DEFAULT_FOREST_LOD_LEVELS, ForestPatch, TileBounds, build_forest_tile
 
 
 GroundHeightSampler = Callable[[float, float], float]
@@ -224,7 +224,7 @@ def export_flightgear_forest_tile(
     terrain_reference_frame: str,
     ground_height_sampler: GroundHeightSampler | None = None,
     samples_per_axis: int = 8,
-    max_faces_per_lod: int = 250_000,
+    max_faces_per_lod: int = 100_000,
     regional_max_range_m: float = 650_000.0,
 ) -> dict[str, str | bytes]:
     """Export full-area far/regional canopy meshes as native FlightGear scenery assets.
@@ -257,8 +257,8 @@ def export_flightgear_forest_tile(
         raise ValueError("tile origin longitude/latitude are outside WGS-84 bounds")
     if max_faces_per_lod < 1:
         raise ValueError("max_faces_per_lod must be positive")
-    if max(tile.max_x - tile.min_x, tile.max_y - tile.min_y) > 20_000.0:
-        raise ValueError("forest mesh tile exceeds 20 km; subdivide before export")
+    if max(tile.max_x - tile.min_x, tile.max_y - tile.min_y) > 8_000.0:
+        raise ValueError("forest mesh tile exceeds 8 km; subdivide before export")
     if not tile.min_x <= origin_x <= tile.max_x or not tile.min_y <= origin_y <= tile.max_y:
         raise ValueError("tile origin projected coordinates must lie inside the tile bounds")
     regional_max = _finite("regional_max_range_m", regional_max_range_m)
@@ -266,7 +266,9 @@ def export_flightgear_forest_tile(
         raise ValueError("regional maximum range must exceed 200 km")
 
     result = build_forest_tile(
-        patch, tile, samples_per_axis=samples_per_axis,
+        patch, tile,
+        levels=tuple(level for level in DEFAULT_FOREST_LOD_LEVELS if level.name in ("far", "regional")),
+        samples_per_axis=samples_per_axis,
         max_cells_per_level=max_faces_per_lod,
     )
     if result.get("empty_intersection"):
