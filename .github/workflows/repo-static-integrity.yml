@@ -110,6 +110,9 @@ jobs:
 
       - name: Test photo DDS staging and install safety
         run: bash launcher/tools/tests/test-photo-dds.sh
+
+      - name: Test launcher-extras reset and load contracts
+        run: python launcher/addons/tests/test_launcher_extras_contract.py
       - name: Test root-bound FGData shader and font patchers
         run: python launcher/tools/tests/test-patch-ownership.py
 
