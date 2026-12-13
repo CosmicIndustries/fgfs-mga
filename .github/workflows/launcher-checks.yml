@@ -67,6 +67,10 @@ jobs:
         working-directory: aircraft/weather
         run: python3 test_radar.py
 
+      - name: Test georeferenced synthetic weather adapter
+        working-directory: aircraft/weather
+        run: python3 test_flightgear_adapter.py
+
       - name: Test wildlife collision and impact mechanics
         working-directory: aircraft/wildlife
         run: python3 test_impact.py
