@@ -54,12 +54,13 @@ boom and Nasal) into it, backing up what it replaces. Fly it as `f22-cosmic`.
 
 ## Known gaps
 
-- None of the eleven has been flown inside FlightGear yet; they were installed on the ROCK 5B+ and pass
-  xmllint, and all flight testing so far is standalone JSBSim. Control-surface travel direction is unchecked in the sim.
-- RQ-180 endurance comes out about 16 h against reported figures near 24 h.
-- F-47 and F/A-XX lift off above 200 kt.
-- The X-66A model has no buffet limit, so it climbs to about 58,000 ft.
-- The hook and launch-bar animations, the carrier keys and air refuelling are not checked inside FlightGear yet.
+- The eleven aircraft have standalone JSBSim flight-test suites. Selected short FlightGear runtime checks on the ROCK 5B+ are documented below, but a full 11-aircraft in-simulator flight-envelope matrix has not been completed. Control-surface travel direction and complete cockpit/avionics integration remain unverified across the fleet.
+- RQ-180 cruise endurance is about 15.6 h in the current test against reported figures near 24 h.
+- F-47 and F/A-XX still lift off well above their nominal rotation speeds: 191 kt vs 145 kt and 179 kt vs 140 kt in the current standalone results. The earlier note that both exceeded 200 kt is stale.
+- The X-66A model has no buffet limit; the current service-ceiling test reaches about 55,000 ft against a 37,000 ft target.
+- Carrier catapult/trap demonstrations are documented for all four carrier-capable jets. Separate checks of every key binding and hook/launch-bar animation remain outstanding; air-to-air refuelling transfer is also not fully verified.
+- The X-57 uses two 60 kW cruise-motor thrust curves. Its 47 kWh battery is included in empty weight, but there is no battery state-of-charge or depletion model; the 1 lb dummy fuel tank is kept fed. Its twelve high-lift motors are approximated as flap lift.
+- Aircraft-specific electrical distribution and hydraulic pressure/failure models are not established in the next-generation FDM configurations. The carrier-start script currently supplies TACAN with a direct 28 V property override.
 
 ## Refuelling and carrier gear
 
