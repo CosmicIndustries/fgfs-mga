@@ -49,3 +49,18 @@ The separate hands-off 3,000 ft / Mach 1.15 high-q stability test passes at appr
 Do not work around this by treating a failed trim as a pass, suppressing the exception, or silently removing the test point. Next diagnostic work should capture JSBSim trim axis/iteration residuals, final control positions and actuator saturation for this one condition, then compare with a controlled nearby Mach/altitude sweep. Any change to the FCS or trim path must rerun the full regression and preserve the existing high-q and 9 g checks.
 
 Evidence level: hosted standalone JSBSim 1.3.3. This is not a current FlightGear or ROCK 5B+ runtime result.
+
+## High-q trim boundary diagnosis (Dec 13 2026)
+
+The full standalone JSBSim 1.3.3 regression remains **14/15**. The failed acceptance point is still 3,000 ft / Mach 1.15. It is not waived, and the 30-second high-q hands-off test is a separate post-trim stability check rather than proof that the failed trim point is reachable.
+
+A non-gating diagnostic sweep found:
+- At 3,000 ft, the standard full-trim solver converges through Mach 1.14 and fails at Mach 1.15 and 1.20.
+- At Mach 1.15, it converges at 5,000, 10,000 and 20,000 ft.
+- Lower dry throttle (0.75), full dry throttle (0.97) and an actually pre-lit burner state (0.98) all fail at 3,000 ft / Mach 1.15. The hypothesis that the failure is only caused by an afterburner command during trim is therefore not supported.
+- At the failed point the solver reports Wdot about -20.8 ft/s² and Qdot about +0.42 to +0.44 rad/s² across throttle states; Udot changes sign with thrust, but the vertical and pitch residuals remain very large.
+- A pitch-trim response test in ordinary running mode showed that the FCS command moves the stabilators, but this was not the same control path used during JSBSim trim (the F-22 switches to direct stabilator control when simulation dt is zero). Those normal-mode response figures must not be interpreted as proof of trim-mode authority.
+
+The current diagnostic revision now reproduces the actual JSBSim trim entry conditions by setting trim status and suspending integration before probing the pitch-trim axis. Its output also records `simulation/dt` and the FCS `trimming` state. This diagnostic is non-gating. Do not change the FCS gains, alpha schedule, pitch-trim authority or acceptance envelope until the trim-mode response is understood and a regression demonstrates an actual convergence fix.
+
+Evidence class: hosted standalone JSBSim 1.3.3. No new FlightGear or ROCK 5B+ runtime validation is claimed.
