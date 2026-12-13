@@ -3,7 +3,7 @@
 # aeonwave-fixed-build.sh in the repository. Assert every patcher is resolved
 # from SCRIPT_DIR and the destination tree is explicit.
 set -Eeuo pipefail
-HERE="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")" && pwd)"
+HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$HERE/aeonwave-fixed-build.sh"
 for patch in \
   aeonwave-fmadd-fix.py \
