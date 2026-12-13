@@ -9,6 +9,10 @@ say() { printf '%s\n' "$*" >&2; }
 
 # Extract the function body from the canonical installer (outer close is column 1).
 source <(sed -n '/^record_destination() {/,/^}/p' "$REPO/install.sh")
+grep -Fq 'BK="$SHARE/setup-backup-$(date +%Y%m%d-%H%M%S)-$"' "$REPO/install.sh" || {
+  echo "FAIL: setup backup directory is not unique per installer process" >&2
+  exit 1
+}
 
 mkdir -p "$T/targets" "$BK"
 mkfifo "$T/targets/audio-device"
