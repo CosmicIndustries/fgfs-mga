@@ -105,8 +105,8 @@ def main():
     out = os.path.abspath(a.out)
     parent = os.path.dirname(out)
     os.makedirs(parent, exist_ok=True)
-    if os.path.islink(out):
-        sys.exit("fgfs-mga-photo-snow: refusing symlink output path: " + out)
+    if os.path.lexists(out) and (os.path.islink(out) or not os.path.isfile(out)):
+        sys.exit("fgfs-mga-photo-snow: refusing non-regular output path: " + out)
     mode = stat.S_IMODE(os.stat(out).st_mode) if os.path.isfile(out) else 0o644
     fd, tmp = tempfile.mkstemp(prefix=".mga-photo-snow-", suffix=".xml", dir=parent)
     try:
