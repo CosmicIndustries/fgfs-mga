@@ -7,13 +7,14 @@ import unittest
 from unittest.mock import patch
 
 from flightgear_adapter import FlightGearState, GeographicStormCell, SyntheticWeatherScenario
-from flightgear_telnet import FlightGearPropertySnapshot
+from flightgear_udp import FlightGearUdpSnapshot
 from run_training_ppi import main
 
 
-class FakeTelnetClient:
-    def __init__(self, port):
+class FakeUdpClient:
+    def __init__(self, port, timeout_seconds):
         self.port = port
+        self.timeout_seconds = timeout_seconds
 
     def __enter__(self):
         return self
@@ -21,11 +22,13 @@ class FakeTelnetClient:
     def __exit__(self, exc_type, exc, traceback):
         return None
 
-    def read_snapshot(self, max_capture_duration_seconds):
-        return FlightGearPropertySnapshot(
+    def read_snapshot(self, timeout_seconds):
+        return FlightGearUdpSnapshot(
             state=FlightGearState(0.0, 0.0, 1000.0, 90.0),
-            captured_at_utc="2026-12-13T00:00:01Z",
-            capture_duration_seconds=0.12,
+            received_at_utc="2026-12-13T00:00:01Z",
+            receive_wait_seconds=0.12,
+            source_address="127.0.0.1",
+            datagram_bytes=32,
         )
 
 
@@ -52,11 +55,12 @@ class TrainingPpiCliTests(unittest.TestCase):
             }
             scenario_path.write_text(json.dumps(payload), encoding="utf-8")
 
-            with patch("run_training_ppi.FlightGearTelnetClient", FakeTelnetClient):
+            with patch("run_training_ppi.FlightGearUdpClient", FakeUdpClient):
                 result = main([
                     str(scenario_path),
                     "--output", str(output_path),
                     "--range-km", "10",
+                    "--udp-port", "5511",
                     "--azimuth-step-deg", "5",
                 ])
 
