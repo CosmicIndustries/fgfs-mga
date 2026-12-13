@@ -207,3 +207,12 @@ A catalog item cannot be marked `validated` on static source inspection alone. U
 - The existing next-gen Canvas pages update at 15 Hz. Their property correctness, display interaction and hardware resource use need a systematic test matrix.
 - The current XVS scene is synthetic, HMD and HUD visual registration need runtime checks, and the uncrewed vehicles need operator-station profiles rather than a conventional cockpit.
 - This repository does not contain the separate Panel Studio application source tree. The ROCK 5B+ development device was offline during this audit. Therefore this contract can be committed here, but direct UI/code integration and live board validation remain blocked until the actual Panel Studio source/device is accessible.
+
+## Machine-readable import registry
+
+`aircraft/fleet-round/panel-studio/cockpit-catalog.json` is the initial machine-readable import catalog. It currently enumerates:
+- 19 functional component families (including generic engine/display-system base contracts).
+- 45 reusable trainer definitions.
+- 15 aircraft/operator profiles: Archer TX, Archer trainer, Arrow, Seminole, seven crewed next-gen cockpits and four uncrewed operator stations.
+
+The catalog references repository source assets, records known fidelity limits, and requires provenance/validity/staleness metadata for every data binding. It is a versioned import contract for Panel Studio; it is not a replacement for the application's runtime plugin loader or UI.
