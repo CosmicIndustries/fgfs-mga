@@ -1,29 +1,71 @@
 #!/usr/bin/env python3
-"""Warrior/Archer EGT and oil temperature gauges from the real engine. Usage: pa28-gauges.py [PA28 dir]
-Default dir: ~/.fgfs/Aircraft/PA28. Backs up Systems/libraries.xml to <dir>/mga-backup-<time>/ first.
-Safe to run twice: it stops if the change is already in.
-
-The PA28's gauges were fed by two made-up ramps in Systems/pa28-engine-160.xml (fcs/egt-switch climbs
-to 1028 and fcs/oil-temp-switch to 177 whenever the engine runs), so mixture and power never moved
-them and leaning to peak EGT couldn't be practised. JSBSim's piston engine already computes both
-(/engines/engine[0]/egt-degf and /engines/engine[0]/oil-temperature-degf). This feeds the gauges'
-existing smoothing filters from those instead. The gauge faces are unchanged: the EGT gauge is an
-unnumbered Alcor relative gauge whose bug sits at 1400 F by default, so cruise EGT lands by the bug.
+"""Warrior/Archer EGT and oil-temperature gauges from the JSBSim engine.
+Usage: pa28-gauges.py [PA28 dir]. The original file is backed up before an
+atomic replacement; repeated runs stop once the patch marker is present.
 """
-import os, shutil, sys, time
-D = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/.fgfs/Aircraft/PA28")
-F = "Systems/libraries.xml"
-p = os.path.join(D, F); s = open(p).read()
-if "MGA realism: real engine" in s:
-    sys.exit("already applied, nothing changed")
-OLD = [("<input>/fdm/jsbsim/fcs/egt-switch</input>", "<input>/engines/engine[0]/egt-degf</input>"),
-       ("<input>/fdm/jsbsim/fcs/oil-temp-switch</input>", "<input>/engines/engine[0]/oil-temperature-degf</input>")]
-for a, _ in OLD:
-    if s.count(a) != 1:
-        sys.exit(f"{F} is not the version this was written for; nothing changed")
-B = os.path.join(D, "mga-backup-" + time.strftime("%Y%m%d-%H%M%S"), "Systems")
-os.makedirs(B, exist_ok=True); shutil.copy2(p, B)
-print("backup:", B)
-for a, b in OLD:
-    s = s.replace(a, b + " <!-- MGA realism: real engine value, was the fixed ramp " + a[7:-8].rsplit("/", 1)[1] + " -->", 1)
-open(p, "w").write(s); print("patched", F)
+import os
+import shutil
+import sys
+import tempfile
+import time
+
+D = os.path.realpath(os.path.expanduser(
+    sys.argv[1] if len(sys.argv) > 1 else "~/.fgfs/Aircraft/PA28"
+))
+REL = "Systems/libraries.xml"
+PATH = os.path.join(D, REL)
+MARK = "MGA realism: real engine"
+OLD = [
+    ("<input>/fdm/jsbsim/fcs/egt-switch</input>", "<input>/engines/engine[0]/egt-degf</input>"),
+    ("<input>/fdm/jsbsim/fcs/oil-temp-switch</input>", "<input>/engines/engine[0]/oil-temperature-degf</input>"),
+]
+
+
+def atomic_write(path, text):
+    fd, tmp = tempfile.mkstemp(prefix=".pa28-gauges-", dir=os.path.dirname(path))
+    try:
+        mode = os.stat(path).st_mode & 0o777
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def main():
+    if os.path.islink(PATH) or not os.path.isfile(PATH):
+        sys.exit("required regular file missing or is a symlink: " + PATH)
+    with open(PATH, encoding="utf-8") as fh:
+        original = fh.read()
+    if MARK in original:
+        sys.exit("already applied, nothing changed")
+
+    updated = original
+    for before, after in OLD:
+        if updated.count(before) != 1:
+            sys.exit("%s is not the expected source version; nothing changed" % REL)
+        updated = updated.replace(
+            before,
+            after + " <!-- MGA realism: real engine value, was the fixed ramp -->",
+            1,
+        )
+
+    backup_dir = tempfile.mkdtemp(
+        prefix="mga-backup-" + time.strftime("%Y%m%d-%H%M%S") + "-",
+        dir=D,
+    )
+    backup = os.path.join(backup_dir, REL)
+    os.makedirs(os.path.dirname(backup), exist_ok=True)
+    shutil.copy2(PATH, backup)
+    try:
+        atomic_write(PATH, updated)
+    except Exception as exc:
+        sys.exit("PA28 gauge patch failed: %s; original retained at %s" % (exc, backup))
+    print("backup:", backup)
+    print("patched", REL)
+
+
+if __name__ == "__main__":
+    main()
