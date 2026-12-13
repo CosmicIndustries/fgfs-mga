@@ -21,10 +21,10 @@ while true; do
   if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
 done
 echo "lock taken $(date +%T)" >> $S
-export FGFS_BOARD_LOCK_HELD=1
+export FGFS_BOARD_LOCK_TOKEN="$LOCK_TOKEN"
 for n in "$@"; do
   echo "start $n $(date +%T)" >> $S
-  FGFS_BOARD_LOCK_HELD=1 ~/cosmic-fleet/tools/test_start2.sh "$n"
+  FGFS_BOARD_LOCK_TOKEN="$LOCK_TOKEN" ~/cosmic-fleet/tools/test_start2.sh "$n"
   grep -q ABORTED ~/cosmic-fleet/build/test-$n.result && { echo "stopped: low memory on $n" >> $S; break; }
   sleep 5
 done
