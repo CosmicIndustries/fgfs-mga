@@ -2,11 +2,33 @@
 # g1000_view_test.sh -- Archer TX on the ground at KEZM: screenshots of the pilot view and the G1000 close-up
 # view, and the FG1000 canvases' mipmapping. One FlightGear at a time; stops only its own fgfs.
 port=5513; log=~/cosmic-fleet/build/test-g1000view.log; res=~/cosmic-fleet/build/test-g1000view.result
-shots=~/cosmic-fleet/build/g1000view; mkdir -p $shots; rm -f $shots/*
+shots=~/cosmic-fleet/build/g1000view; mkdir -p "$shots"; rm -f "$shots"/*
+L=/tmp/fgfs-board.lock
+AUTOSAVE=$HOME/.fgfs/autosave_2024_1.xml
+BACKUP=$(mktemp /tmp/fgfs-autosave.XXXXXX)
+BACKUP_OK=0; LOCK_OWNED=0; lp=
+cleanup() {
+  if [ -n "$lp" ]; then
+    kill -TERM -- "-$lp" 2>/dev/null || true
+    sleep 4
+    kill -KILL -- "-$lp" 2>/dev/null || true
+    wait "$lp" 2>/dev/null || true
+  fi
+  if [ "$BACKUP_OK" = 1 ] && [ -s "$BACKUP" ]; then cp -p "$BACKUP" "$AUTOSAVE"; fi
+  rm -f "$BACKUP"
+  if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+for i in $(seq 1 20); do
+  if ( set -o noclobber; echo "fleet-models $(date +%T)" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
+  sleep 1
+done
+if [ "$LOCK_OWNED" != 1 ]; then echo "BUSY: board lock held" > "$res"; exit 1; fi
 if pgrep -x fgfs >/dev/null; then echo "BUSY: another fgfs is running" > "$res"; exit 1; fi
-exec 9>/tmp/fgfs-board.lock; flock -n 9 || { echo "BUSY: board lock held" > "$res"; exit 1; }
-# --disable-sound below would be saved into the autosave on exit and silence the next real flight
-cp -p ~/.fgfs/autosave_2024_1.xml /tmp/autosave.keep 2>/dev/null
+if [ -f "$AUTOSAVE" ] && cp -p "$AUTOSAVE" "$BACKUP"; then BACKUP_OK=1; fi
 rm -f "$res"
 tel() {
 python3 - "$port" "$@" <<'PY'
@@ -38,8 +60,7 @@ for i in $(seq 1 120); do
   if [ $i -eq 60 ]; then echo "t=60 $(tel 'get /sim/current-view/name')" >> "$res"; tel "run screen-capture" >/dev/null; fi
   [ $i -eq 63 ] && break
 done
-kill -TERM -- -$lp 2>/dev/null; sleep 4; kill -KILL -- -$lp 2>/dev/null
-sleep 1; [ -s /tmp/autosave.keep ] && cp -p /tmp/autosave.keep ~/.fgfs/autosave_2024_1.xml
+kill -TERM -- -$lp 2>/dev/null || true; sleep 4; kill -KILL -- -$lp 2>/dev/null || true; wait "$lp" 2>/dev/null || true; lp=
 ls -la $shots >> "$res"
 grep -a "Cosmic glass" "$log" | head -3 >> "$res"
 grep -aiE "glass.nas|PA28-181-MGA-set" "$log" | grep -aiE "error|fail" | head -5 >> "$res"
