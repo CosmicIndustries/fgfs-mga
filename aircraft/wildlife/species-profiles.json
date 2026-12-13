@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "units": {
+    "mass": "kg",
+    "wing_area": "m^2",
+    "length": "m",
+    "frequency": "Hz",
+    "angle": "deg",
+    "power_specific": "W/kg"
+  },
+  "species": [
+    {
+      "species_id": "passer_domesticus",
+      "common_name": "House sparrow",
+      "scientific_name": "Passer domesticus",
+      "class": "bird",
+      "flight_dynamics_status": "partial_research_only",
+      "datasets": [
+        {
+          "dataset_id": "crawford_2026_untagged_takeoff",
+          "condition": "Day 0 untagged takeoff trials; estimated marginal mean for mean sample body mass",
+          "sample_size": 82,
+          "body_mass_mean_kg": 0.0246,
+          "body_mass_sd_kg": 0.0021,
+          "wingbeat_frequency_mean_hz": 22.4,
+          "wingbeat_frequency_se_hz": 0.26,
+          "wingbeat_frequency_95_ci_hz": [
+            21.9,
+            22.9
+          ],
+          "provenance": {
+            "type": "published_measurement",
+            "publication_date": "2025-09-16",
+            "bibliographic_reference": "Crawford et al., Tags temporarily decrease takeoff velocity and trajectory in Passer domesticus, Ornithology 143(1), 2026, ukaf046.",
+            "doi": "10.1093/ornithology/ukaf046",
+            "url": "https://academic.oup.com/auk/article/143/1/1/8256212"
+          },
+          "limitations": [
+            "Wingbeat value is for takeoff, not cruise or a species-wide constant.",
+            "Mass and frequency are sample-level estimates, not individual universal values.",
+            "This study used 84 individuals; reported frequency subset n=82."
+          ]
+        },
+        {
+          "dataset_id": "savile_1957_table_reproduced_by_nasa",
+          "condition": "Historical morphology table reproduced as Table 8 in a NASA technical publication",
+          "mass_kg": 0.0276,
+          "wing_area_m2": 0.01,
+          "wingspan_m": 0.231,
+          "wing_loading_kg_m2": 2.76,
+          "aspect_ratio": 5.34,
+          "provenance": {
+            "type": "secondary_reproduction_of_published_measurement",
+            "original_source": "Savile 1957",
+            "reproducing_source": "NASA technical publication, Table 8, Aerodynamic measurements of bird species grouped according to wing shape and flight.",
+            "url": "https://ntrs.nasa.gov/api/citations/19800019485/downloads/19800019485.pdf"
+          },
+          "limitations": [
+            "NASA table attributes the values to Savile 1957; it is not a new NASA measurement.",
+            "Historical table sample/method details should be checked in the original source before calibration."
+          ]
+        }
+      ],
+      "flight_envelope_limits": null,
+      "flight_envelope_status": "not_established",
+      "not_yet_sourced": [
+        "cruise and maximum airspeed",
+        "maximum acceleration",
+        "maximum turn rate",
+        "stall speed and lift/drag polars",
+        "cruise and maximum flight power",
+        "wingbeat frequency across cruise, maneuver and glide states"
+      ]
+    },
+    {
+      "species_id": "aeshna_juncea",
+      "common_name": "Common hawker dragonfly",
+      "scientific_name": "Aeshna juncea",
+      "class": "insect",
+      "flight_dynamics_status": "partial_research_only",
+      "datasets": [
+        {
+          "dataset_id": "norberg_1975_kinematics_used_by_sun_lan_2004",
+          "condition": "Free hovering flight kinematics; values used as input to a 2004 computational aerodynamics study",
+          "sample_mass_kg": 0.000754,
+          "forewing_length_m": 0.0474,
+          "hindwing_length_m": 0.046,
+          "forewing_mean_chord_m": 0.0081,
+          "hindwing_mean_chord_m": 0.0112,
+          "wingbeat_frequency_hz": 36,
+          "stroke_amplitude_deg": 69,
+          "stroke_plane_angle_deg": 60,
+          "hindwing_lead_phase_deg": 180,
+          "provenance": {
+            "type": "published_kinematics_reproduced_in_computational_study",
+            "original_measurement": "Norberg (1975), hovering-flight high-speed film measurements; mass and wing geometry are attributed to Norberg (1972) in the 2004 paper.",
+            "computational_reference": "Sun, M. and Lan, S. (2004), A computational study of the aerodynamic forces and power requirements of dragonfly (Aeschna juncea) hovering, Journal of Experimental Biology 207, 1887–1901.",
+            "doi": "10.1242/jeb.00969",
+            "url": "https://jeb.biologists.org/content/jexbio/207/11/1887.full.pdf"
+          },
+          "limitations": [
+            "The model combines source data from Norberg's separate 1972 and 1975 work.",
+            "Hovering data only; it is not a forward-flight envelope.",
+            "Four-wing interaction and unsteady aerodynamics are material; a fixed-wing polar is insufficient."
+          ]
+        },
+        {
+          "dataset_id": "sun_lan_2004_hovering_model_output",
+          "condition": "Computational estimate for the studied hovering configuration",
+          "mass_specific_power_w_per_kg": 37,
+          "provenance": {
+            "type": "published_model_output",
+            "bibliographic_reference": "Sun, M. and Lan, S. (2004), Journal of Experimental Biology 207, 1887–1901.",
+            "doi": "10.1242/jeb.00969",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/15107443/"
+          },
+          "limitations": [
+            "37 W/kg is a computational aerodynamic power result, not a directly measured metabolic-power value.",
+            "Not a general all-flight-condition dragonfly power limit."
+          ]
+        }
+      ],
+      "flight_envelope_limits": null,
+      "flight_envelope_status": "not_established",
+      "not_yet_sourced": [
+        "forward-flight speed range and maximum airspeed",
+        "maximum acceleration and turn rate",
+        "transition from hover to forward flight",
+        "control authority and torque limits for each wing pair",
+        "power limits across maneuvering and forward flight"
+      ]
+    }
+  ]
+}
