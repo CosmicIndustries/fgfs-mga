@@ -267,3 +267,7 @@ Build and install: `tools/round4/make_round4.py OUT` writes ag.nas, spray-fx.xml
 - [Avionics references: G1000 NXi, Black Square/TDS, Sky4Sim, G3000 PRIME, AXIS, cloud immersion and weather radar](docs/AVIONICS-REFERENCE-NXI-SKY4SIM.md)
 - [Wildlife fleet: bird/insect FDM architecture, ambient ecology and game-theoretic behavior](docs/WILDLIFE-FLEET-ARCHITECTURE.md)
 - [Wildlife game-theory code and tests](../wildlife/)
+
+## Project migration radar
+
+See [MIGRATION-RADAR.md](docs/MIGRATION-RADAR.md) for the cross-workstream status of the FlightGear/SimGear audit, fleet FDMs, avionics, weather, board safety, audio/FFB and wildlife engineering.
