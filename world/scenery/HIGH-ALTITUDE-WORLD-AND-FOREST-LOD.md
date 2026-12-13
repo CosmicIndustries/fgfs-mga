@@ -80,6 +80,7 @@ Implications:
 `world/scenery/osm_forest_adapter.py` converts OSM GeoJSON `landuse=forest` and `natural=wood` Polygon/MultiPolygon features into provenance-labelled `ForestPatch` records. The caller injects a projection from longitude/latitude into a local metre-based CRS (normally via pyproj); no inaccurate degrees-as-metres shortcut is used.
 
 `world/scenery/forest_lod_flightgear_export.py` connects the far/regional levels to FlightGear's existing scenery object path. It writes AC3D full-area canopy meshes, a deterministic PNG canopy texture, model XML range animations and `OBJECT_STATIC` entries for the tile's STG file. The exporter accepts a terrain-height sampler in the exact FlightGear terrain vertical reference, drapes each mesh vertex to that surface, and writes provenance metadata. The OSM convenience writer connects `osm_forest_adapter.py` directly to this export path. The far mesh is range-gated at 25–200 km and the regional mesh at 200–650 km by default.
+The AC3D vertices are transformed for SimGear's actual model pipeline: AC3D Y-up coordinates are converted to FlightGear's local Z-up frame, whose horizontal axes are south/east. The exporter maps projected east/north offsets into that frame; a regression test checks the emitted vertex axes and canopy elevation so forests are not rotated or mirrored when placed by STG.
 
 `world/scenery/forest_lod.py` currently provides a deterministic, pure-Python tile-data generator:
 - Accepts a forest polygon, optional interior holes, projected metre coordinates, biome, canopy height and canopy density.
