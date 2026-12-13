@@ -67,6 +67,10 @@ jobs:
         working-directory: aircraft/wildlife
         run: python3 test_ambient.py
 
+      - name: Test wildlife species data provenance
+        working-directory: aircraft/wildlife
+        run: python3 test_species_profiles.py
+
       - name: Test synthetic weather-radar beam and attenuation model
         working-directory: aircraft/weather
         run: python3 test_radar.py
