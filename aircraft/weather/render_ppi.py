@@ -79,6 +79,7 @@ def render_ppi_svg(
     heading_deg_true: float,
     own_altitude_m: float,
     max_range_m: float,
+    aircraft_snapshot_at_utc: str = "",
     size_px: int = 900,
 ) -> str:
     """Render an ordered synthetic azimuth sweep to a standalone SVG document.
@@ -91,6 +92,8 @@ def render_ppi_svg(
         raise ValueError("scenario_id must be a non-empty string")
     if not isinstance(scenario_created_at_utc, str) or not scenario_created_at_utc.strip():
         raise ValueError("scenario_created_at_utc must be a non-empty string")
+    if not isinstance(aircraft_snapshot_at_utc, str):
+        raise ValueError("aircraft_snapshot_at_utc must be a string")
     heading = _number("heading_deg_true", heading_deg_true) % 360.0
     altitude = _number("own_altitude_m", own_altitude_m)
     max_range = _number("max_range_m", max_range_m)
@@ -199,8 +202,10 @@ def render_ppi_svg(
         '<text x="24" y="34" fill="#f3c66d" font-size="19" font-weight="bold">'
         'SYNTHETIC TRAINING ONLY</text>',
         '<text x="24" y="58" fill="#afc2c5" font-size="12">'
-        f'Scenario: {escape(scenario_id)} · {escape(scenario_created_at_utc)}</text>',
+        f'Scenario authored: {escape(scenario_id)} · {escape(scenario_created_at_utc)}</text>',
         '<text x="24" y="78" fill="#afc2c5" font-size="11">'
+        f'Aircraft snapshot: {escape(aircraft_snapshot_at_utc) or "not supplied"}</text>',
+        '<text x="24" y="98" fill="#afc2c5" font-size="11">'
         'Illustrative category palette · not calibrated reflectivity display</text>',
         '</svg>',
     ])
