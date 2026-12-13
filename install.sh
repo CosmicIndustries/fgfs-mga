@@ -32,7 +32,7 @@ done
 SHARE="$HOME/.local/share/fgfs-mga"
 TOOLS="$SHARE/tools"
 CONF="$HOME/.config/fgfs-mga/config"
-BK="$SHARE/setup-backup-$(date +%Y%m%d-%H%M%S)"
+BK="$SHARE/setup-backup-$(date +%Y%m%d-%H%M%S)-$"
 say() { printf '%s\n' "$*"; }
 warn() { printf 'NOTE: %s\n' "$*"; }
 
