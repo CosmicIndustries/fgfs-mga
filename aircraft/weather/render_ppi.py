@@ -80,6 +80,8 @@ def render_ppi_svg(
     own_altitude_m: float,
     max_range_m: float,
     aircraft_snapshot_at_utc: str = "",
+    simulation_time_elapsed_s: float | None = None,
+    simulation_time_advanced: bool | None = None,
     size_px: int = 900,
 ) -> str:
     """Render an ordered synthetic azimuth sweep to a standalone SVG document.
@@ -94,6 +96,14 @@ def render_ppi_svg(
         raise ValueError("scenario_created_at_utc must be a non-empty string")
     if not isinstance(aircraft_snapshot_at_utc, str):
         raise ValueError("aircraft_snapshot_at_utc must be a string")
+    if simulation_time_elapsed_s is not None:
+        simulation_time_elapsed_s = _number(
+            "simulation_time_elapsed_s", simulation_time_elapsed_s
+        )
+        if simulation_time_elapsed_s < 0.0:
+            raise ValueError("simulation_time_elapsed_s must be non-negative")
+    if simulation_time_advanced not in (None, True, False):
+        raise ValueError("simulation_time_advanced must be a boolean or None")
     heading = _number("heading_deg_true", heading_deg_true) % 360.0
     altitude = _number("own_altitude_m", own_altitude_m)
     max_range = _number("max_range_m", max_range_m)
@@ -206,6 +216,10 @@ def render_ppi_svg(
         '<text x="24" y="78" fill="#afc2c5" font-size="11">'
         f'Aircraft snapshot: {escape(aircraft_snapshot_at_utc) or "not supplied"}</text>',
         '<text x="24" y="98" fill="#afc2c5" font-size="11">'
+        f'Simulator clock: {("ADVANCING" if simulation_time_advanced else "PAUSED / STATIC" if simulation_time_advanced is False else "NOT PROVIDED")}'
+        f' · elapsed {simulation_time_elapsed_s:.2f}s' if simulation_time_elapsed_s is not None else
+        '<text x="24" y="98" fill="#afc2c5" font-size="11">Simulator clock: not provided</text>',
+        '<text x="24" y="118" fill="#afc2c5" font-size="11">'
         'Illustrative category palette · not calibrated reflectivity display</text>',
         '</svg>',
     ])
