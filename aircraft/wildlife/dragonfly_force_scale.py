@@ -43,6 +43,7 @@ class DimensionalCFDForces:
     norberg_reference_weight_n: float
     paper_target_minus_norberg_weight_n: float
     paper_target_to_norberg_weight_ratio: float
+    air_density_required_to_reconcile_paper_target_with_norberg_mass_kg_m3: float
     paper_target_matches_norberg_weight_within_5_percent: bool
     norberg_mass_source_dataset_id: str
     norberg_mass_source_url: str
@@ -170,6 +171,15 @@ class DragonflyCFDForceScale:
             paper_target_to_norberg_weight_ratio=(
                 estimate.target_weight_balance_coefficient * scale
                 / (self.reference_mass_kg * 9.80665)
+            ),
+            air_density_required_to_reconcile_paper_target_with_norberg_mass_kg_m3=(
+                self.reference_mass_kg * 9.80665
+                / (
+                    0.5
+                    * self.reference_velocity ** 2
+                    * self.reference_area
+                    * estimate.target_weight_balance_coefficient
+                )
             ),
             paper_target_matches_norberg_weight_within_5_percent=(
                 abs(
