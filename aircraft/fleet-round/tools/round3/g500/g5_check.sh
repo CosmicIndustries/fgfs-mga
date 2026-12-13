@@ -4,6 +4,7 @@
 # then battery + avionics master on, wait, screenshot again. Then carries on with the gross-weight flight tests
 # (Seminole, Decathlon, Citabria) that queue13 had left.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g5check; port=5511
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; lp=
 cleanup() {
   if [ -n "$lp" ]; then
@@ -12,7 +13,7 @@ cleanup() {
     kill -KILL -- "-$lp" 2>/dev/null || true
     wait "$lp" 2>/dev/null || true
   fi
-  if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
+  if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -30,8 +31,18 @@ if pgrep -x fgfs >/dev/null; then
   echo "ABORT: fgfs is still running; refusing to kill an unrelated FlightGear instance" >> "$S"
   exit 1
 fi
-echo "fleet-models $(date +%T)" > "$L"            # ours already (queue13 held it); keep it for this check
-LOCK_OWNED=1
+# Take our own exclusive lock after the queued flight test releases its lock.
+for i in $(seq 1 60); do
+  if ( set -o noclobber; printf '%s\\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then
+    LOCK_OWNED=1
+    break
+  fi
+  sleep 1
+done
+if [ "$LOCK_OWNED" != 1 ]; then
+  echo "ABORT: board lock is still held; refusing to overwrite it" >> "$S"
+  exit 1
+fi
 echo "lock $(date +%T)" >> $S
 for n in archer arrow; do
   log=$G/$n.log; res=$G/$n.result; : > $res
@@ -68,7 +79,7 @@ EOF
   echo "$n done $(date +%T)" >> $S
   sleep 5
 done
-if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; LOCK_OWNED=0; fi
+if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; LOCK_OWNED=0; fi
 echo "check done, flight tests next $(date +%T)" >> $S
 cd $R/ft && FT_GROSS=1 ./ft_test.sh seminole decathlon citabria
 echo "queue14 done $(date +%T)" >> $S
