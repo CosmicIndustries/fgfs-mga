@@ -98,11 +98,18 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
 NASEOF
 
 echo "launching isolated F-22 FlightGear session"
-setsid timeout 125 fgfs-mga f22-cosmic fast --airport KEZM --no-addons --no-photoscenery \
+PGID_FILE="$TMP_DIR/test-pgid"
+setsid --wait bash -c 'echo "$" > "$1"; shift; exec "$@"' _ "$PGID_FILE" \
+  timeout 125 fgfs-mga f22-cosmic fast --airport KEZM --no-addons --no-photoscenery \
   --no-terrasync --input off --no-ffb --no-memprotect --no-tune --window 1280x720 --disable-sound \
   -- --in-air --altitude=3000 --mach=1.2 --heading=270 ${F22TEST_EXTRA:-} --prop:/sim/paths/screenshot-dir="$OUT" > "$OUT/run.log" 2>&1 &
 TEST_PID=$!
-TEST_PGID=$TEST_PID
+for _ in {1..50}; do
+  [[ -s "$PGID_FILE" ]] && break
+  sleep 0.1
+done
+[[ -s "$PGID_FILE" ]] || { echo "could not obtain F-22 test session ID" >&2; exit 1; }
+TEST_PGID="$(cat "$PGID_FILE")"
 
 deadline=$((SECONDS + 118))
 while (( SECONDS < deadline )); do
