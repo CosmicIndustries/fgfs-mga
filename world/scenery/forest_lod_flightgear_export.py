@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Callable, Mapping
 
 from forest_lod import DEFAULT_FOREST_LOD_LEVELS, ForestPatch, TileBounds, build_forest_tile
+from osm_forest_adapter import load_osm_forest_patches
 
 
 GroundHeightSampler = Callable[[float, float], float]
@@ -370,3 +371,53 @@ def write_flightgear_forest_tile(
         prefix = "" if not existing or existing.endswith("\n") else "\n"
         stg_path.write_text(existing + prefix + "\n".join(new_lines) + "\n", encoding="utf-8")
     return files
+
+
+def write_osm_forest_geojson_tile(
+    output_dir: str | Path,
+    stg_filename: str,
+    geojson: Mapping,
+    tile: TileBounds,
+    *,
+    target_crs: str,
+    project_xy: Callable[[float, float], tuple[float, float]],
+    tile_origin_xy: tuple[float, float],
+    tile_origin_lon_lat: tuple[float, float],
+    terrain_vertical_datum: str,
+    terrain_reference_frame: str,
+    ground_height_sampler: GroundHeightSampler,
+    default_canopy_height_m: float = 18.0,
+    samples_per_axis: int = 8,
+    max_faces_per_lod: int = 100_000,
+    regional_max_range_m: float = 650_000.0,
+) -> dict[str, str | bytes]:
+    """Convert OSM GeoJSON forest polygons and write their FlightGear tile assets.
+
+    The caller supplies a real projected-coordinate transform and a terrain
+    height sampler in FlightGear's vertical reference. Unmeasured OSM canopy
+    defaults remain labelled as visual defaults in the generated metadata.
+    """
+    patches = load_osm_forest_patches(
+        geojson,
+        target_crs=target_crs,
+        project_xy=project_xy,
+        default_canopy_height_m=default_canopy_height_m,
+    )
+    output: dict[str, str | bytes] = {}
+    for patch in patches:
+        files = write_flightgear_forest_tile(
+            output_dir,
+            stg_filename,
+            patch,
+            tile,
+            tile_origin_xy=tile_origin_xy,
+            tile_origin_lon_lat=tile_origin_lon_lat,
+            terrain_vertical_datum=terrain_vertical_datum,
+            terrain_reference_frame=terrain_reference_frame,
+            ground_height_sampler=ground_height_sampler,
+            samples_per_axis=samples_per_axis,
+            max_faces_per_lod=max_faces_per_lod,
+            regional_max_range_m=regional_max_range_m,
+        )
+        output.update(files)
+    return output
