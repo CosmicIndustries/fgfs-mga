@@ -241,17 +241,17 @@ The initial data registry is `aircraft/wildlife/species-profiles.json`. It inten
 
 ### House sparrow (*Passer domesticus*)
 
-- Crawford et al. report a mean sample body mass of 24.6 ± 2.1 g and an untagged takeoff wingbeat estimate of 22.4 Hz (95% CI 21.9–22.9 Hz; n=82). That wingbeat figure describes takeoff, not cruise.
+- Crawford et al. report mean body mass 24.6 ± 2.1 g for 84 birds and an untagged takeoff wingbeat estimate of 22.4 Hz (95% CI 21.9–22.9 Hz; n=82). The wingbeat value describes takeoff, not cruise.
 - The same study reports Day 0 untagged takeoff-velocity group means of 2.64 m/s (glue-assigned group, n=39) and 2.65 m/s (harness-assigned group, n=43). These are takeoff observations, not cruise speed or a maximum-air-speed limit.
 - A historical morphology table attributed to Savile (1957) and reproduced in a NASA technical publication lists 27.6 g, 100 cm² wing surface, 23.1 cm span, 2.76 kg/m² wing loading and aspect ratio 5.34. It is kept as a separate historical dataset, not averaged with Crawford et al.'s newer sample.
 - Sources: [Crawford et al., Ornithology (2026)](https://doi.org/10.1093/ornithology/ukaf046); [NASA technical publication, Table 8](https://ntrs.nasa.gov/api/citations/19800019485/downloads/19800019485.pdf).
 
 ### Common hawker dragonfly (*Aeshna juncea*)
 
-- Norberg's 1975 free-hovering observations (reproduced by the 2004 computational study) report 754 mg sample mass; fore/hindwing lengths 4.74/4.60 cm; mean fore/hind chord 0.81/1.12 cm; approximately 36 Hz; approximately 60° stroke-plane angle; approximately 60° stroke-angle excursion; and approximately 180° hindwing phase lead.
-- Sun and Lan's 2004 CFD model uses its own parameters (Φ=69°, β=52°) and reports 37 W/kg mass-specific aerodynamic power. The model's parameter choices are stored separately from Norberg's measured ~60° stroke angle and ~60° stroke plane. The power is a computational aerodynamic result, not a directly measured metabolic-power value or a general flight-power limit.
+- Norberg's 1975 free-hovering observations report 754 mg sample mass; fore/hindwing lengths 4.74/4.60 cm; mean fore/hind chord 0.81/1.12 cm; approximately 36 Hz; approximately 60° stroke-plane angle; approximately 60° stroke-angle excursion; and approximately 180° hindwing phase lead. These values are captured in the first, measured-kinematics dataset.
+- Sun and Lan's 2004 CFD model uses its own parameters (Φ=69°, β=52°) and reports 37 W/kg mass-specific aerodynamic power. The model's parameter choices are stored in a separate model dataset, not substituted for Norberg's ~60° observations. The power is a computational aerodynamic result, not a directly measured metabolic-power value or a general flight-power limit.
 - This is hovering data. It does not establish forward-flight speed, maximum turn rate, acceleration, or transition performance. Four-wing phasing and unsteady aerodynamics are material, so a simple fixed-wing polar is insufficient.
-- Sources: [Sun and Lan, Journal of Experimental Biology (2004)](https://doi.org/10.1242/jeb.00969); [PubMed record](https://pubmed.ncbi.nlm.nih.gov/15107443/).
+- Sources: [Norberg (1975), original hovering kinematics](https://www.researchgate.net/publication/280025229_Hovering_flight_of_the_dragonfly_Aeschna_juncea_L_kinematics_and_aerodynamics_Pp_763-781_In_Wu_T_Y-T_Brokaw_C_J_and_Brennen_C_Eds_Swimming_and_Flying_in_Nature_Volume_2_Plenum_Prtess_New_York); [Sun and Lan, Journal of Experimental Biology (2004)](https://doi.org/10.1242/jeb.00969); [PubMed record](https://pubmed.ncbi.nlm.nih.gov/15107443/).
 
 The registry deliberately leaves `flight_envelope_limits` unset for both species. Max airspeed, acceleration, turn rate, cruise power and lift/drag/stall data must be independently sourced or experimentally calibrated before they are used by an ambient agent or flyable FDM. Numeric values used by steering unit-test fixtures are not species claims.
 
