@@ -3,6 +3,7 @@
 # One FlightGear at a time on this board; stops only its own fgfs.
 port=5512; log=~/cosmic-fleet/build/test-xpdr.log; res=~/cosmic-fleet/build/test-xpdr.result
 L=/tmp/fgfs-board.lock
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 AUTOSAVE=$HOME/.fgfs/autosave_2024_1.xml
 BACKUP=$(mktemp /tmp/fgfs-autosave.XXXXXX)
 BACKUP_OK=0; LOCK_OWNED=0; lp=
@@ -15,14 +16,14 @@ cleanup() {
   fi
   if [ "$BACKUP_OK" = 1 ] && [ -s "$BACKUP" ]; then cp -p "$BACKUP" "$AUTOSAVE"; fi
   rm -f "$BACKUP"
-  if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
+  if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 for i in $(seq 1 20); do
-  if ( set -o noclobber; echo "fleet-models $(date +%T)" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
+  if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
   sleep 1
 done
 if [ "$LOCK_OWNED" != 1 ]; then echo "BUSY: board lock held" > "$res"; exit 1; fi
