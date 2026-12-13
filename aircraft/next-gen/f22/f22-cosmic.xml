@@ -832,11 +832,19 @@
                 <gain>-1.0</gain>
             </pure_gain>
 
-            <!-- Pilot stick filter -->
+            <!-- Pilot stick filter for normal flight. JSBSim's full trim solver runs with
+                 integration suspended (dt=0), so a lag filter cannot advance to the trim solver's
+                 elevator command. Bypass the filter only while fcs/trimming is asserted. -->
             <lag_filter name="fcs/stick-filter">
                 <input>fcs/elevator-cmd-norm</input>
                 <c1>10</c1>
             </lag_filter>
+
+            <switch name="fcs/elevator-stick-input">
+                <default value="fcs/stick-filter"/>
+                <test value="fcs/elevator-cmd-norm"> fcs/trimming EQ 1 </test>
+                <output>fcs/elevator-stick-input</output>
+            </switch>
 
             <!-- Do not allow TVC to operate when gear is down! -->
             <switch name="fcs/tvc-inhibit">
@@ -852,7 +860,7 @@
                  Trim now moves the stabilators directly (fcs/el-total below); in flight the rate loop's integrator
                  takes up the offset, so hands off the jet still holds 1 g, as a fly-by-wire jet does. -->
             <summer name="fcs/elevator-cmd-limiter">
-                <input>fcs/stick-filter</input>
+                <input>fcs/elevator-stick-input</input>
                 <clipto>
                     <min>-1</min>
                     <max>0.6</max>
