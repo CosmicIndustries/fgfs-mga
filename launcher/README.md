@@ -5,7 +5,7 @@
 | `install-fgfs-mga.sh` | Paste-able installer. Installs `~/.local/bin/fgfs-mga`, turns old launchers and tools into shims, writes `~/.config/fgfs-mga/config` and a menu entry. `--dry-run`, `--keep-old`, `--tidy`, `--undo`. |
 | `fgfs-audit.sh` | Paste-able, read-only. Lists every FlightGear launcher, alias, `.desktop` shortcut and fgfs build. Same as `fgfs-mga audit`. |
 | `archive-downloads.sh` | Paste-able. Moves stale one-off FG files in `~/Downloads` into `~/Downloads/fg-archive-<date>/`. Deletes nothing. |
-| `src/`, `build.sh`, `tests/test.sh` | Sources, build step, mock-board test (board layout from the Nov 21 audit; 116 checks pass). |
+| `src/`, `build.sh`, `tests/test.sh` | Sources, build step, mock-board test (132 checks in the current suite; the last recorded main-branch run had one stale USS Nimitz carrier-name assertion, corrected on the audit branch; rerun pending). |
 
 ## Use
 
@@ -126,3 +126,5 @@ These live in the FlightGear source patch (`flightgear-2024.1.7/`), so they arri
 
 - Not run on the board. The eight tools and the cleanup .py files weren't read, only seen in the audit list.
 - Preset flags are standard FG 2024.1 options; their speed on the Mali GPU is untested. `fgfs-mga legacy` runs the original training launcher.
+
+

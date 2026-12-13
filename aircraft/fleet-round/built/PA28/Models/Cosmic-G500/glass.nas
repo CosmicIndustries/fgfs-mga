@@ -18,6 +18,16 @@ call(func {
         io.load_nasal(nasal_dir ~ "Interfaces/GenericInterfaceController.nas", "fg1000");
     }
     var ic = fg1000.GenericInterfaceController.getOrCreateInstance();
+    # The stock single-engine publisher omits CHTDegF, although the C182T EIS
+    # template draws it. The Archer uses JSBSim's standard cht-degf property.
+    # Swap in the PA-28 publisher before the interface starts publishing.
+    if (getprop("/cosmic/glass/mfd")) {
+        var aircraft_dir = getprop("/sim/aircraft-dir");
+        var pa28_eis_publisher = aircraft_dir ~ "/Models/Cosmic-G500/GenericEISPublisher-PA28.nas";
+        foreach (var interface; fg1000.GenericInterfaceController.INTERFACE_LIST) {
+            if (interface.id == "GenericEISPublisher") interface.path = pa28_eis_publisher;
+        }
+    }
     ic.start();
     var sys = fg1000.FG1000.getOrCreateInstance();
     sys.addPFD(1, cosmic_g1000_canvas("PFD Canvas"));

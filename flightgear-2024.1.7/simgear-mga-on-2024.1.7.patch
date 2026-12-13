@@ -14,11 +14,12 @@ diff --git a/simgear/sound/soundmgr_aeonwave.cxx b/simgear/sound/soundmgr_aeonwa
 index 9104f634..aaca902d 100644
 --- a/simgear/sound/soundmgr_aeonwave.cxx
 +++ b/simgear/sound/soundmgr_aeonwave.cxx
-@@ -35,6 +35,7 @@
+@@ -35,6 +35,8 @@
  #include <algorithm>
  #include <cstring>
  #include <cassert>
 +#include <mutex>
++#include <tuple>
  
  #include <aax/aeonwave.hpp>
  
@@ -155,7 +156,7 @@ index 9104f634..aaca902d 100644
          if (_changed) {
              aax::dsp dsp = d->_aax.get(AAX_VOLUME_FILTER);
 -            TRY( dsp.set(AAX_GAIN, _volume) );
-+            const float mixer_volume = (_volume > 0.0f) ? _volume : 1.0f;
++            const float mixer_volume = _volume; // Preserve the master mute and the startup fade-in.
 +            TRY( dsp.set(AAX_GAIN, mixer_volume) );
              TRY( d->_aax.set(dsp) );
  

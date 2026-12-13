@@ -133,6 +133,12 @@ three in the sim).
 - Bezels sit 2 mm in front of the panel face (the PA28 hole rims at x -1.7245 showed through the screens at
   first). The launcher's `archer` now opens the MGA Archer TX.
 
+### Archer G1000 engine indication data (2026-12-13)
+
+The Archer TX's G1000 MFD uses FlightGear's stock C182T EIS page. The stock single-engine FG1000 publisher omitted the CHT field even though the page displayed it; the EIS controller therefore defaulted that gauge data to zero. Round 3 now supplies `Models/Cosmic-G500/GenericEISPublisher-PA28.nas`, mapping `CHTDegF` to the JSBSim `/engines/engine[0]/cht-degf` property. The loader selects this publisher only for aircraft with the Cosmic glass MFD enabled, including the Archer trainer by inheritance. A static test checks that the source and built files stay aligned.
+
+This is a data-wiring correction, not a claim that the whole C182T EIS is a validated Archer EIS. Main/essential bus values are still shared generic properties and the stock publisher uses a synthetic 157-hour fallback if engine hours are absent. The Seminole remains PFD-only; a dual-engine EIS requires a separate two-engine publisher and display/controller work. The CHT display itself still needs a live ROCK 5B+ check.
+
 ### No overlapping instruments
 
 `tools/round3/overlap_check.py` checks every pair of bezels (and the radio stack) in the generated cockpits.
@@ -255,3 +261,13 @@ Build and install: `tools/round4/make_round4.py OUT` writes ag.nas, spray-fx.xml
 - AT-802: held 2.0 GPA at 173 to 186 kt (60 to 64 GPM, 66 to 73 psi), 28 acres in about 60 s, swath count and lightbar followed a 10 degree drift off the line, dump took 376 gal in about 3 s. No Nasal errors.
 - AT-502B: same system; started in a fast dive (a test-start quirk, not the airplane), where the pump hit its 75 psi cap and the screen honestly showed 1.1 to 1.6 GPA going out against 2.0 set.
 - The guidance screen first used FlightGear's led.txf font, which has no M or W; it now uses courier-bold.txf.
+
+## Additional simulator workstreams
+
+- [Avionics references: G1000 NXi, Black Square/TDS, Sky4Sim, G3000 PRIME, AXIS, cloud immersion and weather radar](docs/AVIONICS-REFERENCE-NXI-SKY4SIM.md)
+- [Wildlife fleet: bird/insect FDM architecture, ambient ecology and game-theoretic behavior](docs/WILDLIFE-FLEET-ARCHITECTURE.md)
+- [Wildlife game-theory code and tests](../wildlife/)
+
+## Project migration radar
+
+See [MIGRATION-RADAR.md](docs/MIGRATION-RADAR.md) for the cross-workstream status of the FlightGear/SimGear audit, fleet FDMs, avionics, weather, board safety, audio/FFB and wildlife engineering.

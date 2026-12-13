@@ -167,6 +167,7 @@ out="$(fgfs-mga -n 2>&1)"; has "$out" "flightgear-2024.1.7/build/src/Main/fgfs" 
 out="$(fgfs-mga --aeonwave -n 2>&1)"; has "$out" "flightgear-2024.1.7/build-aeonwave/src/Main/fgfs" "2024.1.7 AeonWave is the default AeonWave build"
 out="$(fgfs-mga --aeonwave --old -n 2>&1)"; has "$out" "flightgear-aeonwave-prefix/bin/fgfs" "--old goes back to the older AeonWave build"
 out="$(fgfs-mga --old -n 2>&1)"; has "$out" "flightgear/build/src/Main/fgfs" "--old goes back to the older build"
+
 # ---- radios tuned from apt.dat (Red Griffin ATC needs a station on COM1/COM2) ----
 printf '%s\n' "1000 Version" "1      304 0 1 KEZM HEART OF GEORGIA RGNL" "50 11942 AWOS 3" "51 12300 CTAF/UNICOM" \
   "55 11960 ATLANTA APP/DEP" "55 12420 ATLANTA APP/DEP" "1    1000 1 0 KMCN MIDDLE GEORGIA RGNL" "1050 126575 ATIS" \
