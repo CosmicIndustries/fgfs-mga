@@ -173,7 +173,7 @@ class WildlifeMeshAssetTests(unittest.TestCase):
     def test_mesh_state_is_not_misrepresented_as_runtime_validated(self):
         self.assertEqual(MANIFEST["current_state"], "mesh-authored")
         for asset in MANIFEST["assets"]:
-            self.assertIn("property publisher", asset["physics_link_status"])
+            self.assertIn("property_publisher", asset["physics_link_status"])
 
  
 if __name__ == "__main__":
