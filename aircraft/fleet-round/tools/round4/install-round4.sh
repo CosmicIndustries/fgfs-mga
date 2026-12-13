@@ -2,6 +2,34 @@
 # install-round4.sh SRC: install round 4 (Air Tractor spray system) from a checkout of aircraft/fleet-round.
 # Backs up both installed Air Tractors first, to ~/cosmic-fleet/round4/backup-DATE.tgz.
 set -euo pipefail
+L=/tmp/fgfs-board.lock
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
+LOCK_OWNED=0
+cleanup_lock() {
+  if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then
+    rm -f "$L"
+    LOCK_OWNED=0
+  fi
+}
+trap cleanup_lock EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+for i in $(seq 1 20); do
+  if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then
+    LOCK_OWNED=1
+    break
+  fi
+  sleep 1
+done
+if [ "$LOCK_OWNED" != 1 ]; then
+  echo "ABORT: another fleet test or install owns the board lock" >&2
+  exit 1
+fi
+if pgrep -x fgfs >/dev/null 2>&1; then
+  echo "ABORT: FlightGear is running; close it before changing installed aircraft files" >&2
+  exit 1
+fi
 SRC=${1:?usage: install-round4.sh FLEET_ROUND_DIR}
 AC=$HOME/.fgfs/Aircraft
 FGROOT=$HOME/.fgfs/fgdata_2024_1
