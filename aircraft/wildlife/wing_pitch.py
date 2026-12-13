@@ -231,8 +231,12 @@ class WingPitchFlipProfile:
         # alpha is the acute geometrical angle between the wing surface and
         # stroke plane; the chord-pitch coordinate is allowed to pass 90 deg.
         attack_angle = min(pitch, 180.0 - pitch)
-        # The instantaneous stroke direction changes at the half-cycle reversal.
-        stroke_direction = "upstroke" if direction == "down_to_up" else "downstroke"
+        # Stroke direction changes at the center of the flip window,
+        # where the wing crosses the stroke reversal.
+        if direction == "up_to_down":
+            stroke_direction = "upstroke" if progress < 0.5 else "downstroke"
+        else:
+            stroke_direction = "downstroke" if progress < 0.5 else "upstroke"
         return WingPitchState(
             time_seconds=time_seconds,
             translation_phase_deg=phase_deg,
