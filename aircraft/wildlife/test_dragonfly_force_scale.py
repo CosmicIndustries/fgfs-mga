@@ -28,7 +28,7 @@ class DragonflyForceScaleTests(unittest.TestCase):
         self.assertAlmostEqual(result.force_scale_n_per_coefficient, 0.00340125)
         self.assertIn("one forewing plus one hindwing", result.reference_area_source)
         self.assertEqual(result.symmetry_factor_applied, 1.0)
-        self.assertIn("right of the plane of symmetry", result.symmetry_note)
+        self.assertIn("computes only the right side of the plane of symmetry", result.symmetry_note)
 
     def test_per_wing_and_total_forces_use_published_coefficient_basis(self):
         result = dimensionalize_cfd_point(
