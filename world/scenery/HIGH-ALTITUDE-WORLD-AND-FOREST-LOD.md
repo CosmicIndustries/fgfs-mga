@@ -79,6 +79,8 @@ Implications:
 
 `world/scenery/osm_forest_adapter.py` converts OSM GeoJSON `landuse=forest` and `natural=wood` Polygon/MultiPolygon features into provenance-labelled `ForestPatch` records. The caller injects a projection from longitude/latitude into a local metre-based CRS (normally via pyproj); no inaccurate degrees-as-metres shortcut is used.
 
+`world/scenery/forest_lod_flightgear_export.py` connects the far/regional levels to FlightGear's existing scenery object path. It writes AC3D full-area canopy meshes, a deterministic PNG canopy texture, model XML range animations and `OBJECT_STATIC` entries for the tile's STG file. The exporter accepts a terrain-height sampler in the exact FlightGear terrain vertical reference, drapes each mesh vertex to that surface, and writes provenance metadata. The OSM convenience writer connects `osm_forest_adapter.py` directly to this export path. The far mesh is range-gated at 25–200 km and the regional mesh at 200–650 km by default.
+
 `world/scenery/forest_lod.py` currently provides a deterministic, pure-Python tile-data generator:
 - Accepts a forest polygon, optional interior holes, projected metre coordinates, biome, canopy height and canopy density.
 - Creates four resolution levels (16 m, 64 m, 256 m and 1,024 m cells) for one requested tile.
@@ -100,7 +102,7 @@ Implications:
 
 The planner is an index/priority contract only. A future adapter must map its keys to the actual FlightGear scenery database, TerrainSync/WS3 paging, COG/GeoTIFF, COPC/LAZ and any selected AOI store. It does not itself download or draw those assets. Unit tests cover the 100,000-ft geometry, atmospheric/loaded-world limits, view-sector selection, antimeridian handling, AOI promotion and request budgets, along with forest coverage and hole preservation.
 
-**Not yet implemented:** GeoTIFF ingestion, LiDAR/DSM fusion, canopy-height estimation from remote sensing, texture atlas baking, terrain draping, FlightGear model/material hookup, flight-path prefetch, and ROCK 5B+ runtime profiling. The OSM adapter handles vector forest footprints only; it does not infer canopy height or species from missing tags. The current output is a tested data contract/generator, not a finished FlightGear rendering integration.
+**Not yet implemented:** GeoTIFF ingestion, LiDAR/DSM fusion, canopy-height estimation from remote sensing, texture-atlas baking from measured imagery, flight-path prefetch, independent per-mesh PagedLOD streaming, and ROCK 5B+ runtime profiling. Terrain draping and native FlightGear STG/model hookup are implemented at the asset-export level, but have not yet been visually validated in a running simulator. The OSM adapter handles vector forest footprints only; it does not infer measured canopy height or species from missing tags. The exported far/regional meshes are simplified canopy surfaces, not individual 3D tree models. `OBJECT_STATIC` ties them to the parent scenery tile lifecycle; range animations hide them outside their LOD bands but do not independently page each forest mesh.
 
 ## 7. Performance and validation gates
 
