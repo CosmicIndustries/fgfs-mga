@@ -180,6 +180,10 @@ def pitch_trim_response(
         "accelerations/n-pilot-z-norm",
         "position/h-sl-ft",
         "velocities/mach",
+        "propulsion/engine[0]/n2",
+        "propulsion/engine[1]/n2",
+        "propulsion/engine[0]/thrust-lbs",
+        "propulsion/engine[1]/thrust-lbs",
     )
     values = " ".join(
         f"{path.rsplit('/', 1)[-1]}={value(f, path):.5f}" for path in paths
