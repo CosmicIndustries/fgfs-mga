@@ -194,3 +194,10 @@ References:
 - FlightGear Telnet usage: https://wiki.flightgear.org/Telnet_usage
 - FlightGear property protocol source (pinned 2024.1.7 commit):
   https://github.com/FlightGear/flightgear/blob/7241807173248abd838e2ab11337fbc5b2ae20b0/src/Network/propsProtocol.cxx
+
+
+## Simulator-time freshness check (Dec 13 2026)
+
+The Generic Protocol record now exports `/sim/time/elapsed-sec` as a fifth field alongside latitude, longitude, altitude and true heading. The UDP receiver requires two valid records with increasing simulator elapsed time before treating a sample as a **live/advancing** input. Repeated timestamps (for example, a paused/frozen simulator still emitting UDP packets) are not accepted as live data. Long gaps are discarded and the receiver re-baselines before accepting another normal interval.
+
+For intentional static familiarization only, the CLI exposes `--allow-paused-snapshot`. That opt-in marks the PPI as **PAUSED / STATIC**; it cannot be confused with an advancing live sample. The rendered SVG now reports simulator elapsed time and whether it advanced, separately from the wall-clock packet receive timestamp. This is a freshness/liveness gate, not a guarantee of bounded wall-clock latency or a measured 20 Hz delivery rate; those require runtime measurements on the target FlightGear build.
