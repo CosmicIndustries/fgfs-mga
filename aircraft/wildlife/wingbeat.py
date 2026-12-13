@@ -140,6 +140,7 @@ class WingbeatRig:
                 "dataset_id": dataset_id,
                 "condition": str(dataset.get("condition", "")),
                 "provenance_url": str(provenance.get("url", "")),
+                "provenance_doi": str(provenance.get("doi", "")),
                 "animation_parameter_source": "published_kinematic_dataset",
             },
         )
@@ -199,6 +200,7 @@ class WingbeatRig:
                 "dataset_id": dataset_id,
                 "condition": str(dataset.get("condition", "")),
                 "provenance_url": str(provenance.get("url", "")),
+                "provenance_doi": str(provenance.get("doi", "")),
                 "animation_parameter_source": "caller_configured_visual_parameters",
                 "visual_amplitude_deg": str(amplitude),
                 "visual_stroke_plane_angle_deg": str(stroke_plane),
