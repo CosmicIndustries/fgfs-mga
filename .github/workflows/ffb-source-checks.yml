@@ -23,6 +23,9 @@ jobs:
       - name: Verify pinned source bootstrap and local patch pipeline
         run: bash ffb-driver/test-source-bootstrap.sh
 
+      - name: Test temporary FFB driver cleanup
+        run: bash ffb-driver/test-try-evo-ffb.sh
+
       - name: Check FFB shell scripts
         run: |
           bash -n ffb-driver/bootstrap-driver-sources.sh

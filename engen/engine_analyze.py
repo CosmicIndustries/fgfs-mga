@@ -16,6 +16,7 @@ Needs numpy, scipy, matplotlib. Read-only on the input file.
 """
 import argparse
 import json
+import math
 import os
 import wave
 
@@ -25,19 +26,34 @@ from scipy import signal
 
 # ---------------------------------------------------------------- io
 def read_wav(path):
+    """Read uncompressed little-endian PCM WAV, including the common 24-bit format."""
     with wave.open(path, "rb") as w:
         sr, n, ch, sw = w.getframerate(), w.getnframes(), w.getnchannels(), w.getsampwidth()
         raw = w.readframes(n)
-    if sw == 2:
+    if sr <= 0 or n <= 0 or ch <= 0:
+        raise ValueError("WAV must contain at least one frame, channel, and a valid sample rate")
+    expected = n * ch * sw
+    if len(raw) != expected:
+        raise ValueError("WAV frame data is truncated: expected %d bytes, got %d" % (expected, len(raw)))
+    if sw == 1:
+        x = (np.frombuffer(raw, "u1").astype(np.float64) - 128.0) / 128.0
+    elif sw == 2:
         x = np.frombuffer(raw, "<i2").astype(np.float64) / 32768.0
+    elif sw == 3:
+        # 24-bit PCM has no native NumPy integer dtype: unpack and sign-extend
+        # the little-endian three-byte samples into signed 32-bit integers.
+        b = np.frombuffer(raw, "u1").reshape(-1, 3).astype(np.int32)
+        v = b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16)
+        v = np.where(v & 0x800000, v - 0x1000000, v)
+        x = v.astype(np.float64) / 8388608.0
     elif sw == 4:
         x = np.frombuffer(raw, "<i4").astype(np.float64) / 2147483648.0
-    elif sw == 1:
-        x = (np.frombuffer(raw, "u1").astype(np.float64) - 128.0) / 128.0
     else:
-        raise ValueError("unsupported sample width %d" % sw)
+        raise ValueError("unsupported sample width %d (expected 8, 16, 24, or 32-bit PCM)" % sw)
     if ch > 1:
         x = x.reshape(-1, ch).mean(axis=1)
+    if x.size == 0 or not np.isfinite(x).all():
+        raise ValueError("WAV contains no usable finite audio samples")
     return x, sr
 
 
@@ -51,13 +67,25 @@ def write_wav(path, x, sr):
 
 
 def bandpass(x, sr, lo, hi):
+    x = np.asarray(x, dtype=np.float64)
+    if x.ndim != 1 or x.size < 32 or not np.isfinite(x).all():
+        raise ValueError("band-pass input must be a finite one-dimensional clip of at least 32 samples")
+    if not math.isfinite(sr) or sr <= 0:
+        raise ValueError("sample rate must be positive")
+    if not math.isfinite(lo) or not math.isfinite(hi) or not 0 < lo < hi < sr / 2:
+        raise ValueError("band must satisfy 0 < low < high < Nyquist (%.1f Hz)" % (sr / 2))
     sos = signal.butter(4, [lo, hi], btype="band", fs=sr, output="sos")
-    return signal.sosfiltfilt(sos, x)
+    try:
+        return signal.sosfiltfilt(sos, x)
+    except ValueError as exc:
+        raise ValueError("audio clip is too short for the requested band-pass filter") from exc
 
 
 # ---------------------------------------------------------------- folding
 def phase_cycles(n, sr, rpm, drift=0.0):
     """crank-cycle phase (in 720-degree cycles) of each sample; rpm drifts linearly by +-drift/2 over the clip"""
+    if n <= 0 or not math.isfinite(sr) or sr <= 0 or not math.isfinite(rpm) or rpm <= 0 or not math.isfinite(drift):
+        raise ValueError("phase integration needs positive sample count, sample rate, RPM, and finite drift")
     t = np.arange(n) / sr
     T = n / sr
     return (rpm / 120.0) * (t + drift * (t * t / (2.0 * T) - t / 2.0))
@@ -71,6 +99,14 @@ def fold(x, ph, nbins):
 
 
 def fold_score(x, xx, sr, rpm, nbins, drift=0.0):
+    if not math.isfinite(xx) or xx <= 0:
+        raise ValueError("fold score requires a non-zero input energy")
+    if len(x) == 0 or not np.isfinite(x).all():
+        raise ValueError("fold score requires a non-empty finite clip")
+    if not math.isfinite(sr) or sr <= 0:
+        raise ValueError("fold score sample rate must be positive")
+    if not math.isfinite(rpm) or rpm <= 0 or nbins <= 0:
+        raise ValueError("fold score requires positive RPM and bin count")
     ph = phase_cycles(len(x), sr, rpm, drift)
     prof, idx = fold(x, ph, nbins)
     r = x - prof[idx]
@@ -78,6 +114,12 @@ def fold_score(x, xx, sr, rpm, nbins, drift=0.0):
 
 
 def search_rpm(x, sr, lo, hi, nbins, top=5):
+    if not math.isfinite(lo) or not math.isfinite(hi) or not 0 < lo < hi:
+        raise ValueError("RPM search bounds must satisfy 0 < rpm_min < rpm_max")
+    if nbins < 4 or top < 1:
+        raise ValueError("RPM search needs at least 4 bins and one candidate")
+    if len(x) < 32 or not np.isfinite(x).all() or float(x @ x) <= 0:
+        raise ValueError("RPM search requires a non-silent finite clip")
     n = len(x)
     xx = float(x @ x)
     cycles_hi = hi / 120.0 * n / sr
@@ -118,6 +160,11 @@ def refine(x, sr, rpm0, step0, nfinal):
 
 # ---------------------------------------------------------------- cycle analysis
 def slot_analysis(prof, N):
+    prof = np.asarray(prof, dtype=np.float64)
+    if N <= 0 or prof.ndim != 1 or prof.size == 0 or len(prof) % N:
+        raise ValueError("slot analysis needs a non-empty profile divisible by a positive cylinder count")
+    if not np.isfinite(prof).all():
+        raise ValueError("slot profile must contain only finite samples")
     nb = len(prof)
     P = nb // N
     w = max(3, nb // 72)
@@ -128,6 +175,8 @@ def slot_analysis(prof, N):
     rolled = np.roll(prof, -phi0)
     slots = rolled.reshape(N, P)
     E = (slots ** 2).sum(axis=1)
+    if not np.isfinite(E).all() or E.mean() <= 0:
+        raise ValueError("slot analysis found no measurable signal energy")
     rel = np.sqrt(E / E.mean())
     return {
         "slot_start_deg": [float(((phi0 + j * P) % nb) / nb * 720.0) for j in range(N)],
@@ -143,6 +192,8 @@ def genome(prof, N, kmax=64):
     amp = 2.0 * np.abs(C[1:kmax + 1])
     ph = np.angle(C[1:kmax + 1])
     var = float(np.sum((prof - prof.mean()) ** 2))
+    if not math.isfinite(var) or var <= 0:
+        raise ValueError("genome analysis requires a non-constant cycle profile")
 
     def keep(ks):
         Z = np.zeros_like(C)
@@ -165,7 +216,10 @@ def genome(prof, N, kmax=64):
     pw = amp ** 2
     even = float(pw[ks % N == 0].sum())
     odd = float(pw[ks % N != 0].sum())
-    out["unevenness_amp_ratio"] = float(np.sqrt(odd / even)) if even > 0 else float("nan")
+    # Treat energy at floating-point noise level as absent. JSON has no
+    # standard NaN/Infinity values, so an undefined ratio is emitted as null.
+    even_floor = np.finfo(np.float64).eps * max(even + odd, np.finfo(np.float64).tiny) * 16.0
+    out["unevenness_amp_ratio"] = float(np.sqrt(odd / even)) if even > even_floor else None
     out["_keep"] = keep
     return out
 
@@ -239,8 +293,17 @@ def make_plot(path, name, xb, sr, res, prof, g, N, fcyc, f, X):
 # ---------------------------------------------------------------- main
 def analyze(path, cyl, rpm_lo, rpm_hi, band, outdir, peaks_only=False):
     name = os.path.splitext(os.path.basename(path))[0]
+    if not isinstance(cyl, int) or cyl <= 0:
+        raise ValueError("cylinder count must be a positive integer")
+    if not math.isfinite(rpm_lo) or not math.isfinite(rpm_hi) or not 0 < rpm_lo < rpm_hi:
+        raise ValueError("RPM bounds must satisfy 0 < rpm_min < rpm_max")
+    if len(band) != 2:
+        raise ValueError("band must contain low and high cutoff frequencies")
     x, sr = read_wav(path)
     xb = bandpass(x, sr, band[0], band[1])
+    energy = float(xb @ xb)
+    if not math.isfinite(energy) or energy <= np.finfo(np.float64).eps:
+        raise ValueError("selected band contains no measurable audio energy")
     res = {"file": os.path.basename(path), "sr": sr, "seconds": len(x) / sr, "cyl": cyl}
     pk, f, X = spectral_peaks(xb, sr)
     res["spectral_peaks_hz_db"] = pk
@@ -296,7 +359,8 @@ def main():
         g = r["genome"]
         print("captured by first K cycle harmonics:", {k: round(v, 3) for k, v in g["captured_by_first_K_cycle_harmonics"].items()})
         print("captured by firing harmonics only  :", {k: round(v, 3) for k, v in g["captured_by_first_K_firing_harmonics_only"].items()})
-        print("unevenness amp ratio:", round(g["unevenness_amp_ratio"], 3))
+        ratio = g["unevenness_amp_ratio"]
+        print("unevenness amp ratio:", "n/a (no firing harmonics)" if ratio is None else round(ratio, 3))
 
 
 if __name__ == "__main__":

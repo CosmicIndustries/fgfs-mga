@@ -182,7 +182,7 @@ var build = func {
     var x = getprop("/sim/startup/xsize") or 1280;
     win = canvas.Window.new([W, H], "dialog").set("title", "Checklist (Ctrl-K hides)");
     win.setPosition(x - W - 20, 60);
-    win.del = func { call(canvas.Window.del, [], me); win = nil; ui = nil; stateN.setBoolValue("visible", 0); };
+    win.del = func { if (timer != nil) timer.stop(); call(canvas.Window.del, [], me); win = nil; ui = nil; stateN.setBoolValue("visible", 0); };
     var c = win.createCanvas().set("background", "#1a1c21e6");
     var g = c.createGroup();
     var text = func(x, y, size, align, font = nil) {

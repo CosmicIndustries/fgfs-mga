@@ -11,7 +11,7 @@ OUT/fgdata-version matches FG_ROOT/version (--no-sky or SKY=0 in the config leav
  - Shaders/skydome-ALS.frag: from above the haze layer, the ground past the drawn terrain shows through
    the haze (aerial perspective, clearer looking down, hazier toward the horizon) instead of one flat
    haze colour, with the same thin-air scaling. GPL-2.0-or-later, like the FlightGear shaders."""
-import sys, pathlib
+import os, sys, pathlib, tempfile
 home = pathlib.Path.home()
 root = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else home / ".fgfs/fgdata_2024_1"
 out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else home / ".local/share/fgfs-mga/sky-overlay"
@@ -126,6 +126,19 @@ void main()
 }
 """,
 }
+def atomic_write(path, data):
+    """Replace one generated overlay file atomically; never follow an existing symlink."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="." + path.name + ".new-", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(data)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def skydome_eff(text):
     """Bind the two aurora-direction uniforms in Effects/skydome.eff (every technique that has aurora_strength)."""
     par = "<aurora_strength><use>/environment/aurora/strength</use></aurora_strength>"
@@ -162,10 +175,16 @@ for extra in ("space-weather.py", "mga-aurora.nas"):   # live aurora, run by fgf
     src = pathlib.Path(__file__).resolve().parent / extra
     if src.exists():
         texts[extra] = src.read_text()
+# Invalidate an older version marker before the first output write. If interrupted,
+# fgfs-mga will not pass this incomplete overlay to FlightGear as current.
+out.mkdir(parents=True, exist_ok=True)
+version_marker = out / "fgdata-version"
+if version_marker.exists() or version_marker.is_symlink():
+    version_marker.unlink()
+
 for rel, text in texts.items():          # write only once every anchor matched
     dst = out / rel
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(text)
+    atomic_write(dst, text)
     print("wrote", dst)
 # Sky textures: link FlightGear's own, so a FlightGear built with the fgfs-mga sun patch can take the whole set
 # from here; space-weather.py then swaps sun.png for one made from today's NASA SDO image.
@@ -178,4 +197,4 @@ for f in sorted((root / "Textures/Sky").iterdir()):
     if d.is_symlink():
         d.unlink()
     d.symlink_to(f)
-(out / "fgdata-version").write_text((root / "version").read_text())
+atomic_write(version_marker, (root / "version").read_text())

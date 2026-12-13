@@ -172,6 +172,10 @@ def lengthen_short(xml_text, acroot, fgroot, d):
             continue
         with wave.open(f) as w:
             prm = w.getparams(); data = w.readframes(prm.nframes)
+        if prm.nframes <= 0 or not data:
+            raise ValueError("cannot lengthen empty WAV referenced by sound XML: %s" % f)
+        if len(data) != prm.nframes * prm.nchannels * prm.sampwidth:
+            raise ValueError("truncated WAV data referenced by sound XML: %s" % f)
         if len(data) >= MIN_DATA_BYTES:
             continue
         name = re.sub(r"[^A-Za-z0-9_.-]", "_", p.replace("Aircraft/", "").replace("/", "_"))

@@ -17,6 +17,15 @@ BOOMS = ("ColaDER", "ColaIZQ")
 
 
 # ---------------------------------------------------------------- AC split
+def count_surfaces_crossing_joint(surfaces, vertex_x, joint_x=JX):
+    """Count faces with vertices on both sides of the UV-joint plane."""
+    return sum(
+        1 for _surface, refs in surfaces
+        if refs and min(vertex_x[index] for index in refs) < joint_x
+        < max(vertex_x[index] for index in refs)
+    )
+
+
 def split_ac(src, dst):
     """Split each boom into _fwd (stays on the wing) and _aft (moves) at x = JX.
     A surface goes aft when its mean vertex x is aft of the joint."""
@@ -52,7 +61,11 @@ def split_ac(src, dst):
             vx = [float(v.split()[0]) for v in verts]
             fwd = [s for s, r in surfs if sum(vx[t] for t in r) / len(r) <= JX]
             aft = [s for s, r in surfs if sum(vx[t] for t in r) / len(r) > JX]
+            straddling = count_surfaces_crossing_joint(surfs, vx)
             print("  %s verts: %d" % (name, nv))
+            if straddling:
+                print("  WARNING: %d surfaces cross joint x=%.3f m; assigned whole by centroid, not clipped"
+                      % (straddling, JX))
             for suffix, part in (("_fwd", fwd), ("_aft", aft)):
                 # keep only the vertices this part uses, renumbered
                 used = sorted({int(l.split()[0]) for s in part for l in s[s.index(next(x for x in s if x.startswith("refs"))) + 1:]})
@@ -175,7 +188,7 @@ AERO = {
     </function>
     <function name="aero/moment/uvj-pitch-reaction">
       <description>UV joint: reaction of the tail mass being swung about the joint</description>
-      <product><property>uvjoint/inertia-slugft2</property><property>uvjoint/pitch-accel-rps2</property></product>
+      <product><value>-1</value><property>uvjoint/inertia-slugft2</property><property>uvjoint/pitch-accel-rps2</property></product>
     </function>
 """,
  "YAW": """
@@ -189,7 +202,7 @@ AERO = {
     </function>
     <function name="aero/moment/uvj-yaw-reaction">
       <description>UV joint: reaction of the tail mass being swung about the joint</description>
-      <product><property>uvjoint/inertia-slugft2</property><property>uvjoint/yaw-accel-rps2</property></product>
+      <product><value>-1</value><property>uvjoint/inertia-slugft2</property><property>uvjoint/yaw-accel-rps2</property></product>
     </function>
 """,
 }

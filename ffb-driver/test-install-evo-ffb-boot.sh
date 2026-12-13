@@ -18,10 +18,24 @@ EOF
 cat > "$ROOT/bin/depmod" <<'EOF'
 #!/usr/bin/env bash
 printf 'depmod %s\n' "$*" >> "$FFB_TEST_LOG"
-[[ "${FAIL_DEPMOD:-0}" != 1 ]]
+if [[ "${FAIL_DEPMOD_ONCE:-0}" == 1 ]]; then
+  calls=$(wc -l < "$FFB_TEST_LOG")
+  [[ "$calls" -gt 1 ]]
+else
+  [[ "${FAIL_DEPMOD:-0}" != 1 ]]
+fi
+EOF
+cat > "$ROOT/bin/mv" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$FAIL_RESTORE_MV" == 1 && "$3" == */.ffb-restore.* ]]; then
+  echo "injected restore mv failure" >&2
+  exit 1
+fi
+exec /usr/bin/mv "$@"
 EOF
 chmod +x "$ROOT/bin/"*
 
+export FAIL_RESTORE_MV=0
 export PATH="$ROOT/bin:$PATH"
 export FFB_MODULE_ROOT="$ROOT/modules"
 export FFB_CONFIG_ROOT="$ROOT/modules-load.d"
@@ -96,14 +110,26 @@ expect_failure env FFB_KERNEL_RELEASE=kernel-e TEST_VERMAGIC=wrong \
 pass 'vermagic mismatch is rejected before any installation'
 
 # depmod failure rolls back the module and config replacements.
+: > "$FFB_TEST_LOG"
 mkdir -p "$FFB_MODULE_ROOT/kernel-f/extra"
 printf 'old ffb module\n' > "$FFB_MODULE_ROOT/kernel-f/extra/hid_universal_pidff.ko"
 printf 'old ffb config\n' > "$FFB_CONFIG_ROOT/evo-ffb.conf"
-expect_failure env FFB_KERNEL_RELEASE=kernel-f FAIL_DEPMOD=1 \
+expect_failure env FFB_KERNEL_RELEASE=kernel-f FAIL_DEPMOD_ONCE=1 \
   bash "$INSTALLER" install
 [[ "$(cat "$FFB_MODULE_ROOT/kernel-f/extra/hid_universal_pidff.ko")" == 'old ffb module' ]] || fail 'failed install did not restore module'
 [[ "$(cat "$FFB_CONFIG_ROOT/evo-ffb.conf")" == 'old ffb config' ]] || fail 'failed install did not restore config'
 [[ ! -e "$FFB_STATE_ROOT/kernel-f" ]] || fail 'failed install left unusable state'
-pass 'depmod failure rolls back both replacements and clears partial state'
+pass 'transient depmod failure restores both replacements and clears partial state'
+
+# If restoring the previous module fails, keep all recorded recovery files.
+mkdir -p "$FFB_MODULE_ROOT/kernel-g/extra"
+printf 'old g module\n' > "$FFB_MODULE_ROOT/kernel-g/extra/hid_universal_pidff.ko"
+printf 'old g config\n' > "$FFB_CONFIG_ROOT/evo-ffb.conf"
+expect_failure env FFB_KERNEL_RELEASE=kernel-g FAIL_DEPMOD=1 FAIL_RESTORE_MV=1 bash "$INSTALLER" install
+[[ -d "$FFB_STATE_ROOT/kernel-g" ]] || fail 'incomplete rollback deleted install recovery state'
+[[ -f "$FFB_STATE_ROOT/kernel-g/prior-module" ]] || fail 'incomplete rollback did not preserve prior module backup'
+[[ -f "$FFB_STATE_ROOT/kernel-g/prior-conf" ]] || fail 'incomplete rollback did not preserve prior config backup'
+[[ -f "$FFB_STATE_ROOT/kernel-g/installed-module.ko" ]] || fail 'incomplete rollback did not preserve installed module snapshot'
+pass 'incomplete rollback preserves all backup and recovery state'
 
 printf 'All FFB boot installer rollback tests passed.\n'

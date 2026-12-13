@@ -18,7 +18,7 @@ anything without a source is an estimate, not manufacturer data.
 | X-59 Quesst | `Cosmic-X59/x59` | 30.40 x 9.00 x 5.84 | Top-speed and service-ceiling trim convergence fail | aft fuselage at 10.3 deg |
 | X-57 Maxwell | `Cosmic-X57/x57` | 8.80 x 11.52 x 3.09 | 9 of 9 pass (battery ~32 min at 149 kt) | aft fuselage at 13.2 deg |
 | X-66A | `Cosmic-X66/x66` | 46.80 x 52.00 x 10.35 | 9 of 9 pass | aft fuselage at 9.4 deg |
-| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 15 of 15 pass | elevator at 16.3 deg |
+| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 14 of 15 pass; 3,000 ft / M1.15 post-trim start fails trim convergence | elevator at 16.3 deg |
 
 Each tests run trims the aircraft, flies 30 s hands-off, takes a 1 s aileron-and-rudder kick, and checks the
 takeoff (rotation, runway used, nothing but wheels touching), cruise, top speed and service ceiling.
@@ -54,8 +54,7 @@ boom and Nasal) into it, backing up what it replaces. Fly it as `f22-cosmic`.
 
 ## Known gaps
 
-- None of the eleven has been flown inside FlightGear yet; they were installed on the ROCK 5B+ and pass
-  xmllint, and all flight testing so far is standalone JSBSim. Control-surface travel direction is unchecked in the sim.
+- The eleven generated concept aircraft have not been flown inside FlightGear in the current validation pass; standalone JSBSim results do not establish cockpit or runtime fidelity. The separate FGAddon F-22 has prior board observations documented in `f22/results/report.md`, but its current full in-air start envelope is not green. Control-surface travel direction still needs a current in-sim check.
 - RQ-180 endurance comes out about 16 h against reported figures near 24 h.
 - F-47 and F/A-XX exceed their current takeoff-speed acceptance ceilings (187 kt vs 181 kt; 176 kt vs 175 kt). These are measured outputs of the current models, not real-aircraft performance claims.
 - The X-66A model has no buffet limit, so it climbs to about 58,000 ft.
@@ -126,7 +125,7 @@ These are model/test findings, not real-aircraft performance statements. Do not 
 
 - **Fly-by-wire pitch law** on every type but the X-57 (which flies with plain stick like the real one). The stick commands pitch rate, neutral stick holds attitude, and the law caps g and angle of attack: about 9 g for F-47, Fury, YFQ-42A and Vectis, 7.5 g for F/A-XX, 5 g for X-59, 3 g for B-21, RQ-180 and SR-72, 2.5 g for X-66A. Full aft stick used to pull 11 to 14 g and tumble. Below about 65 kt and while the nose wheel is on the ground the stick moves the elevator directly, so rotation and rollout feel normal. Pitch trim adds straight to the elevator, which keeps JSBSim's trim routine working.
 - **F-22**: the JSBSim f22.xml rate-command loop had no angle-of-attack limit (full aft stick went past 100 degrees and tumbled) and its lift curve was a straight line to CL 2.3 at 45 degrees. It now limits AoA to 60 degrees gear up and 22 degrees gear down, and lift rounds over to CL 1.84 near 40 degrees then falls off. The change is in `f22/f22-arcade-2026-12-10.patch`; re-apply it if `make_fdm.py` regenerates the file.
-- All flight tests re-run and passing; results in `results/` and `f22/results/fdm-test-results.txt`.
+- Latest hosted standalone JSBSim regression: 14/15 assertions pass. Ground stance, brake release, engine spool/afterburner, five hands-off trim cases, high-q stability, 9 g pull, takeoff, top-speed and ceiling pass. The 3,000 ft / M1.15 in-air start fails JSBSim trim convergence; 10,000 ft / M0.60 and 30,000 ft / M0.90 pass. Do not describe the full suite as green until the high-q trim case is explained and validated.
 
 ## Cockpits (Dec 10 2026, round 5)
 
@@ -228,14 +227,15 @@ F-22's rate loops kept integrating, wound up to their limits, and stayed there, 
 swings past 90 degrees and a -10 g kick for about 4 seconds. (Turning the trim off, in the aircraft file or with
 --notrim, stopped the flight model starting at all; checks 4 and 5.) Now, while JSBSim trims, the integrators are
 held at zero and the stick, rudder and throttle go straight to the surfaces and engines. Pitch trim moves the
-stabilators directly instead of adding to the pitch-rate command, where a trimmed jet kept pitching; the
-fly-by-wire still holds 1 g hands off. The lateral trim now converges; the pitch trim still reports failed, but
-the jet starts clean: offline after the same trim, no roll and 0.7 to 1.2 g. New test: in-air start after the trim
-at 3,000, 10,000 and 30,000 ft; 15 of 15 pass. Change: `f22/f22-fcs-trim-2026-12-10.patch`.
-FlightGear check 6 (in-air start at 3,000 ft and Mach 1.2, full burner, hands off): wings level the whole 2 minutes
-(roll 0.0), g 0.96 to 1.17 in the first seconds and 0.99 to 1.01 after, and a slow climb from 3,000 to about
-5,300 ft while accelerating to Mach 1.3. FlightGear still logs the pitch trim as failed ("udot doesn't appear to
-be trimmable"), but nothing is left wound up, so the start is clean.
+stabilators directly instead of adding to the pitch-rate command, which removed the previous post-trim roll kick
+in the recorded FlightGear check. The lateral trim converges; the pitch trim still reports failed in one part of
+the envelope. The current hosted standalone JSBSim suite is **14/15**, not 15/15: 3,000 ft / Mach 1.15 trim
+convergence fails, while 10,000 ft / Mach 0.60 and 30,000 ft / Mach 0.90 converge and pass the post-trim checks.
+Change: `f22/f22-fcs-trim-2026-12-10.patch`.
+A previously recorded FlightGear check at 3,000 ft / Mach 1.2 / full burner held wings level for 2 minutes
+(roll 0.0), with g 0.96 to 1.17 initially and 0.99 to 1.01 after settling, while climbing from about 3,000 to
+5,300 ft. That is a different operating point and is not evidence that the 3,000 ft / Mach 1.15 trim failure is
+resolved. FlightGear still logs pitch trim failure ("udot doesn't appear to be trimmable").
 
 ## Polish pass (Dec 10 2026)
 
