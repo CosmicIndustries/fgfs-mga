@@ -4,7 +4,7 @@
 # G5 and screenshot. Then unpause, wait, probe and screenshot again. One FlightGear at a time, board lock held.
 TAG=$1; shift
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g5check; port=5511
-LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; lp=
 cleanup() {
   if [ -n "$lp" ]; then
