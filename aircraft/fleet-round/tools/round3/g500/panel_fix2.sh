@@ -9,7 +9,8 @@ echo "backed up to $B"
 python3 $R/g500/arrow_panel.py $A/PA28 $R/g500
 python3 $R/g500/seminole_panel.py $A/SenecaII $R/g500
 cp $R/g500/PA28-181-MGA-set.xml $A/PA28/PA28-181-MGA-set.xml
-cp $R/g500/g1000.xml $R/g500/gdu2-scaled.xml $R/g500/glass.nas $A/PA28/Models/Cosmic-G500/
+cp $R/g500/g1000.xml $R/g500/gdu2-scaled.xml $R/g500/glass.nas \\
+   $R/g500/GenericEISPublisher-PA28.nas $A/PA28/Models/Cosmic-G500/
 for f in $A/PA28/PA28R-201-set.xml $A/PA28/PA28-181-MGA-set.xml $A/SenecaII/PA44-180-set.xml $A/PA28/Models/Cosmic-G500/*.xml $A/SenecaII/Models/Cosmic-G500/*.xml; do
   python3 -c "import xml.dom.minidom,sys; xml.dom.minidom.parse(sys.argv[1])" "$f" && echo "xml ok $f"
 done
