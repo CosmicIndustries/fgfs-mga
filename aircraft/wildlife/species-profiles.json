@@ -631,7 +631,15 @@
               "The paper's use of alpha for the acute geometric attack angle and its rotation description is sign-convention-sensitive. This registry stores the physical chord-pitch conversion explicitly instead of silently treating alpha_d and alpha_u as the physical pitch endpoints.",
               "The pitch schedule is not coupled to wing deformation, torsion, inertial hinge dynamics or aerodynamic moments.",
               "The 24% chord axis is the CFD model's assumed flip axis, not a sex-specific measured hinge location."
-            ]
+            ],
+            "wingbeat_frequency_hz": 36,
+            "frequency_provenance": {
+              "type": "published_measurement_reused_as_model_input",
+              "source_dataset_id": "norberg_1975_kinematics_used_by_sun_lan_2004",
+              "bibliographic_reference": "Norberg (1975), hovering flight kinematics of Aeshna juncea, reproduced in Wang and Sun (2005), JEB 208, 3785–3804, p. 3788.",
+              "source_value_hz": 36,
+              "url": "https://doi.org/10.1242/jeb.01852"
+            }
           }
         }
       ],
