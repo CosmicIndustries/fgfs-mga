@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # fgfs-mga installer: one FlightGear launcher for the MGA setup on the ROCK 5B+.
 # Paste this whole block into a terminal on the board, or save it and run:
 #   bash install-fgfs-mga.sh --dry-run     (look first)
