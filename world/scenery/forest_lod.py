@@ -55,6 +55,9 @@ class ForestPatch:
     canopy_height_m: float = 18.0
     canopy_density: float = 0.82
     texture_key: str = "forest-temperate-mixed"
+    landcover_source: str = "unspecified"
+    canopy_height_source: str = "visual-biome-default-not-measured"
+    canopy_density_source: str = "visual-biome-default-not-measured"
 
     def __post_init__(self) -> None:
         if not self.patch_id.strip():
@@ -76,6 +79,8 @@ class ForestPatch:
             raise ValueError("canopy_density must be in [0, 1]")
         if not self.biome.strip() or not self.texture_key.strip():
             raise ValueError("biome and texture_key must not be empty")
+        if not self.landcover_source.strip() or not self.canopy_height_source.strip() or not self.canopy_density_source.strip():
+            raise ValueError("forest source/provenance fields must not be empty")
 
 
 @dataclass(frozen=True)
@@ -120,6 +125,9 @@ class ForestCanopyCell:
     canopy_density: float
     biome: str
     texture_key: str
+    landcover_source: str
+    canopy_height_source: str
+    canopy_density_source: str
     deterministic_seed: int
     coverage_mask: tuple[str, ...]
 
@@ -348,6 +356,9 @@ def build_forest_tile(
                     canopy_density=patch.canopy_density,
                     biome=patch.biome,
                     texture_key=patch.texture_key,
+                    landcover_source=patch.landcover_source,
+                    canopy_height_source=patch.canopy_height_source,
+                    canopy_density_source=patch.canopy_density_source,
                     deterministic_seed=_seed(patch.patch_id, level.name, i, j),
                     coverage_mask=mask,
                 ))
@@ -368,6 +379,9 @@ def build_forest_tile(
                 "canopy_density": cell.canopy_density,
                 "biome": cell.biome,
                 "texture_key": cell.texture_key,
+                "landcover_source": cell.landcover_source,
+                "canopy_height_source": cell.canopy_height_source,
+                "canopy_density_source": cell.canopy_density_source,
                 "seed": cell.deterministic_seed,
                 "coverage_mask": list(cell.coverage_mask),
             }
@@ -385,6 +399,9 @@ def build_forest_tile(
         "patch_biome": patch.biome,
         "patch_canopy_height_m": patch.canopy_height_m,
         "patch_canopy_density": patch.canopy_density,
+        "landcover_source": patch.landcover_source,
+        "canopy_height_source": patch.canopy_height_source,
+        "canopy_density_source": patch.canopy_density_source,
         "levels": output,
         "empty_intersection": False,
     }
