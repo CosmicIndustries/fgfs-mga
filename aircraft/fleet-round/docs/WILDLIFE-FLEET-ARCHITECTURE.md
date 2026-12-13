@@ -170,6 +170,17 @@ Start with one bird and one insect flyable prototype: **house sparrow** and **dr
 - Predator escape respects turn/acceleration limits and does not tunnel through terrain.
 - Population, particle/model count and CPU time remain bounded on ROCK 5B+.
 
+## 8. Implemented research code (not yet connected to FlightGear)
+
+The branch now contains a pure-Python game-theory kernel at `aircraft/wildlife/ecology.py` with unit tests at `aircraft/wildlife/test_ecology.py`. It implements:
+- symmetric volunteer's-dilemma vigilance probability;
+- Hawk-Dove equilibrium frequency and payoff matrix;
+- expected foraging utility including patch share, detection, handling, flight energy and predation risk;
+- stable softmax action probabilities and caller-seeded action selection;
+- pursuit/evasion expected utility including capture reward, energy, injury and collision penalties.
+
+These functions are designed as small, deterministic behavior primitives to call from a future wildlife manager. They do **not** create agents, move models, implement flock flight, or control the flyable JSBSim aircraft yet. CI runs the unit tests; successful unit tests validate the formulas and implementation, not ecological calibration or in-simulator behavior.
+
 ## 7. FlightGear source findings and implementation decision
 
 - FlightGear's `FGAIStatic` is explicitly a static object. It is suitable for perched/resting models, not flying wildlife.
