@@ -64,6 +64,26 @@ class ForestLodTests(unittest.TestCase):
         self.assertTrue(all(any("0" in row for row in cell["coverage_mask"]) for cell in clearing))
         self.assertTrue(all(cell["coverage_fraction"] < 1.0 for cell in clearing))
 
+    def test_exact_forest_polygon_and_holes_survive_tile_generation(self):
+        clearing = square(384, 384, 640, 640)
+        patch = ForestPatch(
+            patch_id="exact-holes",
+            crs="EPSG:32617",
+            exterior=square(0, 0, 1024, 1024),
+            holes=(clearing,),
+        )
+        result = build_forest_tile(patch, self.tile)
+        geometry = result["patch_geometry_m"]
+        self.assertEqual(geometry["type"], "Polygon")
+        self.assertEqual(len(geometry["coordinates"]), 2)
+        self.assertEqual(geometry["coordinates"][1][0], [384.0, 384.0])
+        self.assertEqual(geometry["coordinates"][1][2], [640.0, 640.0])
+        self.assertTrue(all(
+            cell["coverage_mask"]
+            for cells in result["levels"].values()
+            for cell in cells
+        ))
+
     def test_tile_intersection_preserves_partial_forest_extent(self):
         tile = TileBounds(512, 0, 1536, 1024)
         result = build_forest_tile(self.patch, tile)
