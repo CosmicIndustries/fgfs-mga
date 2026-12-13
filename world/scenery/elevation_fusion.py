@@ -375,7 +375,7 @@ def derive_canopy_height(
             f"canopy and ground samples are {separation:.2f} m apart; "
             "do not subtract non-coincident surfaces"
         )
-    if top.measurement == "lidar_canopy_height":
+    if top.measurement in CANOPY_HEIGHT_MEASUREMENTS:
         height = top.height_m
         uncertainty = top.uncertainty_m
     else:
