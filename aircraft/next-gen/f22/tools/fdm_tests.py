@@ -236,17 +236,17 @@ def airstart():
         f["fcs/gear-cmd-norm"] = 0; f["gear/gear-cmd-norm"] = 0
         f.run_ic(); engines(f)
         # Match the normal air() helper with an operating twin-engine aircraft.
-        # set-running only requests engine start; advance the FDM until both
-        # engines have reached the measured idle/operating N2 band before trim.
+        # At 75% throttle this model stabilizes near 89% N2 (97% is the separate
+        # full-power spool test), so require a stable operating band above 85%.
         for i in range(2):
             f["fcs/throttle-cmd-norm[%d]" % i] = 0.75
         spool_start = f.get_sim_time()
         while f.get_sim_time() < spool_start + 8 and min(
             f["propulsion/engine[%d]/n2" % i] for i in range(2)
-        ) < 95:
+        ) < 85:
             f.run()
         n2 = [f["propulsion/engine[%d]/n2" % i] for i in range(2)]
-        if min(n2) < 95:
+        if min(n2) < 85:
             ok = False
             txt.append("%d ft M%.2f: engine spool FAILED before trim (N2 %.1f/%.1f%%)" %
                        (alt, mach, n2[0], n2[1]))
