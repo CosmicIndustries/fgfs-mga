@@ -597,6 +597,41 @@
             "vertical_force_coefficient_absolute_error_lt": 0.05,
             "body_drag_coefficient_absolute_error_approx_lt": 0.01,
             "note": "The paper says solutions are iterated until vertical error <0.05 and body-drag coefficient error <~0.01; it reports that in most cases the drag error is <0.005. These are CFD convergence targets, not independent validation tolerances."
+          },
+          "pitch_flip_kinematics": {
+            "model_class": "published_cfd_kinematic_assumption",
+            "reference_speed_u_mps": 2.5,
+            "reference_chord_c_m": 0.0081,
+            "rotation_duration_delta_tau": 3.36,
+            "flip_axis_chord_fraction_from_leading_edge": 0.24,
+            "reported_pitch_rate_reference_deg_s": 20000,
+            "calibration_example": {
+              "alpha_downstroke_deg": 50,
+              "alpha_upstroke_deg": 20,
+              "physical_pitch_excursion_deg": 110,
+              "implied_peak_pitch_rate_deg_s": 20208.8,
+              "note": "The paper describes these as approximate real hovering angles and reports the rate/duration pair as model settings. The physical chord-pitch excursion is calculated using the acute-angle convention alpha=psi on downstroke and alpha=180-psi on upstroke."
+            },
+            "angle_convention": {
+              "downstroke_physical_pitch_deg": "alpha_downstroke",
+              "upstroke_physical_pitch_deg": "180 - alpha_upstroke",
+              "geometric_attack_angle_deg": "min(physical_pitch, 180 - physical_pitch)",
+              "source_note": "The source defines attack angle as the acute angle between wing surface and stroke plane. A later dragonfly kinematics study states alpha=psi on downstroke and alpha=180 degrees-psi on upstroke."
+            },
+            "provenance": {
+              "type": "published_computational_model_kinematic_assumption",
+              "primary_reference": "Wang and Sun (2005), A computational study of the aerodynamics and forewing-hindwing interaction of a model dragonfly in forward flight, JEB 208, 3785-3804, Eq. (7) and kinematics paragraph.",
+              "doi": "10.1242/jeb.01852",
+              "url": "https://doi.org/10.1242/jeb.01852",
+              "angle_mapping_reference": "Experimental and Numerical Investigation on Dragonfly Wing and Body Motion during Voluntary Take-off (2018), relation alpha=psi in downstroke, alpha=180 degrees-psi in upstroke.",
+              "angle_mapping_url": "https://doi.org/10.1038/s41598-018-19237-w"
+            },
+            "limitations": [
+              "This is a prescribed kinematic rotation profile from a CFD model, not a measured Aeshna juncea pitch time history.",
+              "The paper's use of alpha for the acute geometric attack angle and its rotation description is sign-convention-sensitive. This registry stores the physical chord-pitch conversion explicitly instead of silently treating alpha_d and alpha_u as the physical pitch endpoints.",
+              "The pitch schedule is not coupled to wing deformation, torsion, inertial hinge dynamics or aerodynamic moments.",
+              "The 24% chord axis is the CFD model's assumed flip axis, not a sex-specific measured hinge location."
+            ]
           }
         }
       ],
