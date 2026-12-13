@@ -119,6 +119,25 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
             self.assertIn(sample["hindwing_phase_difference_deg"], [180, 90, 60, 0])
             self.assertIn(sample["advance_ratio"], [0, 0.15, 0.30, 0.45, 0.60, 0.75])
             self.assertGreater(sample["mean_vertical_force_coefficient"], 1.0)
+            for component in (
+                "mean_vertical_force_coefficient_forewing",
+                "mean_vertical_force_coefficient_hindwing",
+                "mean_thrust_coefficient_forewing",
+                "mean_thrust_coefficient_hindwing",
+            ):
+                self.assertIn(component, sample)
+            self.assertAlmostEqual(
+                sample["mean_vertical_force_coefficient_forewing"]
+                + sample["mean_vertical_force_coefficient_hindwing"],
+                sample["mean_vertical_force_coefficient"],
+                delta=0.011,
+            )
+            self.assertAlmostEqual(
+                sample["mean_thrust_coefficient_forewing"]
+                + sample["mean_thrust_coefficient_hindwing"],
+                sample["mean_thrust_coefficient"],
+                delta=0.0011,
+            )
         self.assertEqual(model["assumed_stroke_plane_angle_beta_deg"], 52.0)
         self.assertEqual(model["assumed_stroke_amplitude_phi_deg"], 69.0)
         self.assertIn("Sympetrum sanguineum", model["body_drag_coefficient_source"])
