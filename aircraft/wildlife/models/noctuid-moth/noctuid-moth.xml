@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<PropertyList>
+  <path>noctuid-moth.ac</path>
+  <!-- Visual prototype. Animation inputs require the wildlife property publisher. -->
+  <animation><type>rotate</type><object-name>ForeWingRootLeft</object-name><property>/ai/models/wildlife/noctuidae_sp/fore-wing/left/stroke-angle-deg</property><factor>1</factor><center><x-m>0.004000</x-m><y-m>0.005000</y-m><z-m>0.004000</z-m></center><axis><x>1</x><y>0</y><z>0</z></axis></animation>
+  <animation><type>rotate</type><object-name>ForeWingPitchLeft</object-name><property>/ai/models/wildlife/noctuidae_sp/fore-wing/left/pitch-angle-deg</property><factor>1</factor><center><x-m>0.004000</x-m><y-m>0.005000</y-m><z-m>0.004000</z-m></center><axis><x>0</x><y>1</y><z>0</z></axis></animation>
+  <animation><type>rotate</type><object-name>HindWingRootLeft</object-name><property>/ai/models/wildlife/noctuidae_sp/hind-wing/left/stroke-angle-deg</property><factor>1</factor><center><x-m>-0.012000</x-m><y-m>0.005000</y-m><z-m>0.004000</z-m></center><axis><x>1</x><y>0</y><z>0</z></axis></animation>
+  <animation><type>rotate</type><object-name>HindWingPitchLeft</object-name><property>/ai/models/wildlife/noctuidae_sp/hind-wing/left/pitch-angle-deg</property><factor>1</factor><center><x-m>-0.012000</x-m><y-m>0.005000</y-m><z-m>0.004000</z-m></center><axis><x>0</x><y>1</y><z>0</z></axis></animation>
+  <animation><type>rotate</type><object-name>ForeWingRootRight</object-name><property>/ai/models/wildlife/noctuidae_sp/fore-wing/right/stroke-angle-deg</property><factor>1</factor><center><x-m>0.004000</x-m><y-m>-0.005000</y-m><z-m>0.004000</z-m></center><axis><x>1</x><y>0</y><z>0</z></axis></animation>
+  <animation><type>rotate</type><object-name>ForeWingPitchRight</object-name><property>/ai/models/wildlife/noctuidae_sp/fore-wing/right/pitch-angle-deg</property><factor>-1</factor><center><x-m>0.004000</x-m><y-m>-0.005000</y-m><z-m>0.004000</z-m></center><axis><x>0</x><y>-1</y><z>0</z></axis></animation>
+  <animation><type>rotate</type><object-name>HindWingRootRight</object-name><property>/ai/models/wildlife/noctuidae_sp/hind-wing/right/stroke-angle-deg</property><factor>1</factor><center><x-m>-0.012000</x-m><y-m>-0.005000</y-m><z-m>0.004000</z-m></center><axis><x>1</x><y>0</y><z>0</z></axis></animation>
+  <animation><type>rotate</type><object-name>HindWingPitchRight</object-name><property>/ai/models/wildlife/noctuidae_sp/hind-wing/right/pitch-angle-deg</property><factor>-1</factor><center><x-m>-0.012000</x-m><y-m>-0.005000</y-m><z-m>0.004000</z-m></center><axis><x>0</x><y>-1</y><z>0</z></axis></animation>
+</PropertyList>
