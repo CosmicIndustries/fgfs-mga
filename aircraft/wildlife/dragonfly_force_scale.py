@@ -41,10 +41,16 @@ class DimensionalCFDForces:
     target_vertical_support_force_on_paper_basis_n: float
     norberg_reference_mass_kg: float
     norberg_reference_weight_n: float
-    paper_target_minus_norberg_weight_n: float
-    paper_target_to_norberg_weight_ratio: float
-    air_density_required_to_reconcile_paper_target_with_norberg_mass_kg_m3: float
-    paper_target_matches_norberg_weight_within_5_percent: bool
+    norberg_half_body_weight_n: float
+    paper_target_minus_norberg_full_weight_n: float
+    paper_target_to_norberg_full_weight_ratio: float
+    air_density_required_to_reconcile_paper_target_with_norberg_full_mass_kg_m3: float
+    paper_target_matches_norberg_full_weight_within_5_percent: bool
+    paper_target_minus_norberg_half_weight_n: float
+    paper_target_to_norberg_half_weight_ratio: float
+    air_density_required_to_reconcile_paper_target_with_norberg_half_mass_kg_m3: float
+    paper_target_matches_norberg_half_weight_within_5_percent: bool
+    symmetry_mass_domain_note: str
     norberg_mass_source_dataset_id: str
     norberg_mass_source_url: str
     vertical_balance_residual_on_paper_basis_n: float
@@ -164,15 +170,16 @@ class DragonflyCFDForceScale:
             ),
             norberg_reference_mass_kg=self.reference_mass_kg,
             norberg_reference_weight_n=self.reference_mass_kg * 9.80665,
-            paper_target_minus_norberg_weight_n=(
+            norberg_half_body_weight_n=0.5 * self.reference_mass_kg * 9.80665,
+            paper_target_minus_norberg_full_weight_n=(
                 estimate.target_weight_balance_coefficient * scale
                 - self.reference_mass_kg * 9.80665
             ),
-            paper_target_to_norberg_weight_ratio=(
+            paper_target_to_norberg_full_weight_ratio=(
                 estimate.target_weight_balance_coefficient * scale
                 / (self.reference_mass_kg * 9.80665)
             ),
-            air_density_required_to_reconcile_paper_target_with_norberg_mass_kg_m3=(
+            air_density_required_to_reconcile_paper_target_with_norberg_full_mass_kg_m3=(
                 self.reference_mass_kg * 9.80665
                 / (
                     0.5
@@ -181,11 +188,41 @@ class DragonflyCFDForceScale:
                     * estimate.target_weight_balance_coefficient
                 )
             ),
-            paper_target_matches_norberg_weight_within_5_percent=(
+            paper_target_matches_norberg_full_weight_within_5_percent=(
                 abs(
                     estimate.target_weight_balance_coefficient * scale
                     - self.reference_mass_kg * 9.80665
                 ) / (self.reference_mass_kg * 9.80665) <= 0.05
+            ),
+            paper_target_minus_norberg_half_weight_n=(
+                estimate.target_weight_balance_coefficient * scale
+                - 0.5 * self.reference_mass_kg * 9.80665
+            ),
+            paper_target_to_norberg_half_weight_ratio=(
+                estimate.target_weight_balance_coefficient * scale
+                / (0.5 * self.reference_mass_kg * 9.80665)
+            ),
+            air_density_required_to_reconcile_paper_target_with_norberg_half_mass_kg_m3=(
+                0.5 * self.reference_mass_kg * 9.80665
+                / (
+                    0.5
+                    * self.reference_velocity ** 2
+                    * self.reference_area
+                    * estimate.target_weight_balance_coefficient
+                )
+            ),
+            paper_target_matches_norberg_half_weight_within_5_percent=(
+                abs(
+                    estimate.target_weight_balance_coefficient * scale
+                    - 0.5 * self.reference_mass_kg * 9.80665
+                ) / (0.5 * self.reference_mass_kg * 9.80665) <= 0.05
+            ),
+            symmetry_mass_domain_note=(
+                "Only the right side of the plane of symmetry is computed. "
+                "The paper does not explicitly state whether the integrated force "
+                "coefficients or the support-weight target are postprocessed to a "
+                "whole-animal value. Both half-mass and full-mass comparisons are "
+                "exposed; no symmetry multiplier is applied."
             ),
             norberg_mass_source_dataset_id=self.mass_source_dataset_id,
             norberg_mass_source_url=self.mass_source_url,
