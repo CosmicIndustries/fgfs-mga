@@ -1150,8 +1150,8 @@ say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARG
 if (( DRY )); then print_cmd "${ARGS[@]}"; exit 0; fi
 controls_check
 wake_output
-start_audio_fix "$"
-start_ffb "$"
+start_audio_fix "$$"
+start_ffb "$$"
 run_fgfs "${ARGS[@]}"
 __FGFS_MGA_LAUNCHER__
   if bash -n "$TMPN"; then chmod 755 "$TMPN"; mv -f -- "$TMPN" "$NEW"; say "Installed $NEW"
