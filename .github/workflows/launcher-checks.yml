@@ -75,6 +75,11 @@ jobs:
         working-directory: aircraft/weather
         run: python3 test_flightgear_telnet.py
 
+      - name: Test FlightGear Generic Protocol UDP telemetry
+        working-directory: aircraft/weather
+        run: python3 test_flightgear_udp.py
+
+
       - name: Test synthetic radar PPI SVG rendering and command
         working-directory: aircraft/weather
         run: |
