@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Diagnostic sweep for the F-22's 3,000 ft / Mach 1.15 high-q trim failure.
+
+This script never changes the aircraft model or acceptance criteria. It
+characterizes whether the trim residual is sensitive to initial throttle /
+afterburner state, Mach, or altitude. It is diagnostic evidence only.
+"""
+from __future__ import annotations
+
+import argparse
+import math
+import jsbsim
+
+ROOT = ""
+MODEL = ""
+
+
+def make_fdm(altitude_ft: float, mach: float):
+    f = jsbsim.FGFDMExec(ROOT, None)
+    f.set_debug_level(0)
+    model_root = f"aircraft/{MODEL}"
+    f.set_engine_path(model_root + "/Engines")
+    f.set_systems_path(model_root + "/Systems")
+    f.load_model(MODEL)
+    f["ic/h-sl-ft"] = altitude_ft
+    f["ic/mach"] = mach
+    f["ic/gamma-deg"] = 0.0
+    f["ic/psi-true-deg"] = 270.0
+    f["fcs/gear-cmd-norm"] = 0.0
+    f["gear/gear-cmd-norm"] = 0.0
+    f.run_ic()
+    for engine in range(2):
+        f[f"propulsion/engine[{engine}]/set-running"] = 1
+    return f
+
+
+def value(f, path: str) -> float:
+    try:
+        result = float(f[path])
+    except Exception:
+        return math.nan
+    return result if math.isfinite(result) else math.nan
+
+
+def run_case(altitude_ft: float, mach: float, requested_throttle: float, debug: bool):
+    f = make_fdm(altitude_ft, mach)
+    # Spool both cores to military-power speed before entering the trim test.
+    for engine in range(2):
+        f[f"fcs/throttle-cmd-norm[{engine}]"] = 0.97
+
+    start = f.get_sim_time()
+    while f.get_sim_time() < start + 15.0:
+        f.run()
+        if min(value(f, f"propulsion/engine[{i}]/n2") for i in range(2)) >= 97.0:
+            break
+
+    n2_before = [value(f, f"propulsion/engine[{i}]/n2") for i in range(2)]
+    # Afterburner mode is prepared as an actual running state, not merely a
+    # command bit. Its actuator must have time to reach its detent pre-trim.
+    for engine in range(2):
+        f[f"fcs/throttle-cmd-norm[{engine}]"] = requested_throttle
+    t_cmd = f.get_sim_time()
+    while f.get_sim_time() < t_cmd + 5.0:
+        f.run()
+        if requested_throttle < 0.98:
+            if max(value(f, f"fcs/burner-pos-{i}") for i in range(2)) <= 0.001:
+                break
+        elif min(value(f, f"fcs/burner-pos-{i}") for i in range(2)) >= 0.95:
+            break
+
+    pre = {
+        "n2": n2_before,
+        "burner": [value(f, f"fcs/burner-pos-{i}") for i in range(2)],
+        "throttle_pos": [
+            value(f, "fcs/throttle-pos-norm"),
+            value(f, "fcs/throttle-pos-norm[1]"),
+        ],
+        "thrust": [
+            value(f, f"propulsion/engine[{i}]/thrust-lbs") for i in range(2)
+        ],
+        "alpha": value(f, "aero/alpha-deg"),
+        "qbar": value(f, "aero/qbar-psf"),
+    }
+
+    if debug:
+        f.set_debug_level(1)
+    error = ""
+    try:
+        f["simulation/do_simple_trim"] = 1
+    except jsbsim.TrimFailureError as exc:
+        error = str(exc)
+    except Exception as exc:
+        error = f"unexpected {type(exc).__name__}: {exc}"
+
+    post = {
+        "trim_completed": value(f, "simulation/trim-completed"),
+        "alpha": value(f, "aero/alpha-deg"),
+        "qbar": value(f, "aero/qbar-psf"),
+        "udot": value(f, "accelerations/udot-ft_sec2"),
+        "wdot": value(f, "accelerations/wdot-ft_sec2"),
+        "qdot": value(f, "accelerations/qdot-rad_sec2"),
+        "pitch_trim": value(f, "fcs/pitch-trim-cmd-norm"),
+        "elevator": value(f, "fcs/elevator-pos-norm"),
+        "throttle_cmd": [
+            value(f, f"fcs/throttle-cmd-norm[{i}]") for i in range(2)
+        ],
+        "throttle_pos": [
+            value(f, "fcs/throttle-pos-norm"),
+            value(f, "fcs/throttle-pos-norm[1]"),
+        ],
+        "burner": [value(f, f"fcs/burner-pos-{i}") for i in range(2)],
+        "thrust": [
+            value(f, f"propulsion/engine[{i}]/thrust-lbs") for i in range(2)
+        ],
+    }
+    status = "PASS" if not error and post["trim_completed"] == 1.0 else "FAIL"
+    print(
+        f"TRIM-SWEEP {status} alt={altitude_ft:.0f}ft M={mach:.3f} "
+        f"throttle_cmd={requested_throttle:.3f} "
+        f"N2={pre['n2'][0]:.1f}/{pre['n2'][1]:.1f} "
+        f"burner={pre['burner'][0]:.2f}/{pre['burner'][1]:.2f} "
+        f"thrust={pre['thrust'][0]:.0f}/{pre['thrust'][1]:.0f} "
+        f"pre_alpha={pre['alpha']:.2f} qbar={pre['qbar']:.0f} "
+        f"post_alpha={post['alpha']:.2f} udot={post['udot']:.2f} "
+        f"wdot={post['wdot']:.2f} qdot={post['qdot']:.4f} "
+        f"pitch_trim={post['pitch_trim']:.5f} elevator={post['elevator']:.4f} "
+        f"post_throttle={post['throttle_pos'][0]:.3f}/{post['throttle_pos'][1]:.3f} "
+        f"post_burner={post['burner'][0]:.2f}/{post['burner'][1]:.2f} "
+        f"post_thrust={post['thrust'][0]:.0f}/{post['thrust'][1]:.0f} "
+        f"error={error or 'none'}",
+        flush=True,
+    )
+    return status == "PASS"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root")
+    parser.add_argument("model")
+    args = parser.parse_args()
+    global ROOT, MODEL
+    ROOT, MODEL = args.root, args.model
+
+    cases = [
+        (3000, 0.95, 0.97, False),
+        (3000, 1.00, 0.97, False),
+        (3000, 1.05, 0.97, False),
+        (3000, 1.10, 0.97, False),
+        (3000, 1.15, 0.75, True),
+        (3000, 1.15, 0.97, False),
+        (3000, 1.15, 0.98, False),
+        (3000, 1.20, 0.97, False),
+        (5000, 1.15, 0.97, False),
+        (10000, 1.15, 0.97, False),
+        (20000, 1.15, 0.97, False),
+    ]
+    passed = 0
+    for alt, mach, throttle, debug in cases:
+        try:
+            if run_case(alt, mach, throttle, debug):
+                passed += 1
+        except Exception as exc:
+            print(
+                f"TRIM-SWEEP ERROR alt={alt}ft M={mach:.3f} "
+                f"throttle={throttle:.3f}: {type(exc).__name__}: {exc}",
+                flush=True,
+            )
+    print(f"TRIM-SWEEP SUMMARY: {passed}/{len(cases)} cases converged", flush=True)
+    # Diagnostic characterization is deliberately non-gating; the primary
+    # regression test remains the acceptance gate and still fails independently.
+
+
+if __name__ == "__main__":
+    main()
