@@ -4,6 +4,20 @@
 # and underside shots from the outside view, records gear positions, gear lever, lights and the gear-up horn
 # property (throttle idle with the gear up), then lowers the gear and does the same again.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/gear; S=$G/status.txt; port=5511
+LOCK_OWNED=0; lp=
+cleanup() {
+  if [ -n "$lp" ]; then
+    kill -TERM -- "-$lp" 2>/dev/null || true
+    sleep 5
+    kill -KILL -- "-$lp" 2>/dev/null || true
+    wait "$lp" 2>/dev/null || true
+  fi
+  if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 mkdir -p $G/shots
 echo "queued $* $(date +%T)" > $S
 while true; do
@@ -12,7 +26,7 @@ while true; do
     if [ -e $L ] || pgrep -x fgfs >/dev/null || pgrep -f scenery_test.sh >/dev/null || pgrep -f "install4.sh|shot2.sh|r3_test.sh" >/dev/null; then q=0; else q=$((q+1)); fi
     sleep 1
   done
-  if ( set -o noclobber; echo "fleet-models $(date +%T)" > $L ) 2>/dev/null; then break; fi
+  if ( set -o noclobber; echo "fleet-models $(date +%T)" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
 done
 echo "lock taken $(date +%T)" >> $S
 for n in "$@"; do
@@ -31,11 +45,11 @@ for n in "$@"; do
   if [ $ok = 1 ]; then
     timeout 600 python3 $G/gear_probe.py $port $n $G/shots >> $res 2>&1
   fi
-  kill -TERM -- -$lp 2>/dev/null; sleep 5; kill -KILL -- -$lp 2>/dev/null
+  kill -TERM -- -$lp 2>/dev/null || true; sleep 5; kill -KILL -- -$lp 2>/dev/null || true; wait "$lp" 2>/dev/null || true; lp=
   echo "--- errors:" >> $res
   grep -aiE "nasal.*error|error|failed to load|not found" "$log" | grep -viE "joystick|metar|terrasync|translation|hid|udev|fgcom|swift|Widget.nas|osm-cache|svg layer" | sort | uniq -c | sort -rn | head -12 >> $res
   echo DONE >> $res
   sleep 5
 done
-grep -q fleet-models $L && rm -f $L
+if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; LOCK_OWNED=0; fi
 echo "all done $(date +%T)" >> $S
