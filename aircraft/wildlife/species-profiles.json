@@ -194,7 +194,16 @@
             "The model assumes the 69-degree stroke amplitude and wingbeat frequency remain approximately constant over its modeled speeds, with caveats for very high speed.",
             "The model uses Sympetrum sanguineum body-drag coefficients because Aeshna juncea body-drag coefficients were unavailable.",
             "Model plane angle beta=52 degrees is an assumed setup drawn from the earlier Sun and Lan hovering model, not Norberg's approximately 60-degree measured stroke plane.",
-            "Computed force balance is not an experimental validation of a flyable JSBSim model."
+            "Computed force balance is not an experimental validation of a flyable JSBSim model.",
+            "The table values are rounded model input velocities associated with J=0, 0.15, 0.30, 0.45, 0.60 and 0.75."
+          ],
+          "modeled_forward_flow_speeds_mps": [
+            0,
+            0.62,
+            1.23,
+            1.85,
+            2.47,
+            3.08
           ]
         }
       ],
