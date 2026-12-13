@@ -3,6 +3,34 @@
 # Back up, re-read the installed files, then: new YASim file from gen_fleet.py (+ the round 3 trim scaling),
 # and only the description lines of the -set.xml (it also carries other threads' sound and walker lines).
 set -e
+L=/tmp/fgfs-board.lock
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
+LOCK_OWNED=0
+cleanup_lock() {
+  if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then
+    rm -f "$L"
+    LOCK_OWNED=0
+  fi
+}
+trap cleanup_lock EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+for i in $(seq 1 20); do
+  if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then
+    LOCK_OWNED=1
+    break
+  fi
+  sleep 1
+done
+if [ "$LOCK_OWNED" != 1 ]; then
+  echo "ABORT: another fleet test or install owns the board lock" >&2
+  exit 1
+fi
+if pgrep -x fgfs >/dev/null 2>&1; then
+  echo "ABORT: FlightGear is running; close it before changing installed aircraft files" >&2
+  exit 1
+fi
 R=~/cosmic-fleet/round3; R2=~/cosmic-fleet/round2; A=~/.fgfs/Aircraft/Cosmic-Citabria
 B=$R/backups/citabria-7eca-$(date +%Y%m%d-%H%M%S); mkdir -p $B
 cp -a $A/citabria-yasim.xml $A/citabria-set.xml $A/Models/Cosmic-Citabria.xml $B/ && echo "backed up to $B"
