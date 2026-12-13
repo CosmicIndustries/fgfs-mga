@@ -8,7 +8,7 @@ SRC="$(cd -- "${1:?usage: install-f22.sh path/to/aircraft/next-gen/f22}" && pwd)
 DST="${F22_DEST:-$HOME/.fgfs/Aircraft-eval/Lockheed-Martin-FA-22A-Raptor}"
 BACKUP_ROOT="${F22_BACKUP_ROOT:-$HOME/cosmic-fleet/f22}"
 
-[[ -d "$DST" ]] || { echo "destination aircraft directory missing: $DST" >&2; exit 1; }
+[[ -d "$DST" && ! -L "$DST" ]] || { echo "destination aircraft directory missing or is a symlink: $DST" >&2; exit 1; }
 [[ -d "$DST/Engines" ]] || { echo "destination Engines directory missing: $DST/Engines" >&2; exit 1; }
 [[ -d "$SRC/fgaddon" ]] || { echo "F-22 FGAddon source directory missing: $SRC/fgaddon" >&2; exit 1; }
 [[ -f "$SRC/f22-cosmic.xml" && ! -L "$SRC/f22-cosmic.xml" ]] || { echo "missing FDM source" >&2; exit 1; }
