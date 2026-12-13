@@ -61,11 +61,12 @@ class UVJointDynamicsTests(unittest.TestCase):
                 "kids 0",
             ]
             with open(src, "w", encoding="ascii") as fh:
-                fh.write("\\n".join(lines) + "\\n")
+                fh.write("\n".join(lines) + "\n")
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
                 build_uvj.split_ac(src, dst)
-            split = open(dst, encoding="ascii").read()
+            with open(dst, encoding="ascii") as fh:
+                split = fh.read()
         self.assertIn("WARNING: 1 surfaces cross joint", output.getvalue())
         self.assertIn('name "ColaDER_fwd"', split)
         self.assertIn('name "ColaDER_aft"', split)
