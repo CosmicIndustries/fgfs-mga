@@ -197,11 +197,18 @@ def flock_acceleration(
     the local wind); cohesion and separation use world-relative positions.
     """
     wind = _vec("wind_mps", wind_mps)
-    candidates = [
-        other for other in neighbors
-        if other.active and other.agent_id != agent.agent_id
-        and other.species_id == agent.species_id
-    ]
+    radius_sq = config.neighbor_radius_m * config.neighbor_radius_m
+    candidates = []
+    for other in neighbors:
+        if (
+            not other.active
+            or other.agent_id == agent.agent_id
+            or other.species_id != agent.species_id
+        ):
+            continue
+        offset = _sub(other.position_m, agent.position_m)
+        if _dot(offset, offset) <= radius_sq:
+            candidates.append(other)
     if not candidates:
         return (0.0, 0.0, 0.0)
 
