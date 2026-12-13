@@ -128,6 +128,11 @@ jobs:
 
       - name: Test PA28 patcher transaction and backups
         run: python launcher/aircraft/tests/test_pa28_patchers.py
+
+      - name: Test F-22 installer rollback and board-test isolation
+        run: |
+          bash aircraft/next-gen/f22/board/tests/test_install_f22.sh
+          bash aircraft/next-gen/f22/board/tests/test_f22test_safety.sh
       - name: Test root-bound FGData shader and font patchers
         run: python launcher/tools/tests/test-patch-ownership.py
 
