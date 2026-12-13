@@ -108,6 +108,9 @@ jobs:
       - name: Test top-level installer destination backup types
         run: bash tests/test-install-record-destination.sh
 
+      - name: Test photo DDS staging and install safety
+        run: bash launcher/tools/tests/test-photo-dds.sh
+
       - name: Run AeonWave build-copy preservation tests
         run: bash aeonwave/test-preserve-build-copy.sh
 
