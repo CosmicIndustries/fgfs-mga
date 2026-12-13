@@ -70,7 +70,7 @@ class WildlifeAssetProvenanceTests(unittest.TestCase):
         self.assertEqual(starling["role"], "perched-roost-bird")
         self.assertFalse(starling["facts"]["rigged"])
         self.assertEqual(starling["facts"]["animation_clips"], [])
-        self.assertTrue(any("not a flying starling" in item for item in starling["limitations"]))
+        self.assertTrue(any("not flocking flight" in item for item in starling["limitations"]))
 
     def test_luna_moth_has_a_distinct_flight_clip_and_four_wing_bones(self):
         moth = next(a for a in MANIFEST["production_assets"] if a["id"] == "luna-moth-vinish")
