@@ -110,11 +110,28 @@ palette.
 To generate a one-shot PPI from a live FlightGear position/orientation
 snapshot and an instructor-authored scenario:
 
-1. Start FlightGear with its local property server enabled:
+1. Start FlightGear with its property server enabled:
 
    ```bash
    fgfs --telnet=5501
    ```
+
+   **Network security caveat:** in the pinned FlightGear 2024.1.7 source,
+   `FGProps::open()` calls `simgear::NetChannel::bind("", port)`; it does not
+   explicitly bind the listener to 127.0.0.1. Treat this as a potentially
+   wildcard-bound, unauthenticated property/command service. The Python
+   client's loopback destination does **not** constrain the server's listening
+   interfaces. Before enabling it, inspect the listener with:
+
+   ```bash
+   ss -ltnp 'sport = :5501'
+   ```
+
+   Configure the host firewall to block inbound TCP/5501 on every non-loopback
+   interface. Do not enable this listener on a network-exposed machine without
+   that firewall restriction. FlightGear's Telnet service accepts property
+   writes and built-in commands; the client in this package sends only
+   allowlisted `get` requests.
 
 2. Create a JSON scenario using the contract above and position its cells
    around the simulated aircraft's route.
@@ -178,10 +195,13 @@ not a high-rate flight-dynamics transport. Keep scan refresh slower than the
 actual snapshot rate. Use FlightGear's generic/binary network protocols for
 higher-rate telemetry rather than increasing the radar loop's polling load.
 
-**Security:** FlightGear's telnet service can read and modify the property tree
-and invoke built-in commands. Keep it on loopback; do not expose this port to
-the LAN or internet. The Python wrapper is read-only, but the FlightGear server
-itself is not. Remote hosts are rejected unless the caller explicitly opts in.
+**Security:** the Python client connects to literal loopback by default and
+rejects remote hosts unless explicitly opted in. That setting affects only the
+client destination; it does not make FlightGear's listener loopback-only. The
+pinned FlightGear server calls `bind("", port)`, so use a host firewall to
+block non-loopback inbound access. The server itself accepts property writes
+and built-in commands even though this wrapper sends only four allowlisted
+`get` requests. Never expose this unauthenticated service to the LAN or internet.
 
 References:
 - FlightGear manual, network options: https://flightgear.gitlab.io/getstart/release-2024.1/en/getstart-en.pdf
