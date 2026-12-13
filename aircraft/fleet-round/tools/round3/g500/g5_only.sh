@@ -5,7 +5,7 @@
 # then battery + avionics master on, wait, screenshot again. Then carries on with the gross-weight flight tests
 # (Seminole, Decathlon, Citabria) that queue13 had left.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g5check; port=5511
-LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; lp=
 cleanup() {
   if [ -n "$lp" ]; then
