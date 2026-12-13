@@ -258,6 +258,20 @@ The initial data registry is `aircraft/wildlife/species-profiles.json`. It inten
 
 The registry deliberately leaves `flight_envelope_limits` unset for both species. Max airspeed, acceleration, turn rate, cruise power and lift/drag/stall data must be independently sourced or experimentally calibrated before they are used by an ambient agent or flyable FDM. Numeric values used by steering unit-test fixtures are not species claims.
 
+### Comparative flight data — *Aeshna cyanea* (not transferable to *A. juncea*)
+
+A separate comparator record lives in `aircraft/wildlife/comparative-flight-data.json`. Rüppell and Hilfert's 1993 Table I explicitly uses *Aeshna cyanea* to represent the Anisoptera column, with rapid straight forward-flight observations combined from Rüppell (1989). The table reports:
+
+- Maximum forward-flight speed **greater than 10 m/s** (a lower bound, not an exact maximum).
+- Wingbeat frequency **29–46.4 Hz** across analyzed maneuvers.
+- Stroke amplitude **90°**, flight distance per wingbeat **250 mm**, advance ratio **3.42**, phase difference **90°**, and upstroke:downstroke duration ratio **1:1.3**.
+
+These figures belong to *A. cyanea*. They are preserved as comparative literature only and must **not** populate *A. juncea* cruise/max speed, acceleration, turn-rate or wingbeat envelope fields. The available *A. juncea* forward-flight velocity grid in Wang and Sun (2005) remains a **CFD input sweep**, not a measurement of its actual speed range. The source-backed *A. juncea* registry therefore continues to leave `flight_envelope_limits` unset.
+
+Sources: [Rüppell and Hilfert (1993), The flight of the relict dragonfly *Epiophlebia superstes* in comparison with modern Odonata, Table I](https://natuurtijdschriften.nl/pub/592043/OJIOS1993022003002.pdf); [Rüppell (1989), Kinematic analysis of symmetrical flight maneuvers of Odonata](https://doi.org/10.1242/jeb.144.1.13).
+
+`test_comparative_flight_data.py` ensures the *A. cyanea* comparator remains separately identified and cannot silently enter the *A. juncea* datasets.
+
 ### Kinematic wingbeat driver
 
 `aircraft/wildlife/wingbeat.py` converts source-backed frequency, stroke excursion, stroke-plane angle, mean fore/hind flapping angles and hindwing phase into deterministic periodic wing-angle/angular-rate signals. It follows the translational part of Wang and Sun's Eq. (6): with `U = 2 Φ n r₂` and `φ̇ = uₜ/r₂`, integration gives the sinusoidal position `φ(t) = mean − (Φ/2) cos(2πnt + phase)`. Therefore the reported Φ≈69° is the end-to-end angle traversed from one stroke reversal to the other; the sinusoid uses a ±34.5° half-range, not ±69°. The rig uses mean offsets of 5.5° (forewing) and 17.5° (hindwing), β≈60°, and the 180° hovering hindwing lead. Its maximum translational angular rate is `π Φ n` (about 7,807°/s for Φ=69°, n=36 Hz). This is still a sinusoidal kinematic approximation. It does **not** implement the separate wing pitch/flip rotation in Eq. (7), which changes angle of attack near stroke reversal; the paper's modeled peak pitch rate of 20,000°/s is not the same quantity as the translational stroke rate. Spanwise deformation, unsteady aerodynamic forces and moments remain unimplemented. For the house sparrow, a two-channel left/right animation can use the published takeoff frequency only when the caller explicitly supplies visual stroke amplitude and plane angle; those are tagged as caller-configured, not measured species values.
