@@ -83,6 +83,10 @@ jobs:
         working-directory: aircraft/wildlife
         run: python3 test_dragonfly_cfd_lookup.py
 
+      - name: Test explicit dragonfly CFD force scaling
+        working-directory: aircraft/wildlife
+        run: python3 test_dragonfly_force_scale.py
+
       - name: Test data-driven wildlife wingbeat kinematics
         working-directory: aircraft/wildlife
         run: python3 test_wingbeat.py
