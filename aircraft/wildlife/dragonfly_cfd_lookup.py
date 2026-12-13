@@ -23,6 +23,10 @@ class BalanceEstimate:
     modeled_forward_flow_speed_mps: float
     downstroke_angle_of_attack_deg: float
     upstroke_angle_of_attack_deg: float
+    mean_vertical_force_coefficient_forewing: float
+    mean_vertical_force_coefficient_hindwing: float
+    mean_thrust_coefficient_forewing: float
+    mean_thrust_coefficient_hindwing: float
     mean_vertical_force_coefficient: float
     mean_thrust_coefficient: float
     body_drag_coefficient_proxy: float
@@ -190,6 +194,10 @@ class DragonflyForwardFlightCfdTable:
             modeled_forward_flow_speed_mps=speed,
             downstroke_angle_of_attack_deg=interpolate("downstroke_angle_of_attack_deg"),
             upstroke_angle_of_attack_deg=interpolate("upstroke_angle_of_attack_deg"),
+            mean_vertical_force_coefficient_forewing=interpolate("mean_vertical_force_coefficient_forewing"),
+            mean_vertical_force_coefficient_hindwing=interpolate("mean_vertical_force_coefficient_hindwing"),
+            mean_thrust_coefficient_forewing=interpolate("mean_thrust_coefficient_forewing"),
+            mean_thrust_coefficient_hindwing=interpolate("mean_thrust_coefficient_hindwing"),
             mean_vertical_force_coefficient=interpolate("mean_vertical_force_coefficient"),
             mean_thrust_coefficient=interpolate("mean_thrust_coefficient"),
             body_drag_coefficient_proxy=drag_proxy,
