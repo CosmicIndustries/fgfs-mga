@@ -66,7 +66,8 @@ sudo bash ffb-driver/try-evo-ffb.sh off
 ```
 
 A temporary load does not install the module into `/lib/modules` or add a
-boot-time module-load entry. Confirm the device event interface exists and
+boot-time module-load entry. `off` fails when the module cannot be unloaded and
+attempts to rebind the joystick to the stock `hid-generic` driver. Confirm the device event interface exists and
 begin physical force tests at low strength with a clear area around the stick.
 Keep a hand on the power/USB disconnect path. Do not treat simulated control
 forces as aircraft control feedback or as a substitute for flight-instruction
