@@ -102,6 +102,7 @@ def main(argv=None) -> int:
             heading_deg_true=snapshot.state.heading_deg_true,
             own_altitude_m=snapshot.state.altitude_m,
             max_range_m=max_range_m,
+            aircraft_snapshot_at_utc=snapshot.captured_at_utc,
             size_px=args.size_px,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
