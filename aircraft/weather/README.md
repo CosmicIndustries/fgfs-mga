@@ -89,21 +89,59 @@ Run from this directory:
 python3 test_radar.py
 python3 test_flightgear_adapter.py
 python3 test_flightgear_telnet.py
+python3 test_render_ppi.py
+python3 test_run_training_ppi.py
 ```
 
 Tests cover WGS-84 local axes, antimeridian wrapping, feet-to-metres
 conversion, strict scenario provenance, invalid fields, an end-to-end
-synthetic cell scan, and the read-only Telnet allowlist/loopback handshake.
+synthetic cell scan, the read-only Telnet allowlist/loopback handshake, PPI
+sector geometry, safe SVG escaping, and the one-shot runner pipeline.
+
+## Synthetic PPI display and one-shot runner
+
+`render_ppi.py` converts a completed azimuth sweep into a self-contained
+scalable SVG. It draws range gates, relative azimuth sectors, range rings and
+the aircraft nose marker. The frame always carries a visible
+**SYNTHETIC TRAINING ONLY** label, the scenario identifier/timestamp, heading,
+altitude and a clearly illustrative (not manufacturer-calibrated) category
+palette.
+
+To generate a one-shot PPI from a live FlightGear position/orientation
+snapshot and an instructor-authored scenario:
+
+1. Start FlightGear with its local property server enabled:
+
+   ```bash
+   fgfs --telnet=5501
+   ```
+
+2. Create a JSON scenario using the contract above and position its cells
+   around the simulated aircraft's route.
+3. Run from this directory:
+
+   ```bash
+   python3 run_training_ppi.py training-line-01.json \
+     --port 5501 --range-km 40 --tilt-deg 0 \
+     --azimuth-step-deg 5 --output /tmp/weather-radar-training.svg
+   ```
+
+The runner reads the four allowlisted aircraft properties once, measures
+capture duration, computes a deterministic synthetic 360-degree sweep, and
+writes the SVG. Re-run manually to refresh it; this is not a continuous
+cockpit instrument or an automatic FlightGear display. The server must remain
+bound to loopback. The SVG can be opened in a browser or inspected by a panel
+renderer as a scalable source asset.
 
 ## Not implemented
 
 There is no FlightGear plugin/Nasal bridge, continuous telemetry stream,
 high-rate property transport, live weather-volume ingestion, real-world
-reflectivity source, radar display renderer, terrain/clutter model, Doppler
-processing, antenna stabilization, calibrated attenuation, or operational
-weather depiction. The Telnet client is a low-rate four-property snapshot
-reader only; the adapter prepares synthetic scan inputs for the standalone
-Python reference solver and does not produce a cockpit display.
+reflectivity source, in-simulator radar controller or cockpit display renderer,
+terrain/clutter model, Doppler processing, antenna stabilization, calibrated
+attenuation, or operational weather depiction. The Telnet client is a low-rate
+four-property snapshot reader only; the renderer consumes the standalone
+synthetic solver's output and does not represent observed weather.
 
 
 ## Optional live property-tree read path
