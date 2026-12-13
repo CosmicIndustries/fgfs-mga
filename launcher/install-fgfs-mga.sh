@@ -911,8 +911,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --runway=*)    RUNWAY="${1#*=}" ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
     --build=*)     AUDIO="${1#*=}" ;;
-    --carrier)     CARRIER_START=cat ;;      # (--carrier=NAME still goes to fgfs as it is)
-    --carrier-deck|--deck) CARRIER_START=deck ;;
+    --carrier)     CARRIER_START="cat" ;;      # (--carrier=NAME still goes to fgfs as it is)
+    --carrier-deck|--deck) CARRIER_START="deck" ;;
     --no-carrier|--land) PLACE_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
     --telemetry)   TELEMETRY=1 ;;
     --weather-in)  WEATHER_IN=1 ;;
@@ -960,7 +960,7 @@ run_fgfs() {   # exec fgfs, inside a memory-protected user scope when we can (sa
   if [[ "$MEM_PROTECT" != 0 && -n "$MEM_PROTECT" ]] && command -v systemd-run >/dev/null 2>&1 \
      && [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/systemd/private" ]]; then
     exec systemd-run --user --scope --quiet --collect -p "MemoryLow=$MEM_PROTECT" \
-      --unit="fgfs-mga-$$" -- "$BIN" "$@"
+      --unit="fgfs-mga-$" -- "$BIN" "$@"
   fi
   exec "$BIN" "$@"
 }
@@ -998,7 +998,7 @@ fi
 # The carrier jets start on the Nimitz's catapult unless told where else (an airport, a carrier, a position)
 # or started from the launcher window, which picks its own location.
 if [[ -z "$CARRIER_START" && "$PLACE_GIVEN" == 0 && "$LAUNCHER" == 0 && "$AC_ID" =~ ^(faxx|vectis|yfq42|fury)$ ]]; then
-  CARRIER_START=cat
+  CARRIER_START="cat"
   for a in "${PASS[@]}"; do case "$a" in --carrier=*|--lat=*|--lon=*|--vor=*|--ndb=*|--fix=*|--runway=*) CARRIER_START="" ;; esac; done
   [[ -n "$RUNWAY" ]] && CARRIER_START=""
 fi
@@ -1124,8 +1124,8 @@ say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARG
 if (( DRY )); then print_cmd "${ARGS[@]}"; exit 0; fi
 controls_check
 wake_output
-start_audio_fix "$$"
-start_ffb "$$"
+start_audio_fix "$"
+start_ffb "$"
 run_fgfs "${ARGS[@]}"
 __FGFS_MGA_LAUNCHER__
   if bash -n "$TMPN"; then chmod 755 "$TMPN"; mv -f -- "$TMPN" "$NEW"; say "Installed $NEW"
