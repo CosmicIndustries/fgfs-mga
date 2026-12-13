@@ -12,7 +12,8 @@ echo "backed up to $B"
 cp $R/g500/PA28-181-MGA.xml $R/g500/PA28-181-MGA-trainer.xml $A/PA28/Models/
 cp $R/g500/PA28-181-MGA-trainer-set.xml $A/PA28/
 cp $R/g500/tx-plate.ac $R/g500/trainer-plate.ac $R/g500/gma1347.xml $R/g500/sixpack-mini.xml \
-   $R/g500/g1000-t.xml $R/g500/gdu2-t.xml $R/g500/g1000.xml $R/g500/gdu2-scaled.xml $R/g500/glass.nas $A/PA28/Models/Cosmic-G500/
+   $R/g500/g1000-t.xml $R/g500/gdu2-t.xml $R/g500/g1000.xml $R/g500/gdu2-scaled.xml $R/g500/glass.nas \\
+   $R/g500/GenericEISPublisher-PA28.nas $A/PA28/Models/Cosmic-G500/
 tar xzf $R/backups/seminole-panel-20261205-122540/PA44-180-model.tgz -C $A
 python3 $R/g500/seminole_panel.py $A/SenecaII $R/g500
 for f in $A/PA28/Models/PA28-181-MGA.xml $A/PA28/Models/PA28-181-MGA-trainer.xml $A/PA28/PA28-181-MGA-trainer-set.xml \
