@@ -221,3 +221,18 @@ Agent energy now has an explicit `powered` / `depleted` / `inactive` state. When
 The module has no default species section map or aerodynamic coefficient set. Its unit tests use explicitly synthetic section coefficients to validate the implementation and the adapter from the published dragonfly kinematic schedule. The test results do **not** validate those synthetic coefficients as *A. juncea* biology.
 
 This is a first coupling step, not the final biological model. It omits leading-edge-vortex growth/decay, wake capture, rotational circulation, added mass, forewing/hindwing aerodynamic interference, passive hinge response, structural flexibility and fluid-structure interaction. The published Wang–Sun values in `dragonfly_force_scale.py` are mean CFD balance coefficients; they are not time-resolved section coefficients and must not be copied into the per-section model as though they were.
+
+
+## Reproducible constrained-host population benchmark
+
+Run from the repository root:
+
+```bash
+python3 aircraft/wildlife/bench_population.py \
+  --counts 16,32,64,128,256,512 \
+  --patterns uniform,clustered,sparse \
+  --repeats 10 --warmup 2 \
+  --output /tmp/wildlife-bench.json
+```
+
+The JSON records host metadata, population distribution, occupied cells, budget-exceeded outcomes and per-frame p50/p95/max timing. It is deterministic by default (seed `20261213`) and accepts explicit budget overrides for controlled experiments. Its evidence scope is **the Python ambient kernel only**; it does not measure FlightGear rendering, JSBSim, GPU, weather, cockpit, audio or thermal throttling. Run the same command on the ROCK 5B+ and a workstation to compare the bounded kernel, then separately profile the whole simulator.
