@@ -6,6 +6,8 @@ import unittest
 from ambient import (
     AmbientAgent,
     FlockConfig,
+    PopulationBudget,
+    PopulationBudgetExceeded,
     SpeciesMotionLimits,
     SpatialHash,
     advance_population,
@@ -99,13 +101,27 @@ class AmbientWildlifeTests(unittest.TestCase):
         delta = abs((new_angle - old_angle + math.pi) % (2 * math.pi) - math.pi)
         self.assertLessEqual(delta, math.radians(LIMITS.max_turn_rate_deg_s * 0.1) + 1e-9)
 
-    def test_energy_depleted_agent_holds_state_until_lod_removal(self):
+    def test_energy_depletion_transitions_agent_out_of_active_population(self):
         own = agent("own", 0.0, energy=0.0)
+        self.assertFalse(own.active)
+        self.assertEqual(own.energy_state, "depleted")
+        self.assertEqual(own.velocity_mps, (0.0, 0.0, 0.0))
         updated = step_agent(
             own, [], dt_seconds=0.1, wind_mps=(0, 0, 0), limits=LIMITS,
             config=CONFIG,
         )
         self.assertEqual(updated, own)
+
+    def test_energy_depleting_during_a_step_transitions_immediately(self):
+        own = agent("own", 0.0, energy=0.01)
+        updated = step_agent(
+            own, [], dt_seconds=0.1, wind_mps=(0, 0, 0), limits=LIMITS,
+            config=CONFIG,
+        )
+        self.assertEqual(updated.energy_j, 0.0)
+        self.assertFalse(updated.active)
+        self.assertEqual(updated.energy_state, "depleted")
+        self.assertEqual(updated.velocity_mps, (0.0, 0.0, 0.0))
 
     def test_large_timestep_requires_substepping(self):
         own = agent("own", 0.0)
@@ -127,6 +143,40 @@ class AmbientWildlifeTests(unittest.TestCase):
         state1 = {item.agent_id: item for item in run1}
         state2 = {item.agent_id: item for item in run2}
         self.assertEqual(state1, state2)
+
+    def test_population_hard_limit_rejects_before_spatial_hash_build(self):
+        birds = [agent("a", 0), agent("b", 1), agent("c", 2)]
+        with self.assertRaises(PopulationBudgetExceeded):
+            advance_population(
+                birds, dt_seconds=0.05, wind_mps=(0, 0, 0),
+                limits_by_species={"test-bird": LIMITS},
+                budget=PopulationBudget(max_agents=2),
+            )
+
+    def test_grid_cell_budget_rejects_sparse_unbounded_population(self):
+        birds = [agent("a", 0), agent("b", 100)]
+        with self.assertRaisesRegex(PopulationBudgetExceeded, "occupied cells"):
+            advance_population(
+                birds, dt_seconds=0.05, wind_mps=(0, 0, 0),
+                limits_by_species={"test-bird": LIMITS},
+                budget=PopulationBudget(max_grid_cells=1),
+            )
+
+    def test_dense_neighbor_budget_fails_closed(self):
+        birds = [agent(f"bird-{i:02d}", float(i)) for i in range(8)]
+        with self.assertRaisesRegex(PopulationBudgetExceeded, "candidate-visit"):
+            advance_population(
+                birds, dt_seconds=0.05, wind_mps=(0, 0, 0),
+                limits_by_species={"test-bird": LIMITS},
+                config_by_species={"test-bird": CONFIG},
+                budget=PopulationBudget(max_candidate_visits_per_query=3),
+            )
+
+    def test_cell_visit_budget_fails_closed(self):
+        grid = SpatialHash(1.0)
+        grid.rebuild([agent("a", 0)])
+        with self.assertRaisesRegex(PopulationBudgetExceeded, "grid cells"):
+            grid.query((0, 0, 0), 5.0, max_cells_visited=27)
 
     def test_species_isolation_and_unknown_species_limits(self):
         own = agent("own", 0)
