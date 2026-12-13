@@ -25,7 +25,8 @@ class WingPitchState:
     time_seconds: float
     translation_phase_deg: float
     physical_pitch_deg: float
-    geometric_angle_of_attack_deg: float
+    acute_plane_angle_deg: float
+    signed_angle_of_attack_deg: float
     pitch_rate_deg_s: float
     stroke_direction: str
     flip_active: bool
@@ -254,7 +255,8 @@ class WingPitchFlipProfile:
             time_seconds=time_seconds,
             translation_phase_deg=phase_deg,
             physical_pitch_deg=pitch,
-            geometric_angle_of_attack_deg=attack_angle,
+            acute_plane_angle_deg=acute_plane_angle,
+            signed_angle_of_attack_deg=signed_attack_angle,
             pitch_rate_deg_s=rate,
             stroke_direction=stroke_direction,
             flip_active=True,
@@ -332,7 +334,11 @@ class WingPitchFlipProfile:
             time_seconds=time_value,
             translation_phase_deg=phase_deg,
             physical_pitch_deg=pitch,
-            geometric_angle_of_attack_deg=min(pitch, 180.0 - pitch),
+            acute_plane_angle_deg=min(pitch, 180.0 - pitch),
+            signed_angle_of_attack_deg=(
+                self.alpha_downstroke_deg if mode == "downstroke"
+                else self.alpha_upstroke_deg
+            ),
             pitch_rate_deg_s=0.0,
             stroke_direction=mode,
             flip_active=False,
