@@ -242,6 +242,7 @@ The initial data registry is `aircraft/wildlife/species-profiles.json`. It inten
 ### House sparrow (*Passer domesticus*)
 
 - Crawford et al. report a mean sample body mass of 24.6 ± 2.1 g and an untagged takeoff wingbeat estimate of 22.4 Hz (95% CI 21.9–22.9 Hz; n=82). That wingbeat figure describes takeoff, not cruise.
+- The same study reports Day 0 untagged takeoff-velocity group means of 2.64 m/s (glue-assigned group, n=39) and 2.65 m/s (harness-assigned group, n=43). These are takeoff observations, not cruise speed or a maximum-air-speed limit.
 - A historical morphology table attributed to Savile (1957) and reproduced in a NASA technical publication lists 27.6 g, 100 cm² wing surface, 23.1 cm span, 2.76 kg/m² wing loading and aspect ratio 5.34. It is kept as a separate historical dataset, not averaged with Crawford et al.'s newer sample.
 - Sources: [Crawford et al., Ornithology (2026)](https://doi.org/10.1093/ornithology/ukaf046); [NASA technical publication, Table 8](https://ntrs.nasa.gov/api/citations/19800019485/downloads/19800019485.pdf).
 
@@ -256,7 +257,7 @@ The registry deliberately leaves `flight_envelope_limits` unset for both species
 
 ### Kinematic wingbeat driver
 
-`aircraft/wildlife/wingbeat.py` converts source-backed frequency, stroke amplitude, stroke-plane angle and hindwing phase into deterministic periodic wing-angle and angular-rate signals. For *Aeshna juncea*, it creates four channels (left/right forewing and hindwing), with the hindwing pair offset by the reported 180° phase relationship. The current sinusoid is a phase/animation baseline, not a faithful measured wing trajectory; stroke reversal, spanwise twist, angle-of-attack schedule, wing deformation, unsteady aerodynamics and net force/moment integration remain unimplemented. The sparrow record intentionally cannot create a wingbeat rig because the selected takeoff study does not provide the missing wing amplitude/geometry fields.
+`aircraft/wildlife/wingbeat.py` converts source-backed frequency, stroke amplitude, stroke-plane angle and hindwing phase into deterministic periodic wing-angle and angular-rate signals. For *Aeshna juncea*, it creates four channels (left/right forewing and hindwing), with the hindwing pair offset by the reported 180° phase relationship. The current sinusoid is a phase/animation baseline, not a faithful measured wing trajectory; stroke reversal, spanwise twist, angle-of-attack schedule, wing deformation, unsteady aerodynamics and net force/moment integration remain unimplemented. For the house sparrow, a two-channel left/right animation can use the published takeoff frequency only when the caller explicitly supplies visual stroke amplitude and plane angle; those are tagged as caller-configured, not measured species values.
 
 `test_wingbeat.py` verifies data-driven setup, four-wing phase offsets, periodic advance, deterministic replay and rejection of incomplete profiles. This still does not make either species flyable.
 
