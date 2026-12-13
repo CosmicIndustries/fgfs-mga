@@ -62,6 +62,10 @@
 			<flight-model>jsb</flight-model>
 			<aero>f22-cosmic</aero>
 			<fuel-fraction>0.1</fuel-fraction>
+			<presets>
+				<!-- The F-22 fly-by-wire model is stable from its validated in-air ICs without JSBSim full trim. -->
+				<trim type="bool">false</trim>
+			</presets>
 
 			<variant-of>f22-yasim</variant-of>
 	<!--		<systems>
