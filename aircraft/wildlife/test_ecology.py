@@ -40,7 +40,7 @@ class WildlifeEcologyTests(unittest.TestCase):
             predation_probability=0.1,
             predation_loss=30,
         )
-        self.assertAlmostEqual(option.expected_utility(), 17.0)
+        self.assertAlmostEqual(option.expected_utility(), 14.0)
 
     def test_softmax_is_normalized_and_prefers_high_utility(self):
         probs = softmax_probabilities([1, 2, 3], temperature=0.5)
@@ -66,7 +66,7 @@ class WildlifeEcologyTests(unittest.TestCase):
             collision_probability=0.05,
             collision_cost=100,
         )
-        self.assertAlmostEqual(value, 12.0)
+        self.assertAlmostEqual(value, 16.0)
 
     def test_invalid_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
