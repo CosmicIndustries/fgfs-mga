@@ -92,6 +92,19 @@ jobs:
           done < <(find . -type f -name '*.sh' -not -path './.git/*' -not -path '*/.venv/*' -not -path '*/__pycache__/*' -print0)
           printf 'Parsed %s shell scripts successfully.\\n' "$count"
 
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Check every shell script for ShellCheck errors
+        run: |
+          find . -type f -name '*.sh' -not -path './.git/*' -not -path '*/.venv/*' -not -path '*/__pycache__/*' -print0 |
+            xargs -0 -r shellcheck --severity=error
+
+      - name: Run AeonWave build-copy preservation tests
+        run: bash aeonwave/test-preserve-build-copy.sh
+
       - name: Run fleet geometry invariant tests
         run: python -m unittest discover -s aircraft/fleet-round/tests -p 'test_*.py' -v
 
