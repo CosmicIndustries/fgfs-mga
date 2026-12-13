@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from flightgear_adapter import FlightGearState, GeographicStormCell, SyntheticWeatherScenario
+from flightgear_adapter import FlightGearState
 from flightgear_udp import FlightGearUdpSnapshot
 from run_training_ppi import main
 
@@ -69,6 +69,7 @@ class TrainingPpiCliTests(unittest.TestCase):
             self.assertIn("SYNTHETIC TRAINING ONLY", svg)
             self.assertIn("ci-cli-pipeline", svg)
             self.assertIn("ci-east-cell", svg)
+            self.assertIn("Aircraft snapshot: 2026-12-13T00:00:01Z", svg)
 
     def test_cli_rejects_invalid_sweep_resolution(self):
         with self.assertRaises(SystemExit):
