@@ -138,6 +138,25 @@ out="$(fgfs-mga -n 2>&1)"; has "$out" "flightgear-2024.1.7/build/src/Main/fgfs" 
 out="$(fgfs-mga --aeonwave -n 2>&1)"; has "$out" "flightgear-2024.1.7/build-aeonwave/src/Main/fgfs" "2024.1.7 AeonWave is the default AeonWave build"
 out="$(fgfs-mga --aeonwave --old -n 2>&1)"; has "$out" "flightgear-aeonwave-prefix/bin/fgfs" "--old goes back to the older AeonWave build"
 out="$(fgfs-mga --old -n 2>&1)"; has "$out" "flightgear/build/src/Main/fgfs" "--old goes back to the older build"
+
+# ---- fast-flight world visibility ----
+out="$(fgfs-mga faxx fast -n 2>&1)"
+has "$out" "--prop:/sim/rendering/static-lod/detailed=2500" "fast jet: 2.5 km detailed scenery range"
+has "$out" "--prop:/sim/rendering/static-lod/rough-delta=12500" "fast jet: 15 km rough range delta"
+has "$out" "--prop:/sim/rendering/static-lod/bare-delta=75000" "fast jet: 90 km bare terrain range delta"
+has "$out" "world-lod/profile=high-speed-90km" "fast jet: high-speed world profile identified"
+hasnt "$out" "--visibility=10000" "fast jet: do not cap world by preset's Basic Weather visibility"
+has "$out" "--fog-fastest" "fast jet: keep fog renderer enabled"
+out="$(fgfs-mga warrior fast -n 2>&1)"
+has "$out" "--visibility=10000" "ordinary aircraft keeps its selected preset visibility"
+hasnt "$out" "static-lod/detailed=2500" "ordinary aircraft does not get high-speed terrain paging automatically"
+out="$(fgfs-mga warrior fast --high-speed-world -n 2>&1)"
+has "$out" "static-lod/bare-delta=75000" "manual high-speed world override works on a non-jet"
+hasnt "$out" "--visibility=10000" "manual high-speed world override leaves Basic Weather visibility alone"
+out="$(fgfs-mga faxx fast --no-high-speed-world -n 2>&1)"
+hasnt "$out" "static-lod/detailed=2500" "manual disable overrides automatic jet world profile"
+has "$out" "--visibility=10000" "manual disable restores preset visibility"
+
 # ---- radios tuned from apt.dat (Red Griffin ATC needs a station on COM1/COM2) ----
 printf '%s\n' "1000 Version" "1      304 0 1 KEZM HEART OF GEORGIA RGNL" "50 11942 AWOS 3" "51 12300 CTAF/UNICOM" \
   "55 11960 ATLANTA APP/DEP" "55 12420 ATLANTA APP/DEP" "1    1000 1 0 KMCN MIDDLE GEORGIA RGNL" "1050 126575 ATIS" \
