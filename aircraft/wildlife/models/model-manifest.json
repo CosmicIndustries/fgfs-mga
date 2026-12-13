@@ -72,6 +72,102 @@
         "Measured wing length and mean chord are used as dimensional anchors; the mesh is not a validated species reconstruction.",
         "The quasi-steady blade-element model remains a provisional engineering baseline, not a validated Aeshna juncea flight model."
       ]
+    },
+    {
+      "species_id": "sturnus_vulgaris",
+      "common_name": "European starling",
+      "asset_id": "european-starling",
+      "model_xml": "european-starling/european-starling.xml",
+      "mesh_ac": "european-starling/european-starling.ac",
+      "geometry": "dark iridescent body/head, tapered bill, pale seasonal fleck geometry, five-piece tail, paired articulated feathered wings, legs",
+      "animation_groups": [
+        "WingRootLeft",
+        "WingPitchLeft",
+        "WingRootRight",
+        "WingPitchRight"
+      ],
+      "animation_property_prefix": "/ai/models/wildlife/sturnus_vulgaris",
+      "behavior_tags": [
+        "bird",
+        "flocking",
+        "insectivorous",
+        "dusk-active",
+        "ambient-capable"
+      ],
+      "behavior_status": "ecology-intent-only; species-specific field distributions and FlightGear behavior integration pending",
+      "visual_proportions_status": "engineering_visual_mesh_not_calibrated_morphology",
+      "physics_link_status": "animation_properties_are_contract_only_until_wildlife_property_publisher_is_connected",
+      "limitations": [
+        "This is a visual prototype mesh, not a measured European starling specimen reconstruction.",
+        "Seasonal plumage, sexual dimorphism, feather microstructure and age-related variation are not represented.",
+        "Dusk insect-foraging is an ecology behavior tag only; no measured prey-search, visual tracking or flock-foraging controller is integrated.",
+        "No validated starling aerodynamic, energy or flight envelope is claimed."
+      ]
+    },
+    {
+      "species_id": "eptesicus_fuscus",
+      "common_name": "Big brown bat",
+      "asset_id": "big-brown-bat",
+      "model_xml": "big-brown-bat/big-brown-bat.xml",
+      "mesh_ac": "big-brown-bat/big-brown-bat.ac",
+      "geometry": "furred torso and head, ears, muzzle and eyes, paired skin-membrane wings with finger-like spar geometry and feet",
+      "animation_groups": [
+        "WingRootLeft",
+        "WingPitchLeft",
+        "WingRootRight",
+        "WingPitchRight"
+      ],
+      "animation_property_prefix": "/ai/models/wildlife/eptesicus_fuscus",
+      "behavior_tags": [
+        "bat",
+        "mammal",
+        "insectivorous",
+        "crepuscular",
+        "ambient-capable"
+      ],
+      "behavior_status": "ecology-intent-only; echolocation and dusk emergence behaviors not integrated",
+      "visual_proportions_status": "engineering_visual_mesh_not_calibrated_morphology",
+      "physics_link_status": "animation_properties_are_contract_only_until_wildlife_property_publisher_is_connected",
+      "limitations": [
+        "This is a visual prototype, not a measured big brown bat specimen reconstruction.",
+        "Wing membrane and finger proportions are illustrative; species-specific skeletal measurements and membrane deformation are not calibrated.",
+        "Echolocation, prey interception, roost selection and dusk emergence are not implemented by the mesh.",
+        "No validated bat flight, maneuver or energy model is claimed."
+      ]
+    },
+    {
+      "species_id": "noctuidae_sp",
+      "common_name": "Noctuid moth (visual family prototype)",
+      "asset_id": "noctuid-moth",
+      "model_xml": "noctuid-moth/noctuid-moth.xml",
+      "mesh_ac": "noctuid-moth/noctuid-moth.ac",
+      "geometry": "segmented thorax and abdomen, compound eyes, antennae, broad forewings and hindwings with separate articulation",
+      "animation_groups": [
+        "ForeWingRootLeft",
+        "ForeWingPitchLeft",
+        "ForeWingRootRight",
+        "ForeWingPitchRight",
+        "HindWingRootLeft",
+        "HindWingPitchLeft",
+        "HindWingRootRight",
+        "HindWingPitchRight"
+      ],
+      "animation_property_prefix": "/ai/models/wildlife/noctuidae_sp",
+      "behavior_tags": [
+        "insect",
+        "lepidoptera",
+        "nocturnal",
+        "dusk-prey",
+        "ambient-capable"
+      ],
+      "behavior_status": "family-level visual prototype only; no single species behavior or morphology is asserted",
+      "visual_proportions_status": "engineering_visual_mesh_not_calibrated_morphology",
+      "physics_link_status": "animation_properties_are_contract_only_until_wildlife_property_publisher_is_connected",
+      "limitations": [
+        "Noctuidae is a family-level placeholder, not a species identification.",
+        "Wing scales, antennae, body shape and flight morphology vary widely within the family; this mesh is generic.",
+        "The mesh is intended as a dusk prey visual prototype; no validated moth flight or phototaxis model is claimed."
+      ]
     }
   ],
   "evidence_states": [
@@ -87,6 +183,7 @@
     "FlightGear runtime display",
     "wing animation driven by a live property publisher",
     "biological flight validation",
+    "species-specific starling/bat/moth behavior validation",
     "ROCK 5B+ frame time or memory performance"
   ]
 }
