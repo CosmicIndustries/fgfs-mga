@@ -74,7 +74,7 @@ def find_backup():
             continue
         if state.get("root") == root:
             matches.append((directory, state))
-    return matches[-1] if matches else (None, legacy)
+    return (matches[-1] if matches else None), legacy
 
 
 def undo():
