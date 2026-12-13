@@ -71,6 +71,10 @@ jobs:
         working-directory: aircraft/wildlife
         run: python3 test_species_profiles.py
 
+      - name: Test typed odonate morphology loader
+        working-directory: aircraft/wildlife
+        run: python3 test_odonate_morphology.py
+
       - name: Test comparative dragonfly flight data isolation
         working-directory: aircraft/wildlife
         run: python3 test_comparative_flight_data.py
