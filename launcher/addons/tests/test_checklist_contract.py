@@ -9,8 +9,13 @@ SOURCE = (REPO / "launcher/addons/mga-checklist/addon-main.nas").read_text()
 
 class ChecklistLifecycleTests(unittest.TestCase):
     def test_window_close_stops_periodic_refresh_timer(self):
-        handler = next(line for line in SOURCE.splitlines() if "win.del = func" in line)
+        start = SOURCE.find("win.del = func")
+        self.assertNotEqual(start, -1, "window delete handler is missing")
+        end = SOURCE.find("};", start)
+        self.assertNotEqual(end, -1, "window delete handler terminator is missing")
+        handler = SOURCE[start:end]
         self.assertIn("if (timer != nil) timer.stop()", handler)
+        self.assertIn("call(canvas.Window.del, [], me)", handler)
         self.assertIn("win = nil", handler)
         self.assertIn('stateN.setBoolValue("visible", 0)', handler)
 
