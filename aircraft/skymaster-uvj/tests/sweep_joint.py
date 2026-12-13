@@ -38,7 +38,8 @@ def main():
     stock, built, work = sys.argv[1:4]
     xs = [float(x) for x in sys.argv[4:]] or STATIONS
     os.makedirs(work, exist_ok=True)
-    R.LOG += ["aero/moment/uvj-yaw-reaction", "aero/moment/uvj-pitch-reaction", "uvjoint/inertia-slugft2"]
+    R.LOG += ["aero/moment/uvj-yaw-reaction", "aero/moment/uvj-pitch-reaction",
+              "uvjoint/yaw-accel-rps2", "uvjoint/pitch-accel-rps2", "uvjoint/inertia-slugft2"]
     R.setup(stock, built, work)
     out = []
     hdr = ("%-6s %8s %9s %9s %9s %9s %9s %8s %8s %8s %8s" %
@@ -55,14 +56,27 @@ def main():
         be = max(abs(v) for v in window(f, "aero/beta-deg", 29, 41))
         yh = max(abs(v) for v in window(f, "uvjoint/yaw-hinge-moment-lbft", 25, 57)) / 1000
         yr = max(abs(v) for v in window(f, "aero/moment/uvj-yaw-reaction", 25, 57)) / 1000
+        fy = R.col(f, "aero/moment/uvj-yaw-reaction")
+        ay = R.col(f, "uvjoint/yaw-accel-rps2")
+        yaw_signs = [frow[fy] * frow[ay] for frow in f
+                     if 25 <= frow[R.col(f, "Time")] <= 57 and abs(frow[ay]) > 1e-5]
+        yaw_reaction_sign_ok = bool(yaw_signs) and all(value < 0 for value in yaw_signs)
         q = max(window(s, "velocities/q-rad_sec", 25, 30)) * 57.3
         nz = max(window(s, "accelerations/Nz", 25, 30))
         ph = max(abs(v) for v in window(s, "uvjoint/pitch-hinge-moment-lbft", 25, 30)) / 1000
         pr = max(abs(v) for v in window(s, "aero/moment/uvj-pitch-reaction", 25, 30)) / 1000
+        fp = R.col(s, "aero/moment/uvj-pitch-reaction")
+        ap = R.col(s, "uvjoint/pitch-accel-rps2")
+        pitch_signs = [srow[fp] * srow[ap] for srow in s
+                       if 25 <= srow[R.col(s, "Time")] <= 30 and abs(srow[ap]) > 1e-5]
+        pitch_reaction_sign_ok = bool(pitch_signs) and all(value < 0 for value in pitch_signs)
         inert = window(s, "uvjoint/inertia-slugft2", 24, 25)[0]
         slide = (5.12 - jx) * math.sin(math.radians(20))
         out.append("%-6.1f %8.0f %9.1f %9.1f %9.1f %9.1f %9.1f %8.2f %8.1f %8.1f %8.2f" %
                    (jx, inert, r1, r2, be, yh, q, nz, ph, max(yr, pr), slide))
+        out.append("   reaction sign: yaw %s, pitch %s (must oppose angular acceleration)" %
+                   ("OK" if yaw_reaction_sign_ok else "BAD",
+                    "OK" if pitch_reaction_sign_ok else "BAD"))
     # geometry: ground clearance of the tail skid with 5 deg tail-down at 10 deg nose-up rotation
     out.append("")
     out.append("tail-skid height (m) at 10 deg nose-up rotation, joint 5 / 15 deg tail down (stock 0.46):")
