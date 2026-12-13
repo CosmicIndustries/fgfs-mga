@@ -128,26 +128,3 @@ These live in the FlightGear source patch (`flightgear-2024.1.7/`), so they arri
 - Preset flags are standard FG 2024.1 options; their speed on the Mali GPU is untested. `fgfs-mga legacy` runs the original training launcher.
 
 
-## Fast-flight world visibility (Dec 13)
-
-Next-generation jets automatically start with an extended **terrain LOD** profile so the world does not stop at the default ~30 km bare-terrain range when the aircraft is moving near 1,000 kt.
-
-| Scenery tier | Standard default (approx.) | Fast-flight profile |
-|---|---:|---:|
-| Detailed objects | 1.5 km | 2.5 km |
-| Rough scenery | 9 km | 15 km |
-| Bare terrain | 30 km | 90 km |
-
-The detail budget stays concentrated near the aircraft: this extends the underlying terrain horizon, not the number of high-detail buildings, trees or random objects. It is configured before the first scenery tile load because FlightGear calculates static LOD ranges during scenery loading.
-
-The profile is applied automatically to the next-generation jet fleet. It can also be forced for another aircraft or disabled for a jet:
-
-```bash
-fgfs-mga faxx fast                 # automatic 90 km terrain range
-fgfs-mga warrior fast --high-speed-world
-fgfs-mga faxx fast --no-high-speed-world
-```
-
-**Weather remains authoritative.** The fast-flight profile removes the preset's fixed `--visibility` override so Basic Weather can use its selected visibility and Advanced/real weather can supply its own atmospheric state. It does not disable fog or set unlimited visibility. Haze, cloud, precipitation and low-visibility conditions still obscure distant terrain. See the FlightGear manual's [environment and fog options](https://flightgear.gitlab.io/getstart/release-2024.1/en/HTML/getstart-ench4.html).
-
-The configured 90 km load range is not proof that every tile is already downloaded or rendered. It increases scenery paging and memory pressure; actual tile queues, frame time, RAM and pop-in must be measured on the ROCK 5B+ and on a workstation. The ROCK board was offline during this change, so no target-hardware performance result is claimed.
