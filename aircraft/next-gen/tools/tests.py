@@ -296,7 +296,7 @@ def cruise():
 
     pph = 3600 * sum(ff) / max(len(ff), 1)
     fuel = sum(t[1] for t in SPEC["mass"]["tanks"])
-    tas_kt = steady["mean_mach"] * 661.478 if alt <= 36000 else f["velocities/vtrue-kts"]
+    tas_kt = f["velocities/vtrue-kts"]
     hours = 0.85 * fuel / max(pph, 1)
     ok = within_reference
     return report(
