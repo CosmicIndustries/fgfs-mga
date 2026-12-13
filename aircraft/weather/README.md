@@ -146,9 +146,10 @@ snapshot and an instructor-authored scenario:
 The runner reads the four allowlisted aircraft properties once, measures
 capture duration, computes a deterministic synthetic 360-degree sweep, and
 writes the SVG. Re-run manually to refresh it; this is not a continuous
-cockpit instrument or an automatic FlightGear display. The server must remain
-bound to loopback. The SVG can be opened in a browser or inspected by a panel
-renderer as a scalable source asset.
+cockpit instrument or an automatic FlightGear display. Firewall-restrict the
+server to loopback access; the pinned Telnet server does not explicitly bind
+to the loopback interface. The SVG can be opened in a browser or inspected by
+a panel renderer as a scalable source asset.
 
 ## Not implemented
 
