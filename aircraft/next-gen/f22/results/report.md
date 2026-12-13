@@ -37,3 +37,15 @@ Plot: f22-ground-test.png. Tool: ground_test_hull.py (works on side-profile hull
 
 ## Next step
 Write a new JSBSim flight model for this mesh: contacts at the drawn wheels, CG/inertia from the fact-sheet weights, F119 engines with vectoring, trimmable in the air and still on the runway. Then rerun the frame-rate A/B and flight tests from f-22-raptor-plan.md.
+
+## Current standalone regression status (Dec 13 2026)
+
+The latest hosted JSBSim 1.3.3 regression run exercises 15 assertions across ground stance, brake release, engine spool/afterburner, five hands-off trim cases, high-dynamic-pressure stability, a commanded 9 g pull, an in-air start after FlightGear-style trim, takeoff, burner/military-power acceleration and climb ceiling.
+
+**Result: 14/15 assertions pass.** The single failure is the 3,000 ft / Mach 1.15 in-air start: both engines reach 97.1% N2, but JSBSim's simple trim routine returns `Trim Failed`. The 10,000 ft / Mach 0.60 and 30,000 ft / Mach 0.90 post-trim starts remain stable and pass their post-trim roll/g checks.
+
+The separate hands-off 3,000 ft / Mach 1.15 high-q stability test passes at approximately 0.99 g with qbar about 1,479 psf. Therefore the current evidence isolates the issue to **trim convergence at this high-dynamic-pressure initial condition**, not an observed post-trim oscillation in that separate test. It does not prove that the aircraft is trimmable at that condition.
+
+Do not work around this by treating a failed trim as a pass, suppressing the exception, or silently removing the test point. Next diagnostic work should capture JSBSim trim axis/iteration residuals, final control positions and actuator saturation for this one condition, then compare with a controlled nearby Mach/altitude sweep. Any change to the FCS or trim path must rerun the full regression and preserve the existing high-q and 9 g checks.
+
+Evidence level: hosted standalone JSBSim 1.3.3. This is not a current FlightGear or ROCK 5B+ runtime result.
