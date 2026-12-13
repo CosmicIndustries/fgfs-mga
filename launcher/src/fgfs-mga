@@ -42,8 +42,6 @@
 #           c182 c182rg pa18 c337 dromader agcat at502b at802 an2   (or any aircraft id, e.g. c172p)
 # Presets:  fast balanced training high   (default: balanced)
 #           also accepted: low performance medium visual quality ultra lesson
-# World visibility: next-gen jets automatically extend terrain LOD to 90 km.
-#                   --no-high-speed-world disables; --high-speed-world forces it on for any aircraft.
 #
 # Options:
 #   -a, --aircraft NAME     same as the AIRCRAFT word
@@ -770,7 +768,6 @@ fi
 AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0
 INPUT="$INPUT_MODE"
 TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0
-HIGH_SPEED_WORLD_MODE="auto"
 
 need() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
 while [[ "$MODE" == run && $# -gt 0 ]]; do
@@ -802,8 +799,6 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-photoscenery) PHOTOSCENERY=0 ;;
     --no-sky)      SKY=0 ;;
     --no-live-sky) LIVE_SKY=0 ;;
-    --high-speed-world) HIGH_SPEED_WORLD_MODE="on" ;;
-    --no-high-speed-world) HIGH_SPEED_WORLD_MODE="off" ;;
     --fullscreen)  FULLSCREEN=1 ;;
     --window)      need "$@"; WINDOW="$2"; shift ;;
     --fps)         FPS=1 ;;
@@ -879,43 +874,6 @@ if [[ -z "$CARRIER_START" && "$PLACE_GIVEN" == 0 && "$LAUNCHER" == 0 && "$AC_ID"
 fi
 PRESET_ARGS=()
 preset_args "$PRESET"
-
-# High-speed world profile: widen the scenery terrain envelope before the
-# first tile load. FlightGear computes static scenery ranges at scenery-load
-# time; changing them after loading may require a scenery reload.
-#
-# Detailed = 2.5 km; rough = 2.5 + 12.5 = 15 km; bare terrain = 15 + 75 = 90 km.
-# Objects stay near-field / mid-field; this extends the underlying terrain,
-# not the density of buildings, trees or random objects.
-#
-# Preserve Basic/Advanced Weather's own visibility. The preset's fixed
-# --visibility is deliberately removed in this mode; fog stays enabled and
-# continues to represent weather instead of faking a clear horizon.
-HIGH_SPEED_WORLD=0
-if [[ "$HIGH_SPEED_WORLD_MODE" == "on" ]]; then
-  HIGH_SPEED_WORLD=1
-elif [[ "$HIGH_SPEED_WORLD_MODE" == "auto" ]]; then
-  case "${AC_ID,,}" in
-    f22|f22-cosmic|f47|faxx|sr72|x59|rq180|b21|x66|vectis|yfq42|fury)
-      HIGH_SPEED_WORLD=1 ;;
-  esac
-fi
-if (( HIGH_SPEED_WORLD )); then
-  filtered_preset_args=()
-  for arg in "${PRESET_ARGS[@]}"; do
-    case "$arg" in
-      --visibility=*|--visibility-miles=*) ;;
-      *) filtered_preset_args+=("$arg") ;;
-    esac
-  done
-  PRESET_ARGS=("${filtered_preset_args[@]}")
-  PRESET_ARGS+=(
-    --prop:/sim/rendering/static-lod/detailed=2500
-    --prop:/sim/rendering/static-lod/rough-delta=12500
-    --prop:/sim/rendering/static-lod/bare-delta=75000
-    --prop:/sim/cosmic/world-lod/profile=high-speed-90km
-  )
-fi
 
 ARGS+=("--fg-root=$FG_ROOT_DIR" "--fg-scenery=$FG_SCENERY_DIRS" "--fg-aircraft=$AIRCRAFT_DIRS")
 [[ -n "$AC_ID" ]] && ARGS+=("--aircraft-dir=$AC_DIR" "--aircraft=$AC_ID")
