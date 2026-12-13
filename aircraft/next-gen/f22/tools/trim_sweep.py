@@ -83,7 +83,7 @@ def run_case(altitude_ft: float, mach: float, requested_throttle: float, debug: 
     }
 
     if debug:
-        f.set_debug_level(1)
+        f.set_debug_level(2)
     error = ""
     try:
         f["simulation/do_simple_trim"] = 1
@@ -133,6 +133,38 @@ def run_case(altitude_ft: float, mach: float, requested_throttle: float, debug: 
     return status == "PASS"
 
 
+def pitch_trim_response(altitude_ft: float, mach: float, command: float):
+    """Check whether a trim-command sweep reaches the stabilator in the FCS."""
+    f = make_fdm(altitude_ft, mach)
+    for engine in range(2):
+        f[f"fcs/throttle-cmd-norm[{engine}]"] = 0.97
+    start = f.get_sim_time()
+    while f.get_sim_time() < start + 15.0:
+        f.run()
+        if min(value(f, f"propulsion/engine[{i}]/n2") for i in range(2)) >= 97.0:
+            break
+    f["fcs/pitch-trim-cmd-norm"] = command
+    f.run()
+    paths = (
+        "fcs/pitch-trim-cmd-norm",
+        "fcs/pitch-trim-ff",
+        "fcs/el-pitch-cmd",
+        "fcs/el-total",
+        "fcs/el-reg-scale",
+        "fcs/elevator-pos-norm",
+        "fcs/elevator-pos-rad",
+        "accelerations/wdot-ft_sec2",
+        "accelerations/qdot-rad_sec2",
+        "aero/qbar-psf",
+    )
+    values = " ".join(f"{path.rsplit('/', 1)[-1]}={value(f, path):.5f}" for path in paths)
+    print(
+        f"PITCH-TRIM-RESPONSE alt={altitude_ft:.0f}ft M={mach:.3f} "
+        f"command={command:+.2f} {values}",
+        flush=True,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("root")
@@ -146,10 +178,18 @@ def main():
         (3000, 1.00, 0.97, False),
         (3000, 1.05, 0.97, False),
         (3000, 1.10, 0.97, False),
+        (3000, 1.11, 0.97, False),
+        (3000, 1.12, 0.97, False),
+        (3000, 1.13, 0.97, False),
+        (3000, 1.14, 0.97, False),
         (3000, 1.15, 0.75, True),
         (3000, 1.15, 0.97, False),
         (3000, 1.15, 0.98, False),
         (3000, 1.20, 0.97, False),
+        # Similar dynamic-pressure conditions at higher altitude help separate
+        # a qbar threshold from a Mach-specific aerodynamic/control issue.
+        (5000, 1.19, 0.97, False),
+        (10000, 1.29, 0.97, False),
         (5000, 1.15, 0.97, False),
         (10000, 1.15, 0.97, False),
         (20000, 1.15, 0.97, False),
@@ -166,6 +206,17 @@ def main():
                 flush=True,
             )
     print(f"TRIM-SWEEP SUMMARY: {passed}/{len(cases)} cases converged", flush=True)
+    print("PITCH-TRIM RESPONSE MATRIX:", flush=True)
+    for altitude, mach in ((3000, 1.15), (5000, 1.19)):
+        for command in (-1.0, 0.0, 1.0):
+            try:
+                pitch_trim_response(altitude, mach, command)
+            except Exception as exc:
+                print(
+                    f"PITCH-TRIM-RESPONSE ERROR alt={altitude}ft M={mach:.3f} "
+                    f"command={command:+.2f}: {type(exc).__name__}: {exc}",
+                    flush=True,
+                )
     # Diagnostic characterization is deliberately non-gating; the primary
     # regression test remains the acceptance gate and still fails independently.
 
