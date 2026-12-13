@@ -286,3 +286,10 @@ The standalone carrier tests are also more explicit: a static-deck catapult exer
 The standalone takeoff test no longer uses a generic 0.95–1.25 × rotation-speed window. Rotation speed and liftoff speed are separate quantities. A takeoff can pass only when the aircraft has a **sourced two-sided liftoff-speed band** and a **sourced maximum ground-roll distance**, in addition to structural clearance, climb and attitude checks. Until those aircraft-specific limits are recorded, the takeoff performance verdict is BLOCKED; measured liftoff speed and runway distance remain in the output.
 
 Service ceiling is a boundary measurement, not simply an altitude minimum. A test can pass only against a documented two-sided service-ceiling band at the stated mass, fuel fraction, configuration, Mach and atmosphere. Until each aircraft has a sourced band, the verdict is BLOCKED. A model substantially exceeding a reported ceiling is no longer automatically green.
+
+
+### Cruise acceptance (Dec 13 2026)
+
+Cruise now uses the same continuous 60-second steady-state window analyzer as top-speed acceptance. A cruise test must show continuous one-second simulator samples, bounded Mach span and drift, bounded altitude span and drift, and bounded dynamic-pressure variation. The mean stabilized Mach and altitude are compared with the declared reference bands; a single final sample no longer qualifies.
+
+The X-57 may report a stable cruise point and an engineering shaft-power estimate, but its cruise/endurance acceptance is **BLOCKED** until the aircraft has a valid battery state-of-charge/depletion model, thermal limits and reserve calculation. Its current 47 kWh nominal arithmetic is not a validated energy model.
