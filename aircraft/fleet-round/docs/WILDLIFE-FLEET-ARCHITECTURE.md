@@ -217,6 +217,8 @@ Engine ingestion is a distinct physical event from a bird striking an external s
 - `aircraft/wildlife/impact.py` now contains swept-sphere time-of-impact detection and a translational point-impact solver with restitution, Coulomb-limited friction, momentum conservation, energy loss and average contact force.
 - `aircraft/wildlife/test_impact.py` tests fast-crossing detection, no-contact cases, inelastic impact, a bird/aircraft mass-ratio example, momentum conservation, non-approaching bodies, friction limits and invalid inputs.
 - `aircraft/wildlife/ambient.py` contains a standalone ambient-agent kinematics/steering kernel: deterministic 3D spatial hashing, species-scoped separation/alignment/cohesion, air-relative alignment under wind, bounded acceleration/airspeed/turn rate, small-step integration and a simple energy budget. It integrates position from velocity and never assigns target positions. This is a steering/kinematics reference, not a 6-DOF or flapping-wing force model.
+- `aircraft/wildlife/wingbeat.py` loads a measured wingbeat dataset from `species-profiles.json` and generates phase/angle/angular-rate channels. The first rig is a four-wing `Aeshna juncea` hover reference with synchronized left/right forewings and a 180° hindwing phase offset. It is a sinusoidal animation/control-signal approximation only; it does not calculate wing forces or aerodynamic lift/thrust.
+- `aircraft/wildlife/species-profiles.json` and `test_species_profiles.py` preserve provenance, units, flight-condition labels and known gaps for house sparrow and common hawker dragonfly datasets. Unsupported envelope limits are deliberately null.
 - `aircraft/wildlife/test_ambient.py` covers neighbourhood filtering, deterministic order, species isolation, wind-relative alignment, speed/turn/acceleration bounds, timestep limits and energy depletion.
 - CI runs impact tests alongside the ecology, ambient steering and species-provenance tests.
 
@@ -231,7 +233,7 @@ The branch contains a pure-Python game-theory kernel at `aircraft/wildlife/ecolo
 - stable softmax action probabilities and caller-seeded action selection;
 - pursuit/evasion expected utility including capture reward, energy, injury and collision penalties.
 
-These functions are designed as small, deterministic behavior primitives to call from a future wildlife manager. The separate `ambient.py` kernel now creates and advances reduced-order ambient agents using steering forces and species envelope limits, but it does **not** model lift, drag, wingbeat aerodynamics, attitude/inertia, takeoff/landing, or FlightGear model placement. Neither module controls flyable JSBSim aircraft. CI runs their unit tests; successful unit tests validate formulas and software invariants, not ecological calibration or in-simulator behavior.
+These functions are designed as small, deterministic behavior primitives to call from a future wildlife manager. The separate `ambient.py` kernel creates and advances reduced-order ambient agents using bounded steering accelerations and explicitly supplied motion limits; `wingbeat.py` supplies separate kinematic animation signals. The two modules are not yet coupled, and neither provides a rigid-body force/moment solution, FlightGear model placement, or control of flyable JSBSim aircraft. CI runs their unit tests; successful unit tests validate formulas and software invariants, not ecological calibration or in-simulator behavior.
 
 ## 8.5 Source-backed species research profiles
 
@@ -250,7 +252,13 @@ The initial data registry is `aircraft/wildlife/species-profiles.json`. It inten
 - This is hovering data. It does not establish forward-flight speed, maximum turn rate, acceleration, or transition performance. Four-wing phasing and unsteady aerodynamics are material, so a simple fixed-wing polar is insufficient.
 - Sources: [Sun and Lan, Journal of Experimental Biology (2004)](https://doi.org/10.1242/jeb.00969); [PubMed record](https://pubmed.ncbi.nlm.nih.gov/15107443/).
 
-The registry deliberately leaves `flight_envelope_limits` unset for both species. Max airspeed, acceleration, turn rate, cruise power and lift/drag/stall data must be independently sourced or experimentally calibrated before they are used by an ambient agent or flyable FDM. Numeric values used in unit-test fixtures are not species claims.
+The registry deliberately leaves `flight_envelope_limits` unset for both species. Max airspeed, acceleration, turn rate, cruise power and lift/drag/stall data must be independently sourced or experimentally calibrated before they are used by an ambient agent or flyable FDM. Numeric values used by steering unit-test fixtures are not species claims.
+
+### Kinematic wingbeat driver
+
+`aircraft/wildlife/wingbeat.py` converts source-backed frequency, stroke amplitude, stroke-plane angle and hindwing phase into deterministic periodic wing-angle and angular-rate signals. For *Aeshna juncea*, it creates four channels (left/right forewing and hindwing), with the hindwing pair offset by the reported 180° phase relationship. The current sinusoid is a phase/animation baseline, not a faithful measured wing trajectory; stroke reversal, spanwise twist, angle-of-attack schedule, wing deformation, unsteady aerodynamics and net force/moment integration remain unimplemented. The sparrow record intentionally cannot create a wingbeat rig because the selected takeoff study does not provide the missing wing amplitude/geometry fields.
+
+`test_wingbeat.py` verifies data-driven setup, four-wing phase offsets, periodic advance, deterministic replay and rejection of incomplete profiles. This still does not make either species flyable.
 
 ## 7. FlightGear source findings and implementation decision
 
