@@ -246,8 +246,13 @@ Native FlightGear/AC3D model assets now live under `aircraft/wildlife/models/`:
 |---|---|---|---|
 | House sparrow (*Passer domesticus*) | `models/house-sparrow/house-sparrow.ac` | `models/house-sparrow/house-sparrow.xml` | Left/right feathered wings and wing-pitch groups |
 | Common hawker dragonfly (*Aeshna juncea*) | `models/aeshna-juncea/aeshna-juncea.ac` | `models/aeshna-juncea/aeshna-juncea.xml` | Four distinct fore/hind, left/right membrane-and-vein wing groups |
+| European starling (*Sturnus vulgaris*) | `models/european-starling/european-starling.ac` | `models/european-starling/european-starling.xml` | Separate left/right wing-root and wing-pitch groups; tail and seasonal fleck geometry |
+| Big brown bat (*Eptesicus fuscus*) | `models/big-brown-bat/big-brown-bat.ac` | `models/big-brown-bat/big-brown-bat.xml` | Separate articulated membrane wings with finger-like spar geometry |
+| Noctuid moth (Noctuidae visual family prototype) | `models/noctuid-moth/noctuid-moth.ac` | `models/noctuid-moth/noctuid-moth.xml` | Four separately articulated fore/hind wings |
 
-The sparrow uses the 0.231 m wingspan in the secondary morphology table as a scale anchor. The dragonfly uses the published fore/hind wing lengths and mean chords in its morphology/kinematics source data. Several body, head, feather, abdomen and detailed planform contours remain visual mesh proportions rather than measured anatomy; see `models/model-manifest.json`.
+The house sparrow uses a 0.231 m wingspan from a secondary reproduction of a historical morphology table. The dragonfly uses published fore/hind wing lengths and mean chords as dimensional anchors. The starling, bat and moth dimensions are currently visual engineering scales only; they are not biological measurements. Body, head, feather, abdomen, membrane, antenna and detailed planform contours remain visual mesh proportions. See `models/model-manifest.json` for each asset's evidence class and limitations.
+
+The starling and big brown bat are tagged as dusk/crepuscular insectivores, while the noctuid moth is a family-level dusk-prey visual prototype. Those tags describe the intended ecological scenario; they do not imply that the prey-search, flock-foraging, echolocation or insect-avoidance controllers are already integrated.
 
 These are genuine 3D meshes, not camera-facing sprites. The default LOD contract is full mesh, simplified mesh, low-poly mesh and only then a far-field sprite when **both** the distance (at least 750 m) and projected size (at most 1.5 px) gates are met. Interactive, collision-relevant or trainer-relevant agents must remain geometry-based. Near/mid sprite selection is not permitted.
 
