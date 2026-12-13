@@ -102,6 +102,9 @@ jobs:
           find . -type f -name '*.sh' -not -path './.git/*' -not -path '*/.venv/*' -not -path '*/__pycache__/*' -print0 |
             xargs -0 -r shellcheck --severity=error
 
+      - name: Test AeonWave fixed-build patcher paths
+        run: bash aeonwave/test-fixed-build-paths.sh
+
       - name: Run AeonWave build-copy preservation tests
         run: bash aeonwave/test-preserve-build-copy.sh
 
