@@ -25,7 +25,9 @@ class WingbeatRigTests(unittest.TestCase):
             180.0,
         )
         self.assertEqual(pose["fore-left"].stroke_plane_angle_deg, 60.0)
-        self.assertAlmostEqual(pose["fore-left"].stroke_rate_deg_s, 69.0 * 2 * 3.141592653589793 * 36.0)
+        self.assertEqual(rig.channels[0].stroke_amplitude_deg, 30.0)
+        self.assertIn("half of reported stroke-angle excursion", rig.metadata["stroke_amplitude_derivation"])
+        self.assertAlmostEqual(pose["fore-left"].stroke_rate_deg_s, 30.0 * 2 * 3.141592653589793 * 36.0)
 
     def test_advancing_quarter_period_moves_to_stroke_extremum(self):
         rig = WingbeatRig.from_species_registry(
@@ -34,8 +36,8 @@ class WingbeatRigTests(unittest.TestCase):
             dataset_id=DRAGONFLY_DATASET,
         )
         pose = {item.channel: item for item in rig.advance(1.0 / 144.0)}
-        self.assertAlmostEqual(pose["fore-left"].stroke_angle_deg, 69.0, places=8)
-        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, -69.0, places=8)
+        self.assertAlmostEqual(pose["fore-left"].stroke_angle_deg, 30.0, places=8)
+        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, -30.0, places=8)
 
     def test_phase_is_deterministic_after_full_cycles(self):
         rig_a = WingbeatRig.from_species_registry(
