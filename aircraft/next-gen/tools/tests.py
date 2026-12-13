@@ -339,11 +339,17 @@ def catapult():
     vs = f["velocities/h-dot-fps"]; h = f["position/h-sl-ft"] - h0
     ok = (end is not None and end[0] >= SPEC["vr_kt"] and minh > -20 and vs > 0 and h > 0 and peak <= 5 and not strike
           and lb > 0.9 and nose)
-    return report("catapult launch, full weight (%.0f lb)" % mt["Wmax_lb"], ok,
-                  "C-13-1, %.0f ft power stroke, launch bar %s, shuttle %.0f lbf: off the end at %.0f kt after %.0f ft in %.1f s, peak %.1f g; sank %.0f ft below the deck "
-                  "(water at 60 ft); 25 s after the shot %+.0f ft and climbing %.0f ft/min; anything but wheels touched: %s" % (
-                      mt["stroke_ft"], "down" if lb > 0.9 else "NOT DOWN", mt["cat_force_lbf"], end[0] if end else 0, end[1] if end else 0,
-                      end[2] if end else 0, peak, -minh, h, vs * 60, "yes" if strike else "no"))
+    # This is only a static-deck JSBSim subsystem exercise. A full carrier launch
+    # remains BLOCKED until FlightGear proves relative ship motion, launch-bar /
+    # shuttle contact, holdback release, stroke geometry and actual deck-edge state.
+    return report("catapult subsystem, static deck (%.0f lb)" % mt["Wmax_lb"], None if ok else False,
+                  "static-deck mechanism subset %s; C-13-1 model stroke %.0f ft, launch bar %s, shuttle %.0f lbf: "
+                  "off stroke at %.0f kt after %.0f ft in %.1f s, peak %.1f g; 25 s later %+.0f ft, "
+                  "climb %.0f ft/min; structural contact: %s. FULL CARRIER INTEGRATION BLOCKED." % (
+                      "met its internal checks" if ok else "failed its internal checks",
+                      mt["stroke_ft"], "down" if lb > 0.9 else "NOT DOWN", mt["cat_force_lbf"],
+                      end[0] if end else 0, end[1] if end else 0, end[2] if end else 0,
+                      peak, h, vs * 60, "yes" if strike else "no"))
 
 
 def trap():
