@@ -36,26 +36,33 @@ The renderer should blend between levels using projected cell size and stable di
 
 ## 3. OSM2City lessons
 
-OSM2City is a procedural FlightGear scenery pipeline: it combines OSM features with existing FlightGear World Scenery and turns semantic tags into plausible scenery objects. Its building pipeline already distinguishes detailed and rough representations, and the scenery documentation explains why dense objects need different LOD ranges. Useful lessons:
-- Use semantic features, not just raw polygons: land-use class, roads, buildings, water, power infrastructure and airport facilities have distinct rendering behavior.
-- Combine imported source data with existing terrain and elevation instead of creating a parallel, disconnected world.
-- Avoid duplicate sources. If OSM/generated buildings or vegetation are authoritative in a tile, do not also fill the same area with unrelated random vegetation.
-- Produce geometry in tiles and assign objects to the appropriate LOD rather than generating all detail at every range.
+OSM2City is a procedural FlightGear scenery enrichment pipeline. Its generators create buildings, roads, railways, pylons, power lines, piers and platforms from OSM features plus default FlightGear World Scenery data. The OSM data is interpreted through topology-aware heuristics and parameters rather than treated as a complete measurement of every structure. See the [OSM2City architecture overview](https://osm2city.readthedocs.io/en/latest/how_it_works.html).
 
-OSM is valuable for forest extent (`landuse=forest`, `natural=wood`) and attributes such as `leaf_type`, `leaf_cycle` and `name` where mapped. OSM tags are incomplete and must not be treated as reliable canopy-height or tree-species measurements. Use remote sensing, LiDAR or a trusted canopy-height model where available; otherwise mark height/species as unknown and use biome-level defaults only as a clearly labelled visual approximation.
+Three implementation lessons are directly relevant:
+
+- **Use the existing terrain datum and surface as the placement authority.** OSM2City documents that it obtains elevation from the FlightGear scenery to keep generated objects aligned with the loaded terrain. Our GNSS/LiDAR elevation fusion should not silently replace or vertically shift the base terrain; it should carry a declared vertical datum and explicit bias correction before any surface product is merged. See [OSM2City elevation preparation](https://osm2city.readthedocs.io/en/latest/preparation.html).
+- **Assign objects to distinct LOD bands at generation time.** OSM2City's building pipeline targets FlightGear's "detailed" and "rough" schemes and does not use "bare" for individual buildings. User-side documentation exposes the corresponding static LOD properties and shows that a page-object limit affects resource use. See [generated-scene LOD controls](https://osm2city.readthedocs.io/en/latest/using.html).
+- **Prevent duplicate scene generators.** The OSM2City docs recommend disabling FlightGear random buildings/urban shader in regions where generated OSM buildings are authoritative. The same principle applies to vegetation: do not overlay generic random forests on top of an authoritative classified canopy/land-cover tile, and do not remove all procedural background coverage where no source data exists.
+
+For our renderer, this suggests a source-priority policy per tile: authoritative surveyed or generated objects first; OSM semantic features second; regional biome/land-cover defaults only where source coverage is missing. Preserve provenance and coverage gaps rather than making invented detail look surveyed.
+
+OSM is useful for forest extent (`landuse=forest`, `natural=wood`) and mapped attributes such as `leaf_type`, `leaf_cycle` and `name`. OSM does not generally provide a consistent canopy-height surface, tree-species inventory or point-cloud-quality ground model. Unknown height/species stays unknown until supplied by LiDAR, GEDI or another suitable dataset.
 
 ## 4. Blackshark.ai / SYNTH3D lessons
 
-Blackshark.ai's public SYNTH3D descriptions and technical material emphasize semantic reconstruction from geospatial inputs, not just draping imagery on a globe. The published pipeline describes combining RGB/NIR or multispectral imagery, digital surface models and vector data, then classifying and reconstructing objects and vegetation into a hierarchical, indexed world.
+Blackshark.ai's published SYNTH3D product description describes a planet-scale geotypical 3D representation with terrain elevation, buildings, vegetation coverage and infrastructure. It also describes semantic metadata being exposed alongside rendered content. See the [SYNTH3D product description](https://marketplace.microsoft.com/en-us/product/blacksharkaigmbh1614000240874.syhth3d-base?tab=overview).
 
-Adapt that architecture without copying proprietary data or algorithms:
-- **Input layers:** orthophoto RGB, near-infrared or multispectral imagery, DEM/DSM, land-cover classification, OSM vectors and available canopy-height rasters.
-- **Semantic layer:** forest extent, forest type/biome, canopy cover fraction, canopy height, leaf cycle, confidence and data provenance.
-- **Reconstruction layer:** close 3D tree instances, mid canopy clusters, far canopy atlas and regional land-cover texture/height fields.
-- **World index:** georeferenced quadtree/tile IDs with source timestamps, resolution, LOD range, cache key and confidence.
-- **Streaming layer:** request coarse data for the predicted high-altitude view cone first; load fine tiles around the ownship and along its projected flight path as spare bandwidth and memory allow.
+The useful architectural pattern is **a low-resolution global world with separately managed high-resolution areas of interest (AOIs)**. A public procurement specification describing SYNTH3D content lists a low-resolution globe (10 m imagery/material and 90 m DEM) for horizon rendering and a high-resolution AOI package with 50 cm imagery, 30 m elevation, 3 m land-use/land-cover material and extracted buildings, roads and vegetation. Those figures describe that procurement specification, not a universal requirement or a guarantee that every SYNTH3D deployment uses those exact resolutions. See the [public terrain specification summary](https://www.cleat.ai/government/contracts/vrat-terrain-idiq-ystw).
 
-A satellite texture alone is not a forest volume. The combination of semantic coverage, height/roughness fields and terrain-relative canopy surfaces lets the distant forest read as a continuous three-dimensional region.
+Adapt the pattern without copying proprietary algorithms or assuming access to proprietary data:
+
+- **Global fallback:** coarse elevation, imagery, land cover, hydrography and atmospheric/weather layers sufficient to provide a continuous world toward the geometric horizon.
+- **High-resolution AOIs:** airports, cities, landmarks, training areas, coastlines, and selected forest regions receive denser elevation, orthophoto, semantic surfaces and 3D objects.
+- **Semantic surface:** retain classes, confidence, source date and source identifier with each pixel/cell. Forest pixels carry canopy cover, height and uncertainty when measured; a land-cover label alone does not invent canopy structure.
+- **Multi-source reconstruction:** combine orthophoto RGB, multispectral imagery, DEM/DTM, DSM, OSM vectors, LiDAR point clouds and suitable radar-derived products. Radar backscatter is a measurement signal/classification input, not a bare-earth elevation value.
+- **World index and streaming:** use georeferenced tile keys, resolution, acquisition epoch, quality, and AOI priority to request coarse tiles first, then refine visible or predicted regions around the aircraft.
+
+A satellite texture alone is not a forest volume. A far-field forest needs an area-preserving land-cover/canopy surface and terrain-relative height fields; the close-in region can progressively add clusters and individual trees.
 
 ## 5. FlightGear integration constraints
 
