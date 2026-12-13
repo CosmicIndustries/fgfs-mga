@@ -75,6 +75,20 @@ class DragonflyForwardFlightCfdTable:
         self._weight_balance_target = float(dataset["required_weight_balance_coefficient"])
         if not math.isfinite(self._weight_balance_target) or self._weight_balance_target <= 0.0:
             raise ValueError("required weight-balance coefficient must be finite and positive")
+        tolerances = dataset.get("iteration_target_tolerances", {})
+        self._vertical_tolerance = float(
+            tolerances["vertical_force_coefficient_absolute_error_lt"]
+        )
+        self._drag_tolerance = float(
+            tolerances["body_drag_coefficient_absolute_error_approx_lt"]
+        )
+        if (
+            not math.isfinite(self._vertical_tolerance)
+            or self._vertical_tolerance <= 0.0
+            or not math.isfinite(self._drag_tolerance)
+            or self._drag_tolerance <= 0.0
+        ):
+            raise ValueError("CFD balance iteration tolerances must be finite and positive")
         self._doi = dataset["provenance"].get("doi", "")
         self._url = dataset["provenance"].get("url", "")
         if len(self._flow_speeds) != len(self._advance_ratios):
@@ -265,8 +279,8 @@ class DragonflyForwardFlightCfdTable:
             # The paper describes an absolute vertical-coefficient error <0.05
             # and body-drag-coefficient error around <0.01 as its iteration goals.
             # Preserve these as diagnostics, not as claims of model validity.
-            within_vertical_solver_tolerance=abs(vertical_residual) < 0.05,
-            within_approximate_body_drag_solver_tolerance=abs(body_drag_residual) < 0.01,
+            within_vertical_solver_tolerance=abs(vertical_residual) < self._vertical_tolerance,
+            within_approximate_body_drag_solver_tolerance=abs(body_drag_residual) < self._drag_tolerance,
             interpolation_fraction=fraction,
             provenance_doi=self._doi,
             provenance_url=self._url,
