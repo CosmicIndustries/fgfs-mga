@@ -335,6 +335,34 @@ python3 export_dragonfly_kinematics.py \
 
 The JSON header carries dataset identifiers, DOI/URL provenance, selected CFD case, frequency, cycle period, sample interval and non-flight-dynamics limitations. It is a prescribed kinematics/animation export—not an FDM state history, CFD re-simulation, lift/thrust calculation, or measured flight envelope. `test_export_dragonfly_kinematics.py` checks repeatable one-cycle sampling, four-wing completeness, shared fore/hind phase selection, CLI output and explicit limitations.
 
+### Dimensional scaling of published mean CFD coefficients
+
+Wang and Sun define their mean vertical/thrust coefficients with the normalization
+`0.5 * rho * U^2 * (S_f + S_h)`. Their model values are (U=2.5\,\mathrm{m/s}), (S_f=3.81\,\mathrm{cm^2}) and (S_h=5.26\,\mathrm{cm^2}), where each area is explicitly the planform area of **one** forewing or **one** hindwing. The code stores the combined reference area (9.07\times10^{-4}\,\mathrm{m^2}) separately from Grabow–Rüppell's population-level total wing-area samples.
+
+`aircraft/wildlife/dragonfly_force_scale.py` converts one selected CFD table estimate to newtons only when the caller supplies an explicit fluid density. It reports the force scale per coefficient, forewing/hindwing and total mean vertical/thrust forces, body-drag proxy, target support force and the balance residuals. A caller may override the reference area only with an explicit source label. It preserves the paper's central symmetry-plane description and applies **no extra symmetry multiplier**. This is dimensionalization of published mean coefficients, not a time-resolved aerodynamic model or a validated whole-animal load result; the right-half-domain/mirror convention must be checked before connecting it to a body FDM.
+
+Example:
+
+```python
+from pathlib import Path
+from dragonfly_force_scale import dimensionalize_cfd_point
+
+forces = dimensionalize_cfd_point(
+    Path("species-profiles.json"),
+    air_density_kg_m3=1.2,  # caller-supplied scenario density
+    advance_ratio=0.30,
+    hindwing_phase_difference_deg=90.0,
+)
+print(forces.total_vertical_force_n, forces.total_thrust_force_n)
+print(forces.symmetry_note)
+```
+
+The supplied density in this example is an input assumption, not a value measured by Wang and Sun or by the *A. juncea* morphology studies. `test_dragonfly_force_scale.py` verifies the coefficient basis, density scaling, source-area override requirements, and preservation of the cross-species drag proxy/symmetry caveat.
+
+Source: [Wang and Sun (2005), Eqs. (3)–(5), model geometry and symmetry method](https://doi.org/10.1242/jeb.01852).
+
+
 
 
 ### Twilight ecology reference
