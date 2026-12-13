@@ -59,6 +59,10 @@ jobs:
       - name: Check fleet board-lock safety
         run: python3 aircraft/fleet-round/tools/test_board_lock.py
 
+      - name: Test wildlife game-theory payoff primitives
+        working-directory: aircraft/wildlife
+        run: python3 test_ecology.py
+
       - name: Run launcher, controls, FFB bridge and Qt tests
         env:
           QT_QPA_PLATFORM: offscreen
