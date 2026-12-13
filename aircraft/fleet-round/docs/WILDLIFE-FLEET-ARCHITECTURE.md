@@ -125,6 +125,20 @@ Use this as a baseline, then adjust for position, hunger, visibility, prior aler
 
 - Habitat layers: coastal marsh, estuary, beach/dune, freshwater wetland, pine/hardwood forest, farm/open field, urban/suburban, and airport/airfield fringe.
 - Time-of-day and season affect activity windows, feeding, migration, breeding and roosting.
+
+### Crepuscular aerial food web — dusk and dawn
+
+Treat twilight as a coupled ecological transition, not a global on/off switch or a single fixed clock time. Drive activity from solar elevation/local sunset and sunrise, then modulate each species by season, temperature, wind, cloud, habitat, prey availability and local population.
+
+- **Flying insects:** represent species-specific emergence and swarm windows. Dipterans (including midges and mosquitoes), moths, winged ants/termites and other taxa can form short-lived dusk/dawn prey pulses; do not make every insect species crepuscular.
+- **Dragonflies:** retain a primarily diurnal baseline, with species- and condition-dependent crepuscular activity. Some dragonflies can exploit twilight insect concentrations; do not force all Odonata to hunt after sunset.
+- **Starlings:** add flock-level insect-foraging behavior and configurable twilight activity. Distinguish aerial hawking from ground/vegetation foraging; do not assume every starling flock hunts flying insects at dusk in every habitat.
+- **Bats:** add roost emergence followed by species-specific aerial-hawking routes and echolocation-led prey interception. Emergence time should respond to prey pulses, body size, foraging strategy, weather, roost exposure and predation risk; not every bat species emerges at the same time.
+- **Interactions:** dragonflies, insectivorous birds and bats compete for overlapping prey, with different visual/echolocation capabilities and activity windows. Predators alter prey density and swarm shape; prey availability feeds back into predator route choice, residence time and energy budget. Include missed attacks, handling/turn costs, satiation and search switching rather than guaranteed captures.
+- **Temporal staggering:** model observed offsets between insect and predator peaks as species/site-dependent distributions, not a universal fixed delay. A field lidar study documented twilight peaks and a 37-minute offset between insect and bat peaks at one rice-field site; it also observed swallows apparently hunting insects at twilight. This is evidence for a testable interaction pattern, not a universal timetable or direct evidence for starlings specifically.
+
+A useful first scenario is a warm, calm coastal-marsh evening: insect swarms build near wetland edges; dragonflies patrol while light remains sufficient; starling flocks make configurable insect-feeding passes; bats emerge and begin echolocation-guided feeding as darkness increases. Weather, temperature, moon/light conditions, habitat and species profiles must be able to change or suppress this sequence.
+
 - Weather affects flight behavior: wind direction/speed, gusts, thermals, rain, cloud/visibility and temperature. Tiny insects should be affected much more strongly than large birds.
 - Population counts are bounded by habitat suitability and performance budget. Add deterministic random seeds so test scenarios reproduce.
 - Use distance/importance LOD: full agent dynamics close to the user; reduced flock-centroid/formation state at medium range; batched impostors or sparse events at far range. Do not run hundreds of full JSBSim instances on the ROCK board.
@@ -143,7 +157,9 @@ The first roster should prioritize clearly different mechanics and behaviors ove
 | Bird | Osprey | Soaring and powered search; fish-hunt dive as a later scenario |
 | Bird | Great blue heron | Slow wingbeat, long-legged takeoff/landing, wetland routes |
 | Bird | Canada goose | Heavy wing loading, flock coordination, formation flight |
+| Bird | European starling | Dense flock coordination; configurable insect-foraging passes and twilight activity, alongside non-aerial foraging |
 | Insect | Dragonfly | Four-wing hover, acceleration, braking and aerial pursuit |
+| Mammal | Insectivorous bat (species profiles required) | Roost emergence, echolocation-guided aerial hawking, species-specific twilight/night activity |
 | Insect | Monarch butterfly | Flap-glide flight, wind-assisted migration, nectar stops |
 | Insect | Honeybee | Hover/approach, payload changes, colony recruitment |
 | Insect | Bumblebee | Hovering with larger payload and individual flower choice |
@@ -279,6 +295,12 @@ Sources: [Rüppell and Hilfert (1993), The flight of the relict dragonfly *Epiop
 `aircraft/wildlife/wingbeat.py` converts source-backed frequency, stroke excursion, stroke-plane angle, mean fore/hind flapping angles and hindwing phase into deterministic periodic wing-angle/angular-rate signals. It follows the translational part of Wang and Sun's Eq. (6): with `U = 2 Φ n r₂` and `φ̇ = uₜ/r₂`, integration gives the sinusoidal position `φ(t) = mean − (Φ/2) cos(2πnt + phase)`. Therefore the reported Φ≈69° is the end-to-end angle traversed from one stroke reversal to the other; the sinusoid uses a ±34.5° half-range, not ±69°. The rig uses mean offsets of 5.5° (forewing) and 17.5° (hindwing), β≈60°, and the 180° hovering hindwing lead. Its maximum translational angular rate is `π Φ n` (about 7,807°/s for Φ=69°, n=36 Hz). This is still a sinusoidal kinematic approximation. It does **not** implement the separate wing pitch/flip rotation in Eq. (7), which changes angle of attack near stroke reversal; the paper's modeled peak pitch rate of 20,000°/s is not the same quantity as the translational stroke rate. Spanwise deformation, unsteady aerodynamic forces and moments remain unimplemented. For the house sparrow, a two-channel left/right animation can use the published takeoff frequency only when the caller explicitly supplies visual stroke amplitude and plane angle; those are tagged as caller-configured, not measured species values.
 
 `test_wingbeat.py` verifies data-driven setup, four-wing phase offsets, periodic advance, deterministic replay and rejection of incomplete profiles. `test_dragonfly_cfd_lookup.py` verifies exact table reproduction, within-phase interpolation, body-drag provenance, per-wing coefficient reconciliation, force-balance residuals, zero-drag handling, endpoints and refusal to extrapolate. This still does not make either species flyable.
+
+### Twilight ecology reference
+
+- [The bat–bird–bug battle (2018), Royal Society Open Science](https://pmc.ncbi.nlm.nih.gov/articles/PMC5936944/) used high-resolution lidar to monitor insects and vertebrate aerial activity simultaneously. It reported dusk/dawn activity peaks, a 37-minute insect/bat peak offset at its study site, and twilight insect-hunting behavior by swallows. Treat these as site-specific observations, not universal constants.
+- [Pavey (2001), Biotropica — bat diet and twilight foraging](https://www.online-keys.net/sciaroidea/2000_/Pavey_2001_bat_diet.pdf) discusses bats exploiting twilight peaks of small flies, winged termites/ants and some diurnal insects, including dragonflies.
+- Starling twilight insect-foraging is included as a configurable behavior profile to test against local observations and species-specific references; the cited lidar study's bird observations were primarily swallows, not starlings.
 
 ## 7. FlightGear source findings and implementation decision
 
