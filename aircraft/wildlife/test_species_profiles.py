@@ -109,6 +109,15 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
             model["modeled_forward_flow_speeds_mps"],
             [0.0, 0.62, 1.23, 1.85, 2.47, 3.08],
         )
+        self.assertEqual(
+            model["body_drag_coefficient_table_source"]["source_species"],
+            "Sympetrum sanguineum",
+        )
+        self.assertEqual(len(model["balance_solution_samples"]), 24)
+        for sample in model["balance_solution_samples"]:
+            self.assertIn(sample["hindwing_phase_difference_deg"], [180, 90, 60, 0])
+            self.assertIn(sample["advance_ratio"], [0, 0.15, 0.30, 0.45, 0.60, 0.75])
+            self.assertGreater(sample["mean_vertical_force_coefficient"], 1.0)
         self.assertEqual(model["assumed_stroke_plane_angle_beta_deg"], 52.0)
         self.assertEqual(model["assumed_stroke_amplitude_phi_deg"], 69.0)
         self.assertIn("Sympetrum sanguineum", model["body_drag_coefficient_source"])
