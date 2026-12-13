@@ -64,3 +64,14 @@ A non-gating diagnostic sweep found:
 The current diagnostic revision now reproduces the actual JSBSim trim entry conditions by setting trim status and suspending integration before probing the pitch-trim axis. Its output also records `simulation/dt` and the FCS `trimming` state. This diagnostic is non-gating. Do not change the FCS gains, alpha schedule, pitch-trim authority or acceptance envelope until the trim-mode response is understood and a regression demonstrates an actual convergence fix.
 
 Evidence class: hosted standalone JSBSim 1.3.3. No new FlightGear or ROCK 5B+ runtime validation is claimed.
+
+### Trim-mode pitch-control response (Dec 13 2026 follow-up)
+
+The diagnostic now reproduces JSBSim trim entry more faithfully: `set_trim_status(True)` plus `suspend_integration()` yields `simulation/dt=0` and the F-22 FCS `fcs/trimming=1` switch. In that mode the diagnostic pitch-trim command visibly selects the direct stabilator path:
+- At command 0, the test fixture reports elevator position about +0.010 normalized, Wdot about +0.46 ft/s² and Qdot about -0.03 rad/s².
+- At command -1, elevator position reaches about -0.99 normalized, with Wdot about +64 ft/s² and Qdot about +51 rad/s².
+- At command +1, elevator position reaches +1.00 normalized, with Wdot about -62 ft/s² and Qdot about -67 rad/s².
+
+This proves that the suspended-trim FCS branch responds to pitch-trim commands in the diagnostic fixture; it does **not** establish that the full trim solver can converge at the failing point. The probe's live angle of attack after engine spool/initialization is about -0.39 deg, whereas the failed trim report's alpha-axis value is about -0.54 deg, and the preceding trim axes also alter throttle and aircraft state. The response surface must therefore be repeated at the exact pitch-axis state left by the alpha and throttle solvers before inferring a control-authority boundary.
+
+Current status remains unchanged: **high-q trim FAIL at 3,000 ft / Mach 1.15**. No FCS gains, trim authority or aerodynamic tables have been changed to hide it.
