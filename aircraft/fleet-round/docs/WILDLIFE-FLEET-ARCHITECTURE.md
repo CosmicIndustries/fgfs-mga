@@ -359,6 +359,7 @@ print(forces.symmetry_note)
 ```
 
 The supplied density in this example is an input assumption, not a value measured by Wang and Sun or by the *A. juncea* morphology studies. `test_dragonfly_force_scale.py` verifies the fixed coefficient basis, explicit density scaling, rejection of area overrides, and preservation of the cross-species drag proxy/symmetry caveat.
+The helper also exposes a critical cross-check against Norberg's reported 754 mg *A. juncea* individual: at \(\rho=1.2\,\mathrm{kg/m^3}\), the paper-basis target coefficient implies 4.592 mN, while that mass weighs 7.394 mN. The ratio is 0.621; matching the source mass at the same (U) and (S_f+S_h) basis would require \(\rho\approx1.932\,\mathrm{kg/m^3}\). The helper returns this discrepancy and the implied density rather than changing the published coefficient or inserting a symmetry factor. Until the source's force-domain/reference-area accounting is reconciled, the dimensional values are diagnostic paper-basis quantities only—not validated whole-animal forces or loads for an FDM.
 
 Source: [Wang and Sun (2005), Eqs. (3)–(5), model geometry and symmetry method](https://doi.org/10.1242/jeb.01852).
 
