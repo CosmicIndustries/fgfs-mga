@@ -21,6 +21,7 @@ class FlightGearUdpSnapshot:
     receive_wait_seconds: float
     source_address: str
     datagram_bytes: int
+    sim_time_advanced: bool = True
 
 
 class FlightGearUdpClient:
@@ -102,14 +103,16 @@ class FlightGearUdpClient:
     @staticmethod
     def _parse_record(line: str) -> Optional[FlightGearState]:
         fields = [field.strip() for field in line.split(",")]
-        if len(fields) != 4:
+        if len(fields) != 5:
             return None
         try:
-            latitude, longitude, altitude_ft, heading = (float(item) for item in fields)
+            latitude, longitude, altitude_ft, heading, sim_time = (
+                float(item) for item in fields
+            )
         except ValueError:
             return None
         if not all(math.isfinite(value) for value in (
-            latitude, longitude, altitude_ft, heading
+            latitude, longitude, altitude_ft, heading, sim_time
         )):
             return None
         try:
@@ -118,40 +121,22 @@ class FlightGearUdpClient:
                 "/position/longitude-deg": longitude,
                 "/position/altitude-ft": altitude_ft,
                 "/orientation/heading-deg": heading,
+                "/sim/time/elapsed-sec": sim_time,
             })
         except (KeyError, ValueError):
             return None
 
-    def read_snapshot(
-        self, timeout_seconds: Optional[float] = None
-    ) -> FlightGearUdpSnapshot:
-        """Wait for one valid local datagram and return its atomic state sample."""
+    def _receive_valid_state(self, deadline: float, started: float):
         connection = self._require_socket()
-        if timeout_seconds is None:
-            timeout = self.timeout_seconds
-        else:
-            try:
-                timeout = float(timeout_seconds)
-            except (TypeError, ValueError) as exc:
-                raise ValueError("timeout_seconds must be finite and positive") from exc
-            if not math.isfinite(timeout) or timeout <= 0.0:
-                raise ValueError("timeout_seconds must be finite and positive")
-
-        started = time.monotonic()
-        deadline = started + timeout
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0.0:
-                raise TimeoutError(
-                    f"no valid FlightGear Generic UDP datagram received within {timeout:.2f}s"
-                )
+                raise TimeoutError("no valid FlightGear Generic UDP sample received before timeout")
             connection.settimeout(remaining)
             try:
                 packet, sender = connection.recvfrom(self.max_datagram_bytes + 1)
             except socket.timeout as exc:
-                raise TimeoutError(
-                    f"no valid FlightGear Generic UDP datagram received within {timeout:.2f}s"
-                ) from exc
+                raise TimeoutError("no valid FlightGear Generic UDP sample received before timeout") from exc
 
             if len(packet) > self.max_datagram_bytes:
                 continue
@@ -166,14 +151,70 @@ class FlightGearUdpClient:
             except UnicodeDecodeError:
                 continue
 
-            # A datagram normally contains one line. Accept multiple lines
-            # defensively and use the newest valid record in that packet.
             for line in reversed(text.splitlines()):
                 if not line.strip():
                     continue
                 state = self._parse_record(line)
-                if state is None:
-                    continue
+                if state is not None and state.sim_time_elapsed_s is not None:
+                    return packet, sender, state
+
+    def read_snapshot(
+        self,
+        timeout_seconds: Optional[float] = None,
+        *,
+        require_advancing_sim_time: bool = True,
+        max_sample_gap_seconds: float = 1.0,
+    ) -> FlightGearUdpSnapshot:
+        """Receive a valid state and, by default, prove that simulation time advances.
+
+        A datagram's receive time alone is not proof of a live sim: a paused
+        FlightGear process can keep transmitting a frozen property record.
+        Normal live mode therefore requires two consecutive records with
+        increasing /sim/time/elapsed-sec. Explicit paused-snapshot mode is
+        available for static familiarization, but the result is marked as such.
+        """
+        connection = self._require_socket()
+        if timeout_seconds is None:
+            timeout = self.timeout_seconds
+        else:
+            try:
+                timeout = float(timeout_seconds)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("timeout_seconds must be finite and positive") from exc
+            if not math.isfinite(timeout) or timeout <= 0.0:
+                raise ValueError("timeout_seconds must be finite and positive")
+        if not isinstance(require_advancing_sim_time, bool):
+            raise ValueError("require_advancing_sim_time must be a boolean")
+        try:
+            max_gap = float(max_sample_gap_seconds)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("max_sample_gap_seconds must be finite and positive") from exc
+        if not math.isfinite(max_gap) or max_gap <= 0.0:
+            raise ValueError("max_sample_gap_seconds must be finite and positive")
+
+        started = time.monotonic()
+        deadline = started + timeout
+        first_packet, first_sender, first_state = self._receive_valid_state(deadline, started)
+        if not require_advancing_sim_time:
+            received_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            return FlightGearUdpSnapshot(
+                state=first_state,
+                received_at_utc=received_at,
+                receive_wait_seconds=time.monotonic() - started,
+                source_address=str(first_sender[0]),
+                datagram_bytes=len(first_packet),
+                sim_time_advanced=False,
+            )
+
+        previous_sim_time = first_state.sim_time_elapsed_s
+        while True:
+            packet, sender, state = self._receive_valid_state(deadline, started)
+            current_sim_time = state.sim_time_elapsed_s
+            delta = current_sim_time - previous_sim_time
+            # Accept only a plausible forward step. Duplicate timestamps indicate
+            # pause/freeze; large jumps are treated as missed/stale data and reset
+            # the baseline before requiring another normal advancing sample.
+            if 0.0 < delta <= max_gap:
                 received_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
                 return FlightGearUdpSnapshot(
                     state=state,
@@ -181,4 +222,7 @@ class FlightGearUdpClient:
                     receive_wait_seconds=time.monotonic() - started,
                     source_address=str(sender[0]),
                     datagram_bytes=len(packet),
+                    sim_time_advanced=True,
                 )
+            previous_sim_time = current_sim_time
+
