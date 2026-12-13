@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import ipaddress
+import math
 import re
 import socket
 import time
@@ -35,11 +36,11 @@ class FlightGearPropertySnapshot:
 
 
 def _is_loopback_host(host: str) -> bool:
-    if host.lower() == "localhost":
-        return True
     try:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
+        # Avoid trusting host-name resolution (including a modified hosts file)
+        # for a socket service that can write simulator properties.
         return False
 
 
@@ -63,15 +64,21 @@ class FlightGearTelnetClient:
             raise ValueError("host must be a non-empty string")
         if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
             raise ValueError("port must be an integer between 1 and 65535")
-        if timeout_seconds <= 0:
-            raise ValueError("timeout_seconds must be greater than zero")
+        try:
+            timeout = float(timeout_seconds)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("timeout_seconds must be a finite positive number") from exc
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("timeout_seconds must be a finite positive number")
+        if not isinstance(allow_remote, bool):
+            raise ValueError("allow_remote must be a boolean")
         if not isinstance(max_response_bytes, int) or max_response_bytes < 64:
             raise ValueError("max_response_bytes must be an integer of at least 64")
         if not allow_remote and not _is_loopback_host(host):
             raise ValueError("remote FlightGear hosts require explicit allow_remote=True")
         self.host = host
         self.port = port
-        self.timeout_seconds = float(timeout_seconds)
+        self.timeout_seconds = timeout
         self.max_response_bytes = max_response_bytes
         self.allow_remote = allow_remote
         self._socket: Optional[socket.socket] = None
@@ -162,17 +169,21 @@ class FlightGearTelnetClient:
         not guaranteed to represent the exact same simulator frame. The
         caller can set a strict duration bound and reject a slow capture.
         """
-        if max_capture_duration_seconds <= 0:
-            raise ValueError("max_capture_duration_seconds must be positive")
+        try:
+            max_duration = float(max_capture_duration_seconds)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("max_capture_duration_seconds must be finite and positive") from exc
+        if not math.isfinite(max_duration) or max_duration <= 0:
+            raise ValueError("max_capture_duration_seconds must be finite and positive")
         started = time.monotonic()
         properties = {
             path: self._get_numeric_property(path) for path in _REQUIRED_PROPERTIES
         }
         duration = time.monotonic() - started
-        if duration > max_capture_duration_seconds:
+        if duration > max_duration:
             raise TimeoutError(
                 "FlightGear property snapshot took "
-                f"{duration:.3f}s (limit {max_capture_duration_seconds:.3f}s)"
+                f"{duration:.3f}s (limit {max_duration:.3f}s)"
             )
         state = FlightGearState.from_properties(properties)
         timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
