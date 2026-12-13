@@ -147,7 +147,7 @@ def trim_hands_off():
             if k > 21: late_b = max(late_b, abs(f["aero/beta-deg"]))
         endbank = f["attitude/phi-deg"]
         label = "hands-off %d ft %s%s" % (alt, ("%d kt" % kt) if kt else ("M%.1f" % mach), " gear down" if gear else "")
-        report(label, worst < 45 and late_b < 2 and abs(dh) < 1500 and 0.85 < g < 1.15,
+        report(label, ok_trim and worst < 45 and late_b < 2 and abs(dh) < 1500 and 0.85 < g < 1.15,
                ("trimmed" if ok_trim else "TRIM FAILED") + ", 30 s hands-off: altitude %+.0f ft, %.2f g. After a 1 s aileron+rudder kick: max bank %.0f deg, bank %.0f deg 30 s later, sideslip settles under %.1f deg" % (
                    dh, g, worst, endbank, late_b))
 
@@ -348,7 +348,7 @@ def trap():
             if stop and f.get_sim_time() > td[0] + stop[1] + 3: break
     if td is None:
         return report("arrested landing", False, "never touched down in 40 s")
-    ok = stop is not None and stop[0] <= 344 and peak <= 5 and not strike and td[1] < 20 and e_eng <= 47.5e6
+    ok = ok_trim and stop is not None and stop[0] <= 344 and peak <= 5 and not strike and td[1] < 20 and e_eng <= 47.5e6
     return report("arrested landing, %.0f kt approach, %.0f lb" % (vapp, W), ok,
                   "%s; %.0f kt wind over the deck; touchdown at %.1f ft/s sink, %.0f kt airspeed, %.0f kt engaging (Mk 7 Mod 3: 130 kt at 50,000 lb), "
                   "%.1f M ft-lb (limit 47.5 M), %.1f deg pitch; wire run-out %s (deck pendant run-out 344 ft), peak %.1f g; anything but wheels touched: %s" % (
