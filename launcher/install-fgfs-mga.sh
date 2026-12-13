@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # fgfs-mga installer: one FlightGear launcher for the MGA setup on the ROCK 5B+.
 # Paste this whole block into a terminal on the board, or save it and run:
 #   bash install-fgfs-mga.sh --dry-run     (look first)
@@ -798,7 +799,8 @@ do_legacy() {
 # The feed reader is the mga-carrier-live add-on's carrier-live.py.
 CARRIER_LIVE_NAME="USS Nimitz"   # must be part of "USS Nimitz TACAN" (carrier_nav.dat) for its TACAN to work
 carrier_live() {   # prints "lat lon|area|date"; writes the scenario unless $1 = 1 (dry run)
-  mkdir -p "$FG_HOME_DIR/Scenarios" 2>/dev/null
+  # Dry runs are observational: do not create the Scenarios directory or touch its contents.
+  [[ "${1:-0}" == 1 ]] || mkdir -p "$FG_HOME_DIR/Scenarios" 2>/dev/null
   local dir; dir="$(find_addon mga-carrier-live)" || { warn "the mga-carrier-live add-on isn't installed (looked in: $ADDON_DIRS)"; return 1; }
   python3 "$dir/carrier-live.py" "$FG_ROOT_DIR/AI/nimitz_demo.xml" "$FG_HOME_DIR/Scenarios/cosmic-carrier-live.xml" \
     "${CONF%/*}/carrier-area" "${1:-0}" "$CARRIER_LIVE_NAME"
@@ -905,7 +907,7 @@ fi
 
 AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0
 INPUT="$INPUT_MODE"
-TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0
+TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
 need() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
 while [[ "$MODE" == run && $# -gt 0 ]]; do
@@ -913,8 +915,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     -a|--aircraft) need "$@"; AIRCRAFT="$2"; shift ;;
     --aircraft=*)  AIRCRAFT="${1#*=}" ;;
     -p|--preset)   need "$@"; PRESET="$2"; shift ;;
-    --airport)     need "$@"; AIRPORT="$2"; PLACE_GIVEN=1; shift ;;
-    --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1 ;;
+    --airport)     need "$@"; AIRPORT="$2"; PLACE_GIVEN=1; AIRPORT_GIVEN=1; shift ;;
+    --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;
     --runway)      need "$@"; RUNWAY="$2"; shift ;;
     --runway=*)    RUNWAY="${1#*=}" ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
@@ -922,7 +924,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --carrier)     CARRIER_START="cat" ;;
     --carrier=*)   CARRIER_START="cat"; PASS+=("$1") ;;
     --carrier-deck|--deck) CARRIER_START=deck ;;
-    --no-carrier|--land) PLACE_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
+    --no-carrier|--land) PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
     --telemetry)   TELEMETRY=1 ;;
     --weather-in)  WEATHER_IN=1 ;;
     --aeonwave)    AUDIO=aeonwave ;;
@@ -1007,7 +1009,7 @@ fi
 # The carrier jets start on the Nimitz's catapult unless told where else (an airport, a carrier, a position)
 # or started from the launcher window, which picks its own location.
 if [[ -z "$CARRIER_START" && "$PLACE_GIVEN" == 0 && "$LAUNCHER" == 0 && "$AC_ID" =~ ^(faxx|vectis|yfq42|fury)$ ]]; then
-  CARRIER_START=cat
+  CARRIER_START="cat"
   for a in "${PASS[@]}"; do case "$a" in --carrier=*|--lat=*|--lon=*|--vor=*|--ndb=*|--fix=*|--runway=*) CARRIER_START="" ;; esac; done
   [[ -n "$RUNWAY" ]] && CARRIER_START=""
 fi
@@ -1018,7 +1020,7 @@ ARGS+=("--fg-root=$FG_ROOT_DIR" "--fg-scenery=$FG_SCENERY_DIRS" "--fg-aircraft=$
 [[ -n "$AC_ID" ]] && ARGS+=("--aircraft-dir=$AC_DIR" "--aircraft=$AC_ID")
 # In the launcher window its Location page decides where you start; an --airport from here would override
 # it (a carrier picked there started at KEZM). Pass one only when it was given on the command line.
-if [[ -z "$CARRIER_START" ]] && (( ! LAUNCHER || PLACE_GIVEN )); then
+if [[ -z "$CARRIER_START" ]] && (( AIRPORT_GIVEN || (! LAUNCHER && ! PLACE_GIVEN) )); then
   ARGS+=("--airport=$AIRPORT")
   [[ -n "$RUNWAY" ]] && ARGS+=("--runway=$RUNWAY")
 fi

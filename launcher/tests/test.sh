@@ -120,6 +120,9 @@ hasnt "$out" "--aircraft=" "launcher window: its own aircraft pick isn't overrid
 hasnt "$out" "--aircraft-dir=" "launcher window: no aircraft folder forced"
 out="$(fgfs-mga warrior --launcher -n 2>&1)"; has "$out" "--aircraft=PA28-161-160" "launcher window with a named plane preselects it"
 out="$(fgfs-mga demo 2>&1)"; has "$out" "catapult" "demo with no name lists the demos"
+# A carrier demo must not inherit KEZM as a second, conflicting location.
+rm -rf "$HOME/.fgfs/Scenarios"
+before="$(snap)"
 out="$(fgfs-mga demo trap fury -n 2>&1)"
 has "$out" "--aircraft=fury" "demo trap fury picks the Fury"
 has "$out" "--carrier=USS Nimitz" "demo trap targets the configured Nimitz scenario"
@@ -129,6 +132,26 @@ hasnt "$out" "--airport=KEZM" "demo trap does not combine an airport with its ca
 hasnt "$out" "--parkpos=cat-1" "demo trap does not combine an in-air start with catapult parking"
 has "$out" "--ai-scenario=cosmic-carrier-live" "demo trap restores the live carrier scenario on reset"
 has "$out" "--prop:/sim/cosmic/demo=trap" "demo trap sets the demo property"
+[[ "$before" == "$(snap)" && ! -e "$HOME/.fgfs/Scenarios" ]] && ok "carrier demo dry-run changes nothing" || bad "carrier demo dry-run created scenario state"
+
+# Explicit location inputs suppress the default KEZM airport, in either flag form.
+out="$(fgfs-mga --lat=32.2 --lon=-82.8 -n 2>&1)"
+has "$out" "--lat=32.2" "explicit latitude is passed through"
+has "$out" "--lon=-82.8" "explicit longitude is passed through"
+hasnt "$out" "--airport=KEZM" "explicit coordinates suppress the default airport"
+# An explicit airport is retained, while explicit land mode uses the default airport.
+out="$(fgfs-mga --airport=KJAX -n 2>&1)"
+has "$out" "--airport=KJAX" "explicit airport is passed through"
+hasnt "$out" "--airport=KEZM" "explicit airport suppresses default airport"
+out="$(fgfs-mga fury --no-carrier -n 2>&1)"
+has "$out" "--airport=KEZM" "no-carrier mode uses the default airport"
+
+out="$(fgfs-mga --lat 32.2 --lon -82.8 -n 2>&1)"
+has "$out" "--lat" "separate latitude option is preserved"
+has "$out" "32.2" "separate latitude value is preserved"
+has "$out" "--lon" "separate longitude option is preserved"
+has "$out" "-82.8" "separate longitude value is preserved"
+hasnt "$out" "--airport=KEZM" "separate coordinates suppress the default airport"
 out="$(fgfs-mga demo catapult -n 2>&1)"; has "$out" "--parkpos=cat-1" "demo catapult starts on catapult 1"; has "$out" "--aircraft=faxx" "demo defaults to the F/A-XX"
 SO="$HOME/.local/share/fgfs-mga/sky-overlay"; mkdir -p "$SO/Shaders"; : > "$SO/Shaders/skydome-ALS.frag"
 echo "2024.1.7" > "$R/version"; echo "2024.1.7" > "$SO/fgdata-version"

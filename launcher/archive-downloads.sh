@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Moves stale one-off FlightGear files out of ~/Downloads into ~/Downloads/fg-archive-<date>/.
 # Nothing is deleted. Paste the whole block into a terminal on the board.
 # To only look, change DRY=0 to DRY=1 on the next line.

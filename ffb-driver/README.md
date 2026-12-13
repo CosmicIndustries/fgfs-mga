@@ -66,7 +66,8 @@ sudo bash ffb-driver/try-evo-ffb.sh off
 ```
 
 A temporary load does not install the module into `/lib/modules` or add a
-boot-time module-load entry. Confirm the device event interface exists and
+boot-time module-load entry. `off` fails when the module cannot be unloaded and
+attempts to rebind the joystick to the stock `hid-generic` driver. Confirm the device event interface exists and
 begin physical force tests at low strength with a clear area around the stick.
 Keep a hand on the power/USB disconnect path. Do not treat simulated control
 forces as aircraft control feedback or as a substitute for flight-instruction
@@ -78,8 +79,9 @@ The bundled strength test is deliberately conservative:
 python3 ffb-driver/ff-strength-test.py
 ```
 
-It defaults to 10% gain and scales both the individual effect parameters and
-the device master gain. Values above 25% require `--allow-high-force`, an
+It defaults to 10% gain and scales the individual effect parameters without
+changing the device-wide master gain (which evdev does not expose a portable
+readback for, so it cannot be safely restored). Values above 25% require `--allow-high-force`, an
 interactive terminal, and an exact typed confirmation. Do not use a high-force
 setting until the low-force checks are stable and the stick can be stopped
 immediately.
