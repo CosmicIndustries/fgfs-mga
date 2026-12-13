@@ -3,12 +3,17 @@
 import math
 import unittest
 
+from pathlib import Path
+
+from dragonfly_kinematics import DragonflyKinematicRig
 from flapping_aero import (
     KinematicWingInput,
     QuasiSteadyFlappingAero,
     WingSection,
     wing_input_from_kinematic_state,
 )
+
+REGISTRY = Path(__file__).with_name('species-profiles.json')
 
 SECTION = WingSection(
     radius_m=0.02,
@@ -133,6 +138,30 @@ class FlappingAeroTests(unittest.TestCase):
                 pitch_rate_deg_s=0,
                 sections=(SECTION,),
             )
+
+    def test_published_dragonfly_kinematics_can_feed_explicit_section_load_model(self):
+        rig = DragonflyKinematicRig.from_cfd_point(
+            REGISTRY, advance_ratio=0.0, hindwing_phase_difference_deg=180.0
+        )
+        frame = rig.sample()
+        state = frame.wings[0]
+        adapted = wing_input_from_kinematic_state(
+            wing_id=state.channel,
+            hinge_position_body_m=(0, 0, 0),
+            span_axis_body=(0, 1, 0),
+            stroke_axis_body=(1, 0, 0),
+            chord_axis_body=(1, 0, 0),
+            normal_axis_body=(0, 0, 1),
+            translation_pose=state.translation,
+            pitch_state=state.pitch,
+            sections=(SECTION,),
+        )
+        result = self.model.evaluate(
+            [adapted], body_velocity_body_mps=(2.5, 0.0, 0.0)
+        )
+        self.assertEqual(result.wings[0].wing_id, state.channel)
+        self.assertTrue(math.isfinite(result.force_body_n[2]))
+        self.assertTrue(any("No leading-edge-vortex" in x for x in result.limitations))
 
     def test_kinematic_state_adapter_uses_translation_and_pitch_rates(self):
         class Translation:
