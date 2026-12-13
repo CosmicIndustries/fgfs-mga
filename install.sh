@@ -89,6 +89,12 @@ record_destination() {
     say "ERROR: destination is a directory; refusing to replace it: $dest" >&2
     return 1
   fi
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    if [[ ! -f "$dest" && ! -L "$dest" ]]; then
+      say "ERROR: destination is not a regular file or symlink; refusing to replace it: $dest" >&2
+      return 1
+    fi
+  fi
   mkdir -p "$(dirname "$dest")" "$BK" || {
     say "ERROR: could not create the destination or backup directory for $dest" >&2
     return 1
