@@ -19,7 +19,6 @@
         {
           "dataset_id": "crawford_2026_untagged_takeoff",
           "condition": "Day 0 untagged takeoff trials; estimated marginal mean for mean sample body mass",
-          "sample_size": 82,
           "body_mass_mean_kg": 0.0246,
           "body_mass_sd_kg": 0.0021,
           "wingbeat_frequency_mean_hz": 22.4,
@@ -39,7 +38,9 @@
             "Wingbeat value is for takeoff, not cruise or a species-wide constant.",
             "Mass and frequency are sample-level estimates, not individual universal values.",
             "This study used 84 individuals; reported frequency subset n=82."
-          ]
+          ],
+          "body_mass_sample_size": 84,
+          "wingbeat_frequency_sample_size": 82
         },
         {
           "dataset_id": "crawford_2026_untagged_takeoff_velocity",
