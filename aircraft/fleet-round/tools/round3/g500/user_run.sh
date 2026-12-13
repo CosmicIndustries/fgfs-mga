@@ -3,7 +3,7 @@
 # photo scenery as configured), only adding a telnet port; then look at the panel, screenshot it and collect every
 # FG1000 / canvas / Nasal line from the log. One FlightGear at a time under the board lock.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g500diag; port=5511
-LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; lp=
 cleanup() {
   if [ -n "$lp" ]; then
