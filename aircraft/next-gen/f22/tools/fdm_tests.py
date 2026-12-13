@@ -235,18 +235,17 @@ def airstart():
         f["ic/h-sl-ft"] = alt; f["ic/mach"] = mach; f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 270
         f["fcs/gear-cmd-norm"] = 0; f["gear/gear-cmd-norm"] = 0
         f.run_ic(); engines(f)
-        # Match the normal air() helper with an operating twin-engine aircraft.
-        # At 75% throttle this model stabilizes near 89% N2 (97% is the separate
-        # full-power spool test), so require a stable operating band above 85%.
+        # Match the board in-air test: full throttle and both engines at
+        # military/augmentor-ready speed before JSBSim's trim request.
         for i in range(2):
-            f["fcs/throttle-cmd-norm[%d]" % i] = 0.75
+            f["fcs/throttle-cmd-norm[%d]" % i] = 1.0
         spool_start = f.get_sim_time()
         while f.get_sim_time() < spool_start + 8 and min(
             f["propulsion/engine[%d]/n2" % i] for i in range(2)
-        ) < 85:
+        ) < 97:
             f.run()
         n2 = [f["propulsion/engine[%d]/n2" % i] for i in range(2)]
-        if min(n2) < 85:
+        if min(n2) < 97:
             ok = False
             txt.append("%d ft M%.2f: engine spool FAILED before trim (N2 %.1f/%.1f%%)" %
                        (alt, mach, n2[0], n2[1]))
