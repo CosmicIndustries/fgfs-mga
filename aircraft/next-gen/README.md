@@ -271,3 +271,11 @@ the jet, and go quiet with the eye swung out in front or abeam; the fly-by view 
 (`results/fg-check-takeoff-f47/`): inconclusive. The parking brake stayed set through the whole run although the
 script released it, so the jet dragged its brakes (slow roll, nose pitched down) and never rotated. The offline
 takeoff test of the same flight model lifts off at 191 kt. Next step: find what keeps the parking brake set.
+
+### Stricter top-speed and carrier-test semantics
+
+The standalone top-speed test no longer accepts the largest Mach sample from a 900-second run as "top speed." It now requires a complete 60-second stabilized window with continuous sample coverage, bounded Mach variation and drift, altitude stability, and dynamic-pressure stability. The peak Mach remains a separate transient diagnostic. The approximate public concept target is compared two-sided against an explicitly declared ±0.05 Mach engineering band; this is not a manufacturer uncertainty interval.
+
+A failed initial trim invalidates the performance run. Failure to establish a stable window is FAIL, not a lower-quality PASS.
+
+The standalone carrier tests are also more explicit: a static-deck catapult exercise can only pass its internal subsystem checks and remains **BLOCKED** as a full carrier launch until relative ship motion, launchbar/shuttle/holdback contact and deck-edge behavior are validated in FlightGear. The standalone JSBSim harness cannot perform actual carrier-wire collision detection. The previous approach forced `systems/hook/arrestor-wire-engaged-hook` at main-wheel weight-on-wheels; that was not a hook capture event. Carrier arrestment is now reported **BLOCKED** until the FlightGear wire-contact path proves the engagement event and validates engagement loads, wire payout, absorbed energy, run-out and bolter behavior.
