@@ -1,0 +1,179 @@
+"""Read-only, low-rate FlightGear property snapshot client.
+
+This wraps only the four position/orientation properties used by the synthetic
+weather training adapter. FlightGear's telnet server itself is more powerful:
+keep it bound to loopback and never expose the port to an untrusted network.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import ipaddress
+import re
+import socket
+import time
+from typing import Optional
+
+from flightgear_adapter import FlightGearState
+
+_PROMPT = re.compile(rb"(?:^|\r?\n)(/[^\r\n]*> )$")
+_REQUIRED_PROPERTIES = (
+    "/position/latitude-deg",
+    "/position/longitude-deg",
+    "/position/altitude-ft",
+    "/orientation/heading-deg",
+)
+
+
+@dataclass(frozen=True)
+class FlightGearPropertySnapshot:
+    """Flight state plus the duration of the sequential property reads."""
+
+    state: FlightGearState
+    captured_at_utc: str
+    capture_duration_seconds: float
+
+
+def _is_loopback_host(host: str) -> bool:
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+class FlightGearTelnetClient:
+    """Read-only client for the FlightGear prompt-mode property interface.
+
+    This is intentionally a low-rate telemetry bridge, not a real-time FDM
+    transport. Four properties are read sequentially. The measured capture
+    duration is returned so callers can reject snapshots that are too stale.
+    """
+
+    def __init__(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 5501,
+        timeout_seconds: float = 2.0,
+        max_response_bytes: int = 4096,
+        allow_remote: bool = False,
+    ) -> None:
+        if not isinstance(host, str) or not host.strip():
+            raise ValueError("host must be a non-empty string")
+        if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+            raise ValueError("port must be an integer between 1 and 65535")
+        if timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be greater than zero")
+        if not isinstance(max_response_bytes, int) or max_response_bytes < 64:
+            raise ValueError("max_response_bytes must be an integer of at least 64")
+        if not allow_remote and not _is_loopback_host(host):
+            raise ValueError("remote FlightGear hosts require explicit allow_remote=True")
+        self.host = host
+        self.port = port
+        self.timeout_seconds = float(timeout_seconds)
+        self.max_response_bytes = max_response_bytes
+        self.allow_remote = allow_remote
+        self._socket: Optional[socket.socket] = None
+
+    def connect(self) -> "FlightGearTelnetClient":
+        if self._socket is not None:
+            return self
+        connection = socket.create_connection(
+            (self.host, self.port), timeout=self.timeout_seconds
+        )
+        connection.settimeout(self.timeout_seconds)
+        self._socket = connection
+        try:
+            # FlightGear's command server opens in prompt mode. Consume the
+            # initial root prompt before sending the fixed read-only commands.
+            self._read_until_prompt()
+        except Exception:
+            self.close()
+            raise
+        return self
+
+    def close(self) -> None:
+        connection, self._socket = self._socket, None
+        if connection is not None:
+            try:
+                connection.close()
+            except OSError:
+                pass
+
+    def __enter__(self) -> "FlightGearTelnetClient":
+        return self.connect()
+
+    def __exit__(self, exc_type, exc, traceback) -> None:
+        self.close()
+
+    def _require_socket(self) -> socket.socket:
+        if self._socket is None:
+            raise RuntimeError("connect() must be called before reading FlightGear")
+        return self._socket
+
+    def _read_until_prompt(self) -> bytes:
+        connection = self._require_socket()
+        buffer = bytearray()
+        while len(buffer) <= self.max_response_bytes:
+            chunk = connection.recv(min(1024, self.max_response_bytes + 1 - len(buffer)))
+            if not chunk:
+                raise ConnectionError("FlightGear closed the telnet connection")
+            buffer.extend(chunk)
+            match = _PROMPT.search(bytes(buffer))
+            if match:
+                return bytes(buffer[:match.start()])
+        raise ValueError("FlightGear response exceeded the configured byte limit")
+
+    def _get_numeric_property(self, path: str) -> float:
+        if path not in _REQUIRED_PROPERTIES:
+            raise ValueError("the client only reads the four approved state properties")
+        connection = self._require_socket()
+        connection.sendall(("get " + path + "\r\n").encode("ascii"))
+        payload = self._read_until_prompt()
+        lines = [
+            line.strip() for line in payload.decode("utf-8", errors="strict").splitlines()
+            if line.strip()
+        ]
+        if not lines:
+            raise RuntimeError(f"FlightGear returned no value for {path}")
+        line = lines[-1]
+        prefix = path + " = '"
+        marker = "' ("
+        if not line.startswith(prefix) or marker not in line[len(prefix):]:
+            if line.startswith("-ERR"):
+                raise RuntimeError(f"FlightGear rejected property read: {line}")
+            raise RuntimeError(f"unexpected FlightGear response for {path}: {line}")
+        value_text = line[len(prefix):].rsplit(marker, 1)[0]
+        try:
+            value = float(value_text)
+        except ValueError as exc:
+            raise RuntimeError(f"FlightGear returned a non-numeric value for {path}") from exc
+        if value != value or value in (float("inf"), float("-inf")):
+            raise RuntimeError(f"FlightGear returned a non-finite value for {path}")
+        return value
+
+    def read_snapshot(
+        self, max_capture_duration_seconds: float = 2.0
+    ) -> FlightGearPropertySnapshot:
+        """Read required properties and report sequential-read skew.
+
+        The FlightGear telnet protocol is low-bandwidth. Values are therefore
+        not guaranteed to represent the exact same simulator frame. The
+        caller can set a strict duration bound and reject a slow capture.
+        """
+        if max_capture_duration_seconds <= 0:
+            raise ValueError("max_capture_duration_seconds must be positive")
+        started = time.monotonic()
+        properties = {
+            path: self._get_numeric_property(path) for path in _REQUIRED_PROPERTIES
+        }
+        duration = time.monotonic() - started
+        if duration > max_capture_duration_seconds:
+            raise TimeoutError(
+                "FlightGear property snapshot took "
+                f"{duration:.3f}s (limit {max_capture_duration_seconds:.3f}s)"
+            )
+        state = FlightGearState.from_properties(properties)
+        timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        return FlightGearPropertySnapshot(state, timestamp, duration)
