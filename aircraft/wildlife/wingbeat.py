@@ -113,17 +113,28 @@ class WingbeatRig:
             raise KeyError(f"unknown dataset_id: {dataset_id}")
         required = (
             "wingbeat_frequency_hz",
-            "stroke_amplitude_deg",
             "stroke_plane_angle_deg",
             "hindwing_lead_phase_deg",
         )
         missing = [key for key in required if key not in dataset]
+        has_amplitude = (
+            "stroke_amplitude_deg" in dataset or "stroke_angle_range_deg" in dataset
+        )
+        if not has_amplitude:
+            missing.append("stroke_amplitude_deg or stroke_angle_range_deg")
         if missing:
             raise ValueError(
                 f"dataset cannot define a four-wing oscillator; missing: {', '.join(missing)}"
             )
         frequency = float(dataset["wingbeat_frequency_hz"])
-        amplitude = float(dataset["stroke_amplitude_deg"])
+        if "stroke_amplitude_deg" in dataset:
+            amplitude = float(dataset["stroke_amplitude_deg"])
+            amplitude_derivation = "direct dataset amplitude parameter"
+        else:
+            # Norberg's original approximately 60-degree stroke angle is
+            # treated as a full excursion for this illustrative sinusoid.
+            amplitude = float(dataset["stroke_angle_range_deg"]) / 2.0
+            amplitude_derivation = "half of reported stroke-angle excursion; sinusoidal approximation"
         stroke_plane = float(dataset["stroke_plane_angle_deg"])
         hind_phase = float(dataset["hindwing_lead_phase_deg"])
         channels = (
@@ -142,6 +153,7 @@ class WingbeatRig:
                 "provenance_url": str(provenance.get("url", "")),
                 "provenance_doi": str(provenance.get("doi", "")),
                 "animation_parameter_source": "published_kinematic_dataset",
+                "stroke_amplitude_derivation": amplitude_derivation,
             },
         )
 
