@@ -4,6 +4,20 @@
 # then battery + avionics master on, wait, screenshot again. Then carries on with the gross-weight flight tests
 # (Seminole, Decathlon, Citabria) that queue13 had left.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g5check; port=5511
+LOCK_OWNED=0; lp=
+cleanup() {
+  if [ -n "$lp" ]; then
+    kill -TERM -- "-$lp" 2>/dev/null || true
+    sleep 5
+    kill -KILL -- "-$lp" 2>/dev/null || true
+    wait "$lp" 2>/dev/null || true
+  fi
+  if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 mkdir -p $G; S=$G/status.txt
 echo "waiting for the arrow flight test $(date +%T)" > $S
 while pgrep -f "ft_probe4.py 5511 arrow" >/dev/null; do sleep 10; done
@@ -16,7 +30,8 @@ if pgrep -x fgfs >/dev/null; then
   echo "ABORT: fgfs is still running; refusing to kill an unrelated FlightGear instance" >> "$S"
   exit 1
 fi
-echo "fleet-models $(date +%T)" > $L            # ours already (queue13 held it); keep it for this check
+echo "fleet-models $(date +%T)" > "$L"            # ours already (queue13 held it); keep it for this check
+LOCK_OWNED=1
 echo "lock $(date +%T)" >> $S
 for n in archer arrow; do
   log=$G/$n.log; res=$G/$n.result; : > $res
@@ -47,13 +62,13 @@ EOF
       echo "avionics on: $p = $(timeout 20 python3 ~/cosmic-fleet/tools/probe1.py $port $p)" >> $res; done
     timeout 60 python3 $R/g500/live_shot.py $port $G/$n-avionics-on.png -16 8 >> $res 2>&1
   fi
-  kill -TERM -- -$lp 2>/dev/null; sleep 5; kill -KILL -- -$lp 2>/dev/null
+  kill -TERM -- -$lp 2>/dev/null || true; sleep 5; kill -KILL -- -$lp 2>/dev/null || true; wait "$lp" 2>/dev/null || true; lp=
   grep -aiE "cosmic glass|nasal.*error|runtime error" "$log" | grep -viE "svg layer|Widget.nas" | sort | uniq -c | head -15 >> $res
   echo DONE >> $res
   echo "$n done $(date +%T)" >> $S
   sleep 5
 done
-grep -q fleet-models $L && rm -f $L
+if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; LOCK_OWNED=0; fi
 echo "check done, flight tests next $(date +%T)" >> $S
 cd $R/ft && FT_GROSS=1 ./ft_test.sh seminole decathlon citabria
 echo "queue14 done $(date +%T)" >> $S
