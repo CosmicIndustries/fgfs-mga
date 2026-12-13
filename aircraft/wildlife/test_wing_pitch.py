@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Tests for Aeshna juncea Eq. (7) physical pitch-flip kinematics."""
 import math
+import copy
+import json
 from pathlib import Path
+import tempfile
 import unittest
 
 from wing_pitch import WingPitchFlipProfile
@@ -29,6 +32,30 @@ class WingPitchFlipTests(unittest.TestCase):
         self.assertAlmostEqual(profile.rotation_duration_seconds, 3.36 * 0.0081 / 2.5)
         self.assertAlmostEqual(profile.flip_axis_fraction_from_leading_edge, 0.24)
         self.assertIn("10.1242/jeb.01852", profile.provenance_url)
+
+    def test_pitch_frequency_requires_matching_norberg_measurement_provenance(self):
+        payload = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        species = next(x for x in payload["species"] if x["species_id"] == "aeshna_juncea")
+        dataset = next(
+            x for x in species["datasets"]
+            if x["dataset_id"] == "wang_sun_2005_forward_flight_cfd_cases"
+        )
+        broken = copy.deepcopy(dataset)
+        broken["pitch_flip_kinematics"]["frequency_provenance"]["source_dataset_id"] = "unrelated-study"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "registry.json"
+            altered = copy.deepcopy(payload)
+            target_species = next(x for x in altered["species"] if x["species_id"] == "aeshna_juncea")
+            target_dataset = next(
+                x for x in target_species["datasets"]
+                if x["dataset_id"] == dataset["dataset_id"]
+            )
+            target_dataset["pitch_flip_kinematics"] = broken["pitch_flip_kinematics"]
+            path.write_text(json.dumps(altered), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Norberg kinematics dataset"):
+                WingPitchFlipProfile.from_cfd_point(
+                    path, advance_ratio=0, hindwing_phase_difference_deg=180, wing="forewing"
+                )
 
     def test_paper_reference_angle_pair_reproduces_approximately_twenty_thousand_degrees_per_second(self):
         # Wang & Sun discuss approximate hovering angles alpha_d≈50°,
