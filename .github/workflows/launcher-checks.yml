@@ -75,6 +75,10 @@ jobs:
         working-directory: aircraft/weather
         run: python3 test_flightgear_telnet.py
 
+      - name: Test synthetic radar PPI SVG rendering
+        working-directory: aircraft/weather
+        run: python3 test_render_ppi.py
+
       - name: Test wildlife collision and impact mechanics
         working-directory: aircraft/wildlife
         run: python3 test_impact.py
