@@ -110,6 +110,8 @@ jobs:
 
       - name: Test photo DDS staging and install safety
         run: bash launcher/tools/tests/test-photo-dds.sh
+      - name: Test root-bound FGData shader and font patchers
+        run: python launcher/tools/tests/test-patch-ownership.py
 
       - name: Run AeonWave build-copy preservation tests
         run: bash aeonwave/test-preserve-build-copy.sh
