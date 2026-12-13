@@ -235,18 +235,30 @@ def airstart():
         f["ic/h-sl-ft"] = alt; f["ic/mach"] = mach; f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 270
         f["fcs/gear-cmd-norm"] = 0; f["gear/gear-cmd-norm"] = 0
         f.run_ic(); engines(f)
-        # Match the normal air() helper: airstart trim must see an operating
-        # twin-engine aircraft, not the implicit zero-throttle initial state.
+        # Match the normal air() helper with an operating twin-engine aircraft.
+        # set-running only requests engine start; advance the FDM until both
+        # engines have reached the measured idle/operating N2 band before trim.
         for i in range(2):
             f["fcs/throttle-cmd-norm[%d]" % i] = 0.75
-        # Report a failed trim explicitly and continue to the other cases.
-        # The exception was previously swallowed, causing a false-positive
-        # post-trim stability result without a successful trim.
+        spool_start = f.get_sim_time()
+        while f.get_sim_time() < spool_start + 8 and min(
+            f["propulsion/engine[%d]/n2" % i] for i in range(2)
+        ) < 95:
+            f.run()
+        n2 = [f["propulsion/engine[%d]/n2" % i] for i in range(2)]
+        if min(n2) < 95:
+            ok = False
+            txt.append("%d ft M%.2f: engine spool FAILED before trim (N2 %.1f/%.1f%%)" %
+                       (alt, mach, n2[0], n2[1]))
+            continue
+        # Report a failed trim explicitly; do not turn an engine or trim
+        # initialization failure into a post-trim stability pass.
         try:
             f["simulation/do_simple_trim"] = 1
         except jsbsim.TrimFailureError as exc:
             ok = False
-            txt.append("%d ft M%.2f: JSBSim trim FAILED: %s" % (alt, mach, exc))
+            txt.append("%d ft M%.2f: JSBSim trim FAILED after N2 %.1f/%.1f%%: %s" %
+                       (alt, mach, n2[0], n2[1], exc))
             continue
         worst = 0; gs = []; t0 = f.get_sim_time()
         while f.get_sim_time() < t0 + 8:
