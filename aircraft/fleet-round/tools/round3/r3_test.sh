@@ -32,7 +32,7 @@ while true; do
 done
 echo "lock taken $(date +%T)" >> $S
 if [ $apply = 1 ]; then
-  bash $R/apply3.sh >> $S 2>&1 || { echo "apply FAILED, not testing" >> $S; if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; LOCK_OWNED=0; fi; exit 1; }
+  FGFS_BOARD_LOCK_TOKEN="$LOCK_TOKEN" bash $R/apply3.sh >> $S 2>&1 || { echo "apply FAILED, not testing" >> $S; if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; LOCK_OWNED=0; fi; exit 1; }
 fi
 for n in "$@"; do
   res=$R/r3-$n.result; log=$R/r3-$n.log
