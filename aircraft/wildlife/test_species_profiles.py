@@ -155,7 +155,7 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
             "not_established_empirical_forward_performance_missing",
         )
         self.assertTrue(
-            any("direct measured Aeshna juncea cruise-speed" in item
+            any("direct measured Aeshna juncea cruise speed" in item
                 for item in species["not_yet_sourced"])
         )
 
