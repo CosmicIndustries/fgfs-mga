@@ -30,6 +30,12 @@
         <type>float</type>
         <format>%.2f</format>
       </chunk>
+      <chunk>
+        <name>Simulator elapsed time seconds</name>
+        <node>/sim/time/elapsed-sec</node>
+        <type>float</type>
+        <format>%.3f</format>
+      </chunk>
     </output>
   </generic>
 </PropertyList>
