@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0.0",
+  "asset_set_id": "cosmic-wildlife-mesh-prototypes",
+  "rendering_policy": {
+    "near_range": "articulated_3d_mesh",
+    "mid_range": "simplified_or_low_polygon_3d_mesh",
+    "far_range": "3d_mesh_until_distance_and_projected_pixel_gates_are_both_met",
+    "sprites_allowed": true,
+    "sprite_min_distance_m": 750,
+    "sprite_max_projected_width_px": 1.5,
+    "note": "Billboard sprites are prohibited for near and mid range. Interactive, collision-relevant or trainer-relevant individuals must remain 3D geometry regardless of size."
+  },
+  "assets": [
+    {
+      "species_id": "passer_domesticus",
+      "common_name": "House sparrow",
+      "asset_id": "house-sparrow",
+      "model_xml": "house-sparrow/house-sparrow.xml",
+      "mesh_ac": "house-sparrow/house-sparrow.ac",
+      "geometry": "ellipsoidal body/head, eyes, beak, bib, 5-piece tail fan, separate feathered left/right articulated wings and legs",
+      "animation_groups": [
+        "WingRootLeft",
+        "WingPitchLeft",
+        "WingRootRight",
+        "WingPitchRight"
+      ],
+      "animation_property_prefix": "/ai/models/wildlife/passer_domesticus",
+      "scale_anchor": {
+        "value_m": 0.231,
+        "quantity": "wingspan",
+        "evidence_class": "secondary_reproduction_of_published_measurement",
+        "source": "Savile 1957 values reproduced in NASA technical publication, Table 8"
+      },
+      "visual_proportions_status": "engineering_visual_mesh_not_calibrated_morphology",
+      "physics_link_status": "animation_properties_are_contract_only_until_wildlife_property_publisher_is_connected",
+      "limitations": [
+        "Body length, head proportions, feather shapes, eye placement and wing planform are visual geometry, not calibrated individual anatomy.",
+        "The 0.231 m wingspan is from a secondary reproduced historical morphology table; the original Savile source should be checked before aerodynamic calibration.",
+        "No cruise, maximum speed, stall or full flight envelope is claimed."
+      ]
+    },
+    {
+      "species_id": "aeshna_juncea",
+      "common_name": "Common hawker dragonfly",
+      "asset_id": "aeshna-juncea",
+      "model_xml": "aeshna-juncea/aeshna-juncea.xml",
+      "mesh_ac": "aeshna-juncea/aeshna-juncea.ac",
+      "geometry": "compound-eye head, thorax, 9 segmented abdomen elements, cerci, 4 separate translucent membrane wings with merged vein geometry",
+      "animation_groups": [
+        "ForeWingRootLeft",
+        "ForeWingPitchLeft",
+        "ForeWingRootRight",
+        "ForeWingPitchRight",
+        "HindWingRootLeft",
+        "HindWingPitchLeft",
+        "HindWingRootRight",
+        "HindWingPitchRight"
+      ],
+      "animation_property_prefix": "/ai/models/wildlife/aeshna_juncea",
+      "scale_anchor": {
+        "forewing_length_m": 0.0474,
+        "hindwing_length_m": 0.046,
+        "forewing_mean_chord_m": 0.0081,
+        "hindwing_mean_chord_m": 0.0112,
+        "evidence_class": "published_measurement",
+        "source": "Norberg 1975 kinematics dataset as reproduced/used in Sun and Lan 2004"
+      },
+      "wing_kinematics": "property contract is designed to consume the existing four-wing translation/pitch kinematic channels",
+      "physics_link_status": "animation_properties_are_contract_only_until_wildlife_property_publisher_is_connected",
+      "limitations": [
+        "Mesh abdomen/head/thorax dimensions and some wing-planform contour points are visual geometry rather than measured specimens.",
+        "Measured wing length and mean chord are used as dimensional anchors; the mesh is not a validated species reconstruction.",
+        "The quasi-steady blade-element model remains a provisional engineering baseline, not a validated Aeshna juncea flight model."
+      ]
+    }
+  ],
+  "evidence_states": [
+    "mesh-authored",
+    "mesh-structure-tested",
+    "animation-contract-tested",
+    "FlightGear-render-tested",
+    "near-mid visual-checked",
+    "target-hardware-validated"
+  ],
+  "current_state": "mesh-authored",
+  "not_yet_claimed": [
+    "FlightGear runtime display",
+    "wing animation driven by a live property publisher",
+    "biological flight validation",
+    "ROCK 5B+ frame time or memory performance"
+  ]
+}
