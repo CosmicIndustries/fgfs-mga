@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Tests for the loopback-only FlightGear Generic Protocol UDP receiver."""
 import socket
+from pathlib import Path
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 from flightgear_udp import FlightGearUdpClient
@@ -31,6 +33,26 @@ class FakeDatagramSocket:
 
 
 class FlightGearUdpTests(unittest.TestCase):
+    def test_generic_protocol_xml_exports_exact_ordered_state_fields(self):
+        protocol_path = Path(__file__).with_name("cosmic_weather_radar.xml")
+        root = ET.parse(protocol_path).getroot()
+        output = root.find("./generic/output")
+        self.assertIsNotNone(output)
+        self.assertEqual(output.findtext("binary_mode"), "false")
+        self.assertEqual(output.findtext("line_separator"), "newline")
+        self.assertEqual(output.findtext("var_separator"), ",")
+        chunks = output.findall("chunk")
+        self.assertEqual(
+            [chunk.findtext("node") for chunk in chunks],
+            [
+                "/position/latitude-deg",
+                "/position/longitude-deg",
+                "/position/altitude-ft",
+                "/orientation/heading-deg",
+            ],
+        )
+        self.assertEqual([chunk.findtext("type") for chunk in chunks], ["float"] * 4)
+
     def test_receives_atomic_loopback_record_and_converts_altitude(self):
         fake = FakeDatagramSocket([
             (b"31.0,-81.0,3280.839895,90.0\n", ("127.0.0.1", 5511))
