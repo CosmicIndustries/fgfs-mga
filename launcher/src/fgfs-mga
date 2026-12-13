@@ -788,6 +788,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;
     --runway)      need "$@"; RUNWAY="$2"; shift ;;
     --runway=*)    RUNWAY="${1#*=}" ;;
+    --lat|--lon)    need "$@"; PASS+=("$1" "$2"); PLACE_GIVEN=1; shift ;;
+    --lat=*|--lon=*) PASS+=("$1"); PLACE_GIVEN=1 ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
     --build=*)     AUDIO="${1#*=}" ;;
     --carrier)     CARRIER_START="cat" ;;
