@@ -314,6 +314,10 @@ Sources: [Wang and Sun (2005), Eq. (7), reference values and 24%-chord flip axis
 
 `test_wing_pitch.py` checks Eq. (7) integration, zero-rate endpoints, peak rate, upstroke/downstroke angle mapping, phase-shifted fore/hind flips, and periodicity.
 
+The four-wing translation/pitch composition now lives in `aircraft/wildlife/dragonfly_kinematics.py`. `DragonflyKinematicRig.from_cfd_point()` creates both subsystems from one selected advance-ratio and hindwing-phase case, then samples all four wings against one simulation clock. The caller cannot accidentally combine a 90° forward-flight CFD phase for pitch with a 180° hover phase for translation. Each channel returns the translation pose and the physical pitch/acute-plane/signed-AoA state side by side. This is still a kinematic animation frame, not a force-based model.
+
+`test_dragonfly_kinematics.py` verifies the 180° hover case, a 90° non-hover CFD phase override, synchronized time advancement, and rejection of unsupported phase values or mismatched frequencies. The full pipeline test does not validate aerodynamic force, structural response or actual FlightGear rendering.
+
 
 ### Twilight ecology reference
 
