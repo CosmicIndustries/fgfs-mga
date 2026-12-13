@@ -236,3 +236,23 @@ python3 aircraft/wildlife/bench_population.py \
 ```
 
 The JSON records host metadata, population distribution, occupied cells, budget-exceeded outcomes and per-frame p50/p95/max timing. It is deterministic by default (seed `20261213`) and accepts explicit budget overrides for controlled experiments. Its evidence scope is **the Python ambient kernel only**; it does not measure FlightGear rendering, JSBSim, GPU, weather, cockpit, audio or thermal throttling. Run the same command on the ROCK 5B+ and a workstation to compare the bounded kernel, then separately profile the whole simulator.
+
+
+## First 3D wildlife mesh set
+
+Native FlightGear/AC3D model assets now live under `aircraft/wildlife/models/`:
+
+| Species | Mesh | FlightGear model XML | Articulation |
+|---|---|---|---|
+| House sparrow (*Passer domesticus*) | `models/house-sparrow/house-sparrow.ac` | `models/house-sparrow/house-sparrow.xml` | Left/right feathered wings and wing-pitch groups |
+| Common hawker dragonfly (*Aeshna juncea*) | `models/aeshna-juncea/aeshna-juncea.ac` | `models/aeshna-juncea/aeshna-juncea.xml` | Four distinct fore/hind, left/right membrane-and-vein wing groups |
+
+The sparrow uses the 0.231 m wingspan in the secondary morphology table as a scale anchor. The dragonfly uses the published fore/hind wing lengths and mean chords in its morphology/kinematics source data. Several body, head, feather, abdomen and detailed planform contours remain visual mesh proportions rather than measured anatomy; see `models/model-manifest.json`.
+
+These are genuine 3D meshes, not camera-facing sprites. The default LOD contract is full mesh, simplified mesh, low-poly mesh and only then a far-field sprite when **both** the distance (at least 750 m) and projected size (at most 1.5 px) gates are met. Interactive, collision-relevant or trainer-relevant agents must remain geometry-based. Near/mid sprite selection is not permitted.
+
+### Ocular and display calibration
+
+`visual_profile.py` adds opt-in per-user visual calibration without storing or inferring diagnoses. Physical screen size/resolution/eye distance determine monitor FOV and pixels per degree; the user eye-point offset and IPD tune cockpit POV/stereo; explicitly entered acuity/contrast values can adjust visual detail retention by illumination and eccentricity. Low-light acuity is used only when explicitly calibrated by the user. It is not inferred from astigmatism or any other diagnosis.
+
+The model validation suite checks AC3D structure, vertex indices, materials, object names and XML animation targets. It does not yet prove the models render in FlightGear or that their animation properties are published at runtime.
