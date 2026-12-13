@@ -89,9 +89,27 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
         self.assertEqual(kinematics["wingbeat_frequency_hz"], 36.0)
         self.assertEqual(kinematics["hindwing_lead_phase_deg"], 180.0)
         self.assertEqual(kinematics["stroke_plane_angle_deg"], 60.0)
-        self.assertEqual(kinematics["stroke_angle_range_deg"], 60.0)
-        self.assertNotIn("stroke_amplitude_deg", kinematics)
+        self.assertEqual(kinematics["stroke_amplitude_phi_deg"], 69.0)
+        self.assertEqual(kinematics["mean_flapping_angle_forewing_deg"], 5.5)
+        self.assertEqual(kinematics["mean_flapping_angle_hindwing_deg"], 17.5)
+        self.assertNotIn("stroke_angle_range_deg", kinematics)
         self.assertTrue(any("forward-flight" in item for item in species["not_yet_sourced"]))
+
+    def test_forward_flight_cfd_cases_are_not_species_speed_limits(self):
+        species = next(
+            item for item in self.payload["species"]
+            if item["species_id"] == "aeshna_juncea"
+        )
+        model = next(
+            item for item in species["datasets"]
+            if item["dataset_id"] == "wang_sun_2005_forward_flight_cfd_cases"
+        )
+        self.assertEqual(model["modeled_forward_flow_speed_range_mps"], [0.0, 3.1])
+        self.assertEqual(model["assumed_stroke_plane_angle_beta_deg"], 52.0)
+        self.assertEqual(model["assumed_stroke_amplitude_phi_deg"], 69.0)
+        self.assertIn("Sympetrum sanguineum", model["body_drag_coefficient_source"])
+        self.assertTrue(any("not a measured speed envelope" in item for item in model["limitations"]))
+        self.assertIsNone(species["flight_envelope_limits"])
 
     def test_specific_power_is_explicitly_a_model_output(self):
         species = next(
