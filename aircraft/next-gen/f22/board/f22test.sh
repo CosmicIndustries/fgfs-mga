@@ -102,7 +102,7 @@ PGID_FILE="$TMP_DIR/test-pgid"
 setsid --wait bash -c 'echo "$" > "$1"; shift; exec "$@"' _ "$PGID_FILE" \
   timeout 125 fgfs-mga f22-cosmic fast --airport KEZM --no-addons --no-photoscenery \
   --no-terrasync --input off --no-ffb --no-memprotect --no-tune --window 1280x720 --disable-sound \
-  -- --in-air --altitude=3000 --mach=1.15 --heading=270 ${F22TEST_EXTRA:-} --prop:/sim/paths/screenshot-dir="$OUT" > "$OUT/run.log" 2>&1 &
+  -- --in-air --notrim --altitude=3000 --mach=1.2 --heading=270 ${F22TEST_EXTRA:-} --prop:/sim/paths/screenshot-dir="$OUT" > "$OUT/run.log" 2>&1 &
 TEST_PID=$!
 for _ in {1..50}; do
   [[ -s "$PGID_FILE" ]] && break
