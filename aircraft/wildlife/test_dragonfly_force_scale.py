@@ -40,14 +40,14 @@ class DragonflyForceScaleTests(unittest.TestCase):
         scale = 0.00340125
         self.assertAlmostEqual(result.forewing_vertical_force_n, 0.68 * scale)
         self.assertAlmostEqual(result.hindwing_vertical_force_n, 0.70 * scale)
-        self.assertAlmostEqual(result.total_vertical_force_n, 1.38 * scale)
+        self.assertAlmostEqual(result.combined_fore_hind_vertical_force_on_paper_basis_n, 1.38 * scale)
         self.assertAlmostEqual(result.forewing_thrust_force_n, 0.063 * scale)
         self.assertAlmostEqual(result.hindwing_thrust_force_n, -0.059 * scale)
-        self.assertAlmostEqual(result.total_thrust_force_n, 0.004 * scale)
+        self.assertAlmostEqual(result.combined_fore_hind_thrust_force_on_paper_basis_n, 0.004 * scale)
         self.assertAlmostEqual(result.body_drag_proxy_force_n, 0.004 * scale)
-        self.assertAlmostEqual(result.target_weight_support_force_n, 1.35 * scale)
-        self.assertAlmostEqual(result.vertical_balance_residual_n, 0.03 * scale)
-        self.assertAlmostEqual(result.body_drag_balance_residual_n, 0.0)
+        self.assertAlmostEqual(result.target_vertical_support_force_on_paper_basis_n, 1.35 * scale)
+        self.assertAlmostEqual(result.vertical_balance_residual_on_paper_basis_n, 0.03 * scale)
+        self.assertAlmostEqual(result.thrust_minus_body_drag_proxy_residual_on_paper_basis_n, 0.0)
 
     def test_air_density_is_explicit_and_force_scale_is_linear_in_density(self):
         point = dict(
