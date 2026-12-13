@@ -141,6 +141,22 @@ class AmbientWildlifeTests(unittest.TestCase):
                 limits_by_species={"test-bird": LIMITS},
             )
 
+    def test_direct_steering_rejects_duplicate_neighbor_ids(self):
+        own = agent("own", 0.0)
+        other = agent("other", 2.0)
+        with self.assertRaisesRegex(ValueError, "neighbor agent_id"):
+            flock_acceleration(own, [other, other], (0, 0, 0), LIMITS, CONFIG)
+
+    def test_numeric_envelopes_are_normalized_and_booleans_rejected(self):
+        limits = SpeciesMotionLimits("12", "4", "90", "25")
+        self.assertEqual(limits.max_airspeed_mps, 12.0)
+        config = FlockConfig("20", "4", "1", "0.5", "0.4")
+        self.assertEqual(config.neighbor_radius_m, 20.0)
+        with self.assertRaises(ValueError):
+            SpeciesMotionLimits(True, 4, 90, 25)
+        with self.assertRaises(ValueError):
+            FlockConfig(20, 4, True, 0.5, 0.4)
+
     def test_invalid_inputs_and_vectors_are_rejected(self):
         with self.assertRaises(ValueError):
             agent("bad", 0, energy=-1)
