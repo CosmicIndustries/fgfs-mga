@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../../../.." && pwd)"
 SOURCE="$REPO_ROOT/aircraft/fleet-round/built/PA28"
-DEST="\${PA28_DIR:-$HOME/.fgfs/Aircraft/PA28}"
+DEST="${PA28_DIR:-$HOME/.fgfs/Aircraft/PA28}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$DEST/.mga-backups/archer-fdm-$STAMP"
 
@@ -19,7 +19,7 @@ required_source=(
   "PA28-181-MGA-trainer-set.xml"
   "Systems/pa28-fcs-mga.xml"
 )
-for rel in "\${required_source[@]}"; do
+for rel in "${required_source[@]}"; do
   if [[ ! -f "$SOURCE/$rel" ]]; then
     echo "Missing repository file: $SOURCE/$rel" >&2
     exit 1
@@ -40,7 +40,7 @@ required_base=(
   "Engines/lycoming-O-360-A4A.xml"
   "Engines/fixed-pitch-2-blade.xml"
 )
-for rel in "\${required_base[@]}"; do
+for rel in "${required_base[@]}"; do
   if [[ ! -f "$DEST/$rel" ]]; then
     echo "Base PA28 package dependency is missing: $DEST/$rel" >&2
     echo "Install/update the FGMEMBERS PA28 package first, or set PA28_DIR." >&2
@@ -51,7 +51,7 @@ done
 python3 "$REPO_ROOT/aircraft/fleet-round/tests/test_pa28_archer_fdm.py"
 
 mkdir -p "$DEST/Systems" "$BACKUP/Systems"
-for rel in "\${required_source[@]}"; do
+for rel in "${required_source[@]}"; do
   if [[ -e "$DEST/$rel" ]]; then
     mkdir -p "$BACKUP/$(dirname -- "$rel")"
     cp -a -- "$DEST/$rel" "$BACKUP/$rel"
