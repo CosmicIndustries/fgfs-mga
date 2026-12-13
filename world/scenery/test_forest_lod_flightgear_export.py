@@ -158,7 +158,7 @@ class FlightGearForestExportTests(unittest.TestCase):
             stg = directory / "123456.stg"
             stg.write_text("OBJECT_BASE 123456.btg\n", encoding="utf-8")
             first = write_flightgear_forest_tile(
-                directory, stg.name, make_patch(),
+                directory, stg.name, make_patch(), TILE,
                 tile_origin_xy=ORIGIN_XY,
                 tile_origin_lon_lat=ORIGIN_LON_LAT,
                 terrain_vertical_datum=DATUM,
