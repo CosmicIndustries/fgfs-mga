@@ -2,7 +2,7 @@
 # freeze_check.sh NAME...: start each plane like the user (sound off), then freeze_diag.py switches the electrics
 # on one at a time and checks the sim keeps running; on a hang it takes a gdb backtrace. Under the board lock.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g5check; port=5511
-LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; lp=
 cleanup() {
   if [ -n "$lp" ]; then
