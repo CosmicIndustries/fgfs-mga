@@ -45,9 +45,13 @@ class DragonflyKinematicsExportTests(unittest.TestCase):
         self.assertEqual(payload["flight_case"]["hindwing_lead_phase_difference_deg"], 90.0)
         by_name = {wing["channel"]: wing for wing in payload["frames"][0]["wings"]}
         self.assertEqual(by_name["hind-left"]["translation"]["phase_deg"], 90.0)
+        self.assertAlmostEqual(
+            by_name["hind-left"]["pitch"]["translation_phase_deg"],
+            by_name["hind-left"]["translation"]["phase_deg"],
+        )
         self.assertEqual(
-            by_name["hind-left"]["pitch"]["flip_direction"],
-            "down_to_up",
+            by_name["hind-left"]["pitch"]["stroke_direction"],
+            "downstroke",
         )
         self.assertEqual(payload["provenance"]["pitch_flip"]["dataset_id"],
                          "wang_sun_2005_forward_flight_cfd_cases")
