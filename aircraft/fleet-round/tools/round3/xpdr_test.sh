@@ -2,10 +2,32 @@
 # xpdr_test.sh -- Archer TX in the air: does the transponder go to ALT by itself (Red Griffin needs ON/ALT)?
 # One FlightGear at a time on this board; stops only its own fgfs.
 port=5512; log=~/cosmic-fleet/build/test-xpdr.log; res=~/cosmic-fleet/build/test-xpdr.result
+L=/tmp/fgfs-board.lock
+AUTOSAVE=$HOME/.fgfs/autosave_2024_1.xml
+BACKUP=$(mktemp /tmp/fgfs-autosave.XXXXXX)
+BACKUP_OK=0; LOCK_OWNED=0; lp=
+cleanup() {
+  if [ -n "$lp" ]; then
+    kill -TERM -- "-$lp" 2>/dev/null || true
+    sleep 4
+    kill -KILL -- "-$lp" 2>/dev/null || true
+    wait "$lp" 2>/dev/null || true
+  fi
+  if [ "$BACKUP_OK" = 1 ] && [ -s "$BACKUP" ]; then cp -p "$BACKUP" "$AUTOSAVE"; fi
+  rm -f "$BACKUP"
+  if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+for i in $(seq 1 20); do
+  if ( set -o noclobber; echo "fleet-models $(date +%T)" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
+  sleep 1
+done
+if [ "$LOCK_OWNED" != 1 ]; then echo "BUSY: board lock held" > "$res"; exit 1; fi
 if pgrep -x fgfs >/dev/null; then echo "BUSY: another fgfs is running" > "$res"; exit 1; fi
-exec 9>/tmp/fgfs-board.lock; flock -n 9 || { echo "BUSY: board lock held" > "$res"; exit 1; }
-# --disable-sound below would be saved into the autosave on exit and silence the next real flight
-cp -p ~/.fgfs/autosave_2024_1.xml /tmp/autosave.keep 2>/dev/null
+if [ -f "$AUTOSAVE" ] && cp -p "$AUTOSAVE" "$BACKUP"; then BACKUP_OK=1; fi
 rm -f "$res"
 probe() {
 python3 - "$port" "$@" <<'PY'
@@ -40,8 +62,7 @@ for i in $(seq 1 150); do
   if [ $i -eq 85 ] || [ $i -eq 95 ]; then echo "t=${i}s $(probe 2>&1)" >> "$res"; fi
   [ $i -eq 96 ] && break
 done
-kill -TERM -- -$lp 2>/dev/null; sleep 4; kill -KILL -- -$lp 2>/dev/null
-sleep 1; [ -s /tmp/autosave.keep ] && cp -p /tmp/autosave.keep ~/.fgfs/autosave_2024_1.xml
+kill -TERM -- -$lp 2>/dev/null || true; sleep 4; kill -KILL -- -$lp 2>/dev/null || true; wait "$lp" 2>/dev/null || true; lp=
 echo "--- nasal errors:" >> "$res"
 grep -aiE "nasal|glass|gtx|rgatc|red griffin" "$log" | grep -aiE "error|fail|runtime" | sort | uniq -c | head -15 >> "$res"
 grep -a "Cosmic glass" "$log" | head -3 >> "$res"
