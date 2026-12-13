@@ -14,8 +14,10 @@ var report = [];
 var note = func(text) { append(report, text); logprint(LOG_INFO, "mga-launcher-extras: ", text); };
 
 var apply_fuel = func {
-    var f = getnum("fuel-fraction");
-    if (f < 0) return;
+    var requested = getnum("fuel-fraction");
+    if (requested < 0) return;
+    var f = math.max(0.0, math.min(1.0, requested));
+    if (f != requested) note(sprintf("fuel fraction %.2f is outside 0..1; clamped to %.2f", requested, f));
     var n = 0;
     foreach (var t; props.globals.getNode("/consumables/fuel", 1).getChildren("tank")) {
         var cap = t.getValue("capacity-gal_us");
@@ -44,13 +46,17 @@ var apply_payload = func {
             if (regex_any(name, p[1])) append(hits, w);
         }
         if (!size(hits)) { note(p[0] ~ ": this aircraft has no matching seat or station"); continue; }
+        var requested_each = lb / size(hits);
+        var actual = 0;
         foreach (var w; hits) {
-            var each = lb / size(hits);
+            var each = requested_each;
             var mx = w.getValue("max-lb");
             if (mx != nil and mx > 0 and each > mx) each = mx;
             w.setValue("weight-lb", each);
+            actual += each;
         }
-        note(sprintf("%s %d lb on %d station(s)", p[0], lb, size(hits)));
+        note(sprintf("%s %.0f/%.0f lb assigned across %d station(s)%s",
+                     p[0], actual, lb, size(hits), actual + 0.5 < lb ? " (station limits applied)" : ""));
     }
 };
 var regex_any = func(text, alternatives) {
