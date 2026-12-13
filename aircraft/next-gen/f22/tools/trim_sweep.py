@@ -147,12 +147,12 @@ def pitch_trim_response(
     f = make_fdm(altitude_ft, mach, alpha_deg)
     for engine in range(2):
         f[f"fcs/throttle-cmd-norm[{engine}]"] = 0.97
-    start = f.get_sim_time()
-    while f.get_sim_time() < start + 15.0:
-        f.run()
-        if min(value(f, f"propulsion/engine[{i}]/n2") for i in range(2)) >= 97.0:
-            break
 
+    # Do not advance the aircraft before sampling. The previous probe spent
+    # 15 s spooling engines in normal flight mode, during which the aircraft
+    # moved away from the requested initial alpha; all requested alpha values
+    # therefore collapsed to roughly -0.39 deg. Keep the initial condition
+    # intact and evaluate the actual zero-dt trim path immediately.
     # Mirror FGTrim::DoTrim state entry.
     f.set_trim_status(True)
     f.suspend_integration()
@@ -175,13 +175,18 @@ def pitch_trim_response(
         "accelerations/wdot-ft_sec2",
         "accelerations/qdot-rad_sec2",
         "aero/qbar-psf",
+        "aero/coefficient/CLalpha",
+        "forces/fbz-aero-lbs",
+        "accelerations/n-pilot-z-norm",
+        "position/h-sl-ft",
+        "velocities/mach",
     )
     values = " ".join(
         f"{path.rsplit('/', 1)[-1]}={value(f, path):.5f}" for path in paths
     )
     print(
         f"PITCH-TRIM-RESPONSE alt={altitude_ft:.0f}ft M={mach:.3f} "
-        f"alpha_ic={alpha_deg:+.2f} command={command:+.2f} "
+        f"alpha_target={alpha_deg:+.2f} command={command:+.2f} "
         f"alpha_live={value(f, 'aero/alpha-deg'):+.3f} "
         f"theta={value(f, 'attitude/theta-deg'):+.3f} {values}",
         flush=True,
