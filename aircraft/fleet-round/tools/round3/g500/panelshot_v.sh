@@ -3,6 +3,25 @@
 # Arrow G500 panel (arrow_panel.py), then ground-start each plane at KEZM, look down at the panel, take
 # FlightGear's own screenshot, record frame rate, memory and every FG1000/G500/G5/Nasal error in the log.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; S=$R/panel${TAG:-3}-status.txt; port=5511
+LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_OWNED=0; lp=
+cleanup() {
+  if [ -n "$lp" ]; then
+    kill -TERM -- "-$lp" 2>/dev/null || true
+    sleep 5
+    kill -KILL -- "-$lp" 2>/dev/null || true
+    wait "$lp" 2>/dev/null || true
+    lp=
+  fi
+  if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then
+    rm -f "$L"
+    LOCK_OWNED=0
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 apply=0; [ "$1" = "--apply" ] && { apply=1; shift; }
 echo "queued $* $(date +%T)" > $S
 while true; do
@@ -11,13 +30,13 @@ while true; do
     if [ -e $L ] || pgrep -x fgfs >/dev/null || pgrep -f scenery_test.sh >/dev/null || pgrep -f "install4.sh|shot2.sh|r3_test.sh" >/dev/null; then q=0; else q=$((q+1)); fi
     sleep 1
   done
-  if ( set -o noclobber; echo "fleet-models $(date +%T)" > $L ) 2>/dev/null; then break; fi
+  if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
 done
 echo "lock taken $(date +%T)" >> $S
 if [ $apply = 1 ]; then
   B=$R/backups/panel-$(date +%Y%m%d-%H%M%S); mkdir -p $B
   tar czf $B/pa28-cosmic-files.tgz -C ~/.fgfs/Aircraft PA28/Models/PA28R-201.xml PA28/PA28R-201-set.xml && echo "backed up to $B" >> $S
-  python3 $R/g500/arrow_panel.py ~/.fgfs/Aircraft/PA28 $R/g500 >> $S 2>&1 || { echo "apply FAILED" >> $S; grep -q fleet-models $L && rm -f $L; exit 1; }
+  python3 $R/g500/arrow_panel.py ~/.fgfs/Aircraft/PA28 $R/g500 >> $S 2>&1 || { echo "apply FAILED" >> $S; if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; LOCK_OWNED=0; fi; exit 1; }
 fi
 tn() { python3 - "$port" "$@" <<'PYEOF'
 import socket, sys, time
@@ -65,5 +84,5 @@ for n in "$@"; do
   echo DONE >> $res
   sleep 5
 done
-grep -q fleet-models $L && rm -f $L
+if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; LOCK_OWNED=0; fi
 echo "all done $(date +%T)" >> $S
