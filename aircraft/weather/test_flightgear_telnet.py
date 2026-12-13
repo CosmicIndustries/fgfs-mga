@@ -66,6 +66,11 @@ class FlightGearTelnetTests(unittest.TestCase):
     def test_remote_host_requires_explicit_opt_in(self):
         with self.assertRaises(ValueError):
             FlightGearTelnetClient(host="192.0.2.10")
+        with self.assertRaises(ValueError):
+            FlightGearTelnetClient(host="localhost")
+        self.assertTrue(
+            FlightGearTelnetClient(host="192.0.2.10", allow_remote=True).allow_remote
+        )
 
     def test_invalid_host_or_port_is_rejected(self):
         with self.assertRaises(ValueError):
