@@ -2,7 +2,7 @@
 
 <!-- Piper PA28 FCS -->
 <!-- Copyright (c) 2019 Joshua Davidson (Octal450) -->
-<!-- MGA Archer TX override: PA-28-181 Archer III aileron travel is 25 deg up / 25 deg down.
+<!-- MGA Archer TX override: PA-28-181 Archer III aileron travel is 25 deg up / 12.5 deg down.
      Source: FAA TCDS 2A13, item XV-B. Remaining PA28 FCS logic is preserved. -->
 
 <system name="PA28: FCS">
@@ -100,7 +100,7 @@
 			<input>fcs/aileron-yoke</input>
 			<range>
 				<min>-25</min>
-				<max>25</max>
+				<max>12.5</max>
 			</range>
 			<output>fcs/left-aileron-pos-norm</output> <!-- Is really degrees, for MP transit -->
 		</aerosurface_scale>
@@ -109,7 +109,7 @@
 			<input>-fcs/aileron-yoke</input>
 			<range>
 				<min>-25</min>
-				<max>25</max>
+				<max>12.5</max>
 			</range>
 			<output>fcs/right-aileron-pos-norm</output> <!-- Is really degrees, for MP transit -->
 		</aerosurface_scale>
