@@ -217,9 +217,17 @@ index 3ad5fd298..d8df1d6b4 100644
 +    metarUrl.setQuery(metarQuery);
 +
 +    QNetworkRequest metarRequest(metarUrl);
++    metarRequest.setTransferTimeout(15000);
 +    metarRequest.setRawHeader("User-Agent", "FlightGearLauncher/1.0 (https://www.flightgear.org)");
 +    metarRequest.setRawHeader("Accept", "application/json");
 +    QNetworkReply* metarReply = manager->get(metarRequest);
++    metarReply->setReadBufferSize(256 * 1024 + 1);
++    connect(metarReply, &QNetworkReply::downloadProgress, metarReply, [metarReply](qint64 received, qint64 total) {
++        if (received > 256 * 1024 || total > 256 * 1024) {
++            metarReply->setProperty("mgaResponseTooLarge", true);
++            metarReply->abort();
++        }
++    });
 +    connect(metarReply, &QNetworkReply::finished, this, [this, metarReply, station]() {
 +        const QByteArray body = metarReply->readAll();
 +        const int status = metarReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -227,7 +235,7 @@ index 3ad5fd298..d8df1d6b4 100644
 +        const QString networkErrorText = metarReply->errorString();
 +        metarReply->deleteLater();
 +
-+        if (networkError != QNetworkReply::NoError || status >= 400) {
++        if (networkError != QNetworkReply::NoError || status >= 400 || metarReply->property("mgaResponseTooLarge").toBool()) {
 +            qWarning() << "[MGA Weather] METAR failure" << station << "HTTP" << status << networkErrorText;
 +            emit locationWeatherUpdated(station, QString(), QString(),
 +                tr("Weather service request failed (%1). %2").arg(status).arg(networkErrorText));
@@ -313,9 +321,17 @@ index 3ad5fd298..d8df1d6b4 100644
 +            return;
 +        }
 +        QNetworkRequest imageRequest{QUrl(imageUrl)};
++        imageRequest.setTransferTimeout(20000);
 +        imageRequest.setRawHeader("User-Agent", "FlightGearLauncher/1.0 (https://www.flightgear.org)");
 +        imageRequest.setRawHeader("Accept", "image/jpeg,image/*;q=0.9,*/*;q=0.5");
 +        QNetworkReply* imageReply = manager->get(imageRequest);
++        imageReply->setReadBufferSize(4 * 1024 * 1024 + 1);
++        connect(imageReply, &QNetworkReply::downloadProgress, imageReply, [imageReply](qint64 received, qint64 total) {
++            if (received > 4 * 1024 * 1024 || total > 4 * 1024 * 1024) {
++                imageReply->setProperty("mgaResponseTooLarge", true);
++                imageReply->abort();
++            }
++        });
 +        connect(imageReply, &QNetworkReply::finished, this,
 +                [this, imageReply, station, imageUrl, loopUrl, region]() {
 +            const QByteArray bytes = imageReply->readAll();
@@ -324,7 +340,7 @@ index 3ad5fd298..d8df1d6b4 100644
 +            const QString networkErrorText = imageReply->errorString();
 +            imageReply->deleteLater();
 +
-+            if (networkError != QNetworkReply::NoError || status >= 400) {
++            if (networkError != QNetworkReply::NoError || status >= 400 || imageReply->property("mgaResponseTooLarge").toBool()) {
 +                qWarning().noquote() << "[MGA Satellite] image failure" << station << "HTTP" << status << networkErrorText << imageUrl;
 +                emit locationSatelliteUpdated(station, QString(), loopUrl, region,
 +                    tr("Satellite download failed (%1): %2").arg(status).arg(networkErrorText));
@@ -365,6 +381,13 @@ index 3ad5fd298..d8df1d6b4 100644
 +        imageRequest.setRawHeader("User-Agent", "FlightGearLauncher/1.0 (https://www.flightgear.org)");
 +        imageRequest.setRawHeader("Accept", "image/jpeg,image/*;q=0.9,*/*;q=0.5");
 +        QNetworkReply* imageReply = manager->get(imageRequest);
++        imageReply->setReadBufferSize(8 * 1024 * 1024 + 1);
++        connect(imageReply, &QNetworkReply::downloadProgress, imageReply, [imageReply](qint64 received, qint64 total) {
++            if (received > 8 * 1024 * 1024 || total > 8 * 1024 * 1024) {
++                imageReply->setProperty("mgaResponseTooLarge", true);
++                imageReply->abort();
++            }
++        });
 +        connect(imageReply, &QNetworkReply::finished, this,
 +                [this, imageReply, station, satellite]() {
 +            const QByteArray bytes = imageReply->readAll();
@@ -373,7 +396,7 @@ index 3ad5fd298..d8df1d6b4 100644
 +            const QString networkErrorText = imageReply->errorString();
 +            imageReply->deleteLater();
 +
-+            if (networkError != QNetworkReply::NoError || status >= 400) {
++            if (networkError != QNetworkReply::NoError || status >= 400 || imageReply->property("mgaResponseTooLarge").toBool()) {
 +                emit locationDiskSatelliteUpdated(station, satellite, QString(),
 +                    tr("Download failed (%1): %2").arg(status).arg(networkErrorText));
 +                return;
@@ -713,13 +736,22 @@ index 3ad5fd298..d8df1d6b4 100644
 +        manager->setObjectName(QStringLiteral("mgaMapTileNetwork"));
 +    }
 +    QNetworkRequest req{QUrl(url)};
++    req.setTransferTimeout(15000);
 +    req.setRawHeader("User-Agent", "FlightGearLauncher/2024.1 (https://www.flightgear.org)");
 +    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 +    QNetworkReply* reply = manager->get(req);
++    reply->setReadBufferSize(2 * 1024 * 1024 + 1);
++    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 received, qint64 total) {
++        if (received > 2 * 1024 * 1024 || total > 2 * 1024 * 1024) {
++            reply->setProperty("mgaResponseTooLarge", true);
++            reply->abort();
++        }
++    });
 +    connect(reply, &QNetworkReply::finished, this, [this, reply, key, path]() {
 +        const QByteArray body = reply->readAll();
 +        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-+        const bool failed = reply->error() != QNetworkReply::NoError || status >= 400 || body.isEmpty();
++        const bool failed = reply->error() != QNetworkReply::NoError || status >= 400 || body.isEmpty()
++                         || reply->property("mgaResponseTooLarge").toBool();
 +        const QString err = reply->errorString();
 +        reply->deleteLater();
 +        if (failed) {
@@ -730,11 +762,24 @@ index 3ad5fd298..d8df1d6b4 100644
 +            }
 +            return;
 +        }
-+        QDir().mkpath(QFileInfo(path).absolutePath());
++        QImage decoded;
++        if (!decoded.loadFromData(body)) {
++            emit mapTileReady(key, QFileInfo::exists(path) ? QUrl::fromLocalFile(path) : QUrl(),
++                              tr("map tile response was not a usable image"));
++            return;
++        }
++        if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
++            emit mapTileReady(key, QFileInfo::exists(path) ? QUrl::fromLocalFile(path) : QUrl(),
++                              tr("could not create map tile cache directory"));
++            return;
++        }
 +        QSaveFile out(path);
-+        if (out.open(QIODevice::WriteOnly)) {
-+            out.write(body);
-+            out.commit();
++        if (!out.open(QIODevice::WriteOnly) || out.write(body) != body.size() || !out.commit()) {
++            const QString writeError = out.errorString();
++            out.cancelWriting();
++            if (QFileInfo::exists(path)) emit mapTileReady(key, QUrl::fromLocalFile(path), QString());
++            else emit mapTileReady(key, QUrl(), tr("could not cache map tile: %1").arg(writeError));
++            return;
 +        }
 +        emit mapTileReady(key, QUrl::fromLocalFile(path), QString());
 +    });
