@@ -83,18 +83,21 @@ var apply_failures = func {
     }
 };
 
+var seat_base = nil;   # capture the aircraft's original view once; FDM reset can fire again
 var apply_seat = func {
     if (getprop(ROOT ~ "eye-set") != 1) return;
     var up = num(getprop(ROOT ~ "eye-up-m") or 0) or 0;
     var fwd = num(getprop(ROOT ~ "eye-fwd-m") or 0) or 0;
     var cfg = props.globals.getNode("/sim/view[0]/config", 1);
-    var y = cfg.getValue("y-offset-m") or 0;
-    var z = cfg.getValue("z-offset-m") or 0;
-    cfg.setValue("y-offset-m", y + up);
-    cfg.setValue("z-offset-m", z - fwd);   # FlightGear's z points aft
+    if (seat_base == nil)
+        seat_base = [cfg.getValue("y-offset-m") or 0, cfg.getValue("z-offset-m") or 0];
+    var y = seat_base[0] + up;
+    var z = seat_base[1] - fwd;   # FlightGear's z points aft
+    cfg.setValue("y-offset-m", y);
+    cfg.setValue("z-offset-m", z);
     if ((getprop("/sim/current-view/view-number") or 0) == 0) {
-        setprop("/sim/current-view/y-offset-m", y + up);
-        setprop("/sim/current-view/z-offset-m", z - fwd);
+        setprop("/sim/current-view/y-offset-m", y);
+        setprop("/sim/current-view/z-offset-m", z);
     }
     note(sprintf("pilot eye %+.2f m up, %+.2f m forward", up, fwd));
 };
@@ -111,6 +114,7 @@ var apply_altimeter = func {
 # engine running at start: battery, alternator, avionics, fuel pump, mixture rich, mags BOTH, crank
 var start_timer = nil;
 var apply_start = func {
+    if (start_timer != nil) { start_timer.stop(); start_timer = nil; }
     if (getprop(ROOT ~ "start-running") != 1) return;
     if (getprop("/engines/engine[0]/running")) { note("engine already running"); return; }
     foreach (var p; ["/controls/electrical/switches/battery", "/controls/electrical/battery",
