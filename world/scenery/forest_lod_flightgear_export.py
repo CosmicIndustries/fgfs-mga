@@ -342,7 +342,7 @@ def write_flightgear_forest_tile(
     tile: TileBounds,
     **kwargs,
 ) -> dict[str, str | bytes]:
-    """Write exported assets and append their OBJECT_STATIC entries atomically."""
+    """Write assets first, then atomically append non-duplicate OBJECT_STATIC entries."""
     directory = Path(output_dir)
     if not stg_filename or Path(stg_filename).name != stg_filename:
         raise ValueError("stg_filename must be a file name in the output tile directory")
@@ -369,7 +369,12 @@ def write_flightgear_forest_tile(
     new_lines = [line for line in fragment.splitlines() if line not in existing.splitlines()]
     if new_lines:
         prefix = "" if not existing or existing.endswith("\n") else "\n"
-        stg_path.write_text(existing + prefix + "\n".join(new_lines) + "\n", encoding="utf-8")
+        temporary_stg = stg_path.with_name(stg_path.name + ".tmp")
+        temporary_stg.write_text(
+            existing + prefix + "\n".join(new_lines) + "\n",
+            encoding="utf-8",
+        )
+        temporary_stg.replace(stg_path)
     return files
 
 
