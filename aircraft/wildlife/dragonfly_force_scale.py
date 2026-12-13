@@ -39,6 +39,13 @@ class DimensionalCFDForces:
     combined_fore_hind_thrust_force_on_paper_basis_n: float
     body_drag_proxy_force_n: float
     target_vertical_support_force_on_paper_basis_n: float
+    norberg_reference_mass_kg: float
+    norberg_reference_weight_n: float
+    paper_target_minus_norberg_weight_n: float
+    paper_target_to_norberg_weight_ratio: float
+    paper_target_matches_norberg_weight_within_5_percent: bool
+    norberg_mass_source_dataset_id: str
+    norberg_mass_source_url: str
     vertical_balance_residual_on_paper_basis_n: float
     thrust_minus_body_drag_proxy_residual_on_paper_basis_n: float
     body_drag_source_species: str
@@ -105,6 +112,18 @@ class DragonflyCFDForceScale:
             "Wang and Sun (2005) CFD model geometry: S_f=3.81 cm^2, "
             "S_h=5.26 cm^2, one forewing plus one hindwing; fixed coefficient basis"
         )
+        norberg = next(
+            (item for item in species.get("datasets", [])
+             if item.get("dataset_id") == "norberg_1975_kinematics_used_by_sun_lan_2004"),
+            None,
+        )
+        if norberg is None:
+            raise KeyError("Norberg Aeshna juncea mass/kinematics dataset is missing")
+        self.reference_mass_kg = _positive_finite(
+            "Norberg reference mass", norberg["sample_mass_kg"]
+        )
+        self.mass_source_dataset_id = norberg["dataset_id"]
+        self.mass_source_url = norberg["provenance"]["url"]
 
         # This follows the coefficient normalization literally. No factor of
         # two is inserted for the mirrored half-domain; see symmetry_note.
@@ -142,6 +161,24 @@ class DragonflyCFDForceScale:
             target_vertical_support_force_on_paper_basis_n=(
                 estimate.target_weight_balance_coefficient * scale
             ),
+            norberg_reference_mass_kg=self.reference_mass_kg,
+            norberg_reference_weight_n=self.reference_mass_kg * 9.80665,
+            paper_target_minus_norberg_weight_n=(
+                estimate.target_weight_balance_coefficient * scale
+                - self.reference_mass_kg * 9.80665
+            ),
+            paper_target_to_norberg_weight_ratio=(
+                estimate.target_weight_balance_coefficient * scale
+                / (self.reference_mass_kg * 9.80665)
+            ),
+            paper_target_matches_norberg_weight_within_5_percent=(
+                abs(
+                    estimate.target_weight_balance_coefficient * scale
+                    - self.reference_mass_kg * 9.80665
+                ) / (self.reference_mass_kg * 9.80665) <= 0.05
+            ),
+            norberg_mass_source_dataset_id=self.mass_source_dataset_id,
+            norberg_mass_source_url=self.mass_source_url,
             vertical_balance_residual_on_paper_basis_n=(
                 estimate.vertical_balance_coefficient_residual * scale
             ),
