@@ -340,7 +340,7 @@ The JSON header carries dataset identifiers, DOI/URL provenance, selected CFD ca
 Wang and Sun define their mean vertical/thrust coefficients with the normalization
 `0.5 * rho * U^2 * (S_f + S_h)`. Their model values are (U=2.5\,\mathrm{m/s}), (S_f=3.81\,\mathrm{cm^2}) and (S_h=5.26\,\mathrm{cm^2}), where each area is explicitly the planform area of **one** forewing or **one** hindwing. The code stores the combined reference area (9.07\times10^{-4}\,\mathrm{m^2}) separately from Grabow–Rüppell's population-level total wing-area samples.
 
-`aircraft/wildlife/dragonfly_force_scale.py` converts one selected CFD table estimate to newtons only when the caller supplies an explicit fluid density. It reports the force scale per coefficient, forewing/hindwing and total mean vertical/thrust forces, body-drag proxy, target support force and the balance residuals. The reference area is fixed to the published coefficient basis; the API intentionally rejects caller area overrides because multiplying the unchanged published coefficient by a different area would alter the force incorrectly. The caller supplies density only. It preserves the paper's central symmetry-plane description and applies **no extra symmetry multiplier**. This is dimensionalization of published mean coefficients, not a time-resolved aerodynamic model or a validated whole-animal load result; the right-half-domain/mirror convention must be checked before connecting it to a body FDM.
+`aircraft/wildlife/dragonfly_force_scale.py` converts one selected CFD table estimate to newtons only when the caller supplies an explicit fluid density. It reports the force scale per coefficient, forewing/hindwing forces, the combined forewing-plus-hindwing vertical/thrust forces on the paper's coefficient basis, the body-drag proxy, the target coefficient force and balance residuals. The reference area is fixed to the published coefficient basis; the API intentionally rejects caller area overrides because multiplying the unchanged published coefficient by a different area would alter the force incorrectly. The caller supplies density only. It preserves the paper's central symmetry-plane description and applies **no extra symmetry multiplier**. This is dimensionalization of published mean coefficients, not a time-resolved aerodynamic model or a validated whole-animal load result. Output names explicitly say 'paper basis'; the right-half-domain/mirror convention must be reconciled before connecting these values to a body FDM.
 
 Example:
 
@@ -354,7 +354,7 @@ forces = dimensionalize_cfd_point(
     advance_ratio=0.30,
     hindwing_phase_difference_deg=90.0,
 )
-print(forces.total_vertical_force_n, forces.total_thrust_force_n)
+print(forces.combined_fore_hind_vertical_force_on_paper_basis_n,\n      forces.combined_fore_hind_thrust_force_on_paper_basis_n)
 print(forces.symmetry_note)
 ```
 
