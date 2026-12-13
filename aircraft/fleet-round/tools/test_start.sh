@@ -3,7 +3,7 @@
 # Refuses to start if any fgfs is already running (one FlightGear at a time on this board).
 name="$1"; port=5511
 L=/tmp/fgfs-board.lock
-LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; lp=
 cleanup() {
   if [ -n "$lp" ]; then
