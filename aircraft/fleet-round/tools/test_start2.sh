@@ -30,9 +30,8 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 if [ "$2" = attach ]; then
   lp=$3
-elif [ "${FGFS_BOARD_LOCK_HELD:-0}" = 1 ]; then
-  # Batch runner owns the shared board lock; verify it exists and do not replace or release it.
-  if [ ! -s "$L" ]; then echo "BUSY: inherited board lock missing" > "$res"; exit 1; fi
+elif [ -n "${FGFS_BOARD_LOCK_TOKEN:-}" ] && [ "$(cat "$L" 2>/dev/null)" = "$FGFS_BOARD_LOCK_TOKEN" ]; then
+  # Parent runner owns the exact shared board lock; do not replace or release it.
   if pgrep -x fgfs >/dev/null; then echo "BUSY: another fgfs is running" > "$res"; exit 1; fi
   rm -f "$res"
   setsid ~/.local/bin/fgfs-mga "$name" fast --no-ffb --no-terrasync --no-photoscenery --input off -- \
