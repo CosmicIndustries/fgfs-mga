@@ -138,7 +138,12 @@ def run_case(altitude_ft: float, mach: float, requested_throttle: float, debug: 
 def pitch_trim_response(
     altitude_ft: float, mach: float, alpha_deg: float, command: float
 ):
-    """Measure alpha / pitch-trim response at a fixed high-q initial condition."""
+    """Measure pitch-trim response with JSBSim's actual suspended trim state.
+
+    FGTrim::DoTrim sets trim_status=true and suspends integration. The F-22
+    FCS detects simulation/dt == 0 and selects its direct-to-stabilator trim
+    path. This fixture reproduces that mode, rather than testing normal flight.
+    """
     f = make_fdm(altitude_ft, mach, alpha_deg)
     for engine in range(2):
         f[f"fcs/throttle-cmd-norm[{engine}]"] = 0.97
@@ -147,9 +152,17 @@ def pitch_trim_response(
         f.run()
         if min(value(f, f"propulsion/engine[{i}]/n2") for i in range(2)) >= 97.0:
             break
+
+    # Mirror FGTrim::DoTrim state entry.
+    f.set_trim_status(True)
+    f.suspend_integration()
+    f.run()
+
     f["fcs/pitch-trim-cmd-norm"] = command
     f.run()
     paths = (
+        "simulation/dt",
+        "fcs/trimming",
         "fcs/pitch-trim-cmd-norm",
         "fcs/pitch-trim-ff",
         "fcs/el-pitch-cmd",
@@ -157,17 +170,20 @@ def pitch_trim_response(
         "fcs/el-reg-scale",
         "fcs/elevator-pos-norm",
         "fcs/elevator-pos-rad",
+        "fcs/left-elevator-pos-rad",
+        "fcs/right-elevator-pos-rad",
         "accelerations/wdot-ft_sec2",
         "accelerations/qdot-rad_sec2",
         "aero/qbar-psf",
     )
-    values = " ".join(f"{path.rsplit('/', 1)[-1]}={value(f, path):.5f}" for path in paths)
+    values = " ".join(
+        f"{path.rsplit('/', 1)[-1]}={value(f, path):.5f}" for path in paths
+    )
     print(
         f"PITCH-TRIM-RESPONSE alt={altitude_ft:.0f}ft M={mach:.3f} "
         f"alpha_ic={alpha_deg:+.2f} command={command:+.2f} "
         f"alpha_live={value(f, 'aero/alpha-deg'):+.3f} "
-        f"theta={value(f, 'attitude/theta-deg'):+.3f} "
-        f"qbar={value(f, 'aero/qbar-psf'):.1f} {values}",
+        f"theta={value(f, 'attitude/theta-deg'):+.3f} {values}",
         flush=True,
     )
 
