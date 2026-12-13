@@ -71,6 +71,36 @@
       "validation": "traffic-identity-position-age-and-range"
     },
     {
+      "id": "engine-indication",
+      "label": "Generic engine indication base",
+      "functions": [
+        "engine-identity",
+        "sensor-quality",
+        "limits",
+        "normalization"
+      ],
+      "trainer_ids": [
+        "engine-limit-recognition",
+        "engine-sensor-failure"
+      ],
+      "validation": "source-identity-units-limit-and-failure"
+    },
+    {
+      "id": "display-system",
+      "label": "Display system and power state",
+      "functions": [
+        "display-power",
+        "brightness",
+        "page-state",
+        "data-health",
+        "annunciation"
+      ],
+      "trainer_ids": [
+        "display-power-failure"
+      ],
+      "validation": "power-cycle-startup-reset-and-failure"
+    },
+    {
       "id": "engine-indication-single",
       "label": "Single-engine indication",
       "functions": [
