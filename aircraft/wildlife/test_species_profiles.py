@@ -89,6 +89,8 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
         self.assertEqual(kinematics["wingbeat_frequency_hz"], 36.0)
         self.assertEqual(kinematics["hindwing_lead_phase_deg"], 180.0)
         self.assertEqual(kinematics["stroke_plane_angle_deg"], 60.0)
+        self.assertEqual(kinematics["stroke_angle_range_deg"], 60.0)
+        self.assertNotIn("stroke_amplitude_deg", kinematics)
         self.assertTrue(any("forward-flight" in item for item in species["not_yet_sourced"]))
 
     def test_specific_power_is_explicitly_a_model_output(self):
@@ -98,6 +100,8 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
         )
         power = species["datasets"][1]
         self.assertEqual(power["mass_specific_power_w_per_kg"], 37.0)
+        self.assertEqual(power["model_stroke_amplitude_phi_deg"], 69.0)
+        self.assertEqual(power["model_stroke_plane_angle_deg"], 52.0)
         self.assertEqual(power["provenance"]["type"], "published_model_output")
 
 
