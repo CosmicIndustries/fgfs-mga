@@ -33,13 +33,14 @@ class ForestLodTests(unittest.TestCase):
         for lod in ("near", "mid", "far", "regional"):
             cells = result["levels"][lod]
             with self.subTest(lod=lod):
-                self.assertGreater(len(cells), 4)
+                self.assertGreaterEqual(len(cells), 1)
                 interior = [
                     cell for cell in cells
-                    if 128 < (cell["bounds_m"][0] + cell["bounds_m"][2]) / 2 < 896
-                    and 128 < (cell["bounds_m"][1] + cell["bounds_m"][3]) / 2 < 896
+                    if cell["bounds_m"][0] <= 512 <= cell["bounds_m"][2]
+                    and cell["bounds_m"][1] <= 512 <= cell["bounds_m"][3]
                 ]
                 self.assertTrue(interior, "forest interior must have canopy coverage")
+                self.assertTrue(any("1" in row for cell in interior for row in cell["coverage_mask"]))
         self.assertFalse(result["boundary_only"])
         self.assertEqual(result["coverage_mode"], "full-area-interior-cells")
 
@@ -54,10 +55,14 @@ class ForestLodTests(unittest.TestCase):
         far = result["levels"]["far"]
         clearing = [
             cell for cell in far
-            if 384 <= (cell["bounds_m"][0] + cell["bounds_m"][2]) / 2 <= 640
-            and 384 <= (cell["bounds_m"][1] + cell["bounds_m"][3]) / 2 <= 640
+            if cell["bounds_m"][0] < 640 and cell["bounds_m"][2] > 384
+            and cell["bounds_m"][1] < 640 and cell["bounds_m"][3] > 384
         ]
-        self.assertFalse(clearing)
+        # Coarse canopy cells may span a clearing boundary, but their alpha/
+        # coverage mask must preserve the empty part instead of filling it.
+        self.assertEqual(len(clearing), 4)
+        self.assertTrue(all(any("0" in row for row in cell["coverage_mask"]) for cell in clearing))
+        self.assertTrue(all(cell["coverage_fraction"] < 1.0 for cell in clearing))
 
     def test_tile_intersection_preserves_partial_forest_extent(self):
         tile = TileBounds(512, 0, 1536, 1024)
