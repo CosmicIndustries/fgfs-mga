@@ -13,9 +13,10 @@ BACKUP_ROOT="${F22_BACKUP_ROOT:-$HOME/cosmic-fleet/f22}"
 [[ -d "$SRC/fgaddon" ]] || { echo "F-22 FGAddon source directory missing: $SRC/fgaddon" >&2; exit 1; }
 [[ -f "$SRC/f22-cosmic.xml" && ! -L "$SRC/f22-cosmic.xml" ]] || { echo "missing FDM source" >&2; exit 1; }
 [[ -f "$SRC/Engines/F119-PW-100-cosmic.xml" && ! -L "$SRC/Engines/F119-PW-100-cosmic.xml" ]] || { echo "missing engine source" >&2; exit 1; }
+[[ -f "$SRC/Engines/direct.xml" && ! -L "$SRC/Engines/direct.xml" ]] || { echo "missing direct thruster source" >&2; exit 1; }
 
-SRC_FILES=("$SRC/f22-cosmic.xml" "$SRC/Engines/F119-PW-100-cosmic.xml")
-REL_FILES=("f22-cosmic.xml" "Engines/F119-PW-100-cosmic.xml")
+SRC_FILES=("$SRC/f22-cosmic.xml" "$SRC/Engines/F119-PW-100-cosmic.xml" "$SRC/Engines/direct.xml")
+REL_FILES=("f22-cosmic.xml" "Engines/F119-PW-100-cosmic.xml" "Engines/direct.xml")
 while IFS= read -r -d '' src; do
   rel="${src#"$SRC/fgaddon/"}"
   [[ -n "$rel" ]] || continue
