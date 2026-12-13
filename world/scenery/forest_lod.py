@@ -58,6 +58,10 @@ class ForestPatch:
     landcover_source: str = "unspecified"
     canopy_height_source: str = "visual-biome-default-not-measured"
     canopy_density_source: str = "visual-biome-default-not-measured"
+    ground_elevation_m: float | None = None
+    vertical_datum: str | None = None
+    vertical_reference_frame: str | None = None
+    canopy_height_uncertainty_m: float | None = None
 
     def __post_init__(self) -> None:
         if not self.patch_id.strip():
@@ -81,6 +85,17 @@ class ForestPatch:
             raise ValueError("biome and texture_key must not be empty")
         if not self.landcover_source.strip() or not self.canopy_height_source.strip() or not self.canopy_density_source.strip():
             raise ValueError("forest source/provenance fields must not be empty")
+        if self.ground_elevation_m is not None:
+            object.__setattr__(self, "ground_elevation_m", _number("ground_elevation_m", self.ground_elevation_m))
+            if not self.vertical_datum or not self.vertical_reference_frame:
+                raise ValueError("ground elevation requires vertical datum and reference frame")
+        elif self.vertical_datum is not None or self.vertical_reference_frame is not None:
+            raise ValueError("vertical datum and reference frame require a ground elevation")
+        if self.canopy_height_uncertainty_m is not None:
+            object.__setattr__(
+                self, "canopy_height_uncertainty_m",
+                _positive("canopy_height_uncertainty_m", self.canopy_height_uncertainty_m),
+            )
 
 
 @dataclass(frozen=True)
@@ -128,6 +143,10 @@ class ForestCanopyCell:
     landcover_source: str
     canopy_height_source: str
     canopy_density_source: str
+    ground_elevation_m: float | None
+    vertical_datum: str | None
+    vertical_reference_frame: str | None
+    canopy_height_uncertainty_m: float | None
     deterministic_seed: int
     coverage_mask: tuple[str, ...]
 
@@ -359,6 +378,10 @@ def build_forest_tile(
                     landcover_source=patch.landcover_source,
                     canopy_height_source=patch.canopy_height_source,
                     canopy_density_source=patch.canopy_density_source,
+                    ground_elevation_m=patch.ground_elevation_m,
+                    vertical_datum=patch.vertical_datum,
+                    vertical_reference_frame=patch.vertical_reference_frame,
+                    canopy_height_uncertainty_m=patch.canopy_height_uncertainty_m,
                     deterministic_seed=_seed(patch.patch_id, level.name, i, j),
                     coverage_mask=mask,
                 ))
@@ -382,6 +405,10 @@ def build_forest_tile(
                 "landcover_source": cell.landcover_source,
                 "canopy_height_source": cell.canopy_height_source,
                 "canopy_density_source": cell.canopy_density_source,
+                "ground_elevation_m": cell.ground_elevation_m,
+                "vertical_datum": cell.vertical_datum,
+                "vertical_reference_frame": cell.vertical_reference_frame,
+                "canopy_height_uncertainty_m": cell.canopy_height_uncertainty_m,
                 "seed": cell.deterministic_seed,
                 "coverage_mask": list(cell.coverage_mask),
             }
@@ -412,6 +439,10 @@ def build_forest_tile(
         "landcover_source": patch.landcover_source,
         "canopy_height_source": patch.canopy_height_source,
         "canopy_density_source": patch.canopy_density_source,
+        "ground_elevation_m": patch.ground_elevation_m,
+        "vertical_datum": patch.vertical_datum,
+        "vertical_reference_frame": patch.vertical_reference_frame,
+        "canopy_height_uncertainty_m": patch.canopy_height_uncertainty_m,
         "levels": output,
         "empty_intersection": False,
     }
