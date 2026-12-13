@@ -170,6 +170,56 @@ Start with one bird and one insect flyable prototype: **house sparrow** and **dr
 - Predator escape respects turn/acceleration limits and does not tunnel through terrain.
 - Population, particle/model count and CPU time remain bounded on ROCK 5B+.
 
+## 9. Impact mechanics and collision consequences
+
+The wildlife system includes a separate impact-physics layer. Ambient and flyable entities use the same collision-event format, while the resolution depends on the entity LOD and the struck object.
+
+### Collision detection and contact
+
+- Use swept-volume/time-of-impact detection for fast small bodies; point sampling once per frame can miss an insect or bird passing through a wing or propeller between frames.
+- Use broad-phase spatial hashing to find candidate pairs, then more accurate sphere/capsule/convex or aircraft-component collision shapes at close range.
+- Resolve relative air/world velocity and contact normal. Wind changes the animal's air-relative flight mechanics, but collision uses the actual world-relative velocity of both colliding bodies.
+- Contact geometry must include the actual point of impact and lever arm for angular impulse. The initial reference solver is translational and point-mass only; it does not yet compute rotational impulse.
+- Record a deterministic event with timestamp, participants, species, masses, relative velocity, surface/component, contact normal, impulse, energy and scenario seed.
+
+### Physical quantities
+
+For a first rigid-body collision reference, the normal impulse is calculated from relative velocity, masses and coefficient of restitution:
+
+`J_n = -(1 + e) v_n / (1/m_a + 1/m_b)`
+
+The tangential impulse is limited by Coulomb friction:
+
+`|J_t| <= mu * J_n`
+
+This determines the post-impact translational velocities and dissipated kinetic energy for the simplified contact model. Average contact force is impulse divided by contact duration; peak force cannot be inferred without a validated force-time pulse. Structural damage must therefore not be assigned from an arbitrary “impact strength” slider.
+
+### Impact categories and effects
+
+| Event | Physical model | Possible simulator consequences |
+|---|---|---|
+| Bird vs. wing/fuselage/tail | Bird mass, impact point, local relative speed, surface normal, airframe local structure | Localized damage state, control-surface/skin penalty only when the aircraft-specific vulnerability data supports it |
+| Bird vs. windshield/canopy | Panel geometry, glass material/lamination, contact energy and angle | Visibility obstruction/crack/failure state; do not break glass from an unvalidated universal threshold |
+| Bird vs. propeller | Blade radius, rotation speed, phase, strike location and bird mass | Blade imbalance/damage, vibration, thrust degradation or shutdown if configured by a validated scenario |
+| Bird ingestion into turbine/engine | Ingestion geometry, engine type, mass/fragment distribution, compressor stages and engine response | Separate ingestion/failure scenario; do not approximate it as an ordinary fuselage collision impulse |
+| Insect vs. windshield/leading edge | Low mass, high relative speed, wet/dry material and contact area | Visual splatter/drag/visibility effect, usually no structural damage unless a validated model says otherwise |
+| Wildlife vs. wildlife | Two species' mass, inertia, body envelope and relative motion | Separation, injury/escape state or predation event; never teleport or instantly reverse velocity |
+| Wildlife vs. terrain/tree/building | Shape, material, contact normal, landing/perch state | Bounce/slide/landing, or injury/death state based on a species-specific threshold and scenario rules |
+
+### Aircraft damage integration
+
+FlightGear/JSBSim aircraft damage is not to be inferred from the reference point-impact solver alone. Each supported aircraft needs a component vulnerability map and an explicit response adapter. A strike can create a recorded event first; aircraft effects are then applied through validated, aircraft-specific properties or a dedicated damage model. Candidate effects include windshield visibility, local structural integrity, control response, propeller imbalance, engine vibration and engine failure. Use no effect where there is no supported damage path.
+
+Engine ingestion is a distinct physical event from a bird striking an external surface. A piston intake, tractor propeller, turbofan inlet and open rotor have different geometry and failure mechanisms. The model must not claim certified bird-strike compliance or reproduce certification-test outcomes without the relevant validated data.
+
+### Implemented reference code
+
+- `aircraft/wildlife/impact.py` now contains swept-sphere time-of-impact detection and a translational point-impact solver with restitution, Coulomb-limited friction, momentum conservation, energy loss and average contact force.
+- `aircraft/wildlife/test_impact.py` tests fast-crossing detection, no-contact cases, inelastic impact, a bird/aircraft mass-ratio example, momentum conservation, non-approaching bodies, friction limits and invalid inputs.
+- CI runs those tests alongside the wildlife game-theory tests.
+
+**Not yet implemented:** rotational contact impulses, aircraft-component collision meshes, flexible/deformable tissue or glass, propeller blade strikes, engine ingestion, per-aircraft damage adapters, wildlife injury states, particle debris, and live FlightGear/JSBSim integration. The solver currently operates as a standalone physics reference, not as a live simulator subsystem.
+
 ## 8. Implemented research code (not yet connected to FlightGear)
 
 The branch now contains a pure-Python game-theory kernel at `aircraft/wildlife/ecology.py` with unit tests at `aircraft/wildlife/test_ecology.py`. It implements:
