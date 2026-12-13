@@ -58,6 +58,7 @@ class WingbeatRig:
         channels: tuple[WingbeatChannelProfile, ...],
         *,
         initial_phase_deg: float = 0.0,
+        metadata: Mapping[str, str] | None = None,
     ) -> None:
         if not channels:
             raise ValueError("at least one wingbeat channel is required")
@@ -68,6 +69,10 @@ class WingbeatRig:
         if not math.isfinite(phase):
             raise ValueError("initial_phase_deg must be finite")
         self.channels = tuple(channels)
+        self.metadata = dict(metadata or {})
+        if any(not isinstance(key, str) or not isinstance(value, str)
+               for key, value in self.metadata.items()):
+            raise ValueError("rig metadata keys and values must be strings")
         self._phase_rad = {
             channel.name: math.radians(phase + channel.phase_offset_deg) % (2.0 * math.pi)
             for channel in self.channels
@@ -127,7 +132,78 @@ class WingbeatRig:
             WingbeatChannelProfile("hind-left", frequency, amplitude, stroke_plane, hind_phase),
             WingbeatChannelProfile("hind-right", frequency, amplitude, stroke_plane, hind_phase),
         )
-        return cls(channels)
+        provenance = dataset.get("provenance", {})
+        return cls(
+            channels,
+            metadata={
+                "species_id": species_id,
+                "dataset_id": dataset_id,
+                "condition": str(dataset.get("condition", "")),
+                "provenance_url": str(provenance.get("url", "")),
+                "animation_parameter_source": "published_kinematic_dataset",
+            },
+        )
+
+    @classmethod
+    def from_single_pair_frequency_dataset(
+        cls,
+        registry_path: str | Path,
+        *,
+        species_id: str,
+        dataset_id: str,
+        visual_amplitude_deg: float,
+        visual_stroke_plane_angle_deg: float,
+    ) -> "WingbeatRig":
+        """Build a two-wing visualization using only a published frequency.
+
+        Stroke amplitude and stroke-plane angle are explicit visualization
+        parameters supplied by the caller because the selected dataset does
+        not report them. They must not be treated as measured species values.
+        """
+        with Path(registry_path).open("r", encoding="utf-8") as stream:
+            registry = json.load(stream)
+        if registry.get("schema_version") != 1:
+            raise ValueError("unsupported species registry schema")
+        species = next(
+            (item for item in registry.get("species", [])
+             if item.get("species_id") == species_id),
+            None,
+        )
+        if species is None:
+            raise KeyError(f"unknown species_id: {species_id}")
+        dataset = next(
+            (item for item in species.get("datasets", [])
+             if item.get("dataset_id") == dataset_id),
+            None,
+        )
+        if dataset is None:
+            raise KeyError(f"unknown dataset_id: {dataset_id}")
+        if "wingbeat_frequency_mean_hz" in dataset:
+            frequency = float(dataset["wingbeat_frequency_mean_hz"])
+        elif "wingbeat_frequency_hz" in dataset:
+            frequency = float(dataset["wingbeat_frequency_hz"])
+        else:
+            raise ValueError("dataset does not contain a published wingbeat frequency")
+        amplitude = float(visual_amplitude_deg)
+        stroke_plane = float(visual_stroke_plane_angle_deg)
+        # WingbeatChannelProfile validates finite frequency, amplitude and plane.
+        channels = (
+            WingbeatChannelProfile("left", frequency, amplitude, stroke_plane, 0.0),
+            WingbeatChannelProfile("right", frequency, amplitude, stroke_plane, 0.0),
+        )
+        provenance = dataset.get("provenance", {})
+        return cls(
+            channels,
+            metadata={
+                "species_id": species_id,
+                "dataset_id": dataset_id,
+                "condition": str(dataset.get("condition", "")),
+                "provenance_url": str(provenance.get("url", "")),
+                "animation_parameter_source": "caller_configured_visual_parameters",
+                "visual_amplitude_deg": str(amplitude),
+                "visual_stroke_plane_angle_deg": str(stroke_plane),
+            },
+        )
 
     def sample(self) -> tuple[WingbeatPose, ...]:
         """Return the instantaneous sinusoidal pose without advancing phase."""
