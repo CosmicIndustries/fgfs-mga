@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Static safety guard for the board-only F-22 test harness.
 set -Eeuo pipefail
-REPO="$(cd -- "$(dirname -- "$0")/../../.." && pwd)"
+REPO="$(cd -- "$(dirname -- "$0")/../../../../.." && pwd)"
 SCRIPT="$REPO/aircraft/next-gen/f22/board/f22test.sh"
 bash -n "$SCRIPT"
 grep -Fq 'setsid timeout 125 fgfs-mga' "$SCRIPT"
