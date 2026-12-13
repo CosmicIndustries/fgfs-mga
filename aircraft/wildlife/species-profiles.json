@@ -141,6 +141,59 @@
           "mean_flapping_angle_hindwing_deg": 17.5
         },
         {
+          "dataset_id": "grabow_ruppell_1995_morphology_by_sex",
+          "condition": "Adult Aeshna juncea specimens collected in northern Germany and southern France; sex-separated morphology samples",
+          "sample_sizes": {
+            "male": 10,
+            "female": 8
+          },
+          "measurements": {
+            "male": {
+              "body_mass_mean_mg": 753,
+              "body_mass_sd_mg": 32,
+              "total_wing_area_mean_cm2": 19.9,
+              "total_wing_area_sd_cm2": 1.18,
+              "mass_wing_loading_mean_mg_per_cm2": 37.9,
+              "mass_wing_loading_sd_mg_per_cm2": 2.53,
+              "right_forewing_length_mean_cm": 4.65,
+              "right_forewing_length_sd_cm": 0.14,
+              "aspect_ratio": 4.3,
+              "derived_mass_wing_loading_mean_kg_per_m2": 0.379,
+              "derived_weight_wing_loading_mean_N_per_m2": 3.716
+            },
+            "female": {
+              "body_mass_mean_mg": 836,
+              "body_mass_sd_mg": 77,
+              "total_wing_area_mean_cm2": 21.6,
+              "total_wing_area_sd_cm2": 1.3,
+              "mass_wing_loading_mean_mg_per_cm2": 38.7,
+              "mass_wing_loading_sd_mg_per_cm2": 2.77,
+              "right_forewing_length_mean_cm": 4.73,
+              "right_forewing_length_sd_cm": 0.14,
+              "aspect_ratio": 4.14,
+              "derived_mass_wing_loading_mean_kg_per_m2": 0.387,
+              "derived_weight_wing_loading_mean_N_per_m2": 3.795
+            }
+          },
+          "derived_value_notes": [
+            "The published table reports wing loading in mg/cm^2. SI mass loading is computed with 1 mg/cm^2 = 0.01 kg/m^2; weight loading multiplies by standard gravity 9.80665 m/s^2.",
+            "Mean mass and wing area are reported separately; the table's reported wing-loading mean is retained as the authoritative sample statistic rather than recomputed from rounded means.",
+            "Aspect ratio is reproduced from the source's definition, which excludes body spread from span."
+          ],
+          "provenance": {
+            "type": "published_measurement",
+            "bibliographic_reference": "Grabow, K. and Rüppell, G. (1995), Wing loading in relation to size and flight characteristics of European Odonata, Odonatologica 24(2), 175–186, Table I.",
+            "doi": null,
+            "url": "https://natuurtijdschriften.nl/pub/592118/OJIOS1995024002002.pdf"
+          },
+          "limitations": [
+            "These are adult morphology samples, not flight-performance measurements.",
+            "The samples were collected in northern Germany and southern France; the paper combines populations in its table.",
+            "Sex-dependent mass and wing loading differ; do not collapse male and female records into one universal individual.",
+            "The measured morphology does not establish cruise speed, maximum airspeed, acceleration, turn rate, stall speed or aerodynamic coefficients."
+          ]
+        },
+        {
           "dataset_id": "sun_lan_2004_hovering_model_parameters_and_output",
           "condition": "Published CFD model parameter choices and computational hovering-power result, using Norberg's measured kinematics as source data",
           "model_stroke_amplitude_phi_deg": 69,
