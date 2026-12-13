@@ -18,7 +18,7 @@ from typing import Mapping
 class WingbeatChannelProfile:
     name: str
     frequency_hz: float
-    stroke_amplitude_deg: float
+    stroke_half_range_deg: float
     stroke_plane_angle_deg: float
     phase_offset_deg: float = 0.0
     mean_flapping_angle_deg: float = 0.0
@@ -130,7 +130,12 @@ class WingbeatRig:
                 f"dataset cannot define a four-wing oscillator; missing: {', '.join(missing)}"
             )
         frequency = float(dataset["wingbeat_frequency_hz"])
-        amplitude = float(dataset["stroke_amplitude_phi_deg"])
+        # Wang & Sun Eq. (6): U = 2 Phi n r2 and
+        # phi_dot = (0.5*pi*U/r2) sin(...). Integrating over phase makes
+        # Phi the end-to-end angular excursion per half-stroke, so the
+        # sinusoidal position about its mean has half-range Phi/2.
+        source_excursion = float(dataset["stroke_amplitude_phi_deg"])
+        amplitude = source_excursion / 2.0
         stroke_plane = float(dataset["stroke_plane_angle_deg"])
         fore_mean = float(dataset["mean_flapping_angle_forewing_deg"])
         hind_mean = float(dataset["mean_flapping_angle_hindwing_deg"])
@@ -152,6 +157,9 @@ class WingbeatRig:
                 "provenance_doi": str(provenance.get("doi", "")),
                 "animation_parameter_source": "published_kinematic_dataset",
                 "stroke_amplitude_source": "Norberg 1975 measured hovering kinematics",
+                "source_stroke_excursion_phi_deg": str(source_excursion),
+                "derived_sinusoidal_half_range_deg": str(amplitude),
+                "stroke_position_model": "mean_angle - (Phi/2)*cos(2*pi*n*t + phase)",
                 "forewing_mean_flapping_angle_deg": str(fore_mean),
                 "hindwing_mean_flapping_angle_deg": str(hind_mean),
                 "wing_motion_model": "symmetric sinusoidal angle approximation; no pitch-flip aerodynamics",
@@ -165,12 +173,12 @@ class WingbeatRig:
         *,
         species_id: str,
         dataset_id: str,
-        visual_amplitude_deg: float,
+        visual_half_range_deg: float,
         visual_stroke_plane_angle_deg: float,
     ) -> "WingbeatRig":
         """Build a two-wing visualization using only a published frequency.
 
-        Stroke amplitude and stroke-plane angle are explicit visualization
+        Sinusoidal half-range and stroke-plane angle are explicit visualization
         parameters supplied by the caller because the selected dataset does
         not report them. They must not be treated as measured species values.
         """
@@ -198,7 +206,7 @@ class WingbeatRig:
             frequency = float(dataset["wingbeat_frequency_hz"])
         else:
             raise ValueError("dataset does not contain a published wingbeat frequency")
-        amplitude = float(visual_amplitude_deg)
+        amplitude = float(visual_half_range_deg)
         stroke_plane = float(visual_stroke_plane_angle_deg)
         # WingbeatChannelProfile validates finite frequency, amplitude and plane.
         channels = (
@@ -232,9 +240,9 @@ class WingbeatRig:
                     channel=channel.name,
                     phase_deg=math.degrees(phase) % 360.0,
                     stroke_angle_deg=(
-                        channel.mean_flapping_angle_deg + amplitude * math.sin(phase)
+                        channel.mean_flapping_angle_deg - amplitude * math.cos(phase)
                     ),
-                    stroke_rate_deg_s=amplitude * omega * math.cos(phase),
+                    stroke_rate_deg_s=amplitude * omega * math.sin(phase),
                     stroke_plane_angle_deg=channel.stroke_plane_angle_deg,
                     mean_flapping_angle_deg=channel.mean_flapping_angle_deg,
                 )
