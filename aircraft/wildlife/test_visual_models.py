@@ -163,6 +163,55 @@ class WildlifeMeshAssetTests(unittest.TestCase):
         }
         self.assertTrue(required.issubset(parsed["names"]))
 
+    def test_european_starling_mesh_has_articulated_wings_tail_and_bill(self):
+        asset = next(x for x in MANIFEST["assets"] if x["asset_id"] == "european-starling")
+        parsed = parse_ac3d(MODEL_ROOT / asset["mesh_ac"])
+        required = {
+            "StarlingBody", "StarlingHead", "StarlingBeak", "StarlingTailBase",
+            "StarlingWingMeshleft", "StarlingWingMeshright",
+            "WingRootLeft", "WingPitchLeft", "WingRootRight", "WingPitchRight",
+        }
+        self.assertTrue(required.issubset(parsed["names"]))
+        self.assertGreater(parsed["vertices"], 100)
+        self.assertGreater(parsed["faces"], 100)
+
+    def test_big_brown_bat_mesh_has_membranes_fingers_and_ears(self):
+        asset = next(x for x in MANIFEST["assets"] if x["asset_id"] == "big-brown-bat")
+        parsed = parse_ac3d(MODEL_ROOT / asset["mesh_ac"])
+        required = {
+            "BigBrownBatBody", "BigBrownBatHead", "BigBrownBatEarLeft",
+            "BigBrownBatEarRight", "BigBrownBatMembraneleft",
+            "BigBrownBatMembraneright", "WingRootLeft", "WingPitchLeft",
+            "WingRootRight", "WingPitchRight",
+        }
+        self.assertTrue(required.issubset(parsed["names"]))
+        self.assertGreater(parsed["vertices"], 100)
+        self.assertGreater(parsed["faces"], 100)
+
+    def test_noctuid_moth_has_four_distinct_articulated_wings(self):
+        asset = next(x for x in MANIFEST["assets"] if x["asset_id"] == "noctuid-moth")
+        parsed = parse_ac3d(MODEL_ROOT / asset["mesh_ac"])
+        required = {
+            "NoctuidMothThorax", "NoctuidMothAbdomen",
+            "ForeWingRootLeft", "ForeWingPitchLeft",
+            "ForeWingRootRight", "ForeWingPitchRight",
+            "HindWingRootLeft", "HindWingPitchLeft",
+            "HindWingRootRight", "HindWingPitchRight",
+        }
+        self.assertTrue(required.issubset(parsed["names"]))
+        self.assertGreater(parsed["vertices"], 100)
+        self.assertGreater(parsed["faces"], 100)
+
+    def test_dusk_foraging_asset_tags_are_explicitly_behavior_metadata(self):
+        by_id = {asset["asset_id"]: asset for asset in MANIFEST["assets"]}
+        self.assertIn("insectivorous", by_id["european-starling"]["behavior_tags"])
+        self.assertIn("dusk-active", by_id["european-starling"]["behavior_tags"])
+        self.assertIn("crepuscular", by_id["big-brown-bat"]["behavior_tags"])
+        self.assertIn("dusk-prey", by_id["noctuid-moth"]["behavior_tags"])
+        for asset_id in ("european-starling", "big-brown-bat", "noctuid-moth"):
+            with self.subTest(asset=asset_id):
+                self.assertIn("ecology-intent-only", by_id[asset_id].get("behavior_status", "ecology-intent-only"))
+
     def test_render_policy_does_not_allow_near_mid_sprites(self):
         policy = MANIFEST["rendering_policy"]
         self.assertEqual(policy["near_range"], "articulated_3d_mesh")
