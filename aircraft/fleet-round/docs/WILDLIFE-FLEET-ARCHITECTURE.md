@@ -248,8 +248,8 @@ The initial data registry is `aircraft/wildlife/species-profiles.json`. It inten
 
 ### Common hawker dragonfly (*Aeshna juncea*)
 
-- The 2004 computational hovering study uses Norberg's published kinematics and morphology: 754 mg sample mass; fore/hindwing lengths 4.74/4.60 cm; mean fore/hind chord 0.81/1.12 cm; 36 Hz wingbeat frequency; approximately 60° stroke-plane angle; approximately 180° hindwing phase lead.
-- The same paper reports 37 W/kg mass-specific power as a computational aerodynamic result. That is not a directly measured metabolic-power value or a general flight-power limit.
+- Norberg's 1975 free-hovering observations (reproduced by the 2004 computational study) report 754 mg sample mass; fore/hindwing lengths 4.74/4.60 cm; mean fore/hind chord 0.81/1.12 cm; approximately 36 Hz; approximately 60° stroke-plane angle; approximately 60° stroke-angle excursion; and approximately 180° hindwing phase lead.
+- Sun and Lan's 2004 CFD model uses its own parameters (Φ=69°, β=52°) and reports 37 W/kg mass-specific aerodynamic power. The model's parameter choices are stored separately from Norberg's measured ~60° stroke angle and ~60° stroke plane. The power is a computational aerodynamic result, not a directly measured metabolic-power value or a general flight-power limit.
 - This is hovering data. It does not establish forward-flight speed, maximum turn rate, acceleration, or transition performance. Four-wing phasing and unsteady aerodynamics are material, so a simple fixed-wing polar is insufficient.
 - Sources: [Sun and Lan, Journal of Experimental Biology (2004)](https://doi.org/10.1242/jeb.00969); [PubMed record](https://pubmed.ncbi.nlm.nih.gov/15107443/).
 
@@ -257,7 +257,7 @@ The registry deliberately leaves `flight_envelope_limits` unset for both species
 
 ### Kinematic wingbeat driver
 
-`aircraft/wildlife/wingbeat.py` converts source-backed frequency, stroke amplitude, stroke-plane angle and hindwing phase into deterministic periodic wing-angle and angular-rate signals. For *Aeshna juncea*, it creates four channels (left/right forewing and hindwing), with the hindwing pair offset by the reported 180° phase relationship. The current sinusoid is a phase/animation baseline, not a faithful measured wing trajectory; stroke reversal, spanwise twist, angle-of-attack schedule, wing deformation, unsteady aerodynamics and net force/moment integration remain unimplemented. For the house sparrow, a two-channel left/right animation can use the published takeoff frequency only when the caller explicitly supplies visual stroke amplitude and plane angle; those are tagged as caller-configured, not measured species values.
+`aircraft/wildlife/wingbeat.py` converts source-backed frequency, stroke-angle excursion, stroke-plane angle and hindwing phase into deterministic periodic wing-angle and angular-rate signals. For *Aeshna juncea*, it creates four channels (left/right forewing and hindwing), with the hindwing pair offset by the reported 180° phase relationship. It uses half the approximately 60° reported stroke excursion as the amplitude of an illustrative symmetric sinusoid; this is a visualization convention, not a measured continuous trajectory. Stroke reversal, spanwise twist, angle-of-attack schedule, wing deformation, unsteady aerodynamics and net force/moment integration remain unimplemented. For the house sparrow, a two-channel left/right animation can use the published takeoff frequency only when the caller explicitly supplies visual stroke amplitude and plane angle; those are tagged as caller-configured, not measured species values.
 
 `test_wingbeat.py` verifies data-driven setup, four-wing phase offsets, periodic advance, deterministic replay and rejection of incomplete profiles. This still does not make either species flyable.
 
