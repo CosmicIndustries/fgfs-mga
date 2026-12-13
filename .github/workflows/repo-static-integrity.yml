@@ -116,6 +116,9 @@ jobs:
 
       - name: Test checklist window timer cleanup
         run: python launcher/addons/tests/test_checklist_contract.py
+
+      - name: Test PA28 patcher transaction and backups
+        run: python launcher/aircraft/tests/test_pa28_patchers.py
       - name: Test root-bound FGData shader and font patchers
         run: python launcher/tools/tests/test-patch-ownership.py
 
