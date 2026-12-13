@@ -199,3 +199,16 @@ This validates software behavior and internal consistency only. It does not esta
 ## Interpretation
 
 This subsystem is a comparative research and simulation framework under development. Its present strengths are source traceability, explicit uncertainty, modular reference calculations and testable software components. Its current limits are incomplete species coverage, incomplete physical coupling and lack of end-to-end runtime validation. Both statements should remain visible as the project evolves.
+
+
+## Runtime population safety and energy lifecycle (Dec 13 2026)
+
+The ambient-agent update now has explicit hard work ceilings via `PopulationBudget`:
+- Maximum agents per population frame.
+- Maximum occupied spatial-hash cells.
+- Maximum grid cells visited by any neighbor query.
+- Maximum candidate agent visits per query.
+
+Exceeding a ceiling raises `PopulationBudgetExceeded` and fails the frame closed; it does not silently truncate neighbors and bias steering. The default ceilings (512 agents, 512 occupied cells, 27 query cells and 96 candidate visits) are conservative software guardrails, **not** ROCK 5B+ frame-time measurements or a validated optimum. Target-board profiling is still required before setting production budgets or adding near/mid/far update cadence.
+
+Agent energy now has an explicit `powered` / `depleted` / `inactive` state. When an agent exhausts its modeled energy, it is removed from the active population and its velocity is cleared; it no longer remains active and visibly frozen. This is a lifecycle safety transition, not a biological recovery model. A species-calibrated glide, landing/perching and rest/relaunch cycle still requires measured glide/sink, energy and recovery parameters; none are invented here.
