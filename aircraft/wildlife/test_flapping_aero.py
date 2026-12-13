@@ -125,7 +125,7 @@ class FlappingAeroTests(unittest.TestCase):
                 hinge_position_body_m=(0, 0, 0),
                 span_axis_body=(0, 1, 0),
                 stroke_axis_body=(1, 0, 0),
-                chord_axis_body=(1, 0, 0),
+                chord_axis_body=(0, 1, 0),
                 normal_axis_body=(0, 0, 1),
                 stroke_angle_deg=0,
                 stroke_rate_deg_s=0,
