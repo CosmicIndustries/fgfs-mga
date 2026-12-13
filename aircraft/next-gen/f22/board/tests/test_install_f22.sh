@@ -69,4 +69,18 @@ if F22_DEST="$DST3" F22_BACKUP_ROOT="$T/backups-link" bash "$INSTALLER" "$SRC" >
 fi
 [[ ! -e "$T/outside/F-22-cosmic-Model.xml" ]] || { echo "FAIL: installer wrote through symlink" >&2; exit 1; }
 
+
+# A symlinked destination root is rejected before any writes.
+DST4="$T/destination-root-link"
+REAL4="$T/destination-root-target"
+mkdir -p "$REAL4/Engines" "$REAL4/Models"
+ln -s "$REAL4" "$DST4"
+if F22_DEST="$DST4" F22_BACKUP_ROOT="$T/backups-root-link" bash "$INSTALLER" "$SRC" > "$T/root-link.log" 2>&1; then
+  echo "FAIL: symlinked destination root was accepted" >&2
+  exit 1
+fi
+[[ ! -e "$REAL4/f22-cosmic.xml" && ! -e "$REAL4/Engines/F119-PW-100-cosmic.xml" ]] || {
+  echo "FAIL: installer wrote through symlinked destination root" >&2
+  exit 1
+}
 echo "F-22 installer backup and rollback tests passed."
