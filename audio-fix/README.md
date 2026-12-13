@@ -20,7 +20,16 @@ Files on the board
 Undo
 - ~/.local/bin/audio-fix-undo   (watchdog + HDMI rule)
 - pactl set-default-sink effect_input.virtual-surround-kemar   (surround back as default)
-- sudo rm -rf /lib/modules/6.1.84-9-rk2410   (driver copy; only if you stop booting that kernel)
+- The driver copy is not removed automatically. Only after confirming the directory has not since been populated or changed by a package manager, move it out of the module path (do not delete it):
+
+  ```bash
+  sudo test "$(uname -r)" != 6.1.84-9-rk2410
+  sudo mkdir -p /var/backups/fgfs-mga-audio-fix
+  sudo mv /lib/modules/6.1.84-9-rk2410 "/var/backups/fgfs-mga-audio-fix/6.1.84-9-rk2410-$(date +%Y%m%d-%H%M%S)"
+  sudo depmod -a
+  ```
+
+  This keeps a recoverable copy. Do not run the move if that kernel is active or if another package has since populated the directory.
 
 Not tested / open
 - Watchdog tested only on a fake card, not on a real freeze. Cause of the 22 Nov freeze unknown (no kernel log access).
