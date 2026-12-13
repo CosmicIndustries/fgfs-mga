@@ -234,15 +234,17 @@ def main():
                 flush=True,
             )
     print(f"TRIM-SWEEP SUMMARY: {passed}/{len(cases)} cases converged", flush=True)
-    print("ALPHA / PITCH-TRIM RESPONSE MATRIX:", flush=True)
-    for alpha in (-1.0, -0.75, -0.54, -0.25, 0.0, 0.5, 1.0):
-        for command in (-1.0, 0.0, 1.0):
+    print("ALPHA / PITCH-TRIM RESPONSE MATRIX (fine trim resolution):", flush=True)
+    # The broad ±1.0 commands only demonstrate actuator saturation. Resolve the
+    # small trim-command region around the candidate Wdot-zero angle instead.
+    for alpha in (-0.60, -0.56, -0.54, -0.52, -0.50):
+        for command in (-0.020, -0.010, -0.005, 0.0, 0.005, 0.010, 0.020):
             try:
                 pitch_trim_response(3000, 1.15, alpha, command)
             except Exception as exc:
                 print(
-                    f"ALPHA-PITCH-RESPONSE ERROR alpha={alpha:+.2f} "
-                    f"command={command:+.2f}: {type(exc).__name__}: {exc}",
+                    f"ALPHA-PITCH-RESPONSE ERROR alpha={alpha:+.3f} "
+                    f"command={command:+.3f}: {type(exc).__name__}: {exc}",
                     flush=True,
                 )
     # Diagnostic characterization is deliberately non-gating; the primary
