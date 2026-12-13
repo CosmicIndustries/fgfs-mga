@@ -15,7 +15,7 @@ ROOT = ""
 MODEL = ""
 
 
-def make_fdm(altitude_ft: float, mach: float):
+def make_fdm(altitude_ft: float, mach: float, alpha_deg: float | None = None):
     f = jsbsim.FGFDMExec(ROOT, None)
     f.set_debug_level(0)
     model_root = f"aircraft/{MODEL}"
@@ -26,6 +26,8 @@ def make_fdm(altitude_ft: float, mach: float):
     f["ic/mach"] = mach
     f["ic/gamma-deg"] = 0.0
     f["ic/psi-true-deg"] = 270.0
+    if alpha_deg is not None:
+        f["ic/alpha-deg"] = alpha_deg
     f["fcs/gear-cmd-norm"] = 0.0
     f["gear/gear-cmd-norm"] = 0.0
     f.run_ic()
@@ -133,9 +135,11 @@ def run_case(altitude_ft: float, mach: float, requested_throttle: float, debug: 
     return status == "PASS"
 
 
-def pitch_trim_response(altitude_ft: float, mach: float, command: float):
-    """Check whether a trim-command sweep reaches the stabilator in the FCS."""
-    f = make_fdm(altitude_ft, mach)
+def pitch_trim_response(
+    altitude_ft: float, mach: float, alpha_deg: float, command: float
+):
+    """Measure alpha / pitch-trim response at a fixed high-q initial condition."""
+    f = make_fdm(altitude_ft, mach, alpha_deg)
     for engine in range(2):
         f[f"fcs/throttle-cmd-norm[{engine}]"] = 0.97
     start = f.get_sim_time()
@@ -160,7 +164,10 @@ def pitch_trim_response(altitude_ft: float, mach: float, command: float):
     values = " ".join(f"{path.rsplit('/', 1)[-1]}={value(f, path):.5f}" for path in paths)
     print(
         f"PITCH-TRIM-RESPONSE alt={altitude_ft:.0f}ft M={mach:.3f} "
-        f"command={command:+.2f} {values}",
+        f"alpha_ic={alpha_deg:+.2f} command={command:+.2f} "
+        f"alpha_live={value(f, 'aero/alpha-deg'):+.3f} "
+        f"theta={value(f, 'attitude/theta-deg'):+.3f} "
+        f"qbar={value(f, 'aero/qbar-psf'):.1f} {values}",
         flush=True,
     )
 
@@ -206,14 +213,14 @@ def main():
                 flush=True,
             )
     print(f"TRIM-SWEEP SUMMARY: {passed}/{len(cases)} cases converged", flush=True)
-    print("PITCH-TRIM RESPONSE MATRIX:", flush=True)
-    for altitude, mach in ((3000, 1.15), (5000, 1.19)):
+    print("ALPHA / PITCH-TRIM RESPONSE MATRIX:", flush=True)
+    for alpha in (-1.0, -0.75, -0.54, -0.25, 0.0, 0.5, 1.0):
         for command in (-1.0, 0.0, 1.0):
             try:
-                pitch_trim_response(altitude, mach, command)
+                pitch_trim_response(3000, 1.15, alpha, command)
             except Exception as exc:
                 print(
-                    f"PITCH-TRIM-RESPONSE ERROR alt={altitude}ft M={mach:.3f} "
+                    f"ALPHA-PITCH-RESPONSE ERROR alpha={alpha:+.2f} "
                     f"command={command:+.2f}: {type(exc).__name__}: {exc}",
                     flush=True,
                 )
