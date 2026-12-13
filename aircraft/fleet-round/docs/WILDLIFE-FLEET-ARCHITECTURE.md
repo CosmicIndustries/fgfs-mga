@@ -318,6 +318,24 @@ The four-wing translation/pitch composition now lives in `aircraft/wildlife/drag
 
 `test_dragonfly_kinematics.py` verifies the 180° hover case, a 90° non-hover CFD phase override, synchronized time advancement, and rejection of unsupported phase values or mismatched frequencies. The full pipeline test does not validate aerodynamic force, structural response or actual FlightGear rendering.
 
+### One-cycle kinematics export
+
+`aircraft/wildlife/export_dragonfly_kinematics.py` samples a complete wingbeat cycle and writes a deterministic JSON asset for downstream visualization. It accepts one published Wang–Sun advance ratio and one of the four tabulated hindwing phase differences, and emits per-frame translation position/rate plus physical pitch, acute plane angle, signed stroke-relative AoA, pitch rate, reversal state and the 24%-chord pitch-axis station for fore-left, fore-right, hind-left and hind-right wings.
+
+Example:
+
+```bash
+cd aircraft/wildlife
+python3 export_dragonfly_kinematics.py \
+  --advance-ratio 0.30 \
+  --hindwing-phase-deg 90 \
+  --frames-per-cycle 144 \
+  --output /tmp/aeshna-juncea-forward-kinematics.json
+```
+
+The JSON header carries dataset identifiers, DOI/URL provenance, selected CFD case, frequency, cycle period, sample interval and non-flight-dynamics limitations. It is a prescribed kinematics/animation export—not an FDM state history, CFD re-simulation, lift/thrust calculation, or measured flight envelope. `test_export_dragonfly_kinematics.py` checks repeatable one-cycle sampling, four-wing completeness, shared fore/hind phase selection, CLI output and explicit limitations.
+
+
 
 ### Twilight ecology reference
 
