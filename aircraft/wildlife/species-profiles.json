@@ -537,6 +537,12 @@
             },
             "caveat": "These are CFD force-balance solutions for the model configuration, not independent experimental observations.",
             "coefficient_sum_note": "Component and total coefficients are rounded independently in the published table; their sums may differ by the displayed rounding amount."
+          },
+          "required_weight_balance_coefficient": 1.35,
+          "iteration_target_tolerances": {
+            "vertical_force_coefficient_absolute_error_lt": 0.05,
+            "body_drag_coefficient_absolute_error_approx_lt": 0.01,
+            "note": "The paper says solutions are iterated until vertical error <0.05 and body-drag coefficient error <~0.01; it reports that in most cases the drag error is <0.005. These are CFD convergence targets, not independent validation tolerances."
           }
         }
       ],
