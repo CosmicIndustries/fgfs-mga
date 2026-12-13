@@ -276,8 +276,11 @@ def export_flightgear_forest_tile(
         return {}
 
     patch_key = _safe_token(patch.patch_id)
+    geometry_identity = hashlib.sha256(
+        repr((patch.exterior, patch.holes, patch.canopy_height_m, patch.canopy_density)).encode("utf-8")
+    ).hexdigest()[:8]
     digest = hashlib.blake2b(
-        f"{patch.patch_id}|{origin_x:.3f}|{origin_y:.3f}|{lon:.7f}|{lat:.7f}".encode("utf-8"),
+        f"{patch.patch_id}|{geometry_identity}|{origin_x:.3f}|{origin_y:.3f}|{lon:.7f}|{lat:.7f}".encode("utf-8"),
         digest_size=4,
     ).hexdigest()
     prefix = f"forest_{patch_key}_{digest}"
