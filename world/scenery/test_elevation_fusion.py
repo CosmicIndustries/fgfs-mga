@@ -99,15 +99,25 @@ class ElevationFusionTests(unittest.TestCase):
             sample(f"lidar-{i}", i * 10 + 0.2, 0.1, 99.0 + i * 0.01, "lidar", "lidar_ground")
             for i in range(4)
         ]
+        normalized_controls = [
+            normalize_height(
+                item, target_vertical_datum=NAVD88, target_reference_frame=FRAME
+            )
+            for item in controls
+        ]
+        normalized_source = [
+            normalize_height(
+                item, target_vertical_datum=NAVD88, target_reference_frame=FRAME
+            )
+            for item in source
+        ]
         correction = estimate_ground_bias(
-            gnss_controls=controls, source_ground=source,
+            gnss_controls=normalized_controls, source_ground=normalized_source,
             source_sensor="lidar", source_id="lidar-a",
             target_vertical_datum=NAVD88, max_match_distance_m=1,
         )
         self.assertAlmostEqual(correction.bias_to_add_m, 1.0, places=5)
-        fixed = correction.apply(
-            normalize_height(source[0], target_vertical_datum=NAVD88, target_reference_frame=FRAME)
-        )
+        fixed = correction.apply(normalized_source[0])
         self.assertAlmostEqual(fixed.height_m, 100.0)
 
     def test_gnss_control_points_cannot_be_reused_for_multiple_matches(self):
@@ -118,9 +128,21 @@ class ElevationFusionTests(unittest.TestCase):
         source = [
             sample("one-lidar", 0, 0, 9, "lidar", "lidar_ground")
         ]
+        normalized_controls = [
+            normalize_height(
+                item, target_vertical_datum=NAVD88, target_reference_frame=FRAME
+            )
+            for item in controls
+        ]
+        normalized_source = [
+            normalize_height(
+                item, target_vertical_datum=NAVD88, target_reference_frame=FRAME
+            )
+            for item in source
+        ]
         with self.assertRaisesRegex(ValueError, "unique GNSS/source matches"):
             estimate_ground_bias(
-                gnss_controls=controls, source_ground=source,
+                gnss_controls=normalized_controls, source_ground=normalized_source,
                 source_sensor="lidar", source_id="lidar-a",
                 target_vertical_datum=NAVD88, max_match_distance_m=5,
             )
