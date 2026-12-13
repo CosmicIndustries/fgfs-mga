@@ -65,6 +65,40 @@ References:
 
 Do not try to install Sky4Sim into FlightGear. Use it as a UX/functionality reference for a separately implemented **Cosmic EFB** in the FlightGear project.
 
+### 6. Garmin G3000 PRIME: advanced flight-deck workflow reference
+
+G3000 PRIME is a separate integrated flight deck from the G1000 NXi and the TDS GTN Xi. Garmin's public material describes a multi-display architecture (14-inch primary display units and 7-inch secondary display units in the original product announcement), multi-touch input, split/full-screen primary and multifunction windows, quick-access app bars, map-context radial menus, graphical flight-plan editing, and a window manager with display presets. The PC-12 PRO release material also describes interactive engine/electrical indications, system synoptics, CAS-linked smart checklists, status-aware checklist items, emergency-return setup, taxiway routing, and integrations with PlaneSync, Connext and Data Comm.
+
+References:
+- [Garmin G3000 PRIME product page](https://www.garmin.com/en-US/aviation/prime/)
+- [Garmin G3000 PRIME press release](https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-unveils-its-new-industry-leading-integrated-flight-deck-g3000-prime/)
+- [Garmin G3000 PRIME for the PC-12 PRO](https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g3000-prime-unveiled-as-integrated-flight-deck-for-the-new-pilatus-pc-12-pro-aircraft/)
+
+This is a **behavior and UX reference only**. The public sources found here describe features and supported aircraft configurations, not a public source-code SDK for reproducing the G3000 PRIME. Do not present an independent FlightGear implementation as actual Garmin G3000 PRIME avionics.
+
+#### FlightGear feature mapping
+
+| G3000 PRIME concept | FlightGear project implementation |
+|---|---|
+| Primary / multifunction / secondary display windows | Panel Studio multi-display layout manager; independent PFD, MFD and control-display canvases |
+| Quick-access app bar and display presets | Persistent cockpit task bar; saved panel layouts by aircraft and phase of flight |
+| Map radial menu | Click/touch map context menu for airport, airspace, weather, navaid and route actions |
+| Interactive engine/electrical indications | Data-bound indications that open the relevant systems synoptic or control page |
+| Synoptics and electronic system control | Read-only systems diagrams first; controllable switches only where the aircraft model actually exposes that system |
+| CAS-linked smart checklists | Checklist rows keyed to alert state and live property predicates; show verified, incomplete or unavailable |
+| Modified flight plan / what-if comparison | Separate draft route model with distance, time, fuel and performance deltas before committing to FlightGear route manager |
+| Taxiway routing / 3D SafeTaxi | Airport surface map and route overlay using available airport geometry; label unavailable or incomplete surface data |
+| PlaneSync / Connext-style exchange | Local EFB-to-sim route and log exchange; do not imply Garmin cloud connectivity |
+| Autoland / ESP / emergency descent / emergency return | Training-only scenario modules, initially advisory or instructor-triggered; not coupled to real aircraft systems or represented as certified safety automation |
+
+#### Development priority
+
+1. Reuse the project's Qt Quick/QML direction for a separate **Flight Deck Workspace** that can host multiple instrument surfaces, control pads and EFB windows without tying the EFB UI to the aircraft 3D model.
+2. Build the shared property/data adapter first. Each instrument reads typed simulator state; write actions go through validated command handlers with aircraft-specific availability checks.
+3. Add system synoptics and checklist-state predicates before high-level automation. This gives the trainer immediate learning value while avoiding unsafe or fictitious system behavior.
+4. Add map context actions and route draft/compare. Only commit a route when the pilot confirms it.
+5. Treat safety automation as discrete training scenarios with conspicuous simulated status and instructor control. The ROCK 5B+ project is a simulator/training system, not a certified avionics product.
+
 ## Recommended FlightGear implementation sequence
 
 1. **Stabilize existing FG1000 integration.** Verify startup ordering, PFD/MFD data population, canvas mipmapping, paused startup, reset behavior, and avionics power gating.
