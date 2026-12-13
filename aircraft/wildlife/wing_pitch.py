@@ -246,10 +246,14 @@ class WingPitchFlipProfile:
         acute_plane_angle = min(pitch, 180.0 - pitch)
         # Stroke direction changes at the center of the flip window,
         # where the wing crosses the stroke reversal.
+        # Floating-point construction of an exact reversal time can produce
+        # progress=0.4999999999999999. Treat a tiny neighborhood of the
+        # mathematical midpoint consistently as the post-reversal stroke.
+        midpoint_reached = progress >= 0.5 - 1e-12
         if direction == "up_to_down":
-            stroke_direction = "upstroke" if progress < 0.5 else "downstroke"
+            stroke_direction = "downstroke" if midpoint_reached else "upstroke"
         else:
-            stroke_direction = "downstroke" if progress < 0.5 else "upstroke"
+            stroke_direction = "upstroke" if midpoint_reached else "downstroke"
         signed_attack_angle = (
             pitch if stroke_direction == "downstroke" else 180.0 - pitch
         )
