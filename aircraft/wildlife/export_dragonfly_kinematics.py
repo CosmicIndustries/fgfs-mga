@@ -111,6 +111,7 @@ def build_export(
                         "mean_flapping_angle_deg": wing.translation.mean_flapping_angle_deg,
                     },
                     "pitch": {
+                        "translation_phase_deg": wing.pitch.translation_phase_deg,
                         "physical_pitch_deg": wing.pitch.physical_pitch_deg,
                         "acute_plane_angle_deg": wing.pitch.acute_plane_angle_deg,
                         "signed_angle_of_attack_deg": wing.pitch.signed_angle_of_attack_deg,
