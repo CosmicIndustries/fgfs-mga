@@ -235,6 +235,10 @@ def airstart():
         f["ic/h-sl-ft"] = alt; f["ic/mach"] = mach; f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 270
         f["fcs/gear-cmd-norm"] = 0; f["gear/gear-cmd-norm"] = 0
         f.run_ic(); engines(f)
+        # Match the normal air() helper: airstart trim must see an operating
+        # twin-engine aircraft, not the implicit zero-throttle initial state.
+        for i in range(2):
+            f["fcs/throttle-cmd-norm[%d]" % i] = 0.75
         # Report a failed trim explicitly and continue to the other cases.
         # The exception was previously swallowed, causing a false-positive
         # post-trim stability result without a successful trim.
