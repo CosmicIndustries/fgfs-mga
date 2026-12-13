@@ -17,6 +17,15 @@ BOOMS = ("ColaDER", "ColaIZQ")
 
 
 # ---------------------------------------------------------------- AC split
+def count_surfaces_crossing_joint(surfaces, vertex_x, joint_x=JX):
+    """Count faces with vertices on both sides of the UV-joint plane."""
+    return sum(
+        1 for _surface, refs in surfaces
+        if refs and min(vertex_x[index] for index in refs) < joint_x
+        < max(vertex_x[index] for index in refs)
+    )
+
+
 def split_ac(src, dst):
     """Split each boom into _fwd (stays on the wing) and _aft (moves) at x = JX.
     A surface goes aft when its mean vertex x is aft of the joint."""
@@ -52,8 +61,7 @@ def split_ac(src, dst):
             vx = [float(v.split()[0]) for v in verts]
             fwd = [s for s, r in surfs if sum(vx[t] for t in r) / len(r) <= JX]
             aft = [s for s, r in surfs if sum(vx[t] for t in r) / len(r) > JX]
-            straddling = sum(1 for _, refs in surfs
-                             if refs and min(vx[t] for t in refs) < JX < max(vx[t] for t in refs))
+            straddling = count_surfaces_crossing_joint(surfs, vx)
             print("  %s verts: %d" % (name, nv))
             if straddling:
                 print("  WARNING: %d surfaces cross joint x=%.3f m; assigned whole by centroid, not clipped"
