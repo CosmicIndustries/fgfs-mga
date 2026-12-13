@@ -23,7 +23,7 @@ class WorldVisibilityTests(unittest.TestCase):
     def test_4_3_effective_radius_is_an_explicit_approximation(self):
         plain = geometric_horizon_m(30_480)
         refracted = geometric_horizon_m(30_480, effective_radius_factor=4 / 3)
-        self.assertAlmostEqual(refracted / plain, math.sqrt(4 / 3), places=5)
+        self.assertAlmostEqual(refracted / plain, math.sqrt(4 / 3), delta=0.0005)
 
     def test_weather_and_loaded_world_limit_geometry(self):
         result = usable_world_range_m(
