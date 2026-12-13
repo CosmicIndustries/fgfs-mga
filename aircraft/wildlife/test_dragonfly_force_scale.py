@@ -62,26 +62,21 @@ class DragonflyForceScaleTests(unittest.TestCase):
         self.assertEqual(low.reference_area_s_f_plus_s_h_m2,
                          high.reference_area_s_f_plus_s_h_m2)
 
-    def test_reference_area_override_requires_source_label(self):
-        estimate = DragonflyForwardFlightCfdTable.from_registry(REGISTRY).estimate(
-            advance_ratio=0.0, hindwing_phase_difference_deg=180
-        )
-        with self.assertRaises(ValueError):
+    def test_reference_area_is_fixed_to_published_coefficient_basis(self):
+        with self.assertRaises(TypeError):
             DragonflyCFDForceScale(
                 registry_path=REGISTRY,
                 air_density_kg_m3=1.2,
                 reference_area_s_f_plus_s_h_m2=0.0012,
             )
-        scaler = DragonflyCFDForceScale(
-            registry_path=REGISTRY,
+        result = dimensionalize_cfd_point(
+            REGISTRY,
             air_density_kg_m3=1.2,
-            reference_area_s_f_plus_s_h_m2=0.0012,
-            reference_area_source="caller-provided measured planform area",
+            advance_ratio=0.0,
+            hindwing_phase_difference_deg=180,
         )
-        result = scaler.dimensionalize(estimate)
-        self.assertEqual(result.reference_area_s_f_plus_s_h_m2, 0.0012)
-        self.assertEqual(result.reference_area_source,
-                         "caller-provided measured planform area")
+        self.assertAlmostEqual(result.reference_area_s_f_plus_s_h_m2, 0.000907)
+        self.assertIn("fixed coefficient basis", result.reference_area_source)
 
     def test_bad_density_and_area_are_rejected(self):
         for density in (0, -1, float("nan"), float("inf"), True):
