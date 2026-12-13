@@ -54,3 +54,22 @@ The current default far-sprite gate is 750 m and 1.5 projected pixels or less. T
 - Physical display FOV, IPD output and cockpit eye-point offset are calculable.
 - Acuity/contrast inputs adjust projected detail thresholds; scotopic values are optional and explicitly supplied only.
 - Actual per-cockpit eye-point application in FlightGear, visual calibration UI in Panel Studio, and target-display testing remain pending.
+
+
+## Aircraft and jet visibility retention
+
+Aircraft use a separate LOD resolver from wildlife. The previous wildlife cutoff (`0.45` projected pixels) was too aggressive for distant jet spotting on the current ocular path. The aircraft resolver now uses these initial thresholds:
+
+| Aircraft LOD | Projected width |
+|---|---:|
+| Full mesh | 20 px and above |
+| Simplified mesh | 6 px to below 20 px |
+| Low-poly mesh | 1 px to below 6 px |
+| Far 3D silhouette | 0.18 px to below 1 px |
+| Visual cull | Below 0.18 px |
+
+This retains an aircraft silhouette to a smaller projected size than the wildlife cull gate. For the same physical target and display geometry, moving from 0.45 px to 0.18 px extends the angular-distance limit by 2.5×. It is still an engineering starting point and must be calibrated on each screen, projection, renderer and contrast condition.
+
+Aircraft do **not** become billboard sprites: orientation and silhouette remain meaningful for spotting and formation/traffic awareness. The visibility resolver changes rendering only. Flight dynamics, traffic state, collision processing, sensor data and trainer updates continue independently of whether a far aircraft mesh is drawn.
+
+The implementation currently lives in `aircraft/wildlife/visual_profile.py::resolve_aircraft_lod` with unit tests comparing aircraft and wildlife at the same projected angular size. It is a tested policy function, not yet a verified binding to the FlightGear renderer or every jet model. The next runtime step is to route the actual aircraft/AI model visibility decision through this resolver and measure draw calls, frame time and target-acquisition distance in the simulator.
