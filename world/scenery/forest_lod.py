@@ -121,6 +121,7 @@ class ForestCanopyCell:
     biome: str
     texture_key: str
     deterministic_seed: int
+    coverage_mask: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -215,20 +216,39 @@ def _cell_intersects_exterior(rect: tuple[float, float, float, float], ring: Rin
     return False
 
 
-def _coverage_fraction(
+def _coverage_mask(
     patch: ForestPatch,
     rect: tuple[float, float, float, float],
     samples_per_axis: int,
-) -> float:
+) -> tuple[tuple[str, ...], float]:
+    """Return a compact sub-cell mask so coarse canopy tiles preserve clearings."""
     x0, y0, x1, y1 = rect
+    rows = []
     inside = 0
     total = samples_per_axis * samples_per_axis
     for row in range(samples_per_axis):
         y = y0 + (row + 0.5) * (y1 - y0) / samples_per_axis
+        bits = []
         for col in range(samples_per_axis):
             x = x0 + (col + 0.5) * (x1 - x0) / samples_per_axis
-            inside += int(_inside_patch((x, y), patch))
-    return inside / total
+            covered = _inside_patch((x, y), patch)
+            bits.append("1" if covered else "0")
+            inside += int(covered)
+        rows.append("".join(bits))
+    return tuple(rows), inside / total
+
+
+def _cell_fully_in_hole(
+    rect: tuple[float, float, float, float],
+    holes: tuple[Ring, ...],
+) -> bool:
+    """Avoid the false-positive where an exterior ring encloses a cell in a hole."""
+    x0, y0, x1, y1 = rect
+    probes = (
+        (x0, y0), (x1, y0), (x1, y1), (x0, y1),
+        ((x0 + x1) * 0.5, (y0 + y1) * 0.5),
+    )
+    return any(all(_inside_ring(point, hole) for point in probes) for hole in holes)
 
 
 def _seed(patch_id: str, lod: str, i: int, j: int) -> int:
@@ -302,16 +322,13 @@ def build_forest_tile(
                 )
                 if rect[0] >= rect[2] or rect[1] >= rect[3]:
                     continue
-                fraction = _coverage_fraction(patch, rect, samples_per_axis)
+                mask, fraction = _coverage_mask(patch, rect, samples_per_axis)
+                if _cell_fully_in_hole(rect, patch.holes):
+                    continue
                 if fraction <= 0.0 and not _cell_intersects_exterior(rect, patch.exterior):
                     continue
                 if fraction <= 0.0:
                     fraction = 1.0 / (samples_per_axis * samples_per_axis)
-                # Remove cells that fall completely inside a hole.
-                cx = (rect[0] + rect[2]) * 0.5
-                cy = (rect[1] + rect[3]) * 0.5
-                if any(_inside_ring((cx, cy), hole) for hole in patch.holes) and fraction == 0.0:
-                    continue
                 cells.append(ForestCanopyCell(
                     patch_id=patch.patch_id,
                     lod=level.name,
@@ -325,6 +342,7 @@ def build_forest_tile(
                     biome=patch.biome,
                     texture_key=patch.texture_key,
                     deterministic_seed=_seed(patch.patch_id, level.name, i, j),
+                    coverage_mask=mask,
                 ))
                 if len(cells) > max_cells_per_level:
                     raise RuntimeError(
@@ -344,6 +362,7 @@ def build_forest_tile(
                 "biome": cell.biome,
                 "texture_key": cell.texture_key,
                 "seed": cell.deterministic_seed,
+                "coverage_mask": list(cell.coverage_mask),
             }
             for cell in cells
         ]
