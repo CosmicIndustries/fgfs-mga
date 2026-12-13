@@ -7,6 +7,7 @@ from forest_lod import ForestPatch, TileBounds
 from forest_lod_flightgear_export import (
     export_flightgear_forest_tile,
     write_flightgear_forest_tile,
+    write_osm_forest_geojson_tile,
 )
 
 DATUM = "NAVD88"
@@ -150,6 +151,63 @@ class FlightGearForestExportTests(unittest.TestCase):
                 tile_origin_lon_lat=ORIGIN_LON_LAT,
                 terrain_vertical_datum=DATUM,
                 terrain_reference_frame=FRAME,
+            )
+
+
+    def test_osm_geojson_writes_full_area_flightgear_forest_assets(self):
+        geojson = {
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "id": "osm-forest-42",
+                "properties": {
+                    "landuse": "forest",
+                    "canopy_height": "22m",
+                    "canopy_cover": "90%",
+                    "leaf_type": "broadleaved",
+                    "leaf_cycle": "deciduous",
+                },
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                        [-81.0, 31.0],
+                        [-80.99, 31.0],
+                        [-80.99, 31.01],
+                        [-81.0, 31.01],
+                        [-81.0, 31.0],
+                    ]],
+                },
+            }],
+        }
+        project = lambda lon, lat: ((lon + 81.0) * 100000.0, (lat - 31.0) * 100000.0)
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            stg = directory / "654321.stg"
+            files = write_osm_forest_geojson_tile(
+                directory,
+                stg.name,
+                geojson,
+                TileBounds(0.0, 0.0, 1024.0, 1024.0),
+                target_crs="EPSG:32617",
+                project_xy=project,
+                tile_origin_xy=(512.0, 512.0),
+                tile_origin_lon_lat=(-80.995, 31.005),
+                terrain_vertical_datum=DATUM,
+                terrain_reference_frame=FRAME,
+                ground_height_sampler=lambda _x, _y: 100.0,
+                samples_per_axis=4,
+            )
+            self.assertTrue(any(name.endswith("_far.ac") for name in files))
+            self.assertTrue(any(name.endswith("_regional.ac") for name in files))
+            metadata = json.loads(next(
+                value for name, value in files.items() if name.endswith(".forest.json")
+            ))
+            self.assertEqual(metadata["landcover_source"], "OSM:landuse=forest")
+            self.assertEqual(metadata["canopy_height_source"], "OSM-tag:canopy_height")
+            self.assertEqual(metadata["canopy_density_source"], "OSM-tag:canopy_cover")
+            self.assertEqual(
+                sum(line.startswith("OBJECT_STATIC") for line in stg.read_text().splitlines()),
+                2,
             )
 
     def test_stg_entries_are_appended_once(self):
