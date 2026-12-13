@@ -1,0 +1,201 @@
+# Biological Flight Models
+
+**Project:** Cosmic Wildlife Fleet  
+**Subsystem:** `aircraft/wildlife/`  
+**Purpose:** Research-backed biological flight, morphology, behavior and ecological modeling for FlightGear  
+**Status:** Research and reference-model stage; not a validated general-purpose biological flight simulator
+
+## Overview
+
+The biological flight work models living flyers as distinct physical and behavioral systems. Birds, insects and bats share the problem of producing and controlling aerodynamic forces, but they do not share one interchangeable wing, actuator, sensory or locomotion model.
+
+The project therefore uses a comparative framework rather than treating one species as the universal template. Each species profile records what is measured, what is inferred, what comes from a published computational model, and what remains unknown. The same standard applies to every taxon.
+
+The objective is not to prove that biological flight is inherently superior to engineered flight, nor to force every animal into conventional fixed-wing aircraft assumptions. It is to represent the mechanisms supported by evidence at a level of fidelity appropriate to the available data and the intended simulation.
+
+## Modeling principles
+
+1. **Species before archetypes.** A bird, dragonfly, bat, bee and mosquito do not inherit one generic flight envelope. Shared abstractions are allowed only where their assumptions are explicit.
+2. **Evidence before parameterization.** Every physical parameter should carry units, provenance, measurement conditions, sample size where available, and limitations.
+3. **Observation and model output stay distinct.** A measured value, a derived quantity, a CFD input, a CFD result and an engineering estimate are different evidence classes.
+4. **Uncertainty is data.** Missing values remain unset. A nearby species, a broad taxonomic average or a plausible-looking value is not a substitute for a missing measurement.
+5. **Fidelity is modular.** Kinematics, aerodynamics, body dynamics, sensory behavior, ecology and rendering can be developed and validated separately before integration.
+6. **No hidden promotion of fidelity.** A visual animation is not a flight model; a kinematic model is not an aerodynamic model; a unit test is not experimental validation; and a standalone solver is not a FlightGear runtime test.
+7. **Comparisons are conditional.** Performance depends on body size, morphology, Reynolds number, flight mode, environment, age, sex, condition and the measurement method. Cross-species comparisons must state the relevant conditions.
+
+## Biological flight as a coupled system
+
+A complete biological flight model may include the following interacting layers:
+
+| Layer | Main state or inputs | Outputs | Current project status |
+|---|---|---|---|
+| Morphology | Body mass, wing area, span, chord distribution, aspect ratio, joints and surfaces | Geometry, inertia and loading | Partial source-backed profiles |
+| Wing/body kinematics | Stroke frequency, phase, stroke plane, pitch, body pose | Time-varying wing and body configuration | Dragonfly reference kinematics; limited elsewhere |
+| Structural mechanics | Stiffness, damping, mass distribution, hinge and joint constraints | Bending, twist, camber and deformation | Not yet coupled |
+| Aerodynamics | Local relative flow, wing geometry and motion, air density and viscosity | Lift, drag, thrust, moments and wake | Published CFD lookup and kinematic inputs; no integrated time-domain solver |
+| Rigid-body dynamics | Mass, inertia, gravity, aerodynamic and actuator loads | Position, attitude, velocity and angular rates | Not yet a species-level six-degree-of-freedom FDM |
+| Actuation / physiology | Muscle or indirect flight-muscle actuation, power limits and fatigue | Wing motion and energy demand | Not implemented as a physiological model |
+| Control and sensing | Vision, mechanosensation, vestibular/proprioceptive cues, delays and noise | Stabilization, steering and target selection | Behavioral primitives only |
+| Ecology | Prey, predators, flock/colony structure, habitat and time | Activity, interactions and population state | Offline primitives and documented architecture |
+| Rendering | Geometry, animation, LOD and visibility | Visual representation | Architecture only; runtime integration pending |
+
+These layers should not be collapsed into one opaque parameter set. For example, a wingbeat frequency is a kinematic observation; it does not by itself specify the force, power, stability or maneuver envelope.
+
+## Model classes and evidence labels
+
+Use the following labels in code, profile data, documentation and test output.
+
+| Label | Meaning | Appropriate use |
+|---|---|---|
+| **Measured** | Direct observation or experimental measurement | Parameter with its sample, condition and uncertainty |
+| **Derived** | Arithmetic transformation of measured data | SI conversion, aspect ratio or loading calculation with formula |
+| **Published model input** | Parameter prescribed by a published simulation | Reproduce that model configuration; do not call it a measurement |
+| **Published model output** | Result calculated by a published model | Comparison target with the model's assumptions retained |
+| **Comparative proxy** | Data from a related but distinct species or condition | Context only; never silently assign to the target species |
+| **Engineering estimate** | Chosen approximation without direct biological measurement | Clearly marked sensitivity studies and provisional visualization |
+| **Unknown** | No defensible value established | Keep null/unset; do not fill by intuition |
+
+A model may contain several evidence classes at once. The profile should preserve the class at the individual dataset or field level rather than assigning one confidence label to the entire species.
+
+## Current reference species
+
+### House sparrow — *Passer domesticus*
+
+**Role in the project:** A small passerine bird reference for avian morphology, takeoff behavior and eventual flapping-flight development.
+
+Current profile data include:
+- A published takeoff-trial sample mean body mass of 24.6 g (SD 2.1 g; n=84).
+- A takeoff wingbeat-frequency estimate of 22.4 Hz (SE 0.26 Hz; 95% CI 21.9–22.9 Hz; frequency subset n=82).
+- Takeoff velocities reported for separate experimental groups. These are takeoff observations, not cruise or maximum airspeed.
+- Historical morphology values reproduced in a NASA technical publication and attributed there to Savile (1957).
+
+**Limits:** No empirical cruise/max-speed envelope, stall polar, acceleration limit, maximum turn rate or flight-power envelope has been established in the current profile. The takeoff frequency must not be reused as a universal cruise frequency. The historical morphology table is secondary reproduction and should be checked against its original source before calibration.
+
+### Common hawker dragonfly — *Aeshna juncea*
+
+**Role in the project:** A four-wing insect reference with published hovering kinematics, sex-separated morphology and forward-flight CFD cases.
+
+Current profile data include:
+- Norberg's published hovering kinematics, including a 36 Hz wingbeat input, stroke-plane and phase information.
+- Sex-separated adult morphology from Grabow and Rüppell (1995): male sample n=10 and female sample n=8.
+- Sun and Lan (2004) published hovering-model parameters and output.
+- Wang and Sun (2005) forward-flight CFD cases, including four forewing/hindwing phase relationships and six advance-ratio cases.
+- A prescribed pitch-reversal profile based on Wang and Sun's Eq. (7), with the physical chord-pitch convention explicitly distinguished from the acute geometric angle of attack.
+
+**Limits:** The 0–3.08 m/s interval in Wang and Sun is the CFD model's prescribed incoming-flow grid, not an observed species speed envelope. The 37 W/kg value is a computational hovering-power result, not a directly measured metabolic power. The model's body-drag coefficient uses *Sympetrum sanguineum* data because target-species body-drag data were unavailable. No direct empirical cruise/max-speed, acceleration, turn-rate or maneuver envelope is established.
+
+### Comparative dragonfly record — *Aeshna cyanea*
+
+A rapid straight-flight record for *Aeshna cyanea* is retained as a distinct congener comparison. Its reported speed lower bound (>10 m/s), pooled wingbeat-frequency range and maneuver context must not be copied into the *A. juncea* profile. It is a comparative record, not a substitute envelope.
+
+## Aerodynamic framework
+
+Biological flapping flight operates across a wide range of Reynolds numbers and wing/body scales. A fixed-wing, steady-flow polar can be useful for limited approximations, but it cannot represent all of the relevant unsteady mechanisms.
+
+The model-selection framework should consider, where data permit:
+
+- Reynolds number, using a clearly stated characteristic chord and local relative velocity.
+- Advance ratio and stroke kinematics.
+- Leading-edge vortex formation and persistence.
+- Wake capture and wing–wake interaction.
+- Rotational circulation and added-mass effects.
+- Forewing/hindwing interaction in insects with two wing pairs.
+- Flexible-wing deformation, including bending, twist and camber.
+- Body/wing interference and body drag.
+- Environmental turbulence, gusts and proximity to surfaces.
+
+No single method is appropriate for every fidelity tier:
+
+| Method | Strength | Limitation |
+|---|---|---|
+| Prescribed kinematics | Fast, deterministic, suitable for animation and geometry checks | Does not predict forces or stability |
+| Quasi-steady / blade-element | Lower computational cost; useful for bounded analytical studies | Depends on assumptions and calibration; can miss important wake/unsteady effects |
+| Semi-empirical unsteady model | Can capture selected maneuvering and force-production effects | Validity depends on species and validation dataset |
+| Vortex / wake method | Resolves selected vortex mechanisms at lower cost than full CFD | Requires careful model closure and validation |
+| Moving-grid Navier–Stokes CFD | High-detail flow and force analysis | Computationally expensive; sensitive to mesh, time step, boundary conditions and structural assumptions |
+| Coupled fluid–structure / neuromechanical model | Can represent wing deformation and actuation coupling | Requires extensive geometry, material, actuator and validation data |
+
+These are complementary methods, not a universal ranking. The appropriate choice depends on the question being asked and the evidence available.
+
+## Behavior and ecology
+
+The offline ecology module contains general game-theory and interaction primitives. They are not a validated animal cognition model and are not yet connected to a live FlightGear population manager.
+
+Behavioral models should represent observable decision processes at the level supported by evidence:
+- Flocking and local-neighbor interactions.
+- Foraging and prey search.
+- Predator avoidance and pursuit.
+- Perching, roosting and rest.
+- Territorial or reproductive interactions where supported by species-specific observations.
+- Activity changes with solar elevation, season, temperature, wind, precipitation, habitat and prey availability.
+
+Do not assume that all species share one activity clock or sensory range. Dusk activity is an environmental and species-specific behavior, not a global switch. Insect emergence, dragonfly foraging, bird feeding and bat emergence should be represented as overlapping distributions with local variation, not a fixed synchronized script.
+
+## Current implementation inventory
+
+| Component | Current function | Boundary |
+|---|---|---|
+| `species-profiles.json` | Unit-aware, source-backed species datasets and explicit missing fields | Only two target species currently have structured profiles |
+| `comparative-flight-data.json` | Keeps related-species records separate from target profiles | Comparative values are not target-species limits |
+| `odonate_morphology.py` | Loads and converts sex-separated dragonfly morphology | Morphology is not a flight envelope |
+| `dragonfly_cfd_lookup.py` | Represents published Wang–Sun CFD balance cases and pitch-flip inputs | CFD cases are not a time-domain aerodynamic solver |
+| `wingbeat.py` | Four-wing translational kinematics | Reduced-order kinematics, not force prediction |
+| `wing_pitch.py` | Dragonfly pitch-flip kinematic schedule | Prescribed pitch; no passive hinge dynamics or aerodynamic moment |
+| `dragonfly_kinematics.py` | Composes translation and pitch states into a four-wing frame | Kinematic output only |
+| `ambient.py` | Bounded steering, local-neighbor queries and ambient agent state updates | Not a rigid-body flight dynamics model |
+| `ecology.py` | Offline behavioral/game-theory primitives | Not integrated into a live wildlife manager |
+| `impact.py` | Standalone swept-sphere collision and point-impact mechanics | Not connected to FlightGear damage or aircraft systems |
+
+## Validation plan
+
+Validation should proceed in layers and retain the evidence level in every report.
+
+1. **Data integrity:** schema, units, finite values, provenance, sample sizes, uncertainty and explicit nulls.
+2. **Geometry:** compare reconstructed body and wing geometry with source measurements; report deviations by sex/age where applicable.
+3. **Kinematics:** compare stroke frequency, phase, amplitude, pitch and body motion against the exact flight condition in the source.
+4. **Structural response:** validate wing bending, twist and camber against measured deformation before using flexible-wing outputs.
+5. **Aerodynamics:** compare instantaneous and cycle-averaged forces, moments, wake features and power against independent experiments.
+6. **Rigid-body dynamics:** validate hover, trim, forward flight, transition and maneuvers against species-specific observations.
+7. **Behavior:** validate distributions and transition rates against field observations rather than judging by visual plausibility alone.
+8. **Ecology:** test population and predator–prey responses across habitat, season and weather; avoid hard-coded synchronized outcomes.
+9. **Runtime:** profile deterministic update cost, population scaling, rendering and memory on target hardware.
+10. **FlightGear integration:** verify coordinate frames, time stepping, collision interaction, AI traffic coexistence and reproducible scenarios.
+
+A test should say exactly which layer it validates. A passing unit test cannot establish biological accuracy by itself.
+
+## Research references
+
+The following works provide a cross-taxon foundation. They are background references, not universal parameter sources for every species.
+
+- Liu, H., Wang, S. and Liu, T. (2024). “Vortices and Forces in Biological Flight: Insects, Birds, and Bats.” *Annual Review of Fluid Mechanics* 56, 147–170. https://doi.org/10.1146/annurev-fluid-120821-032304
+- Shyy, W. et al. (2016). “Flapping wing aerodynamics: from insects to vertebrates.” *Journal of Experimental Biology* 219, 920–932. https://doi.org/10.1242/jeb.042317
+- Colognesi, V., Ronsse, R. and Chatelain, P. (2021). “Model coupling biomechanics and fluid dynamics for the simulation of controlled flapping flight.” *Bioinspiration & Biomimetics* 16, 026023. https://doi.org/10.1088/1748-3190/abdd9c
+- Liu, H. (2009). “Integrated modeling of insect flight: From morphology, kinematics to aerodynamics.” *Journal of Computational Physics* 228, 439–459. https://doi.org/10.1016/j.jcp.2008.09.020
+- Wootton, R. J. (2020). “The Geometry and Mechanics of Insect Wing Deformations in Flight: A Modelling Approach.” *Insects* 11(7), 446. https://doi.org/10.3390/insects11070446
+- Walker, S. M. and Taylor, G. K. (2021). “A semi-empirical model of the aerodynamics of manoeuvring insect flight.” *Journal of the Royal Society Interface* 18, 20210103. https://doi.org/10.1098/rsif.2021.0103
+- Altshuler, D. L. et al. (2015). “The biophysics of bird flight: functional relationships integrate aerodynamics, morphology, kinematics, muscles, and sensors.” *Canadian Journal of Zoology*. https://doi.org/10.1139/cjz-2015-0103
+
+## Rebuild and test
+
+The biological reference models are Python modules with focused unit tests. Run the tests from the repository root:
+
+```bash
+python3 -m unittest discover -s aircraft/wildlife -p 'test_*.py' -v
+```
+
+This validates software behavior and internal consistency only. It does not establish experimental accuracy or FlightGear/ROCK 5B+ runtime performance.
+
+## Known gaps
+
+- No integrated biological six-degree-of-freedom flight model is currently established for the target species.
+- No species-specific measured flight envelope is currently established for the house sparrow or *Aeshna juncea* in the profile registry.
+- Dragonfly translation and pitch schedules are kinematic; wing structure, hinge dynamics, unsteady forces and moments remain uncoupled.
+- Ambient steering is a bounded kinematic approximation, not a lift/drag/bank/stall-constrained flight model.
+- Energy use is not yet a species-calibrated physiological model.
+- Ecology primitives and dusk/dawn food-web architecture are not yet wired into FlightGear.
+- Rendering, LOD, population budgets and target-board performance require runtime validation.
+- The current reference species set is intentionally small and should expand only with usable source data and clearly defined validation targets.
+
+## Interpretation
+
+This subsystem is a comparative research and simulation framework under development. Its present strengths are source traceability, explicit uncertainty, modular reference calculations and testable software components. Its current limits are incomplete species coverage, incomplete physical coupling and lack of end-to-end runtime validation. Both statements should remain visible as the project evolves.
