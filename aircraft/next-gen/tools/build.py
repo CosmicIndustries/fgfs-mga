@@ -1476,6 +1476,10 @@ def set_xml(spec):
 
 def build(outdir, name):
     spec, objs = BUILDERS[name]()
+    # Concept top-speed references are approximate public comparators. Require
+    # a two-sided band rather than the old one-sided "at least" check. This is
+    # a model-comparison tolerance, not a manufacturer uncertainty interval.
+    spec.setdefault("top_tolerance_mach", 0.05)
     if os.environ.get("COSMIC_FITOUT", "1") == "1":   # refuel ports + carrier gear (set COSMIC_FITOUT=0 for the Dec 9 models)
         fit_out(name, spec, objs)
     if os.environ.get("COSMIC_COCKPIT", "1") == "1":

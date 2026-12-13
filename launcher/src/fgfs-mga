@@ -668,7 +668,8 @@ do_legacy() {
 # The feed reader is the mga-carrier-live add-on's carrier-live.py.
 CARRIER_LIVE_NAME="USS Nimitz"   # must be part of "USS Nimitz TACAN" (carrier_nav.dat) for its TACAN to work
 carrier_live() {   # prints "lat lon|area|date"; writes the scenario unless $1 = 1 (dry run)
-  mkdir -p "$FG_HOME_DIR/Scenarios" 2>/dev/null
+  # Dry runs are observational: do not create the Scenarios directory or touch its contents.
+  [[ "${1:-0}" == 1 ]] || mkdir -p "$FG_HOME_DIR/Scenarios" 2>/dev/null
   local dir; dir="$(find_addon mga-carrier-live)" || { warn "the mga-carrier-live add-on isn't installed (looked in: $ADDON_DIRS)"; return 1; }
   python3 "$dir/carrier-live.py" "$FG_ROOT_DIR/AI/nimitz_demo.xml" "$FG_HOME_DIR/Scenarios/cosmic-carrier-live.xml" \
     "${CONF%/*}/carrier-area" "${1:-0}" "$CARRIER_LIVE_NAME"
@@ -704,7 +705,15 @@ do_demo() {
   case "$id" in Cosmic-YFQ42) vapp=150 ;; Cosmic-YFQ44) vapp=125 ;; esac
   # the carrier demos use the same ship as the carrier start: the Nimitz in its last reported area
   local a dry=0; for a in "$@"; do [[ "$a" == -n || "$a" == --dry-run ]] && dry=1; done
-  case "$d" in catapult|cat|launch|trap|landing|recovery) carrier_live "$dry" >/dev/null 2>&1 ;; esac
+  case "$d" in
+    catapult|cat|launch|trap|landing|recovery)
+      # A dry run is a command preview, so it must not require the live-carrier
+      # add-on to be installed. A real run must have a generated scenario.
+      if (( ! dry )); then
+        carrier_live 0 >/dev/null 2>&1 || die "carrier demo needs the mga-carrier-live add-on and a valid Nimitz scenario"
+      fi
+      ;;
+  esac
   case "$d" in
     ""|list|help)
       say "Demos (fgfs-mga demo NAME [JET] [options]):"
@@ -767,7 +776,7 @@ fi
 
 AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0
 INPUT="$INPUT_MODE"
-TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0
+TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
 need() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
 while [[ "$MODE" == run && $# -gt 0 ]]; do
@@ -775,15 +784,16 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     -a|--aircraft) need "$@"; AIRCRAFT="$2"; shift ;;
     --aircraft=*)  AIRCRAFT="${1#*=}" ;;
     -p|--preset)   need "$@"; PRESET="$2"; shift ;;
-    --airport)     need "$@"; AIRPORT="$2"; PLACE_GIVEN=1; shift ;;
-    --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1 ;;
+    --airport)     need "$@"; AIRPORT="$2"; PLACE_GIVEN=1; AIRPORT_GIVEN=1; shift ;;
+    --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;
     --runway)      need "$@"; RUNWAY="$2"; shift ;;
     --runway=*)    RUNWAY="${1#*=}" ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
     --build=*)     AUDIO="${1#*=}" ;;
-    --carrier)     CARRIER_START="cat" ;;      # (--carrier=NAME still goes to fgfs as it is)
-    --carrier-deck|--deck) CARRIER_START="deck" ;;
-    --no-carrier|--land) PLACE_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
+    --carrier)     CARRIER_START="cat" ;;
+    --carrier=*)   CARRIER_START="cat"; PASS+=("$1") ;;
+    --carrier-deck|--deck) CARRIER_START=deck ;;
+    --no-carrier|--land) PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
     --telemetry)   TELEMETRY=1 ;;
     --weather-in)  WEATHER_IN=1 ;;
     --aeonwave)    AUDIO=aeonwave ;;
@@ -879,7 +889,7 @@ ARGS+=("--fg-root=$FG_ROOT_DIR" "--fg-scenery=$FG_SCENERY_DIRS" "--fg-aircraft=$
 [[ -n "$AC_ID" ]] && ARGS+=("--aircraft-dir=$AC_DIR" "--aircraft=$AC_ID")
 # In the launcher window its Location page decides where you start; an --airport from here would override
 # it (a carrier picked there started at KEZM). Pass one only when it was given on the command line.
-if [[ -z "$CARRIER_START" ]] && (( ! LAUNCHER || PLACE_GIVEN )); then
+if [[ -z "$CARRIER_START" ]] && (( AIRPORT_GIVEN || (! LAUNCHER && ! PLACE_GIVEN) )); then
   ARGS+=("--airport=$AIRPORT")
   [[ -n "$RUNWAY" ]] && ARGS+=("--runway=$RUNWAY")
 fi
@@ -888,9 +898,26 @@ ARGS+=("${PRESET_ARGS[@]}")
 if [[ -n "$CARRIER_START" ]]; then
   # Live carrier start: the Nimitz in the area USNI News last reported, the real weather there, the real time
   # of day, and no demo automation. The ship turns into the real wind itself (carrier-start.nas in the jet).
-  cl="$(carrier_live "$DRY")" || die "couldn't set up the live carrier (needs $FG_ROOT_DIR/AI/nimitz_demo.xml)"
+  if (( DRY )); then
+    cl="$(carrier_live 1 2>/dev/null || printf '0 0|dry-run|not fetched')"
+  else
+    cl="$(carrier_live 0)" || die "couldn't set up the live carrier (needs $FG_ROOT_DIR/AI/nimitz_demo.xml)"
+  fi
   pos=cat-1; [[ "$CARRIER_START" == deck ]] && pos=park-1
-  ARGS+=("--carrier=$CARRIER_LIVE_NAME" "--parkpos=$pos" --enable-real-weather-fetch)
+  explicit_carrier=0; explicit_position=0; in_air=0
+  for a in "${PASS[@]}"; do
+    [[ "$a" == --carrier=* ]] && explicit_carrier=1
+    [[ "$a" == --carrier-position=* ]] && explicit_position=1
+    [[ "$a" == --in-air ]] && in_air=1
+  done
+  (( explicit_carrier )) || ARGS+=("--carrier=$CARRIER_LIVE_NAME")
+  # A deck park position belongs to pilot-starts; don't combine it with an in-air FLOLS demo.
+  if (( ! explicit_position && ! in_air )); then
+    has_park=0
+    for a in "${PASS[@]}"; do [[ "$a" == --parkpos=* ]] && has_park=1; done
+    (( has_park )) || ARGS+=("--parkpos=$pos")
+  fi
+  ARGS+=(--enable-real-weather-fetch)
   IFS='|' read -r _ cl_area cl_date <<<"$cl"
   ARGS+=("--prop:/sim/cosmic/carrier-live/source=$cl_area, per USNI News $cl_date")
   AIRPORT="USS Nimitz $pos, $cl_area (USNI News $cl_date), live weather"

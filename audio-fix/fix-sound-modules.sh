@@ -4,7 +4,7 @@
 # is the NVMe, which has no modules for that kernel. The sound card drivers are modules, so no sound
 # card appears and nothing can play. This copies that kernel's modules from the SD card's system
 # (same kernel, installed there on 25 Nov 2026) onto the NVMe and loads the sound drivers.
-# Undo: sudo rm -rf /lib/modules/6.1.84-9-rk2410   (then reboot)
+# Undo only after verifying the directory is still solely this manual copy: move it to a dated backup under /var/backups; do not rm -rf it.
 set -euo pipefail
 K=6.1.84-9-rk2410
 SRC=/media/radxa/rootfs/lib/modules/$K

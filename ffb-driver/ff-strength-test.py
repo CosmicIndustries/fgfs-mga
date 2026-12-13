@@ -47,7 +47,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def scaled_force(maximum: int, gain_percent: int) -> int:
-    """Scale an effect parameter as well as setting the device master gain."""
+    """Scale an individual effect parameter without changing device-wide gain."""
     if maximum < 0 or not 0 <= gain_percent <= 100:
         raise ValueError("maximum must be nonnegative and gain_percent must be within 0..100")
     return maximum * gain_percent // 100
@@ -115,14 +115,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         time.sleep(0.4)
         print("done")
 
-    # Scale effect-level parameters as well as FF_GAIN. This remains conservative
-    # even if a device/driver does not implement master gain as expected.
+    # Scale only uploaded effect parameters. The device-wide FF_GAIN setting has
+    # no portable getter in evdev, so changing it would leave user state altered
+    # after this short diagnostic exits.
     level = scaled_force(0x7FFF, gain)
     saturation = scaled_force(0xFFFF, gain)
     coefficient = scaled_force(0x7FFF, gain)
 
     try:
-        device.write(E.EV_FF, E.FF_GAIN, scaled_force(0xFFFF, gain))
         print(f"{device.name}: gain capped at {gain}%")
         left = upload(
             ff.Effect(

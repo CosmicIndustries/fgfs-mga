@@ -11,7 +11,9 @@ Only tiles that are new or changed since the last run are read again.
 """
 import argparse
 import os
+import stat
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 try:
@@ -48,8 +50,12 @@ def load_old(out):
     try:
         root = ET.parse(out).getroot()
         for t in root.iter("tile"):
-            old[t.findtext("index")] = (float(t.findtext("white") or 0), float(t.findtext("mtime") or 0))
-    except (OSError, ET.ParseError):
+            old[t.findtext("index")] = {
+                "white": float(t.findtext("white") or 0),
+                "mtime_ns": int(t.findtext("mtime-ns")) if t.findtext("mtime-ns") else None,
+                "size": int(t.findtext("size")) if t.findtext("size") else None,
+            }
+    except (OSError, ET.ParseError, TypeError, ValueError):
         pass
     return old
 
@@ -70,9 +76,15 @@ def main():
             if not f.endswith(".png") or not f[:-4].isdigit():
                 continue
             idx, p = f[:-4], os.path.join(d, f)
-            mt = os.path.getmtime(p)
-            if idx in old and abs(old[idx][1] - mt) < 1:
-                white = old[idx][0]
+            file_stat = os.stat(p, follow_symlinks=False)
+            if not stat.S_ISREG(file_stat.st_mode):
+                continue
+            mt = file_stat.st_mtime
+            mt_ns = file_stat.st_mtime_ns
+            size = file_stat.st_size
+            cached = old.get(idx)
+            if cached is not None and cached["mtime_ns"] == mt_ns and cached["size"] == size:
+                white = cached["white"]
             else:
                 try:
                     white = snow_share(p)
@@ -80,16 +92,31 @@ def main():
                     print("skip", p, e)
                     continue
                 read += 1
-            rows.append((idx, white, mt))
+            rows.append((idx, white, mt, mt_ns, size))
     root = ET.Element("PropertyList")
-    for idx, white, mt in sorted(rows):
+    for idx, white, mt, mt_ns, size in sorted(rows):
         t = ET.SubElement(root, "tile")
         ET.SubElement(t, "index", type="int").text = idx
         ET.SubElement(t, "white", type="double").text = "%.3f" % white
-        ET.SubElement(t, "mtime", type="double").text = "%.0f" % mt
-    tmp = a.out + ".tmp"
-    ET.ElementTree(root).write(tmp, encoding="UTF-8", xml_declaration=True)
-    os.replace(tmp, a.out)
+        ET.SubElement(t, "mtime", type="double").text = "%.6f" % mt
+        ET.SubElement(t, "mtime-ns", type="int").text = str(mt_ns)
+        ET.SubElement(t, "size", type="int").text = str(size)
+
+    out = os.path.abspath(a.out)
+    parent = os.path.dirname(out)
+    os.makedirs(parent, exist_ok=True)
+    if os.path.lexists(out) and (os.path.islink(out) or not os.path.isfile(out)):
+        sys.exit("fgfs-mga-photo-snow: refusing non-regular output path: " + out)
+    mode = stat.S_IMODE(os.stat(out).st_mode) if os.path.isfile(out) else 0o644
+    fd, tmp = tempfile.mkstemp(prefix=".mga-photo-snow-", suffix=".xml", dir=parent)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            ET.ElementTree(root).write(fh, encoding="UTF-8", xml_declaration=True)
+        os.chmod(tmp, mode)
+        os.replace(tmp, out)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     snowy = sum(1 for r in rows if r[1] >= 0.35)
     print("fgfs-mga-photo-snow: %d tiles (%d read now), %d look snowy -> %s" % (len(rows), read, snowy, a.out))
     return 0

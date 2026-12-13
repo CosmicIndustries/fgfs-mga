@@ -5,24 +5,62 @@ falls back to a cache under 6 hours old, then to nothing (no aurora, FlightGear'
  - Planetary Kp, observed, 3-hourly: NOAA SWPC services.swpc.noaa.gov (public domain).
  - Sun in visible light with today's sunspots: NASA SDO HMI intensitygram (public domain), turned
    into a sun texture the same size and shape as FlightGear's own sun.png."""
-import json, os, sys, time, urllib.request, pathlib
+import json, os, sys, time, urllib.request, pathlib, tempfile
 cache = pathlib.Path(sys.argv[1]); cache.mkdir(parents=True, exist_ok=True)
 KP_URL = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
 SUN_URL = "https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIC.jpg"
-def get(url, path, max_age):
+MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
+
+
+def validate_kp_payload(data):
+    rows = json.loads(data.decode('utf-8'))
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('Kp response is not a non-empty row list')
+    if isinstance(rows[0], list):
+        keys = rows[0]
+        rows = [dict(zip(keys, row)) for row in rows[1:] if isinstance(row, list)]
+    if not rows or not isinstance(rows[-1], dict):
+        raise ValueError('Kp response has no data row')
+    last = rows[-1]
+    kp = float(last.get('Kp', last.get('kp_index', last.get('kp'))))
+    if not 0.0 <= kp <= 9.0:
+        raise ValueError('Kp value is outside the 0..9 range')
+
+
+def validate_sun_payload(data):
+    from io import BytesIO
+    from PIL import Image
+    with Image.open(BytesIO(data)) as image:
+        if image.format != 'JPEG':
+            raise ValueError('solar image response is not JPEG')
+        image.verify()
+
+def get(url, path, max_age, validator=None):
     p = cache / path
-    if p.exists() and time.time() - p.stat().st_mtime < max_age:
+    if p.is_file() and time.time() - p.stat().st_mtime < max_age:
         return p
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "fgfs-mga"})
-        data = urllib.request.urlopen(req, timeout=6).read()
-        p.write_bytes(data)
+        with urllib.request.urlopen(req, timeout=6) as response:
+            data = response.read(MAX_DOWNLOAD_BYTES + 1)
+        if len(data) > MAX_DOWNLOAD_BYTES:
+            raise ValueError("response exceeds the 8 MiB cache limit")
+        if validator is not None:
+            validator(data)
+        fd, tmp = tempfile.mkstemp(prefix="." + p.name + "-", dir=cache)
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+            os.replace(tmp, p)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
         return p
     except Exception as e:
         print(f"space-weather: {url.split('/')[2]} not reached ({e.__class__.__name__})", file=sys.stderr)
-        return p if p.exists() and time.time() - p.stat().st_mtime < 6 * 3600 else None
+        return p if p.is_file() and time.time() - p.stat().st_mtime < 6 * 3600 else None
 out = []
-p = get(KP_URL, "kp.json", 20 * 60)
+p = get(KP_URL, "kp.json", 20 * 60, validate_kp_payload)
 if p:
     try:
         rows = json.loads(p.read_text())
@@ -34,8 +72,14 @@ if p:
                 f"--prop:/environment/mga-space-weather/kp-time={last.get('time_tag', '')}".replace(" ", "T")]
     except Exception as e:
         print(f"space-weather: Kp data not understood ({e})", file=sys.stderr)
+        # A malformed fresh cache must not mask the next network fetch.
+        try:
+            if p.is_file():
+                p.unlink()
+        except OSError:
+            pass
 if len(sys.argv) > 3:
-    s = get(SUN_URL, "sun-hmi.jpg", 6 * 3600)
+    s = get(SUN_URL, "sun-hmi.jpg", 6 * 3600, validate_sun_payload)
     if s:
         try:
             from PIL import Image, ImageOps
@@ -73,9 +117,14 @@ if len(sys.argv) > 3:
                 o[:, :, c] = (255 * rgb * tint[c]).clip(0, 255).astype("uint8")
             dst = pathlib.Path(sys.argv[3])
             dst.parent.mkdir(parents=True, exist_ok=True)
-            tmp = dst.with_name(".sun-new.png")
-            Image.fromarray(o, "RGBA").save(tmp)
-            os.replace(tmp, dst)                  # replaces the link to FlightGear's sun.png, never writes through it
+            fd, tmp = tempfile.mkstemp(prefix=".sun-new-", suffix=".png", dir=dst.parent)
+            os.close(fd)
+            try:
+                Image.fromarray(o, "RGBA").save(tmp)
+                os.replace(tmp, dst)              # replaces the link to FlightGear's sun.png, never writes through it
+            finally:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
             out.append(f"--prop:/environment/mga-space-weather/sun-image-time={time.strftime('%Y-%m-%dT%H:%M', time.gmtime(s.stat().st_mtime))}")
         except Exception as e:
             print(f"space-weather: sun image not used ({e})", file=sys.stderr)

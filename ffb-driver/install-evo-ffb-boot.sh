@@ -146,15 +146,19 @@ cleanup_temps() {
   rm -f -- "${module_tmp:-}" "${conf_tmp:-}"
 }
 rollback_install() {
-  local rc=$?
+  local rc=$? rollback_ok=1
   trap - ERR INT TERM
   cleanup_temps
   if (( backup_complete && ! install_complete )); then
     echo "Installation interrupted or failed; restoring previous module/config state." >&2
-    restore_prior "$DEST" "$STATE_DIR/prior-module" "$STATE_DIR/module-was-present" || true
-    restore_prior "$CONF" "$STATE_DIR/prior-conf" "$STATE_DIR/conf-was-present" || true
-    depmod -a || true
-    rm -rf -- "$STATE_DIR"
+    restore_prior "$DEST" "$STATE_DIR/prior-module" "$STATE_DIR/module-was-present" || rollback_ok=0
+    restore_prior "$CONF" "$STATE_DIR/prior-conf" "$STATE_DIR/conf-was-present" || rollback_ok=0
+    depmod -a || rollback_ok=0
+    if (( rollback_ok )); then
+      rm -rf -- "$STATE_DIR"
+    else
+      echo "ERROR: rollback was incomplete; preserving all recovery files at $STATE_DIR" >&2
+    fi
   else
     rm -rf -- "$STATE_DIR"
   fi
@@ -196,10 +200,15 @@ conf_tmp=''
 
 if ! depmod -a; then
   echo "ERROR: depmod failed; restoring the previous module/config state." >&2
-  restore_prior "$DEST" "$STATE_DIR/prior-module" "$STATE_DIR/module-was-present" || true
-  restore_prior "$CONF" "$STATE_DIR/prior-conf" "$STATE_DIR/conf-was-present" || true
-  depmod -a || true
-  rm -rf -- "$STATE_DIR"
+  rollback_ok=1
+  restore_prior "$DEST" "$STATE_DIR/prior-module" "$STATE_DIR/module-was-present" || rollback_ok=0
+  restore_prior "$CONF" "$STATE_DIR/prior-conf" "$STATE_DIR/conf-was-present" || rollback_ok=0
+  depmod -a || rollback_ok=0
+  if (( rollback_ok )); then
+    rm -rf -- "$STATE_DIR"
+  else
+    echo "ERROR: rollback was incomplete; preserving all recovery files at $STATE_DIR" >&2
+  fi
   install_complete=1
   exit 1
 fi

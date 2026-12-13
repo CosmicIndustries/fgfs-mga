@@ -8,14 +8,38 @@ set -u
 cd "$(dirname -- "${BASH_SOURCE[0]}")"
 [[ $EUID -eq 0 ]] || { echo "run it with sudo"; exit 1; }
 
-DEV="$(grep -il "06a3" /sys/bus/hid/devices/*/uevent 2>/dev/null | xargs -r grep -il "ffb5" | head -1 | xargs -r dirname)"
-unload() {
-  if lsmod | grep -q '^hid_universal_pidff'; then
-    rmmod hid_universal_pidff && echo "driver unloaded"
+HID_ROOT="${HID_SYSFS_ROOT:-/sys/bus/hid}"
+GENERIC_DRIVER="$HID_ROOT/drivers/hid-generic"
+TEST_DRIVER="$HID_ROOT/drivers/hid-universal-pidff"
+DEV="$(grep -il "06a3" "$HID_ROOT"/devices/*/uevent 2>/dev/null | xargs -r grep -il "ffb5" | head -1 | xargs -r dirname)"
+rebind_generic() {
+  [[ -n "$DEV" ]] || return 0
+  local id
+  id="$(basename "$DEV")"
+  if [[ ! -L "$DEV/driver" ]]; then
+    if [[ -w "$GENERIC_DRIVER/bind" ]]; then
+      printf '%s\n' "$id" > "$GENERIC_DRIVER/bind" || {
+        echo "ERROR: could not rebind $id to hid-generic" >&2
+        return 1
+      }
+      echo "device rebound to hid-generic"
+    else
+      echo "WARNING: hid-generic bind interface unavailable; device may remain unbound." >&2
+    fi
   fi
 }
+unload() {
+  if lsmod | grep -q '^hid_universal_pidff'; then
+    rmmod hid_universal_pidff || {
+      echo "ERROR: could not unload hid_universal_pidff (module may be in use)." >&2
+      return 1
+    }
+    echo "driver unloaded"
+  fi
+  rebind_generic
+}
 case "${1:-universal}" in
-  off) unload; exit 0 ;;
+  off) unload || exit 1; exit 0 ;;
   universal) KO=evo-universal/hid_universal_pidff.ko; NEXT=cyborg ;;
   cyborg) KO=evo-cyborg/hid_universal_pidff.ko; NEXT=cyborg-v2 ;;
   cyborg-v2) KO=evo-cyborg-v2/hid_universal_pidff.ko; NEXT=universal ;;
@@ -23,7 +47,7 @@ case "${1:-universal}" in
 esac
 
 [[ -s "$KO" ]] || { echo "missing $KO; build the requested variant first"; exit 1; }
-unload
+unload || { echo "could not unload the previous test driver; refusing to continue" >&2; exit 1; }
 insmod "$KO" || { echo "insmod failed; see: dmesg | tail"; exit 1; }
 echo "loaded $KO"
 sleep 2
@@ -31,8 +55,8 @@ sleep 2
 # If hid-generic still owns this device, hand it to the newly loaded driver.
 if [[ -n "$DEV" ]] && [[ "$(basename "$(readlink -f "$DEV/driver" 2>/dev/null || true)")" != hid-universal-pidff ]]; then
   id="$(basename "$DEV")"
-  echo "$id" > /sys/bus/hid/drivers/hid-generic/unbind 2>/dev/null || true
-  echo "$id" > /sys/bus/hid/drivers/hid-universal-pidff/bind 2>/dev/null || true
+  echo "$id" > "$GENERIC_DRIVER/unbind" 2>/dev/null || true
+  echo "$id" > "$TEST_DRIVER/bind" 2>/dev/null || true
   sleep 2
 fi
 

@@ -12,8 +12,17 @@ primitives of ../generate_models_v2.py (imported, not changed):
 Usage: gen_formation_addons.py OUTDIR
 """
 import math, os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import generate_models_v2 as gm
+
+# Reuse the repository's checked AC3D primitives rather than depending on the
+# untracked generate_models_v2.py from the separate docking-demo workspace.
+AIRCRAFT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(AIRCRAFT_DIR, "fleet-round", "src"))
+import fleetlib as gm
+
+# The committed remora-modes.ac and remora-modes.xml were placed at this scale:
+# gimbal centre (-0.1206, -0.2010) m and nozzle offsets (0.1162, +/-0.3000,
+# -0.1366) m. These are the model-space coordinates expected by the drone.
+gm.DRONE_SCALE = 0.67
 
 gm.MATERIALS = [
     # name, rgb, amb, emis, spec, shi, trans

@@ -9,11 +9,10 @@
 # Backups of every hooked file: ~/backups/cosmic-modes-<time>/
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-P="$(cd "$HERE/../.." && pwd)"
+P="${PROJECT_ROOT:-$(cd "$HERE/../.." && pwd)}"
 R="${FG_ROOT:-$HOME/.fgfs/fgdata_2024_1}"
 SRC="${SRC:-$HERE}"
-B="$HOME/backups/cosmic-modes-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$B"
+B="$HOME/backups/cosmic-modes-$(date +%Y%m%d-%H%M%S)-$"
 HOOKED=(
   "$R/Aircraft/Cosmic-AgParasite/Models/remora-drone-v2-port.xml"
   "$R/Aircraft/Cosmic-AgParasite/Models/remora-drone-v2-starboard.xml"
@@ -24,20 +23,68 @@ HOOKED=(
   "$P/Aircraft/Cosmic-AgMothership/Models/mothership.xml"
   "$P/Aircraft/Cosmic-AgMothership/Cosmic-AgMothership-set.xml"
 )
+# Resolve and validate every source and existing hook before backing up or
+# mutating anything. The demo project itself is external to this repository;
+# PROJECT_ROOT can point at an isolated fixture or the installed demo.
+TEX="$R/Aircraft/c172p/Models/Effects/pontoon/spray.png"
+SOURCES=(
+  "$SRC/remora-modes.ac" "$SRC/remora-modes.xml" "$TEX"
+  "$SRC/retardant-bag.ac" "$SRC/retardant-bag.xml" "$SRC/cosmic_modes.nas"
+)
 for f in "${HOOKED[@]}"; do
-  d="$B/$(echo "${f#$HOME/}" | tr / _)"; cp -p "$f" "$d"
+  [[ -f "$f" ]] || { echo "ERROR: required hook target missing: $f" >&2; exit 1; }
 done
-echo "backups: $B"
+for f in "${SOURCES[@]}"; do
+  [[ -f "$f" ]] || { echo "ERROR: required source asset missing: $f" >&2; exit 1; }
+done
+
+ASSET_TARGETS=(
+  "$R/Aircraft/Cosmic-AgParasite/Models/remora-modes.ac"
+  "$R/Aircraft/Cosmic-AgParasite/Models/remora-modes.xml"
+  "$R/Aircraft/Cosmic-AgParasite/Models/Effects/spray.png"
+  "$R/Aircraft/Cosmic-AgMothership/Models/retardant-bag.ac"
+  "$R/Aircraft/Cosmic-AgMothership/Models/retardant-bag.xml"
+  "$R/Nasal/cosmic_modes.nas"
+  "$P/Models/v2/remora-modes.ac"
+  "$P/Models/v2/remora-modes.xml"
+  "$P/Models/v2/Effects/spray.png"
+  "$P/Aircraft/Cosmic-AgMothership/Models/retardant-bag.ac"
+  "$P/Aircraft/Cosmic-AgMothership/Models/retardant-bag.xml"
+  "$P/Nasal/cosmic_modes.nas"
+)
+for f in "${ASSET_TARGETS[@]}"; do
+  if [[ -L "$f" || ( -e "$f" && ! -f "$f" ) ]]; then
+    echo "ERROR: refusing non-regular asset destination: $f" >&2
+    exit 1
+  fi
+done
+
+mkdir -p "$B/originals"
+: > "$B/backup-map.tsv"
+for f in "${HOOKED[@]}" "${ASSET_TARGETS[@]}"; do
+  rel="${f#/}"
+  d="$B/originals/$rel"
+  if [[ -f "$f" ]]; then
+    mkdir -p "$(dirname "$d")"
+    cp -p "$f" "$d"
+    printf 'BACKUP\t%s\t%s\n' "$f" "$d" >> "$B/backup-map.tsv"
+  else
+    printf 'CREATED\t%s\n' "$f" >> "$B/backup-map.tsv"
+  fi
+done
+echo "backups: $B (see backup-map.tsv for every original and newly created target)"
 
 # new files
-TEX="$R/Aircraft/c172p/Models/Effects/pontoon/spray.png"
 for M in "$R/Aircraft/Cosmic-AgParasite/Models" "$P/Models/v2"; do
+  install -d "$M" "$M/Effects"
   install -m 644 "$SRC/remora-modes.ac" "$SRC/remora-modes.xml" "$M/"
-  install -d "$M/Effects"; install -m 644 "$TEX" "$M/Effects/spray.png"
+  install -m 644 "$TEX" "$M/Effects/spray.png"
 done
 for M in "$R/Aircraft/Cosmic-AgMothership/Models" "$P/Aircraft/Cosmic-AgMothership/Models"; do
+  install -d "$M"
   install -m 644 "$SRC/retardant-bag.ac" "$SRC/retardant-bag.xml" "$M/"
 done
+install -d "$R/Nasal" "$P/Nasal"
 install -m 644 "$SRC/cosmic_modes.nas" "$R/Nasal/"
 install -m 644 "$SRC/cosmic_modes.nas" "$P/Nasal/"
 

@@ -163,17 +163,38 @@ def run(work, name, ac, ic, end, events):
     sp = os.path.join(work, "scripts")
     os.makedirs(sp, exist_ok=True)
     p = os.path.join(sp, name + ".xml")
-    open(p, "w").write('<?xml version="1.0"?>\n<runscript name="%s">\n  <use aircraft="%s" initialize="%s"/>\n'
-                       '  <run start="0" end="%g" dt="%.8f">\n%s  </run>\n</runscript>\n'
-                       % (name, ac, ic, end, DT, "".join(events)))
-    log = open(os.path.join(work, "log.xml")).read().replace("OUT.csv", name + ".csv")
+    script_text = ('<?xml version="1.0"?>\n<runscript name="%s">\n  <use aircraft="%s" initialize="%s"/>\n'
+                   '  <run start="0" end="%g" dt="%.8f">\n%s  </run>\n</runscript>\n'
+                   % (name, ac, ic, end, DT, "".join(events)))
+    with open(p, "w", encoding="utf-8") as fh:
+        fh.write(script_text)
+    with open(os.path.join(work, "log.xml"), encoding="utf-8") as fh:
+        log = fh.read().replace("OUT.csv", name + ".csv")
     lp = os.path.join(sp, name + "-log.xml")
-    open(lp, "w").write(log)
-    r = subprocess.run(["JSBSim", "--root=" + work, "--script=" + p, "--logdirectivefile=" + lp,
-                        ], cwd=work, capture_output=True, text=True)
-    bad = [l for l in (r.stdout + r.stderr).splitlines() if "rror" in l or "ailed" in l or "nknown" in l]
-    rows = list(csv.DictReader(open(os.path.join(work, name + ".csv"))))
+    with open(lp, "w", encoding="utf-8") as fh:
+        fh.write(log)
+    csv_path = os.path.join(work, name + ".csv")
+    # Remove stale results before execution; a failed simulation must not look like
+    # a successful run by leaving yesterday's CSV in place.
+    if os.path.exists(csv_path):
+        os.remove(csv_path)
+    proc = subprocess.run(["JSBSim", "--root=" + work, "--script=" + p, "--logdirectivefile=" + lp],
+                           cwd=work, capture_output=True, text=True)
+    output = proc.stdout + proc.stderr
+    bad = [line for line in output.splitlines()
+           if "rror" in line or "ailed" in line or "nknown" in line]
+    if proc.returncode != 0:
+        raise RuntimeError("JSBSim scenario %s exited %d:\\n%s" % (name, proc.returncode, output[-6000:]))
+    if not os.path.isfile(csv_path) or os.path.getsize(csv_path) == 0:
+        raise RuntimeError("JSBSim scenario %s produced no fresh CSV output:\\n%s" % (name, output[-6000:]))
+    with open(csv_path, newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
     rows = [{k.strip(): float(v) for k, v in row.items() if v.strip() not in ("",)} for row in rows]
+    if len(rows) < 2:
+        raise RuntimeError("JSBSim scenario %s produced only %d data row(s)" % (name, len(rows)))
+    if bad:
+        raise RuntimeError("JSBSim scenario %s reported diagnostic errors:\\n%s"
+                           % (name, "\\n".join(bad[:20])))
     return rows, bad
 
 

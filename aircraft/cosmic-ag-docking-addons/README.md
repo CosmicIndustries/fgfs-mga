@@ -42,7 +42,8 @@ the tailwheel doesn't allow, it would still clear by 0.08 m). Hide it with
 
 - `cosmic_modes.nas`: formation modes (goes in `$FG_ROOT/Nasal/`).
 - `gen_formation_addons.py`: builds `remora-modes.ac` and `retardant-bag.ac`
-  with the primitives of the demo's `generate_models_v2.py`.
+  with the in-repository `fleet-round/src/fleetlib.py` geometry helpers. The Remora
+  mesh scale is explicit (`0.67`) and matches the committed model-wrapper offsets.
 - `remora-modes.xml`, `retardant-bag.xml`: model wrappers (spray particles,
   gimbal sweep, bag).
 - `install-formation-modes.sh`: installs into the demo project
