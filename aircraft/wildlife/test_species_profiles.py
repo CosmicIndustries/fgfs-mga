@@ -24,6 +24,7 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
             "published_measurement",
             "secondary_reproduction_of_published_measurement",
             "published_kinematics_reproduced_in_computational_study",
+            "published_computational_model_cases",
             "published_model_output",
         }
         for species in self.payload["species"]:
