@@ -1183,8 +1183,17 @@
                 </clipto>
             </fcs_function>
 
+            <!-- During JSBSim trim, FGTrim owns the alpha and pitch-trim axes.
+                 Do not let the normal closed-loop pitch law fight the trim solver's
+                 alpha adjustment. Keep the direct pitch-trim feed-forward available
+                 so the tQdot/tPitchTrim axis can still converge. -->
+            <switch name="fcs/el-pitch-cmd-trim">
+                <default value="fcs/el-pitch-cmd"/>
+                <test value="0"> fcs/trimming EQ 1 </test>
+            </switch>
+
             <summer name="fcs/el-total">
-                <input>fcs/el-pitch-cmd</input>
+                <input>fcs/el-pitch-cmd-trim</input>
                 <input>fcs/pitch-trim-ff</input>
                 <clipto> <min>-5</min> <max>5</max> </clipto>
             </summer>
