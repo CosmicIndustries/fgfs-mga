@@ -22,6 +22,7 @@ class WingPitchFlipTests(unittest.TestCase):
         profile = self.profile()
         self.assertEqual(profile.alpha_downstroke_deg, 52.0)
         self.assertEqual(profile.alpha_upstroke_deg, 8.0)
+        self.assertEqual(profile.frequency_hz, 36.0)
         self.assertEqual(profile.downstroke_pitch_deg, 52.0)
         self.assertEqual(profile.upstroke_pitch_deg, 172.0)
         self.assertEqual(profile.physical_pitch_excursion_deg, 120.0)
