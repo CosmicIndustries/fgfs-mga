@@ -62,6 +62,22 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
             "secondary_reproduction_of_published_measurement",
         )
 
+    def test_sparrow_takeoff_velocity_is_not_treated_as_cruise_or_max_speed(self):
+        species = next(
+            item for item in self.payload["species"]
+            if item["species_id"] == "passer_domesticus"
+        )
+        dataset = next(
+            item for item in species["datasets"]
+            if item["dataset_id"] == "crawford_2026_untagged_takeoff_velocity"
+        )
+        self.assertAlmostEqual(dataset["glue_group_mean_velocity_mps"], 2.64)
+        self.assertAlmostEqual(dataset["harness_group_mean_velocity_mps"], 2.65)
+        self.assertEqual(dataset["glue_group_n"], 39)
+        self.assertEqual(dataset["harness_group_n"], 43)
+        self.assertTrue(any("not steady cruise" in item for item in dataset["limitations"]))
+        self.assertIsNone(species["flight_envelope_limits"])
+
     def test_dragonfly_hover_kinematics_not_mislabeled_as_forward_flight(self):
         species = next(
             item for item in self.payload["species"]
