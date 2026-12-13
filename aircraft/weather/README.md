@@ -45,21 +45,21 @@ value, not an observation. source must be exactly synthetic; unknown fields
 are rejected so an environmental scalar cannot silently become radar truth.
 A zero-cell scenario represents a known-clear training volume.
 
-## FlightGear snapshot
+## FlightGear state and property transport
 
-The adapter accepts one coherent mapping containing:
+The adapter accepts a mapping containing one sample of these four properties:
 
 - /position/latitude-deg
 - /position/longitude-deg
 - /position/altitude-ft (converted to metres MSL)
 - /orientation/heading-deg (true heading)
 
-The caller must read these values from the same property-tree update; this
-module does not open a telnet socket or assume how the application obtains
-properties. WGS-84 ECEF-to-ENU conversion handles antimeridian wrapping and
-localizes cells relative to the aircraft. The scan model uses heading and
-altitude from that snapshot plus instructor-selected tilt, azimuth, range
-and beam widths.
+For a static or independently captured sample, pass the mapping to
+FlightGearState.from_properties(). For a live low-rate sample, use the
+optional FlightGearTelnetClient below. It queries the four properties
+sequentially and reports the read duration; the values are not guaranteed to
+come from the exact same simulator frame. WGS-84 ECEF-to-ENU conversion
+handles antimeridian wrapping and localizes cells relative to the aircraft.
 
 ## Example
 
@@ -88,19 +88,22 @@ Run from this directory:
 ```bash
 python3 test_radar.py
 python3 test_flightgear_adapter.py
+python3 test_flightgear_telnet.py
 ```
 
 Tests cover WGS-84 local axes, antimeridian wrapping, feet-to-metres
-conversion, strict scenario provenance, invalid fields, and an end-to-end
-synthetic cell localized from geographic coordinates into the beam solver.
+conversion, strict scenario provenance, invalid fields, an end-to-end
+synthetic cell scan, and the read-only Telnet allowlist/loopback handshake.
 
 ## Not implemented
 
-There is no FlightGear plugin/Nasal bridge, socket reader, live weather-volume
-ingestion, real-world reflectivity source, terrain/clutter model, Doppler
+There is no FlightGear plugin/Nasal bridge, continuous telemetry stream,
+high-rate property transport, live weather-volume ingestion, real-world
+reflectivity source, radar display renderer, terrain/clutter model, Doppler
 processing, antenna stabilization, calibrated attenuation, or operational
-weather depiction. The adapter only prepares typed inputs for the standalone
-Python reference solver.
+weather depiction. The Telnet client is a low-rate four-property snapshot
+reader only; the adapter prepares synthetic scan inputs for the standalone
+Python reference solver and does not produce a cockpit display.
 
 
 ## Optional live property-tree read path
