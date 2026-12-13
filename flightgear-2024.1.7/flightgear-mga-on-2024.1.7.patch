@@ -378,6 +378,7 @@ index 3ad5fd298..d8df1d6b4 100644
 +    auto pullDiskSatellite = [this, manager, station](const QString& satellite) {
 +        const QString imageUrl = QStringLiteral("https://cdn.star.nesdis.noaa.gov/%1/ABI/FD/GEOCOLOR/678x678.jpg").arg(satellite);
 +        QNetworkRequest imageRequest{QUrl(imageUrl)};
++        imageRequest.setTransferTimeout(20000);
 +        imageRequest.setRawHeader("User-Agent", "FlightGearLauncher/1.0 (https://www.flightgear.org)");
 +        imageRequest.setRawHeader("Accept", "image/jpeg,image/*;q=0.9,*/*;q=0.5");
 +        QNetworkReply* imageReply = manager->get(imageRequest);
