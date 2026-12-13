@@ -44,5 +44,13 @@ class ArcherFDMTests(unittest.TestCase):
             self.assertIn(f'"{aircraft}": {{"aileron": stick(0.04, 0.15, 0.0)', source)
 
 
+    def test_installer_expands_shell_parameters_and_source_arrays(self):
+        path = ROOT / "aircraft" / "fleet-round" / "tools" / "round3" / "install_archer_fdm.sh"
+        source = path.read_text(encoding="utf-8")
+        self.assertNotIn(r"\\${", source)
+        self.assertIn('for rel in "${required_source[@]}"; do', source)
+        self.assertIn('for rel in "${required_base[@]}"; do', source)
+
+
 if __name__ == "__main__":
     unittest.main()
