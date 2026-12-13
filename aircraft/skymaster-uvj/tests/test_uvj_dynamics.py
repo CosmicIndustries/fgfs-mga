@@ -9,6 +9,7 @@ a live JSBSim/FlightGear dynamic test.
 import math
 import os
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
