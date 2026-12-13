@@ -123,6 +123,18 @@ def render_ppi_svg(
 
     center = size_px / 2.0
     plot_radius = size_px * 0.43
+    if simulation_time_elapsed_s is None:
+        clock_label = "Simulator clock: not provided"
+    else:
+        clock_status = (
+            "ADVANCING" if simulation_time_advanced
+            else "PAUSED / STATIC" if simulation_time_advanced is False
+            else "NOT VERIFIED"
+        )
+        clock_label = (
+            f"Simulator clock: {clock_status} · elapsed "
+            f"{simulation_time_elapsed_s:.2f}s"
+        )
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{size_px}" height="{size_px}" '
         f'viewBox="0 0 {size_px} {size_px}" role="img" '
@@ -215,10 +227,7 @@ def render_ppi_svg(
         f'Scenario authored: {escape(scenario_id)} · {escape(scenario_created_at_utc)}</text>',
         '<text x="24" y="78" fill="#afc2c5" font-size="11">'
         f'Aircraft snapshot: {escape(aircraft_snapshot_at_utc) or "not supplied"}</text>',
-        '<text x="24" y="98" fill="#afc2c5" font-size="11">'
-        f'Simulator clock: {("ADVANCING" if simulation_time_advanced else "PAUSED / STATIC" if simulation_time_advanced is False else "NOT PROVIDED")}'
-        f' · elapsed {simulation_time_elapsed_s:.2f}s' if simulation_time_elapsed_s is not None else
-        '<text x="24" y="98" fill="#afc2c5" font-size="11">Simulator clock: not provided</text>',
+        f'<text x="24" y="98" fill="#afc2c5" font-size="11">{escape(clock_label)}</text>',
         '<text x="24" y="118" fill="#afc2c5" font-size="11">'
         'Illustrative category palette · not calibrated reflectivity display</text>',
         '</svg>',
