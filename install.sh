@@ -36,11 +36,35 @@ BK="$SHARE/setup-backup-$(date +%Y%m%d-%H%M%S)-${BASHPID}"
 say() { printf '%s\n' "$*"; }
 warn() { printf 'NOTE: %s\n' "$*"; }
 
+preflight_undo_manifest() {
+  local manifest="$1" kind dest saved
+  [[ -f "$manifest" && ! -L "$manifest" ]] || { say "ERROR: undo manifest is missing or is a symlink: $manifest" >&2; return 1; }
+  while IFS=$'\t' read -r kind dest saved; do
+    case "$kind" in
+      replaced)
+        if [[ -z "$dest" || -z "$saved" || ( ! -e "$saved" && ! -L "$saved" ) ]]; then
+          say "ERROR: undo preflight failed; required original backup is missing: ${saved:-<empty>} (destination ${dest:-<empty>}); no paths changed." >&2
+          return 1
+        fi
+        ;;
+      created)
+        [[ -n "$dest" ]] || { say "ERROR: undo manifest has an empty created destination; no paths changed." >&2; return 1; }
+        ;;
+      "") continue ;;
+      *)
+        say "ERROR: undo manifest contains an unknown entry type: $kind; no paths changed." >&2
+        return 1
+        ;;
+    esac
+  done < "$manifest"
+}
+
 # ---------------- undo ----------------
 if (( UNDO )); then
   last="$(find "$SHARE" -maxdepth 2 -path '*/setup-backup-*/manifest' 2>/dev/null | sort | tail -n 1)"
   last="${last%/manifest}"
   [[ -n "$last" && -f "$last/manifest" ]] || { say "Nothing to undo (no setup-backup-* in $SHARE)."; exit 1; }
+  preflight_undo_manifest "$last/manifest" || exit 1
   say "Undoing $last"
   while IFS=$'\t' read -r kind dest saved; do
     case "$kind" in
