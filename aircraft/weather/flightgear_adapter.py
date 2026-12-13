@@ -50,12 +50,18 @@ class FlightGearState:
     longitude_deg: float
     altitude_m: float
     heading_deg_true: float
+    sim_time_elapsed_s: float | None = None
 
     def __post_init__(self) -> None:
         lat = _finite_number("latitude_deg", self.latitude_deg)
         lon = _finite_number("longitude_deg", self.longitude_deg)
         _finite_number("altitude_m", self.altitude_m)
         _finite_number("heading_deg_true", self.heading_deg_true)
+        if self.sim_time_elapsed_s is not None:
+            sim_time = _finite_number("sim_time_elapsed_s", self.sim_time_elapsed_s)
+            if sim_time < 0.0:
+                raise ValueError("sim_time_elapsed_s must be non-negative")
+            object.__setattr__(self, "sim_time_elapsed_s", sim_time)
         if not -90.0 <= lat <= 90.0:
             raise ValueError("latitude_deg must be between -90 and 90")
         if not -180.0 <= lon <= 180.0:
@@ -77,6 +83,7 @@ class FlightGearState:
         ]
         if missing:
             raise KeyError("missing FlightGear properties: " + ", ".join(missing))
+        sim_time = properties.get("/sim/time/elapsed-sec")
         return cls(
             latitude_deg=_finite_number(
                 "latitude_deg", properties[_FLIGHTGEAR_PROPERTIES["latitude_deg"]]
@@ -90,6 +97,10 @@ class FlightGearState:
             heading_deg_true=_finite_number(
                 "heading_deg_true",
                 properties[_FLIGHTGEAR_PROPERTIES["heading_deg_true"]],
+            ),
+            sim_time_elapsed_s=(
+                _finite_number("sim_time_elapsed_s", sim_time)
+                if sim_time is not None else None
             ),
         )
 
