@@ -174,45 +174,6 @@
       }
     },
     {
-      "id": "common-starling-innerscene",
-      "common_name": "Common starling, perched",
-      "taxon": "Sturnus vulgaris",
-      "role": "perched-roost-bird",
-      "format": "glb",
-      "source": {
-        "author": "Innerscene",
-        "page_url": "https://www.innerscene.com/tools/library/3d-parts/common-starling-21-cm-perched-on-a-twig-2fcc0ab6",
-        "download_url": null,
-        "license": "CC0-1.0",
-        "credit": "No attribution required; retain source record and CC0 notice."
-      },
-      "facts": {
-        "triangles": null,
-        "size_m": [
-          0.15905,
-          0.19872,
-          0.10413
-        ],
-        "rigged": false,
-        "animation_clips": [],
-        "animation_note": "Static single-mesh perched starling, not a flying bird. The published file size is 3.0 MB; stated overall dimensions are in metres."
-      },
-      "download": {
-        "filename": "common-starling-21-cm-perched-on-a-twig.glb",
-        "mode": "manual-from-source-page",
-        "manual_download_required": true
-      },
-      "runtime": {
-        "flightgear_2024_1": "not-yet-converted",
-        "mesh_target": "AC3D .ac",
-        "animation_target": "none-static",
-        "status": "source-identified-not-imported"
-      },
-      "limitations": [
-        "This sourced model is static/perched; do not use it as a flying or insect-foraging starling without a separately sourced flight animation or a new rig/animation developed and validated from this mesh."
-      ]
-    },
-    {
       "id": "small-brown-bat-tevy",
       "common_name": "Small brown bat",
       "taxon": "Chiroptera sp. (species not identified by source)",
