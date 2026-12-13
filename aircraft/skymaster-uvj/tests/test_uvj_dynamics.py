@@ -40,6 +40,35 @@ class UVJointDynamicsTests(unittest.TestCase):
             body,
         )
 
+
+    def test_splitter_reports_surfaces_crossing_joint_plane(self):
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as td:
+            src = os.path.join(td, "source.ac")
+            dst = os.path.join(td, "split.ac")
+            lines = [
+                "AC3Db", "OBJECT world", "kids 1",
+                "OBJECT poly", 'name "ColaDER"', "crease 50.0", "numvert 9",
+                "1.0 0 0", "1.5 0 0", "2.0 0 0",
+                "2.5 0 0", "3.0 0 0", "3.5 0 0",
+                "2.0 0 0", "2.4 0 0", "2.8 0 0",
+                "numsurf 3",
+                "SURF 0x10", "mat 0", "refs 3", "0 0 0", "1 0 0", "2 0 0",
+                "SURF 0x10", "mat 0", "refs 3", "3 0 0", "4 0 0", "5 0 0",
+                "SURF 0x10", "mat 0", "refs 3", "6 0 0", "7 0 0", "8 0 0",
+                "kids 0",
+            ]
+            with open(src, "w", encoding="ascii") as fh:
+                fh.write("\\n".join(lines) + "\\n")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                build_uvj.split_ac(src, dst)
+            split = open(dst, encoding="ascii").read()
+        self.assertIn("WARNING: 1 surfaces cross joint", output.getvalue())
+        self.assertIn('name "ColaDER_fwd"', split)
+        self.assertIn('name "ColaDER_aft"', split)
+
     def test_positive_tail_lift_produces_expected_nose_down_moment(self):
         body = build_uvj.AERO["PITCH"]
         self.assertIn("<value>-15.47</value>", body)
