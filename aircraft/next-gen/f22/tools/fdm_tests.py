@@ -235,10 +235,13 @@ def airstart():
         f["ic/h-sl-ft"] = alt; f["ic/mach"] = mach; f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 270
         f["fcs/gear-cmd-norm"] = 0; f["gear/gear-cmd-norm"] = 0
         f.run_ic(); engines(f)
-        # Match the board in-air test: full throttle and both engines at
-        # military/augmentor-ready speed before JSBSim's trim request.
+        # Establish military-power core speed before trim, but do not hold
+        # the afterburner detent during a steady-state trim. In this engine
+        # model 0.97 is the full-dry-power command; 1.0 requests augmentation.
+        # Keeping the burner lit at 3,000 ft / M1.15 can create excess thrust
+        # that a level-flight trim cannot balance.
         for i in range(2):
-            f["fcs/throttle-cmd-norm[%d]" % i] = 1.0
+            f["fcs/throttle-cmd-norm[%d]" % i] = 0.97
         spool_start = f.get_sim_time()
         while f.get_sim_time() < spool_start + 8 and min(
             f["propulsion/engine[%d]/n2" % i] for i in range(2)
