@@ -242,15 +242,17 @@ class WingPitchFlipProfile:
         duration = self.rotation_duration_seconds
         pitch = start_pitch_deg + delta_pitch * displacement
         rate = (delta_pitch / duration) * rate_multiplier
-        # alpha is the acute geometrical angle between the wing surface and
-        # stroke plane; the chord-pitch coordinate is allowed to pass 90 deg.
-        attack_angle = min(pitch, 180.0 - pitch)
+        # The acute plane angle is distinct from the signed angle of attack.
+        acute_plane_angle = min(pitch, 180.0 - pitch)
         # Stroke direction changes at the center of the flip window,
         # where the wing crosses the stroke reversal.
         if direction == "up_to_down":
             stroke_direction = "upstroke" if progress < 0.5 else "downstroke"
         else:
             stroke_direction = "downstroke" if progress < 0.5 else "upstroke"
+        signed_attack_angle = (
+            pitch if stroke_direction == "downstroke" else 180.0 - pitch
+        )
         return WingPitchState(
             time_seconds=time_seconds,
             translation_phase_deg=phase_deg,
