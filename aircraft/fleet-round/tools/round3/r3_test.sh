@@ -5,6 +5,7 @@
 # then probe.py (attitude, gear, engines) and ctl_probe3.py --scheme, then every sound/AeonWave error line in the log.
 # Results in ~/cosmic-fleet/round3/r3-NAME.result. Aborts a start if MemAvailable < 250 MB during load.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; S=$R/r3-status.txt; port=5511
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; lp=
 cleanup() {
   if [ -n "$lp" ]; then
@@ -13,7 +14,7 @@ cleanup() {
     kill -KILL -- "-$lp" 2>/dev/null || true
     wait "$lp" 2>/dev/null || true
   fi
-  if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
+  if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -27,11 +28,11 @@ while true; do
     if [ -e $L ] || pgrep -x fgfs >/dev/null || pgrep -f scenery_test.sh >/dev/null || pgrep -f "install4.sh|shot2.sh" >/dev/null; then q=0; else q=$((q+1)); fi
     sleep 1
   done
-  if ( set -o noclobber; echo "fleet-models $(date +%T)" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
+  if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
 done
 echo "lock taken $(date +%T)" >> $S
 if [ $apply = 1 ]; then
-  bash $R/apply3.sh >> $S 2>&1 || { echo "apply FAILED, not testing" >> $S; if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; LOCK_OWNED=0; fi; exit 1; }
+  bash $R/apply3.sh >> $S 2>&1 || { echo "apply FAILED, not testing" >> $S; if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; LOCK_OWNED=0; fi; exit 1; }
 fi
 for n in "$@"; do
   res=$R/r3-$n.result; log=$R/r3-$n.log
