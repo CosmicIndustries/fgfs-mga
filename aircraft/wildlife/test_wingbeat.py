@@ -74,7 +74,7 @@ class WingbeatRigTests(unittest.TestCase):
             "caller_configured_visual_parameters",
         )
         self.assertIn("takeoff", rig.metadata["condition"].lower())
-        self.assertIn("ornithology/ukaf046", rig.metadata["provenance_url"])
+        self.assertIn("10.1093/ornithology/ukaf046", rig.metadata["provenance_doi"])
 
     def test_sparrow_visual_profile_requires_explicit_amplitude_and_plane(self):
         with self.assertRaises(ValueError):
