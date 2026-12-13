@@ -63,5 +63,5 @@ for n in "$@"; do
   echo DONE >> $res
   sleep 5
 done
-grep -q fleet-models $L && rm -f $L
+if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; LOCK_OWNED=0; fi
 echo "all done $(date +%T)" >> $S
