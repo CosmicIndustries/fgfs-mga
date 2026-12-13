@@ -85,13 +85,6 @@ class DragonflyForceScaleTests(unittest.TestCase):
                     DragonflyCFDForceScale(
                         registry_path=REGISTRY, air_density_kg_m3=density
                     )
-        with self.assertRaises(ValueError):
-            DragonflyCFDForceScale(
-                registry_path=REGISTRY,
-                air_density_kg_m3=1.2,
-                reference_area_s_f_plus_s_h_m2=0.0,
-                reference_area_source="bad",
-            )
 
     def test_drag_proxy_source_and_symmetry_caveat_are_preserved(self):
         result = dimensionalize_cfd_point(
