@@ -188,7 +188,7 @@ class WingPitchFlipProfile:
             species_id=estimate.species_id,
             dataset_id=estimate.dataset_id,
             wing=wing,
-            frequency_hz=float(dataset["wingbeat_frequency_hz"]),
+            frequency_hz=float(pitch_model["wingbeat_frequency_hz"]),
             alpha_downstroke_deg=estimate.downstroke_angle_of_attack_deg,
             alpha_upstroke_deg=estimate.upstroke_angle_of_attack_deg,
             reference_speed_u_mps=pitch_model["reference_speed_u_mps"],
