@@ -70,13 +70,12 @@ This is the cross-workstream index for the ongoing FlightGear audit, avionics, f
 
 - Pull request: [#14 — FlightGear audit: launcher, fleet safety, avionics, weather and wildlife](https://github.com/CosmicIndustries/fgfs-mga/pull/14)
 - Branch: `audit/fix-carrier-demo-ci`
-- Verified branch head: `c6bebbfa1d37cc86fc165cc7b560945a35682d20`.
-- Comparison with `main`: 167 commits ahead, 0 behind; 68 changed files.
-- Hosted Actions on that exact head are green: Launcher checks passed on both push and pull-request events; FFB source checks passed on the pull-request event.
-- The green Launcher job includes the synthetic radar solver, georeferenced scenario adapter, optional Telnet diagnostic, Generic Protocol UDP receiver and XML schema test, SVG PPI renderer + CLI pipeline, wildlife ecology/impact tests, patch integrity, board-lock, launcher, controls, FFB bridge and Qt checks.
-- The PPI runner now uses the Generic Protocol UDP receiver instead of Telnet. The protocol XML selects exactly four properties and sends them to `127.0.0.1:5511`; the receiver binds only IPv4 loopback and validates the sender and payload.
-- The Telnet helper remains optional diagnostics only; the pinned server listener does not explicitly bind to loopback and needs firewall restrictions.
-- The SVG remains a one-shot external synthetic training export, not a FlightGear cockpit instrument, live weather feed or operational radar.
+- Current branch head: `d0b0a7c3599d49370dec83c8dccdec229d0080b0`.
+- Comparison with `main`: 201 commits ahead, 0 behind; 74 changed files.
+- The current head's push Launcher checks passed; the PR FFB source checks passed. The PR Launcher check for this exact head was still running at this checkpoint.
+- The PR Launcher check on the immediately preceding code head `302356c65b9a6f4e29387153279a97959c79b920` passed, including the ambient steering tests, species registry provenance tests and wingbeat kinematics tests. The only change from that verified code head to the current head is wildlife architecture documentation.
+- Wildlife reference implementation now includes the spatial-hash ambient steering kernel, source-backed species profiles and the data-driven wingbeat phase rig. It remains reduced-order and does not yet calculate lift/drag, wing pitch, aerodynamic moments or operate a JSBSim species model.
+- Weather reference implementation includes the synthetic beam/range/attenuation solver, WGS-84 scenario adapter, Generic Protocol loopback UDP telemetry, SVG PPI renderer and one-shot CLI. The PPI remains an external synthetic training export, not a native cockpit instrument or live weather feed.
 - The ROCK 5B+ remote device was offline at the last check; no live FlightGear/SimGear build, protocol deployment, board runtime, actual UDP packet rate or snapshot-age measurement has been performed.
 - Hosted CI evidence does not prove live avionics values, audio/FFB operation, wildlife runtime, or multi-display behavior.
 
