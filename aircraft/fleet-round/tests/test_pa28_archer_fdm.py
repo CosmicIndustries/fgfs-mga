@@ -25,7 +25,7 @@ class ArcherFDMTests(unittest.TestCase):
         self.assertIn("pa28-fcs-mga", systems)
         self.assertNotIn("pa28-fcs", systems)
 
-    def test_archer_iii_aileron_travel_is_25_degrees_each_way(self):
+    def test_archer_iii_aileron_travel_matches_tcds(self):
         root = ET.parse(PA28 / "Systems" / "pa28-fcs-mga.xml").getroot()
         channel = root.find("./channel[@name='Ailerons']")
         self.assertIsNotNone(channel)
@@ -35,7 +35,7 @@ class ArcherFDMTests(unittest.TestCase):
             travel = surface.find("range")
             self.assertIsNotNone(travel)
             self.assertAlmostEqual(float(travel.findtext("min")), -25.0)
-            self.assertAlmostEqual(float(travel.findtext("max")), 25.0)
+            self.assertAlmostEqual(float(travel.findtext("max")), 12.5)
 
     def test_archer_control_profile_has_no_added_aileron_smoothing(self):
         path = ROOT / "aircraft" / "fleet-round" / "tools" / "round3" / "set_schemes.py"
