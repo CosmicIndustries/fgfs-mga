@@ -100,7 +100,7 @@ def main(argv=None) -> int:
             heading_deg_true=snapshot.state.heading_deg_true,
             own_altitude_m=snapshot.state.altitude_m,
             max_range_m=max_range_m,
-            aircraft_snapshot_at_utc=snapshot.captured_at_utc,
+            aircraft_snapshot_at_utc=snapshot.received_at_utc,
             size_px=args.size_px,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -115,7 +115,7 @@ def main(argv=None) -> int:
     print("SYNTHETIC TRAINING ONLY")
     print(f"Scenario: {scenario.scenario_id}")
     print(f"Source: {scenario.source} ({len(cells)} instructor-defined cells)")
-    print(f"Aircraft snapshot: {snapshot.captured_at_utc}")
+    print(f"Aircraft snapshot: {snapshot.received_at_utc}")
     print(f"Loopback UDP receive wait: {snapshot.receive_wait_seconds:.3f}s")
     print(f"Sweep: {len(sweep)} cuts at {args.azimuth_step_deg}° spacing")
     print(f"Echo gates: {echo_count}")
