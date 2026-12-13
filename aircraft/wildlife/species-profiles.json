@@ -42,6 +42,38 @@
           ]
         },
         {
+          "dataset_id": "crawford_2026_untagged_takeoff_velocity",
+          "condition": "Day 0 untagged takeoff trial; separate marginal means for birds assigned to glue or harness tag groups before tag attachment",
+          "glue_group_mean_velocity_mps": 2.64,
+          "glue_group_se_mps": 0.06,
+          "glue_group_95_ci_mps": [
+            2.52,
+            2.76
+          ],
+          "glue_group_n": 39,
+          "harness_group_mean_velocity_mps": 2.65,
+          "harness_group_se_mps": 0.06,
+          "harness_group_95_ci_mps": [
+            2.53,
+            2.76
+          ],
+          "harness_group_n": 43,
+          "adult_adjustment_mps": 0.28,
+          "adult_adjustment_se_mps": 0.05,
+          "provenance": {
+            "type": "published_measurement",
+            "publication_date": "2025-09-16",
+            "bibliographic_reference": "Crawford et al., Tags temporarily decrease takeoff velocity and trajectory in Passer domesticus, Ornithology 143(1), 2026, ukaf046, Table 2.",
+            "doi": "10.1093/ornithology/ukaf046",
+            "url": "https://academic.oup.com/auk/article/143/1/1/8256212"
+          },
+          "limitations": [
+            "These are experimental takeoff velocities, not steady cruise speed or maximum airspeed.",
+            "The reported glue and harness values are separate group estimates; do not average them into an unsupported universal species speed.",
+            "Adult estimate is the hatch-year baseline plus the reported adult adjustment; age-group differences are not an aerodynamic envelope."
+          ]
+        },
+        {
           "dataset_id": "savile_1957_table_reproduced_by_nasa",
           "condition": "Historical morphology table reproduced as Table 8 in a NASA technical publication",
           "mass_kg": 0.0276,
