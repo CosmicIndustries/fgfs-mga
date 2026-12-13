@@ -59,14 +59,45 @@ class DragonflyForceScaleTests(unittest.TestCase):
         self.assertAlmostEqual(result.norberg_reference_mass_kg, 0.000754)
         self.assertAlmostEqual(result.norberg_reference_weight_n, 0.0073942141)
         self.assertAlmostEqual(result.target_vertical_support_force_on_paper_basis_n, 0.0045916875)
-        self.assertAlmostEqual(result.paper_target_minus_norberg_weight_n, -0.0028025266)
-        self.assertAlmostEqual(result.paper_target_to_norberg_weight_ratio, 0.6209838, places=6)
-        self.assertFalse(result.paper_target_matches_norberg_weight_within_5_percent)
+        self.assertAlmostEqual(result.paper_target_minus_norberg_full_weight_n, -0.0028025266)
+        self.assertAlmostEqual(result.paper_target_to_norberg_full_weight_ratio, 0.6209838, places=6)
+        self.assertFalse(result.paper_target_matches_norberg_full_weight_within_5_percent)
         self.assertAlmostEqual(
-            result.air_density_required_to_reconcile_paper_target_with_norberg_mass_kg_m3,
+            result.air_density_required_to_reconcile_paper_target_with_norberg_full_mass_kg_m3,
             1.9324174,
             places=6,
         )
+        self.assertAlmostEqual(
+            result.norberg_half_body_weight_n, 0.00369710705
+        )
+        self.assertAlmostEqual(
+            result.paper_target_minus_norberg_half_weight_n, 0.00089458045
+        )
+        self.assertAlmostEqual(
+            result.paper_target_to_norberg_half_weight_ratio, 1.2419677, places=6
+        )
+        self.assertFalse(result.paper_target_matches_norberg_half_weight_within_5_percent)
+        self.assertAlmostEqual(
+            result.air_density_required_to_reconcile_paper_target_with_norberg_half_mass_kg_m3,
+            0.9662087,
+            places=6,
+        )
+        self.assertIn("does not explicitly state", result.symmetry_mass_domain_note)
+
+    def test_both_full_and_half_body_interpretations_are_exposed_not_assumed(self):
+        result = dimensionalize_cfd_point(
+            REGISTRY,
+            air_density_kg_m3=1.2,
+            advance_ratio=0.0,
+            hindwing_phase_difference_deg=180,
+        )
+        self.assertLess(
+            result.paper_target_to_norberg_full_weight_ratio, 1.0
+        )
+        self.assertGreater(
+            result.paper_target_to_norberg_half_weight_ratio, 1.0
+        )
+        self.assertEqual(result.symmetry_factor_applied, 1.0)
 
     def test_implied_density_is_not_a_default_air_density(self):
         result = dimensionalize_cfd_point(
@@ -75,9 +106,9 @@ class DragonflyForceScaleTests(unittest.TestCase):
             advance_ratio=0.0,
             hindwing_phase_difference_deg=180,
         )
-        self.assertTrue(result.paper_target_matches_norberg_weight_within_5_percent)
+        self.assertTrue(result.paper_target_matches_norberg_full_weight_within_5_percent)
         self.assertAlmostEqual(
-            result.paper_target_to_norberg_weight_ratio, 1.0, places=8
+            result.paper_target_to_norberg_full_weight_ratio, 1.0, places=8
         )
 
     def test_air_density_is_explicit_and_force_scale_is_linear_in_density(self):
