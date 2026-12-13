@@ -93,6 +93,7 @@ class AmbientAgent:
     mass_kg: float
     energy_j: float
     active: bool = True
+    energy_state: str = "powered"
 
     def __post_init__(self) -> None:
         if not isinstance(self.agent_id, str) or not self.agent_id.strip():
@@ -102,9 +103,19 @@ class AmbientAgent:
         object.__setattr__(self, "position_m", _vec("position_m", self.position_m))
         object.__setattr__(self, "velocity_mps", _vec("velocity_mps", self.velocity_mps))
         object.__setattr__(self, "mass_kg", _positive("mass_kg", self.mass_kg))
-        object.__setattr__(self, "energy_j", _nonnegative("energy_j", self.energy_j))
+        energy = _nonnegative("energy_j", self.energy_j)
+        object.__setattr__(self, "energy_j", energy)
         if not isinstance(self.active, bool):
             raise ValueError("active must be a boolean")
+        if self.energy_state not in {"powered", "depleted", "inactive"}:
+            raise ValueError("energy_state must be powered, depleted or inactive")
+        if energy <= 0.0 and self.energy_state == "powered":
+            object.__setattr__(self, "energy_state", "depleted")
+            object.__setattr__(self, "active", False)
+            object.__setattr__(self, "velocity_mps", (0.0, 0.0, 0.0))
+        elif self.energy_state == "depleted":
+            object.__setattr__(self, "active", False)
+            object.__setattr__(self, "velocity_mps", (0.0, 0.0, 0.0))
 
 
 @dataclass(frozen=True)
@@ -145,8 +156,35 @@ class FlockConfig:
         object.__setattr__(self, "cohesion_weight", _nonnegative("cohesion_weight", self.cohesion_weight))
 
 
+class PopulationBudgetExceeded(RuntimeError):
+    """Raised before a population update exceeds its explicit work budget."""
+
+
+@dataclass(frozen=True)
+class PopulationBudget:
+    """Hard per-frame resource bounds; provisional until target hardware profiling.
+
+    These are safety ceilings, not a claim that the ROCK 5B+ meets a particular
+    frame-time target. A caller may tune them after repeatable target-board tests.
+    """
+
+    max_agents: int = 512
+    max_grid_cells: int = 512
+    max_cells_per_query: int = 27
+    max_candidate_visits_per_query: int = 96
+
+    def __post_init__(self) -> None:
+        for name in (
+            "max_agents", "max_grid_cells", "max_cells_per_query",
+            "max_candidate_visits_per_query",
+        ):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+
+
 class SpatialHash:
-    """Deterministic 3D neighbour grid; average local queries avoid all-pairs scans."""
+    """Deterministic 3D neighbour grid with optional hard query-work ceilings."""
 
     def __init__(self, cell_size_m: float) -> None:
         self.cell_size_m = _positive("cell_size_m", cell_size_m)
@@ -170,17 +208,43 @@ class SpatialHash:
             bucket.sort(key=lambda agent: agent.agent_id)
         self._cells = cells
 
-    def query(self, position_m: Sequence[float], radius_m: float) -> list[AmbientAgent]:
+    def query(
+        self,
+        position_m: Sequence[float],
+        radius_m: float,
+        *,
+        max_cells_visited: int | None = None,
+        max_candidate_visits: int | None = None,
+    ) -> list[AmbientAgent]:
         position = _vec("position_m", position_m)
         radius = _positive("radius_m", radius_m)
         low = self._key(tuple(p - radius for p in position))
         high = self._key(tuple(p + radius for p in position))
+        cell_count = (
+            (high[0] - low[0] + 1)
+            * (high[1] - low[1] + 1)
+            * (high[2] - low[2] + 1)
+        )
+        if max_cells_visited is not None and cell_count > max_cells_visited:
+            raise PopulationBudgetExceeded(
+                f"query needs {cell_count} grid cells; budget is {max_cells_visited}"
+            )
         radius_sq = radius * radius
         found = []
+        candidate_visits = 0
         for ix in range(low[0], high[0] + 1):
             for iy in range(low[1], high[1] + 1):
                 for iz in range(low[2], high[2] + 1):
                     for agent in self._cells.get((ix, iy, iz), ()):
+                        candidate_visits += 1
+                        if (
+                            max_candidate_visits is not None
+                            and candidate_visits > max_candidate_visits
+                        ):
+                            raise PopulationBudgetExceeded(
+                                "neighbor query exceeded candidate-visit budget "
+                                f"({max_candidate_visits})"
+                            )
                         delta = _sub(agent.position_m, position)
                         if _dot(delta, delta) <= radius_sq:
                             found.append(agent)
@@ -319,8 +383,17 @@ def step_agent(
     dt = _positive("dt_seconds", dt_seconds)
     if dt > 0.25:
         raise ValueError("dt_seconds must not exceed 0.25 s; substep large frames")
-    if not agent.active or agent.energy_j <= 0.0:
+    if not agent.active:
         return agent
+    if agent.energy_j <= 0.0 or agent.energy_state == "depleted":
+        # The depleted agent leaves the active simulation population instead
+        # of remaining visible and frozen in mid-air.
+        return replace(
+            agent,
+            active=False,
+            energy_state="depleted",
+            velocity_mps=(0.0, 0.0, 0.0),
+        )
 
     wind = _vec("wind_mps", wind_mps)
     requested_accel = flock_acceleration(agent, neighbors, wind, limits, config)
@@ -336,11 +409,14 @@ def step_agent(
     new_position = _add(agent.position_m, _scale(new_ground, dt))
     energy_used = limits.cruise_power_w_per_kg * agent.mass_kg * dt
     new_energy = max(0.0, agent.energy_j - energy_used)
+    depleted = new_energy <= 0.0
     return replace(
         agent,
         position_m=new_position,
-        velocity_mps=new_ground,
+        velocity_mps=(0.0, 0.0, 0.0) if depleted else new_ground,
         energy_j=new_energy,
+        active=False if depleted else agent.active,
+        energy_state="depleted" if depleted else agent.energy_state,
     )
 
 
@@ -351,8 +427,16 @@ def advance_population(
     wind_mps: Sequence[float],
     limits_by_species: Mapping[str, SpeciesMotionLimits],
     config_by_species: Mapping[str, FlockConfig] | None = None,
+    budget: PopulationBudget = PopulationBudget(),
 ) -> tuple[AmbientAgent, ...]:
-    """Advance a reproducible population using one spatial-hash rebuild per step."""
+    """Advance deterministically, failing closed when explicit work budgets are exceeded."""
+    dt = _positive("dt_seconds", dt_seconds)
+    if dt > 0.25:
+        raise ValueError("dt_seconds must not exceed 0.25 s; substep large frames")
+    if len(agents) > budget.max_agents:
+        raise PopulationBudgetExceeded(
+            f"population has {len(agents)} agents; hard limit is {budget.max_agents}"
+        )
     if len({agent.agent_id for agent in agents}) != len(agents):
         raise ValueError("agent_id values must be unique")
     active_species = {agent.species_id for agent in agents if agent.active}
@@ -366,13 +450,22 @@ def advance_population(
     ) if active_species else 1.0
     grid = SpatialHash(max_radius)
     grid.rebuild(agents)
+    if len(grid._cells) > budget.max_grid_cells:
+        raise PopulationBudgetExceeded(
+            f"grid has {len(grid._cells)} occupied cells; hard limit is {budget.max_grid_cells}"
+        )
     next_agents = []
     for agent in agents:
         if not agent.active:
             next_agents.append(agent)
             continue
         config = (config_by_species or {}).get(agent.species_id, FlockConfig())
-        neighbors = grid.query(agent.position_m, config.neighbor_radius_m)
+        neighbors = grid.query(
+            agent.position_m,
+            config.neighbor_radius_m,
+            max_cells_visited=budget.max_cells_per_query,
+            max_candidate_visits=budget.max_candidate_visits_per_query,
+        )
         next_agents.append(
             step_agent(
                 agent,
