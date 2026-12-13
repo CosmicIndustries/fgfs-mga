@@ -36,6 +36,19 @@ class WingbeatRigTests(unittest.TestCase):
         self.assertEqual(rig.metadata["wing_motion_model"], "symmetric sinusoidal angle approximation; no pitch-flip aerodynamics")
         self.assertAlmostEqual(pose["fore-left"].stroke_rate_deg_s, 0.0, places=10)
 
+    def test_cfd_phase_override_is_explicit_and_preserves_source_phase(self):
+        rig = WingbeatRig.from_species_registry(
+            REGISTRY,
+            species_id="aeshna_juncea",
+            dataset_id=DRAGONFLY_DATASET,
+            hindwing_lead_phase_override_deg=90.0,
+        )
+        self.assertEqual(rig.metadata["source_hindwing_lead_phase_deg"], "180.0")
+        self.assertEqual(rig.metadata["effective_hindwing_lead_phase_deg"], "90.0")
+        self.assertEqual(rig.metadata["hindwing_phase_source"], "caller_selected_CFD_case")
+        pose = {item.channel: item for item in rig.sample()}
+        self.assertEqual(pose["hind-left"].phase_deg, 90.0)
+
     def test_equation_6_quarter_period_reproduces_mean_angle_and_angular_speed(self):
         rig = WingbeatRig.from_species_registry(
             REGISTRY,
