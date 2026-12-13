@@ -77,6 +77,19 @@ FlightGear's Basic Weather documentation also describes weather being applied ac
 
 FlightGear's legacy XML particle-system documentation warns that the existing system has historical rendering/scene-graph limitations and has been considered fragile and a candidate for replacement. Do not assume that copying CloudSurf's visual effect into a legacy aircraft `<particlesystem>` block is a robust high-count solution. Prototype the renderer against the pinned build first; a custom OSG/scene-graph subsystem or instanced shader-driven geometry is the preferred long-term direction if the native particle implementation cannot meet performance and lifecycle requirements.
 
+## 2A. Existing FlightGear radar assets discovered in FGData
+
+A second source pass found that FlightGear is **not starting from zero**. The FGData `next` tree contains several historical radar displays and weather-overlay paths:
+
+- `Aircraft/Instruments/wxradar.xml` is a layered instrument display. Its target layers read properties under `/ai/models/thunderstorm[0]/radar/` and show range-limited storm symbols, range rings and storm altitude. This is a texture/property-driven display tied to a thunderstorm AI model; it is not a general 3-D reflectivity-volume scanner.
+- `Aircraft/Instruments-3d/RDR-160/` includes an RDR-160 display, radar XML and wx-radar hotspot UI. Its image layer is driven by `/instrumentation/radar/switch`, status and range properties.
+- `Aircraft/Instruments-3d/primus-1000/MFD/radar.xml` provides a texture-layer radar page in the Primus 1000 MFD. The inspected XML switches a radar data texture layer from an instrument property; it does not itself calculate weather returns.
+- `Aircraft/Instruments-3d/radar2/radar2.nas` is a **tactical target / RWR radar**, not weather radar. It sweeps azimuth and tracks AI aircraft, carriers and multiplayer targets, with B-scan/PPI-like display positions and closure-rate calculations. It is a useful example of scan timing and target presentation, but its target model and physics are not precipitation.
+- `Nasal/canvas/map/WXR.lcontroller.nas` queries `/instrumentation/wxradar/storm[]`, computes distance to storm centers and uses a nominal 3-degree beam-width calculation against storm top altitude, then places storm symbols on the map. This is a storm-location overlay, not volumetric reflectivity sampling.
+- `Nasal/canvas/map/WXR_live.symbol.nas` reads the public RainViewer map timestamp and downloads a radar tile around the aircraft. It updates approximately every 600 simulator seconds, saves the tile as an image and places/rotates it on the map. This is a **datalink/mosaic overlay** (with external-service latency/coverage), not an onboard antenna sweep.
+
+**Updated feasibility conclusion:** FlightGear already provides useful presentation and integration scaffolding: legacy WX indicator textures, a storm-object map layer, a timestamped RainViewer weather tile overlay, and a separate tactical radar scan implementation. What remains missing for a modern, flight-testable onboard weather radar is a trustworthy scan-ready reflectivity field plus a weather-specific antenna/beam sampling path. We should reuse the display/controller conventions where licensing and code compatibility allow, but keep weather radar and tactical target radar as separate subsystems.
+
 ## 3. Separate the two weather features
 
 ### A. Cloud immersion (visual-only)
