@@ -160,7 +160,7 @@
         "dusk-prey",
         "ambient-capable"
       ],
-      "behavior_status": "family-level visual prototype only; no single species behavior or morphology is asserted",
+      "behavior_status": "ecology-intent-only; family-level visual prototype, not a species-level behavior or morphology assertion",
       "visual_proportions_status": "engineering_visual_mesh_not_calibrated_morphology",
       "physics_link_status": "animation_properties_are_contract_only_until_wildlife_property_publisher_is_connected",
       "limitations": [
