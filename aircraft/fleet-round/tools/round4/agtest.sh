@@ -31,6 +31,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+trap 'exit 129' HUP
 cp "$NAS" "$BACKUP" || exit 1
 BACKUP_OK=1
 cat >> "$NAS" <<'NASEOF'
@@ -90,7 +91,7 @@ t0=$SECONDS
 FGFS_MGA_CONF="$CONF" setsid timeout 125 fgfs-mga $P fast --airport KEZM --no-addons --no-photoscenery \
   --no-terrasync --input off --no-ffb --no-memprotect --no-tune --window 1280x720 --disable-sound \
   -- --in-air --altitude=480 --vc=100 --heading=270 --prop:/sim/rendering/particles=true \
-  --prop:/sim/paths/screenshot-dir=$OUT --prop:/sim/weight[1]/weight-lb=$HOP > "$OUT/run.log" 2>&1 &
+  "--prop:/sim/paths/screenshot-dir=$OUT" "--prop:/sim/weight[1]/weight-lb=$HOP" > "$OUT/run.log" 2>&1 &
 FG_PID=$!
 for t in ${SHOTS:-110}; do
   while [ $((SECONDS - t0)) -lt $t ]; do sleep 1; done
