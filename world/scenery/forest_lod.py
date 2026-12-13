@@ -328,6 +328,13 @@ def build_forest_tile(
                 if fraction <= 0.0 and not _cell_intersects_exterior(rect, patch.exterior):
                     continue
                 if fraction <= 0.0:
+                    # A narrow polygon edge may cross a cell without hitting
+                    # one of the coverage samples. Preserve that boundary sliver
+                    # as one deterministic sub-cell instead of dropping it.
+                    rows = [list(row) for row in mask]
+                    middle = samples_per_axis // 2
+                    rows[middle][middle] = "1"
+                    mask = tuple("".join(row) for row in rows)
                     fraction = 1.0 / (samples_per_axis * samples_per_axis)
                 cells.append(ForestCanopyCell(
                     patch_id=patch.patch_id,
