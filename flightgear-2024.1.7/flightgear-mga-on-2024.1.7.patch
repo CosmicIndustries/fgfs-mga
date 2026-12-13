@@ -125,6 +125,7 @@ index 3ad5fd298..d8df1d6b4 100644
 +#include <QImage>
 +#include <QDir>
 +#include <QNetworkReply>
++#include <QSharedPointer>
 +#include <QJsonValue>
 +#include <QJsonObject>
 +#include <QJsonDocument>
@@ -221,15 +222,28 @@ index 3ad5fd298..d8df1d6b4 100644
 +    metarRequest.setRawHeader("User-Agent", "FlightGearLauncher/1.0 (https://www.flightgear.org)");
 +    metarRequest.setRawHeader("Accept", "application/json");
 +    QNetworkReply* metarReply = manager->get(metarRequest);
++    const auto metarBody = QSharedPointer<QByteArray>::create();
 +    metarReply->setReadBufferSize(256 * 1024 + 1);
++    connect(metarReply, &QNetworkReply::readyRead, metarReply, [metarReply, metarBody]() {
++        const QByteArray chunk = metarReply->readAll();
++        if (metarBody->size() + chunk.size() > 256 * 1024) {
++            metarReply->setProperty("mgaResponseTooLarge", true);
++            metarReply->abort();
++            return;
++        }
++        metarBody->append(chunk);
++    });
 +    connect(metarReply, &QNetworkReply::downloadProgress, metarReply, [metarReply](qint64 received, qint64 total) {
 +        if (received > 256 * 1024 || total > 256 * 1024) {
 +            metarReply->setProperty("mgaResponseTooLarge", true);
 +            metarReply->abort();
 +        }
 +    });
-+    connect(metarReply, &QNetworkReply::finished, this, [this, metarReply, station]() {
-+        const QByteArray body = metarReply->readAll();
++    connect(metarReply, &QNetworkReply::finished, this, [this, metarReply, station, metarBody]() {
++        const QByteArray tail = metarReply->readAll();
++        if (metarBody->size() + tail.size() <= 256 * 1024) metarBody->append(tail);
++        else metarReply->setProperty("mgaResponseTooLarge", true);
++        const QByteArray body = *metarBody;
 +        const int status = metarReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 +        const auto networkError = metarReply->error();
 +        const QString networkErrorText = metarReply->errorString();
@@ -325,7 +339,17 @@ index 3ad5fd298..d8df1d6b4 100644
 +        imageRequest.setRawHeader("User-Agent", "FlightGearLauncher/1.0 (https://www.flightgear.org)");
 +        imageRequest.setRawHeader("Accept", "image/jpeg,image/*;q=0.9,*/*;q=0.5");
 +        QNetworkReply* imageReply = manager->get(imageRequest);
++        const auto imageBody = QSharedPointer<QByteArray>::create();
 +        imageReply->setReadBufferSize(4 * 1024 * 1024 + 1);
++        connect(imageReply, &QNetworkReply::readyRead, imageReply, [imageReply, imageBody]() {
++            const QByteArray chunk = imageReply->readAll();
++            if (imageBody->size() + chunk.size() > 4 * 1024 * 1024) {
++                imageReply->setProperty("mgaResponseTooLarge", true);
++                imageReply->abort();
++                return;
++            }
++            imageBody->append(chunk);
++        });
 +        connect(imageReply, &QNetworkReply::downloadProgress, imageReply, [imageReply](qint64 received, qint64 total) {
 +            if (received > 4 * 1024 * 1024 || total > 4 * 1024 * 1024) {
 +                imageReply->setProperty("mgaResponseTooLarge", true);
@@ -333,8 +357,11 @@ index 3ad5fd298..d8df1d6b4 100644
 +            }
 +        });
 +        connect(imageReply, &QNetworkReply::finished, this,
-+                [this, imageReply, station, imageUrl, loopUrl, region]() {
-+            const QByteArray bytes = imageReply->readAll();
++                [this, imageReply, station, imageUrl, loopUrl, region, imageBody]() {
++            const QByteArray tail = imageReply->readAll();
++            if (imageBody->size() + tail.size() <= 4 * 1024 * 1024) imageBody->append(tail);
++            else imageReply->setProperty("mgaResponseTooLarge", true);
++            const QByteArray bytes = *imageBody;
 +            const int status = imageReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 +            const auto networkError = imageReply->error();
 +            const QString networkErrorText = imageReply->errorString();
@@ -382,7 +409,17 @@ index 3ad5fd298..d8df1d6b4 100644
 +        imageRequest.setRawHeader("User-Agent", "FlightGearLauncher/1.0 (https://www.flightgear.org)");
 +        imageRequest.setRawHeader("Accept", "image/jpeg,image/*;q=0.9,*/*;q=0.5");
 +        QNetworkReply* imageReply = manager->get(imageRequest);
++        const auto imageBody = QSharedPointer<QByteArray>::create();
 +        imageReply->setReadBufferSize(8 * 1024 * 1024 + 1);
++        connect(imageReply, &QNetworkReply::readyRead, imageReply, [imageReply, imageBody]() {
++            const QByteArray chunk = imageReply->readAll();
++            if (imageBody->size() + chunk.size() > 8 * 1024 * 1024) {
++                imageReply->setProperty("mgaResponseTooLarge", true);
++                imageReply->abort();
++                return;
++            }
++            imageBody->append(chunk);
++        });
 +        connect(imageReply, &QNetworkReply::downloadProgress, imageReply, [imageReply](qint64 received, qint64 total) {
 +            if (received > 8 * 1024 * 1024 || total > 8 * 1024 * 1024) {
 +                imageReply->setProperty("mgaResponseTooLarge", true);
@@ -390,8 +427,11 @@ index 3ad5fd298..d8df1d6b4 100644
 +            }
 +        });
 +        connect(imageReply, &QNetworkReply::finished, this,
-+                [this, imageReply, station, satellite]() {
-+            const QByteArray bytes = imageReply->readAll();
++                [this, imageReply, station, satellite, imageBody]() {
++            const QByteArray tail = imageReply->readAll();
++            if (imageBody->size() + tail.size() <= 8 * 1024 * 1024) imageBody->append(tail);
++            else imageReply->setProperty("mgaResponseTooLarge", true);
++            const QByteArray bytes = *imageBody;
 +            const int status = imageReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 +            const auto networkError = imageReply->error();
 +            const QString networkErrorText = imageReply->errorString();
@@ -741,15 +781,28 @@ index 3ad5fd298..d8df1d6b4 100644
 +    req.setRawHeader("User-Agent", "FlightGearLauncher/2024.1 (https://www.flightgear.org)");
 +    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 +    QNetworkReply* reply = manager->get(req);
++    const auto tileBody = QSharedPointer<QByteArray>::create();
 +    reply->setReadBufferSize(2 * 1024 * 1024 + 1);
++    connect(reply, &QNetworkReply::readyRead, reply, [reply, tileBody]() {
++        const QByteArray chunk = reply->readAll();
++        if (tileBody->size() + chunk.size() > 2 * 1024 * 1024) {
++            reply->setProperty("mgaResponseTooLarge", true);
++            reply->abort();
++            return;
++        }
++        tileBody->append(chunk);
++    });
 +    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 received, qint64 total) {
 +        if (received > 2 * 1024 * 1024 || total > 2 * 1024 * 1024) {
 +            reply->setProperty("mgaResponseTooLarge", true);
 +            reply->abort();
 +        }
 +    });
-+    connect(reply, &QNetworkReply::finished, this, [this, reply, key, path]() {
-+        const QByteArray body = reply->readAll();
++    connect(reply, &QNetworkReply::finished, this, [this, reply, key, path, tileBody]() {
++        const QByteArray tail = reply->readAll();
++        if (tileBody->size() + tail.size() <= 2 * 1024 * 1024) tileBody->append(tail);
++        else reply->setProperty("mgaResponseTooLarge", true);
++        const QByteArray body = *tileBody;
 +        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 +        const bool failed = reply->error() != QNetworkReply::NoError || status >= 400 || body.isEmpty()
 +                         || reply->property("mgaResponseTooLarge").toBool();
