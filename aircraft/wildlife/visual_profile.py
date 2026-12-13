@@ -12,7 +12,7 @@ import math
 from typing import Literal, Sequence
 
 Illumination = Literal["photopic", "mesopic", "scotopic"]
-LOD = Literal["full_mesh", "simplified_mesh", "lowpoly_mesh", "far_sprite", "culled"]
+LOD = Literal["full_mesh", "simplified_mesh", "lowpoly_mesh", "far_silhouette", "far_sprite", "culled"]
 
 
 def _finite(name: str, value: float) -> float:
@@ -173,6 +173,34 @@ class VisualLodThresholds:
 
 
 @dataclass(frozen=True)
+class AircraftVisualLodThresholds:
+    """Aircraft/jet visibility thresholds, independent of wildlife sprite policy.
+
+    The 0.18 px default is an engineering starting point chosen to retain
+    distant aircraft silhouettes longer than the wildlife cull gate (0.45 px).
+    It must be calibrated on each display/renderer; it is not a human visual
+    acuity claim. Aircraft never use billboard sprites.
+    """
+
+    full_mesh_min_px: float = 20.0
+    simplified_mesh_min_px: float = 6.0
+    lowpoly_mesh_min_px: float = 1.0
+    far_silhouette_min_px: float = 0.18
+
+    def __post_init__(self) -> None:
+        for name in (
+            "full_mesh_min_px", "simplified_mesh_min_px",
+            "lowpoly_mesh_min_px", "far_silhouette_min_px",
+        ):
+            object.__setattr__(self, name, _positive(name, getattr(self, name)))
+        if not (
+            self.full_mesh_min_px > self.simplified_mesh_min_px
+            > self.lowpoly_mesh_min_px > self.far_silhouette_min_px
+        ):
+            raise ValueError("aircraft LOD thresholds must be strictly descending")
+
+
+@dataclass(frozen=True)
 class ViewResolution:
     horizontal_fov_deg: float
     vertical_fov_deg: float
@@ -207,6 +235,87 @@ def resolve_view(ocular: OcularProfile, display: DisplayGeometry,
         stereo_separation_m=ocular.interpupillary_distance_mm / 1000.0 if stereo_enabled else 0.0,
         eye_point_offset_m=ocular.eye_point_offset_m,
         glare_reduction_gain=1.0 - 0.75 * ocular.glare_sensitivity,
+    )
+
+
+def resolve_aircraft_lod(
+    *,
+    range_m: float,
+    angular_diameter_deg: float,
+    eccentricity_deg: float,
+    illumination: Illumination,
+    ocular: OcularProfile,
+    display: DisplayGeometry,
+    thresholds: AircraftVisualLodThresholds = AircraftVisualLodThresholds(),
+) -> LodDecision:
+    """Resolve aircraft/jet model LOD with a farther sub-pixel silhouette gate.
+
+    At the same display geometry and angular size, aircraft are retained down
+    to 0.18 projected pixels by default, compared with the wildlife default
+    0.45 px cull gate. The far state is a low-cost 3D silhouette, never a
+    billboard. This changes rendering only: aircraft simulation, traffic state,
+    collision and trainer updates are not throttled or culled here.
+    """
+    distance = _positive("range_m", range_m)
+    angular = _positive("angular_diameter_deg", angular_diameter_deg)
+    eccentricity = _finite("eccentricity_deg", eccentricity_deg)
+    if not 0.0 <= eccentricity <= 180.0:
+        raise ValueError("eccentricity_deg must be in [0, 180]")
+
+    projected_px = angular * display.pixels_per_degree_horizontal
+    peripheral_factor = max(
+        ocular.peripheral_acuity_floor,
+        1.0 - (1.0 - ocular.peripheral_acuity_floor)
+        * min(eccentricity / 90.0, 1.0),
+    )
+    effective_acuity = (
+        ocular.acuity_for(illumination)
+        * ocular.contrast_gain_for(illumination)
+        * peripheral_factor
+    )
+    acuity_scale = max(0.25, min(effective_acuity, 4.0))
+    full_threshold = max(
+        thresholds.simplified_mesh_min_px,
+        thresholds.full_mesh_min_px / acuity_scale,
+    )
+    simplified_threshold = max(
+        thresholds.lowpoly_mesh_min_px,
+        thresholds.simplified_mesh_min_px / acuity_scale,
+    )
+    lowpoly_threshold = max(
+        thresholds.far_silhouette_min_px,
+        thresholds.lowpoly_mesh_min_px / acuity_scale,
+    )
+    silhouette_threshold = max(
+        0.05, thresholds.far_silhouette_min_px / acuity_scale
+    )
+
+    # High-contrast, near-field and trainer-relevant traffic should use an
+    # aircraft asset's real orientation and profile, not a camera-facing sprite.
+    if projected_px < silhouette_threshold:
+        lod: LOD = "culled"
+        reason = "below aircraft far-silhouette pixel threshold; render only the TSD/traffic symbol if enabled"
+    elif projected_px >= full_threshold:
+        lod = "full_mesh"
+        reason = "full aircraft mesh retained"
+    elif projected_px >= simplified_threshold:
+        lod = "simplified_mesh"
+        reason = "simplified aircraft mesh retained"
+    elif projected_px >= lowpoly_threshold:
+        lod = "lowpoly_mesh"
+        reason = "low-polygon aircraft mesh retained"
+    else:
+        lod = "far_silhouette"
+        reason = "far aircraft silhouette retained beyond wildlife cull range; no billboard sprite"
+    return LodDecision(
+        lod,
+        projected_px,
+        eccentricity,
+        effective_acuity,
+        full_threshold,
+        simplified_threshold,
+        False,
+        reason,
     )
 
 
