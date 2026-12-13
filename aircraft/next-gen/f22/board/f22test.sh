@@ -114,9 +114,20 @@ TEST_PGID="$(cat "$PGID_FILE")"
 deadline=$((SECONDS + 118))
 while (( SECONDS < deadline )); do
   if ! kill -0 "$TEST_PID" 2>/dev/null; then
+    set +e
     wait "$TEST_PID"
+    flightgear_rc=$?
+    set -e
     TEST_PID=""
-    echo "FlightGear ended before the observation window" >&2
+    echo "FlightGear ended before the observation window (exit code $flightgear_rc)" >&2
+    echo "F22_EARLY_EXIT rc=$flightgear_rc" > "$OUT/status"
+    if [[ -s "$OUT/run.log" ]]; then
+      echo "--- FlightGear startup log (last 100 lines) ---" >&2
+      tail -n 100 "$OUT/run.log" >&2
+      echo "--- end FlightGear startup log ---" >&2
+    else
+      echo "FlightGear produced no run.log at $OUT/run.log" >&2
+    fi
     exit 1
   fi
   sleep 1
