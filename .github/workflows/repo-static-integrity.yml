@@ -131,10 +131,15 @@ jobs:
           done < <(find . -type f -name '*.sh' -not -path './.git/*' -not -path '*/.venv/*' -not -path '*/__pycache__/*' -print0)
           printf 'Parsed %s shell scripts successfully.\\n' "$count"
 
-      - name: Install ShellCheck
+      - name: Install ShellCheck from Ubuntu repositories
         run: |
-          sudo apt-get update
-          sudo apt-get install -y shellcheck
+          # GitHub-hosted images can contain third-party apt sources that are
+          # not required by this workflow (for example the Microsoft feed).
+          # Use only the runner's signed Ubuntu archive sources for this tool.
+          test -f /etc/apt/sources.list.d/ubuntu.sources
+          APT_SOURCES=(-o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-")
+          sudo apt-get "${APT_SOURCES[@]}" update
+          sudo apt-get "${APT_SOURCES[@]}" install -y shellcheck
 
       - name: Check every shell script for ShellCheck errors
         run: |
