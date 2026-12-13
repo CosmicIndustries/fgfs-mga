@@ -239,7 +239,11 @@
               "downstroke_angle_of_attack_deg": 52,
               "upstroke_angle_of_attack_deg": 8,
               "mean_vertical_force_coefficient": 1.35,
-              "mean_thrust_coefficient": -0.015
+              "mean_thrust_coefficient": -0.015,
+              "mean_vertical_force_coefficient_forewing": 0.56,
+              "mean_vertical_force_coefficient_hindwing": 0.79,
+              "mean_thrust_coefficient_forewing": 0.022,
+              "mean_thrust_coefficient_hindwing": -0.037
             },
             {
               "hindwing_phase_difference_deg": 180,
@@ -247,7 +251,11 @@
               "downstroke_angle_of_attack_deg": 44,
               "upstroke_angle_of_attack_deg": 14,
               "mean_vertical_force_coefficient": 1.38,
-              "mean_thrust_coefficient": 0.004
+              "mean_thrust_coefficient": 0.004,
+              "mean_vertical_force_coefficient_forewing": 0.68,
+              "mean_vertical_force_coefficient_hindwing": 0.7,
+              "mean_thrust_coefficient_forewing": 0.063,
+              "mean_thrust_coefficient_hindwing": -0.059
             },
             {
               "hindwing_phase_difference_deg": 180,
@@ -255,7 +263,11 @@
               "downstroke_angle_of_attack_deg": 36,
               "upstroke_angle_of_attack_deg": 22,
               "mean_vertical_force_coefficient": 1.35,
-              "mean_thrust_coefficient": 0.017
+              "mean_thrust_coefficient": 0.017,
+              "mean_vertical_force_coefficient_forewing": 0.66,
+              "mean_vertical_force_coefficient_hindwing": 0.69,
+              "mean_thrust_coefficient_forewing": 0.066,
+              "mean_thrust_coefficient_hindwing": -0.049
             },
             {
               "hindwing_phase_difference_deg": 180,
@@ -263,7 +275,11 @@
               "downstroke_angle_of_attack_deg": 33,
               "upstroke_angle_of_attack_deg": 36,
               "mean_vertical_force_coefficient": 1.37,
-              "mean_thrust_coefficient": 0.05
+              "mean_thrust_coefficient": 0.05,
+              "mean_vertical_force_coefficient_forewing": 0.64,
+              "mean_vertical_force_coefficient_hindwing": 0.73,
+              "mean_thrust_coefficient_forewing": 0.074,
+              "mean_thrust_coefficient_hindwing": -0.024
             },
             {
               "hindwing_phase_difference_deg": 180,
@@ -271,7 +287,11 @@
               "downstroke_angle_of_attack_deg": 32,
               "upstroke_angle_of_attack_deg": 51,
               "mean_vertical_force_coefficient": 1.32,
-              "mean_thrust_coefficient": 0.085
+              "mean_thrust_coefficient": 0.085,
+              "mean_vertical_force_coefficient_forewing": 0.6,
+              "mean_vertical_force_coefficient_hindwing": 0.72,
+              "mean_thrust_coefficient_forewing": 0.077,
+              "mean_thrust_coefficient_hindwing": 0.008
             },
             {
               "hindwing_phase_difference_deg": 180,
@@ -279,7 +299,11 @@
               "downstroke_angle_of_attack_deg": 34,
               "upstroke_angle_of_attack_deg": 65,
               "mean_vertical_force_coefficient": 1.37,
-              "mean_thrust_coefficient": 0.149
+              "mean_thrust_coefficient": 0.149,
+              "mean_vertical_force_coefficient_forewing": 0.62,
+              "mean_vertical_force_coefficient_hindwing": 0.75,
+              "mean_thrust_coefficient_forewing": 0.083,
+              "mean_thrust_coefficient_hindwing": 0.066
             },
             {
               "hindwing_phase_difference_deg": 90,
@@ -287,7 +311,11 @@
               "downstroke_angle_of_attack_deg": 52,
               "upstroke_angle_of_attack_deg": 7,
               "mean_vertical_force_coefficient": 1.32,
-              "mean_thrust_coefficient": 0.003
+              "mean_thrust_coefficient": 0.003,
+              "mean_vertical_force_coefficient_forewing": 0.54,
+              "mean_vertical_force_coefficient_hindwing": 0.78,
+              "mean_thrust_coefficient_forewing": 0.023,
+              "mean_thrust_coefficient_hindwing": -0.02
             },
             {
               "hindwing_phase_difference_deg": 90,
@@ -295,7 +323,11 @@
               "downstroke_angle_of_attack_deg": 42,
               "upstroke_angle_of_attack_deg": 13.2,
               "mean_vertical_force_coefficient": 1.36,
-              "mean_thrust_coefficient": 0.002
+              "mean_thrust_coefficient": 0.002,
+              "mean_vertical_force_coefficient_forewing": 0.62,
+              "mean_vertical_force_coefficient_hindwing": 0.74,
+              "mean_thrust_coefficient_forewing": 0.076,
+              "mean_thrust_coefficient_hindwing": -0.074
             },
             {
               "hindwing_phase_difference_deg": 90,
@@ -303,7 +335,11 @@
               "downstroke_angle_of_attack_deg": 33,
               "upstroke_angle_of_attack_deg": 21.4,
               "mean_vertical_force_coefficient": 1.31,
-              "mean_thrust_coefficient": 0.016
+              "mean_thrust_coefficient": 0.016,
+              "mean_vertical_force_coefficient_forewing": 0.57,
+              "mean_vertical_force_coefficient_hindwing": 0.74,
+              "mean_thrust_coefficient_forewing": 0.064,
+              "mean_thrust_coefficient_hindwing": -0.048
             },
             {
               "hindwing_phase_difference_deg": 90,
@@ -311,7 +347,11 @@
               "downstroke_angle_of_attack_deg": 31,
               "upstroke_angle_of_attack_deg": 35.3,
               "mean_vertical_force_coefficient": 1.34,
-              "mean_thrust_coefficient": 0.045
+              "mean_thrust_coefficient": 0.045,
+              "mean_vertical_force_coefficient_forewing": 0.57,
+              "mean_vertical_force_coefficient_hindwing": 0.77,
+              "mean_thrust_coefficient_forewing": 0.049,
+              "mean_thrust_coefficient_hindwing": -0.004
             },
             {
               "hindwing_phase_difference_deg": 90,
@@ -319,7 +359,11 @@
               "downstroke_angle_of_attack_deg": 31,
               "upstroke_angle_of_attack_deg": 50,
               "mean_vertical_force_coefficient": 1.32,
-              "mean_thrust_coefficient": 0.085
+              "mean_thrust_coefficient": 0.085,
+              "mean_vertical_force_coefficient_forewing": 0.57,
+              "mean_vertical_force_coefficient_hindwing": 0.74,
+              "mean_thrust_coefficient_forewing": 0.041,
+              "mean_thrust_coefficient_hindwing": 0.044
             },
             {
               "hindwing_phase_difference_deg": 90,
@@ -327,7 +371,11 @@
               "downstroke_angle_of_attack_deg": 33,
               "upstroke_angle_of_attack_deg": 64,
               "mean_vertical_force_coefficient": 1.33,
-              "mean_thrust_coefficient": 0.152
+              "mean_thrust_coefficient": 0.152,
+              "mean_vertical_force_coefficient_forewing": 0.58,
+              "mean_vertical_force_coefficient_hindwing": 0.75,
+              "mean_thrust_coefficient_forewing": 0.055,
+              "mean_thrust_coefficient_hindwing": 0.096
             },
             {
               "hindwing_phase_difference_deg": 60,
@@ -335,7 +383,11 @@
               "downstroke_angle_of_attack_deg": 48,
               "upstroke_angle_of_attack_deg": 5.5,
               "mean_vertical_force_coefficient": 1.32,
-              "mean_thrust_coefficient": -0.004
+              "mean_thrust_coefficient": -0.004,
+              "mean_vertical_force_coefficient_forewing": 0.56,
+              "mean_vertical_force_coefficient_hindwing": 0.76,
+              "mean_thrust_coefficient_forewing": 0.05,
+              "mean_thrust_coefficient_hindwing": -0.054
             },
             {
               "hindwing_phase_difference_deg": 60,
@@ -343,7 +395,11 @@
               "downstroke_angle_of_attack_deg": 40,
               "upstroke_angle_of_attack_deg": 12.5,
               "mean_vertical_force_coefficient": 1.39,
-              "mean_thrust_coefficient": 0.005
+              "mean_thrust_coefficient": 0.005,
+              "mean_vertical_force_coefficient_forewing": 0.63,
+              "mean_vertical_force_coefficient_hindwing": 0.76,
+              "mean_thrust_coefficient_forewing": 0.089,
+              "mean_thrust_coefficient_hindwing": -0.084
             },
             {
               "hindwing_phase_difference_deg": 60,
@@ -351,7 +407,11 @@
               "downstroke_angle_of_attack_deg": 32,
               "upstroke_angle_of_attack_deg": 21.8,
               "mean_vertical_force_coefficient": 1.32,
-              "mean_thrust_coefficient": 0.018
+              "mean_thrust_coefficient": 0.018,
+              "mean_vertical_force_coefficient_forewing": 0.57,
+              "mean_vertical_force_coefficient_hindwing": 0.75,
+              "mean_thrust_coefficient_forewing": 0.076,
+              "mean_thrust_coefficient_hindwing": -0.058
             },
             {
               "hindwing_phase_difference_deg": 60,
@@ -359,7 +419,11 @@
               "downstroke_angle_of_attack_deg": 31,
               "upstroke_angle_of_attack_deg": 35,
               "mean_vertical_force_coefficient": 1.38,
-              "mean_thrust_coefficient": 0.043
+              "mean_thrust_coefficient": 0.043,
+              "mean_vertical_force_coefficient_forewing": 0.59,
+              "mean_vertical_force_coefficient_hindwing": 0.79,
+              "mean_thrust_coefficient_forewing": 0.053,
+              "mean_thrust_coefficient_hindwing": -0.01
             },
             {
               "hindwing_phase_difference_deg": 60,
@@ -367,7 +431,11 @@
               "downstroke_angle_of_attack_deg": 31,
               "upstroke_angle_of_attack_deg": 50,
               "mean_vertical_force_coefficient": 1.33,
-              "mean_thrust_coefficient": 0.089
+              "mean_thrust_coefficient": 0.089,
+              "mean_vertical_force_coefficient_forewing": 0.59,
+              "mean_vertical_force_coefficient_hindwing": 0.74,
+              "mean_thrust_coefficient_forewing": 0.049,
+              "mean_thrust_coefficient_hindwing": 0.04
             },
             {
               "hindwing_phase_difference_deg": 60,
@@ -375,7 +443,11 @@
               "downstroke_angle_of_attack_deg": 33,
               "upstroke_angle_of_attack_deg": 64,
               "mean_vertical_force_coefficient": 1.32,
-              "mean_thrust_coefficient": 0.168
+              "mean_thrust_coefficient": 0.168,
+              "mean_vertical_force_coefficient_forewing": 0.61,
+              "mean_vertical_force_coefficient_hindwing": 0.71,
+              "mean_thrust_coefficient_forewing": 0.06,
+              "mean_thrust_coefficient_hindwing": 0.108
             },
             {
               "hindwing_phase_difference_deg": 0,
@@ -383,7 +455,11 @@
               "downstroke_angle_of_attack_deg": 45,
               "upstroke_angle_of_attack_deg": 6.8,
               "mean_vertical_force_coefficient": 1.35,
-              "mean_thrust_coefficient": 0.004
+              "mean_thrust_coefficient": 0.004,
+              "mean_vertical_force_coefficient_forewing": 0.6,
+              "mean_vertical_force_coefficient_hindwing": 0.75,
+              "mean_thrust_coefficient_forewing": 0.138,
+              "mean_thrust_coefficient_hindwing": -0.134
             },
             {
               "hindwing_phase_difference_deg": 0,
@@ -391,7 +467,11 @@
               "downstroke_angle_of_attack_deg": 38,
               "upstroke_angle_of_attack_deg": 9.7,
               "mean_vertical_force_coefficient": 1.36,
-              "mean_thrust_coefficient": 0.004
+              "mean_thrust_coefficient": 0.004,
+              "mean_vertical_force_coefficient_forewing": 0.65,
+              "mean_vertical_force_coefficient_hindwing": 0.71,
+              "mean_thrust_coefficient_forewing": 0.124,
+              "mean_thrust_coefficient_hindwing": -0.12
             },
             {
               "hindwing_phase_difference_deg": 0,
@@ -399,7 +479,11 @@
               "downstroke_angle_of_attack_deg": 31.5,
               "upstroke_angle_of_attack_deg": 19.9,
               "mean_vertical_force_coefficient": 1.33,
-              "mean_thrust_coefficient": 0.018
+              "mean_thrust_coefficient": 0.018,
+              "mean_vertical_force_coefficient_forewing": 0.61,
+              "mean_vertical_force_coefficient_hindwing": 0.72,
+              "mean_thrust_coefficient_forewing": 0.103,
+              "mean_thrust_coefficient_hindwing": -0.085
             },
             {
               "hindwing_phase_difference_deg": 0,
@@ -407,7 +491,11 @@
               "downstroke_angle_of_attack_deg": 31.5,
               "upstroke_angle_of_attack_deg": 35,
               "mean_vertical_force_coefficient": 1.34,
-              "mean_thrust_coefficient": 0.063
+              "mean_thrust_coefficient": 0.063,
+              "mean_vertical_force_coefficient_forewing": 0.63,
+              "mean_vertical_force_coefficient_hindwing": 0.71,
+              "mean_thrust_coefficient_forewing": 0.091,
+              "mean_thrust_coefficient_hindwing": -0.028
             },
             {
               "hindwing_phase_difference_deg": 0,
@@ -415,7 +503,11 @@
               "downstroke_angle_of_attack_deg": 31.5,
               "upstroke_angle_of_attack_deg": 48.5,
               "mean_vertical_force_coefficient": 1.29,
-              "mean_thrust_coefficient": 0.066
+              "mean_thrust_coefficient": 0.066,
+              "mean_vertical_force_coefficient_forewing": 0.62,
+              "mean_vertical_force_coefficient_hindwing": 0.67,
+              "mean_thrust_coefficient_forewing": 0.064,
+              "mean_thrust_coefficient_hindwing": 0.002
             },
             {
               "hindwing_phase_difference_deg": 0,
@@ -423,19 +515,28 @@
               "downstroke_angle_of_attack_deg": 35,
               "upstroke_angle_of_attack_deg": 63,
               "mean_vertical_force_coefficient": 1.38,
-              "mean_thrust_coefficient": 0.158
+              "mean_thrust_coefficient": 0.158,
+              "mean_vertical_force_coefficient_forewing": 0.72,
+              "mean_vertical_force_coefficient_hindwing": 0.66,
+              "mean_thrust_coefficient_forewing": 0.072,
+              "mean_thrust_coefficient_hindwing": 0.086
             }
           ],
           "balance_solution_metadata": {
-            "table": "Table 2",
+            "table": "Table 2; all published coefficient columns and down/upstroke angle columns retained",
             "variable_notes": {
               "hindwing_phase_difference_deg": "gamma_d; hindwing lead relative to forewing",
               "downstroke_angle_of_attack_deg": "alpha_d; model's adjusted downstroke angle of attack",
               "upstroke_angle_of_attack_deg": "alpha_u; model's adjusted upstroke angle of attack",
               "mean_vertical_force_coefficient": "C_V; total mean vertical force coefficient",
-              "mean_thrust_coefficient": "C_T; total mean horizontal/thrust coefficient"
+              "mean_thrust_coefficient": "C_T; total mean horizontal/thrust coefficient",
+              "mean_vertical_force_coefficient_forewing": "C̅V,f; mean forewing vertical force coefficient",
+              "mean_vertical_force_coefficient_hindwing": "C̅V,h; mean hindwing vertical force coefficient",
+              "mean_thrust_coefficient_forewing": "C̅T,f; mean forewing horizontal/thrust coefficient",
+              "mean_thrust_coefficient_hindwing": "C̅T,h; mean hindwing horizontal/thrust coefficient"
             },
-            "caveat": "These are CFD force-balance solutions for the model configuration, not independent experimental observations."
+            "caveat": "These are CFD force-balance solutions for the model configuration, not independent experimental observations.",
+            "coefficient_sum_note": "Component and total coefficients are rounded independently in the published table; their sums may differ by the displayed rounding amount."
           }
         }
       ],
