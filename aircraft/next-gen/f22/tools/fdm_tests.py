@@ -254,7 +254,11 @@ def airstart():
                        (alt, mach, n2[0], n2[1]))
             continue
         # Report a failed trim explicitly; do not turn an engine or trim
-        # initialization failure into a post-trim stability pass.
+        # initialization failure into a post-trim stability pass. Enable
+        # JSBSim diagnostics only for the known high-q boundary case so the
+        # CI log captures the trim solver's reason without flooding all runs.
+        if alt == 3000 and mach == 1.15:
+            f.set_debug_level(1)
         try:
             f["simulation/do_simple_trim"] = 1
         except jsbsim.TrimFailureError as exc:
