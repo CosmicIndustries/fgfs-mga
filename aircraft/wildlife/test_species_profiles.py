@@ -144,6 +144,27 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
         self.assertTrue(any("not a measured speed envelope" in item for item in model["limitations"]))
         self.assertIsNone(species["flight_envelope_limits"])
 
+    def test_aeshna_juncea_has_sex_separated_measured_morphology(self):
+        species = next(
+            item for item in self.payload["species"]
+            if item["species_id"] == "aeshna_juncea"
+        )
+        dataset = next(
+            item for item in species["datasets"]
+            if item["dataset_id"] == "grabow_ruppell_1995_morphology_by_sex"
+        )
+        self.assertEqual(dataset["sample_sizes"], {"male": 10, "female": 8})
+        male = dataset["measurements"]["male"]
+        female = dataset["measurements"]["female"]
+        self.assertEqual(male["body_mass_mean_mg"], 753)
+        self.assertEqual(female["body_mass_mean_mg"], 836)
+        self.assertAlmostEqual(male["mass_wing_loading_mean_mg_per_cm2"], 37.9)
+        self.assertAlmostEqual(female["mass_wing_loading_mean_mg_per_cm2"], 38.7)
+        self.assertAlmostEqual(male["derived_weight_wing_loading_mean_N_per_m2"], 3.716, places=3)
+        self.assertAlmostEqual(female["derived_weight_wing_loading_mean_N_per_m2"], 3.795, places=3)
+        self.assertEqual(dataset["provenance"]["type"], "published_measurement")
+        self.assertTrue(any("not flight-performance" in item for item in dataset["limitations"]))
+
     def test_aeshna_juncea_forward_speed_gap_is_explicit(self):
         species = next(
             item for item in self.payload["species"]
