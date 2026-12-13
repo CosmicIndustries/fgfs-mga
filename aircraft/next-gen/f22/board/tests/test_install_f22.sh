@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Isolated F-22 installer tests. Never touches the user's FlightGear tree.
 set -Eeuo pipefail
-REPO="$(cd -- "$(dirname -- "$0")/../../.." && pwd)"
+REPO="$(cd -- "$(dirname -- "$0")/../../../../.." && pwd)"
 INSTALLER="$REPO/aircraft/next-gen/f22/board/install-f22.sh"
 T="$(mktemp -d)"
 trap 'rm -rf -- "$T"' EXIT
