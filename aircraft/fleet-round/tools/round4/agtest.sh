@@ -8,22 +8,8 @@ case "$P" in at502b) A=Cosmic-AT502B; HOP=4170;; at802) A=Cosmic-AT802; HOP=6670
 OUT=$HOME/cosmic-fleet/round4/test-$P
 mkdir -p "$OUT"; rm -f "$OUT"/*.png "$OUT"/*.log
 NAS=$HOME/.fgfs/Aircraft/$A/Nasal/ag.nas
-export DISPLAY=:0
-for i in $(seq 1 20); do
-  if ( set -o noclobber; echo "fleet-models $(date +%T)" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
-  sleep 1
-done
-if [ "$LOCK_OWNED" != 1 ]; then echo LOCK_HELD > "$OUT/status"; exit 1; fi
-if pgrep -x fgfs >/dev/null; then echo "BUSY: another fgfs is running" > "$OUT/status"; exit 1; fi
-echo RUNNING > $OUT/status
-if [ ! -f "$NAS" ]; then echo "missing installed Nasal file: $NAS"; exit 1; fi
-BACKUP=$(mktemp /tmp/agtest-nas.XXXXXX)
-H=$(mktemp -d /tmp/fgcheck-home.XXXXXX)
-CONF=$(mktemp /tmp/fgfs-mga-ag.XXXXXX)
-BACKUP_OK=0
-FG_PID=
 L=/tmp/fgfs-board.lock
-LOCK_OWNED=0
+LOCK_OWNED=0; FG_PID=; BACKUP_OK=0; BACKUP=; H=; CONF=
 cleanup() {
   if [ -n "$FG_PID" ]; then
     kill -TERM -- "-$FG_PID" 2>/dev/null || true
@@ -32,16 +18,29 @@ cleanup() {
     wait "$FG_PID" 2>/dev/null || true
   fi
   if [ "$BACKUP_OK" = 1 ] && [ -f "$BACKUP" ]; then cp "$BACKUP" "$NAS"; fi
-  rm -rf "$H"
-  rm -f "$CONF" "$BACKUP"
+  [ -n "$H" ] && rm -rf "$H"
+  [ -n "$CONF" ] && rm -f "$CONF"
+  [ -n "$BACKUP" ] && rm -f "$BACKUP"
   if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
+for i in $(seq 1 20); do
+  if ( set -o noclobber; echo "fleet-models $(date +%T)" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
+  sleep 1
+done
+if [ "$LOCK_OWNED" != 1 ]; then echo LOCK_HELD > "$OUT/status"; exit 1; fi
+if pgrep -x fgfs >/dev/null; then echo "BUSY: another fgfs is running" > "$OUT/status"; exit 1; fi
+echo RUNNING > "$OUT/status"
+if [ ! -f "$NAS" ]; then echo "missing installed Nasal file: $NAS"; exit 1; fi
+BACKUP=$(mktemp /tmp/agtest-nas.XXXXXX)
+H=$(mktemp -d /tmp/fgcheck-home.XXXXXX)
+CONF=$(mktemp /tmp/fgfs-mga-ag.XXXXXX)
 cp "$NAS" "$BACKUP" || exit 1
 BACKUP_OK=1
+export DISPLAY=:0
 cat >> "$NAS" <<'NASEOF'
 # --- temporary spray test block, removed after the run
 setlistener("/sim/signals/fdm-initialized", func(n) {
