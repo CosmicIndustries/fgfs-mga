@@ -60,6 +60,13 @@ class FlightGearState:
             raise ValueError("latitude_deg must be between -90 and 90")
         if not -180.0 <= lon <= 180.0:
             raise ValueError("longitude_deg must be between -180 and 180")
+        object.__setattr__(self, "latitude_deg", lat)
+        object.__setattr__(self, "longitude_deg", lon)
+        object.__setattr__(self, "altitude_m", _finite_number("altitude_m", self.altitude_m))
+        object.__setattr__(
+            self, "heading_deg_true",
+            _finite_number("heading_deg_true", self.heading_deg_true),
+        )
 
     @classmethod
     def from_properties(cls, properties: Mapping[str, Any]) -> "FlightGearState":
@@ -123,10 +130,17 @@ class GeographicStormCell:
             raise ValueError("reflectivity_dbz must be between -20 and 80")
         if attenuation < 0.0:
             raise ValueError("attenuation must be non-negative")
-        if self.hydrometeor not in {"rain", "snow", "hail", "mixed"}:
+        if not isinstance(self.hydrometeor, str) or self.hydrometeor not in {"rain", "snow", "hail", "mixed"}:
             raise ValueError("unsupported hydrometeor class")
         if not isinstance(self.cell_id, str) or not self.cell_id.strip():
             raise ValueError("cell_id must be a non-empty string")
+        for name, value in (
+            ("latitude_deg", lat), ("longitude_deg", lon), ("radius_m", radius),
+            ("base_altitude_m", base), ("top_altitude_m", top),
+            ("reflectivity_dbz", reflectivity),
+            ("attenuation_db_per_km", attenuation),
+        ):
+            object.__setattr__(self, name, value)
 
 
 @dataclass(frozen=True)
@@ -145,18 +159,24 @@ class SyntheticWeatherScenario:
             raise ValueError("scenario_id must be a non-empty string")
         if self.source != "synthetic":
             raise ValueError("only source='synthetic' scenarios are accepted")
-        if self.schema_version != 1:
+        if (
+            isinstance(self.schema_version, bool)
+            or not isinstance(self.schema_version, int)
+            or self.schema_version != 1
+        ):
             raise ValueError("unsupported weather scenario schema_version")
         if not isinstance(self.description, str):
             raise ValueError("description must be a string")
+        if not isinstance(self.cells, tuple) or any(
+            not isinstance(cell, GeographicStormCell) for cell in self.cells
+        ):
+            raise ValueError("cells must be a tuple of GeographicStormCell values")
         try:
             parsed = datetime.fromisoformat(self.created_at_utc.replace("Z", "+00:00"))
         except (AttributeError, ValueError) as exc:
             raise ValueError("created_at_utc must be an ISO-8601 timestamp") from exc
         if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
             raise ValueError("created_at_utc must include a UTC timezone")
-        if not isinstance(self.cells, tuple):
-            raise ValueError("cells must be an immutable tuple")
 
     @classmethod
     def from_mapping(cls, payload: Mapping[str, Any]) -> "SyntheticWeatherScenario":
@@ -243,6 +263,20 @@ def geographic_to_local_enu(
     ECEF deltas handle longitude wrap at the antimeridian. Vertical cell and
     aircraft altitudes remain separate metres-MSL values in the radar solver.
     """
+    origin_latitude_deg = _finite_number("origin latitude", origin_latitude_deg)
+    origin_longitude_deg = _finite_number("origin longitude", origin_longitude_deg)
+    point_latitude_deg = _finite_number("point latitude", point_latitude_deg)
+    point_longitude_deg = _finite_number("point longitude", point_longitude_deg)
+    for name, latitude in (
+        ("origin", origin_latitude_deg), ("point", point_latitude_deg)
+    ):
+        if not -90.0 <= latitude <= 90.0:
+            raise ValueError(f"{name} latitude must be between -90 and 90")
+    for name, longitude in (
+        ("origin", origin_longitude_deg), ("point", point_longitude_deg)
+    ):
+        if not -180.0 <= longitude <= 180.0:
+            raise ValueError(f"{name} longitude must be between -180 and 180")
     origin = _ecef_at_sea_level(origin_latitude_deg, origin_longitude_deg)
     point = _ecef_at_sea_level(point_latitude_deg, point_longitude_deg)
     dx, dy, dz = (point[i] - origin[i] for i in range(3))
