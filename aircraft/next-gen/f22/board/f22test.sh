@@ -4,7 +4,7 @@ set -Eeuo pipefail
 OUT="${F22_TEST_OUT:-$HOME/cosmic-fleet/f22/test}"
 NAS="${F22_NAS_PATH:-$HOME/.fgfs/Aircraft-eval/Lockheed-Martin-FA-22A-Raptor/Nasal/cosmic-supersonic.nas}"
 LOCK="${F22_BOARD_LOCK:-/tmp/fgfs-board.lock}"
-CONF="${FGFS_MGA_CONF:-/tmp/fgfs-mga-cockpit.conf}"
+CONF="${FGFS_MGA_CONF:-}"
 TMP_DIR=""
 NAS_BACKUP=""
 NAS_MODIFIED=0
@@ -30,6 +30,8 @@ flock -w 20 9 || { echo "LOCK_HELD" > "$OUT/status"; exit 1; }
 
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/f22test.XXXXXX")"
 NAS_BACKUP="$TMP_DIR/cosmic-supersonic.nas"
+if [[ -z "$CONF" ]]; then CONF="$TMP_DIR/fgfs-mga-cockpit.conf"; fi
+export FGFS_MGA_CONF="$CONF"
 cp -p -- "$NAS" "$NAS_BACKUP"
 
 cleanup() {
