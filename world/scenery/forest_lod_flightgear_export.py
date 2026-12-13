@@ -150,8 +150,9 @@ def _build_ac3d_mesh(
                 sy0 = y0 + row * dy
                 sy1 = sy0 + dy
 
-                # AC3D uses Y-up. STG placement is at tile origin, so X/Z are
-                # local east/north offsets and vertex Y is terrain MSL + canopy.
+                # SimGear converts AC3D coordinates (x, y, z) to its local
+                # Z-up frame (x, -z, y). makeZUpFrame uses south/east/up axes,
+                # so projected east/north offsets map to AC3D (-north, height, -east).
                 corners = (
                     (sx0, sy0),
                     (sx0, sy1),
@@ -166,9 +167,9 @@ def _build_ac3d_mesh(
                         ground_height(east_m, north_m),
                     )
                     vertices.append((
-                        east_m - origin_x,
+                        origin_y - north_m,
                         ground + height,
-                        north_m - origin_y,
+                        origin_x - east_m,
                     ))
                     uv.append((
                         (east_m - origin_x) / texture_repeat_m,
