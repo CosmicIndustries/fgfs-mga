@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Read-only FlightGear launcher audit. Paste this whole block into a terminal on the board.
 bash <<'__FGFS_AUDIT__'
 do_audit() {
