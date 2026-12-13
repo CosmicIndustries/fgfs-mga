@@ -12,7 +12,30 @@ SUN_URL = "https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIC.jpg"
 MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
 
 
-def get(url, path, max_age):
+def validate_kp_payload(data):
+    rows = json.loads(data.decode('utf-8'))
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('Kp response is not a non-empty row list')
+    if isinstance(rows[0], list):
+        keys = rows[0]
+        rows = [dict(zip(keys, row)) for row in rows[1:] if isinstance(row, list)]
+    if not rows or not isinstance(rows[-1], dict):
+        raise ValueError('Kp response has no data row')
+    last = rows[-1]
+    kp = float(last.get('Kp', last.get('kp_index', last.get('kp'))))
+    if not 0.0 <= kp <= 9.0:
+        raise ValueError('Kp value is outside the 0..9 range')
+
+
+def validate_sun_payload(data):
+    from io import BytesIO
+    from PIL import Image
+    with Image.open(BytesIO(data)) as image:
+        if image.format != 'JPEG':
+            raise ValueError('solar image response is not JPEG')
+        image.verify()
+
+def get(url, path, max_age, validator=None):
     p = cache / path
     if p.is_file() and time.time() - p.stat().st_mtime < max_age:
         return p
@@ -22,6 +45,8 @@ def get(url, path, max_age):
             data = response.read(MAX_DOWNLOAD_BYTES + 1)
         if len(data) > MAX_DOWNLOAD_BYTES:
             raise ValueError("response exceeds the 8 MiB cache limit")
+        if validator is not None:
+            validator(data)
         fd, tmp = tempfile.mkstemp(prefix="." + p.name + "-", dir=cache)
         try:
             with os.fdopen(fd, "wb") as fh:
@@ -35,7 +60,7 @@ def get(url, path, max_age):
         print(f"space-weather: {url.split('/')[2]} not reached ({e.__class__.__name__})", file=sys.stderr)
         return p if p.is_file() and time.time() - p.stat().st_mtime < 6 * 3600 else None
 out = []
-p = get(KP_URL, "kp.json", 20 * 60)
+p = get(KP_URL, "kp.json", 20 * 60, validate_kp_payload)
 if p:
     try:
         rows = json.loads(p.read_text())
@@ -54,7 +79,7 @@ if p:
         except OSError:
             pass
 if len(sys.argv) > 3:
-    s = get(SUN_URL, "sun-hmi.jpg", 6 * 3600)
+    s = get(SUN_URL, "sun-hmi.jpg", 6 * 3600, validate_sun_payload)
     if s:
         try:
             from PIL import Image, ImageOps
