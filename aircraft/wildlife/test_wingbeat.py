@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Tests for source-backed multi-wing phase generation."""
+from pathlib import Path
+import unittest
+
+from wingbeat import WingbeatChannelProfile, WingbeatRig
+
+REGISTRY = Path(__file__).with_name("species-profiles.json")
+DRAGONFLY_DATASET = "norberg_1975_kinematics_used_by_sun_lan_2004"
+
+
+class WingbeatRigTests(unittest.TestCase):
+    def test_dragonfly_profile_generates_four_wings_with_phase_relationship(self):
+        rig = WingbeatRig.from_species_registry(
+            REGISTRY,
+            species_id="aeshna_juncea",
+            dataset_id=DRAGONFLY_DATASET,
+        )
+        pose = {item.channel: item for item in rig.sample()}
+        self.assertEqual(set(pose), {"fore-left", "fore-right", "hind-left", "hind-right"})
+        self.assertEqual(pose["fore-left"].phase_deg, pose["fore-right"].phase_deg)
+        self.assertEqual(pose["hind-left"].phase_deg, pose["hind-right"].phase_deg)
+        self.assertAlmostEqual(
+            (pose["hind-left"].phase_deg - pose["fore-left"].phase_deg) % 360,
+            180.0,
+        )
+        self.assertEqual(pose["fore-left"].stroke_plane_angle_deg, 60.0)
+        self.assertAlmostEqual(pose["fore-left"].stroke_rate_deg_s, 69.0 * 2 * 3.141592653589793 * 36.0)
+
+    def test_advancing_quarter_period_moves_to_stroke_extremum(self):
+        rig = WingbeatRig.from_species_registry(
+            REGISTRY,
+            species_id="aeshna_juncea",
+            dataset_id=DRAGONFLY_DATASET,
+        )
+        pose = {item.channel: item for item in rig.advance(1.0 / 144.0)}
+        self.assertAlmostEqual(pose["fore-left"].stroke_angle_deg, 69.0, places=8)
+        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, -69.0, places=8)
+
+    def test_phase_is_deterministic_after_full_cycles(self):
+        rig_a = WingbeatRig.from_species_registry(
+            REGISTRY, species_id="aeshna_juncea", dataset_id=DRAGONFLY_DATASET
+        )
+        rig_b = WingbeatRig.from_species_registry(
+            REGISTRY, species_id="aeshna_juncea", dataset_id=DRAGONFLY_DATASET
+        )
+        for _ in range(20):
+            rig_a.advance(1.0 / 720.0)
+            rig_b.advance(1.0 / 720.0)
+        self.assertEqual(rig_a.sample(), rig_b.sample())
+        self.assertAlmostEqual(rig_a.elapsed_seconds, 20.0 / 720.0)
+
+    def test_sparrow_takeoff_frequency_does_not_invent_missing_wing_geometry(self):
+        with self.assertRaisesRegex(ValueError, "missing: stroke_amplitude_deg"):
+            WingbeatRig.from_species_registry(
+                REGISTRY,
+                species_id="passer_domesticus",
+                dataset_id="crawford_2026_untagged_takeoff",
+            )
+
+    def test_invalid_channels_and_step_sizes_are_rejected(self):
+        with self.assertRaises(ValueError):
+            WingbeatChannelProfile("bad", 0, 20, 0)
+        with self.assertRaises(ValueError):
+            WingbeatRig(())
+        rig = WingbeatRig((WingbeatChannelProfile("wing", 10, 30, 0),))
+        with self.assertRaises(ValueError):
+            rig.advance(0.1)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
