@@ -135,6 +135,18 @@ Antenna/radar model:
 
 Do not derive dBZ from `rain-norm` until the simulator supplies a calibrated precipitation-rate model. If synthetic data is used, label it as synthetic and use known storm-cell truth values.
 
+## 3A. Implemented synthetic radar reference solver
+
+A first standalone reference implementation now exists under `aircraft/weather/`:
+
+- `radar.py` defines validated `StormCell` and `RadarConfig` inputs in a local east/north/up frame.
+- `scan_azimuth()` calculates a heading-relative azimuth cut, finite horizontal/vertical beam footprint, range-gate overlap, and strongest-cell return.
+- `sweep_volume()` creates repeatable ordered azimuth cuts for a plan-position indicator (PPI) or training scan.
+- The solver integrates simple two-way attenuation through intersected precipitation cells and preserves hydrometeor/cell identity in each return.
+- `test_radar.py` checks north/east geometry, off-axis rejection and beamwidth, tilt/vertical intersection, two-way attenuation, repeatability, hydrometeor labels and invalid input.
+
+This is a **synthetic training reference solver only**. It is not connected to FlightGear, does not ingest live weather, is not calibrated to a radar manufacturer's transfer function, and is not validated for operational use. Its cells are idealized vertical cylinders with constant dBZ and attenuation; it omits terrain clutter, pulse/Doppler processing, side lobes, refractivity, antenna stabilization, polarization, hydrometeor microphysics and complete attenuation/shadowing physics. CI only checks the reference mathematics and invariants. The next task is to compare the generated gates against hand-calculated test vectors, then add deterministic scenario authoring and a FlightGear property adapter.
+
 ## 4. Garmin flight-deck reference mapping
 
 The Garmin product families on the general-aviation display catalogue are different equipment profiles, not interchangeable versions of one gauge:
