@@ -20,7 +20,8 @@ case "${1:-}" in
     while IFS= read -r -d '' f; do
       rel="${f#./}"
       o="$STAGE/${rel%.png}.dds"
-      [[ -s "$o" ]] && continue
+      # Rebuild when the PNG is newer than the staged DDS; otherwise make/on can use stale imagery.
+      [[ -s "$o" && "$o" -nt "$ORTHO/$rel" ]] && continue
       mkdir -p -- "$(dirname "$o")"
       tmp="$o.tmp.$$"
       rm -f -- "$tmp"
@@ -65,7 +66,20 @@ case "${1:-}" in
       dst="$ORTHO/$rel"
       [[ -f "$dst" ]] && continue
       mkdir -p -- "$(dirname "$dst")"
-      cp -- "$STAGE/$rel" "$dst"
+      tmp="$dst.tmp.$"
+      if ! cp -- "$STAGE/$rel" "$tmp"; then
+        rm -f -- "$tmp"
+        echo "ERROR: could not stage DDS copy for $dst" >&2
+        exit 1
+      fi
+      # A same-directory hard link publishes the complete file atomically and
+      # refuses a destination that appeared after preflight; never clobber it.
+      if ! ln -- "$tmp" "$dst"; then
+        rm -f -- "$tmp"
+        echo "ERROR: DDS destination appeared during install; left it untouched: $dst" >&2
+        exit 1
+      fi
+      rm -f -- "$tmp"
       n=$((n + 1))
     done < <(cd "$STAGE" && find . -type f -name '*.dds' -print0 | sort -z)
     echo "photo tiles now compressed: $n" ;;
