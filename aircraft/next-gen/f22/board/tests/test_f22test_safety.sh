@@ -3,6 +3,8 @@
 set -Eeuo pipefail
 REPO="$(cd -- "$(dirname -- "$0")/../../../../.." && pwd)"
 SCRIPT="$REPO/aircraft/next-gen/f22/board/f22test.sh"
+SET_FILE="$REPO/aircraft/next-gen/f22/fgaddon/f22-cosmic-set.xml"
+grep -Fq '<trim type="bool">false</trim>' "$SET_FILE"
 bash -n "$SCRIPT"
 grep -Fq 'setsid --wait bash -c' "$SCRIPT"
 grep -Fq 'TEST_PGID="$(cat "$PGID_FILE")"' "$SCRIPT"
