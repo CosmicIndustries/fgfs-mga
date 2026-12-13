@@ -1,0 +1,190 @@
+"""Dimensional scale for the published Wang-Sun dragonfly CFD coefficients.
+
+The API requires an explicit air density and uses the paper's documented
+reference velocity and one-forewing-plus-one-hindwing reference area by default.
+It converts mean coefficients into force units on that published normalization
+basis; it does NOT reconstruct time-resolved aerodynamic loads or silently
+multiply by a symmetry factor to claim whole-animal forces.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+from dragonfly_cfd_lookup import BalanceEstimate, DragonflyForwardFlightCfdTable
+
+
+@dataclass(frozen=True)
+class DimensionalCFDForces:
+    species_id: str
+    dataset_id: str
+    advance_ratio: float
+    hindwing_phase_difference_deg: float
+    modeled_forward_flow_speed_mps: float
+    air_density_kg_m3: float
+    reference_velocity_u_mps: float
+    reference_area_s_f_plus_s_h_m2: float
+    reference_area_source: str
+    dynamic_pressure_pa: float
+    force_scale_n_per_coefficient: float
+    forewing_vertical_force_n: float
+    hindwing_vertical_force_n: float
+    total_vertical_force_n: float
+    forewing_thrust_force_n: float
+    hindwing_thrust_force_n: float
+    total_thrust_force_n: float
+    body_drag_proxy_force_n: float
+    target_weight_support_force_n: float
+    vertical_balance_residual_n: float
+    body_drag_balance_residual_n: float
+    body_drag_source_species: str
+    symmetry_factor_applied: float
+    symmetry_note: str
+    data_class: str = "dimensionalized_published_mean_cfd_coefficients"
+
+
+def _positive_finite(name: str, value: Any) -> float:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be numeric, not boolean")
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be numeric") from exc
+    if not math.isfinite(number) or number <= 0.0:
+        raise ValueError(f"{name} must be finite and greater than zero")
+    return number
+
+
+class DragonflyCFDForceScale:
+    """Convert mean CFD force coefficients into N using explicit fluid density."""
+
+    def __init__(
+        self,
+        *,
+        air_density_kg_m3: float,
+        reference_area_s_f_plus_s_h_m2: float | None = None,
+        reference_area_source: str | None = None,
+        registry_path: str | Path,
+    ) -> None:
+        self.air_density = _positive_finite("air_density_kg_m3", air_density_kg_m3)
+
+        with Path(registry_path).open("r", encoding="utf-8") as stream:
+            registry = json.load(stream)
+        if registry.get("schema_version") != 1:
+            raise ValueError("unsupported species registry schema")
+        species = next(
+            (item for item in registry.get("species", [])
+             if item.get("species_id") == "aeshna_juncea"),
+            None,
+        )
+        if species is None:
+            raise KeyError("species registry has no aeshna_juncea record")
+        dataset = next(
+            (item for item in species.get("datasets", [])
+             if item.get("dataset_id") == "wang_sun_2005_forward_flight_cfd_cases"),
+            None,
+        )
+        if dataset is None:
+            raise KeyError("Wang-Sun CFD dataset is missing")
+        basis = dataset.get("dimensional_reference_basis")
+        if not isinstance(basis, dict):
+            raise ValueError("CFD dataset is missing dimensional reference basis")
+        if basis.get("coefficient_normalization") != "0.5 * rho * U^2 * (S_f + S_h)":
+            raise ValueError("unexpected CFD coefficient normalization")
+
+        self.reference_velocity = _positive_finite(
+            "reference_velocity_u_mps", basis["reference_velocity_u_mps"]
+        )
+        paper_area = _positive_finite(
+            "combined_reference_area_s_f_plus_s_h_m2",
+            basis["combined_reference_area_s_f_plus_s_h_m2"],
+        )
+        if reference_area_s_f_plus_s_h_m2 is None:
+            self.reference_area = paper_area
+            self.reference_area_source = (
+                "Wang and Sun (2005) CFD model geometry: S_f=3.81 cm^2, "
+                "S_h=5.26 cm^2, one forewing plus one hindwing"
+            )
+            if reference_area_source is not None:
+                raise ValueError("reference_area_source cannot be set without an area override")
+        else:
+            self.reference_area = _positive_finite(
+                "reference_area_s_f_plus_s_h_m2", reference_area_s_f_plus_s_h_m2
+            )
+            if not isinstance(reference_area_source, str) or not reference_area_source.strip():
+                raise ValueError("an explicit source label is required for reference-area overrides")
+            self.reference_area_source = reference_area_source
+
+        # This follows the coefficient normalization literally. No factor of
+        # two is inserted for the mirrored half-domain; see symmetry_note.
+        self.dynamic_pressure = 0.5 * self.air_density * self.reference_velocity ** 2
+        self.force_scale = self.dynamic_pressure * self.reference_area
+        self.symmetry_note = str(basis["symmetry_treatment"])
+
+    def dimensionalize(self, estimate: BalanceEstimate) -> DimensionalCFDForces:
+        if estimate.species_id != "aeshna_juncea":
+            raise ValueError("only the Aeshna juncea Wang-Sun coefficient table is supported")
+        scale = self.force_scale
+        return DimensionalCFDForces(
+            species_id=estimate.species_id,
+            dataset_id=estimate.dataset_id,
+            advance_ratio=estimate.advance_ratio,
+            hindwing_phase_difference_deg=estimate.hindwing_phase_difference_deg,
+            modeled_forward_flow_speed_mps=estimate.modeled_forward_flow_speed_mps,
+            air_density_kg_m3=self.air_density,
+            reference_velocity_u_mps=self.reference_velocity,
+            reference_area_s_f_plus_s_h_m2=self.reference_area,
+            reference_area_source=self.reference_area_source,
+            dynamic_pressure_pa=self.dynamic_pressure,
+            force_scale_n_per_coefficient=scale,
+            forewing_vertical_force_n=(
+                estimate.mean_vertical_force_coefficient_forewing * scale
+            ),
+            hindwing_vertical_force_n=(
+                estimate.mean_vertical_force_coefficient_hindwing * scale
+            ),
+            total_vertical_force_n=estimate.mean_vertical_force_coefficient * scale,
+            forewing_thrust_force_n=estimate.mean_thrust_coefficient_forewing * scale,
+            hindwing_thrust_force_n=estimate.mean_thrust_coefficient_hindwing * scale,
+            total_thrust_force_n=estimate.mean_thrust_coefficient * scale,
+            body_drag_proxy_force_n=estimate.body_drag_coefficient_proxy * scale,
+            target_weight_support_force_n=(
+                estimate.target_weight_balance_coefficient * scale
+            ),
+            vertical_balance_residual_n=(
+                estimate.vertical_balance_coefficient_residual * scale
+            ),
+            body_drag_balance_residual_n=(
+                estimate.body_drag_balance_coefficient_residual * scale
+            ),
+            body_drag_source_species=estimate.body_drag_coefficient_source_species,
+            symmetry_factor_applied=1.0,
+            symmetry_note=self.symmetry_note,
+        )
+
+
+def dimensionalize_cfd_point(
+    registry_path: str | Path,
+    *,
+    air_density_kg_m3: float,
+    advance_ratio: float,
+    hindwing_phase_difference_deg: float,
+    reference_area_s_f_plus_s_h_m2: float | None = None,
+    reference_area_source: str | None = None,
+) -> DimensionalCFDForces:
+    """Convenience function for one published CFD table point."""
+    table = DragonflyForwardFlightCfdTable.from_registry(registry_path)
+    estimate = table.estimate(
+        advance_ratio=advance_ratio,
+        hindwing_phase_difference_deg=hindwing_phase_difference_deg,
+    )
+    scaler = DragonflyCFDForceScale(
+        air_density_kg_m3=air_density_kg_m3,
+        reference_area_s_f_plus_s_h_m2=reference_area_s_f_plus_s_h_m2,
+        reference_area_source=reference_area_source,
+        registry_path=registry_path,
+    )
+    return scaler.dimensionalize(estimate)
