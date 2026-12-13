@@ -131,14 +131,23 @@ def _beam_geometry(config: RadarConfig) -> Tuple[float, float, float, float]:
 
 
 def _cell_chord(
-    cell: StormCell, unit_east: float, unit_north: float
+    cell: StormCell,
+    unit_east: float,
+    unit_north: float,
+    margin_m: float = 0.0,
 ) -> Optional[Tuple[float, float, float]]:
-    """Return along-beam entry, exit and cross-track offset for a circular cell."""
+    """Return along-beam entry, exit and cross-track offset for a circular cell.
+
+    margin_m expands the cell by the beam's cross-range footprint for echo
+    detection. Attenuation uses the unexpanded cell so off-axis beam width does
+    not falsely lengthen the path through precipitation.
+    """
     cross = cell.east_m * unit_north - cell.north_m * unit_east
-    if abs(cross) >= cell.radius_m:
+    effective_radius = cell.radius_m + margin_m
+    if abs(cross) >= effective_radius:
         return None
     along = cell.east_m * unit_east + cell.north_m * unit_north
-    half_chord = math.sqrt(max(0.0, cell.radius_m**2 - cross**2))
+    half_chord = math.sqrt(max(0.0, effective_radius**2 - cross**2))
     entry = along - half_chord
     exit_ = along + half_chord
     if exit_ <= 0.0:
@@ -208,7 +217,7 @@ def scan_azimuth(
         candidates = []
 
         for cell in volume:
-            chord = _cell_chord(cell, unit_east, unit_north)
+            chord = _cell_chord(cell, unit_east, unit_north, beam_radius)
             if chord is None:
                 continue
             entry, exit_, cross = chord
