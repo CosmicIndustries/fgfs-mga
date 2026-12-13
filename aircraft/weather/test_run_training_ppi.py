@@ -22,13 +22,14 @@ class FakeUdpClient:
     def __exit__(self, exc_type, exc, traceback):
         return None
 
-    def read_snapshot(self, timeout_seconds):
+    def read_snapshot(self, timeout_seconds, require_advancing_sim_time=True):
         return FlightGearUdpSnapshot(
-            state=FlightGearState(0.0, 0.0, 1000.0, 90.0),
+            state=FlightGearState(0.0, 0.0, 1000.0, 90.0, 120.05),
             received_at_utc="2026-12-13T00:00:01Z",
             receive_wait_seconds=0.12,
             source_address="127.0.0.1",
-            datagram_bytes=32,
+            datagram_bytes=40,
+            sim_time_advanced=require_advancing_sim_time,
         )
 
 
@@ -70,6 +71,7 @@ class TrainingPpiCliTests(unittest.TestCase):
             self.assertIn("ci-cli-pipeline", svg)
             self.assertIn("ci-east-cell", svg)
             self.assertIn("Aircraft snapshot: 2026-12-13T00:00:01Z", svg)
+            self.assertIn("Simulator clock: ADVANCING · elapsed 120.05s", svg)
 
     def test_cli_rejects_invalid_sweep_resolution(self):
         with self.assertRaises(SystemExit):
