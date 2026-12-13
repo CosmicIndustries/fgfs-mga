@@ -49,13 +49,15 @@ class FlightGearUdpTests(unittest.TestCase):
                 "/position/longitude-deg",
                 "/position/altitude-ft",
                 "/orientation/heading-deg",
+                "/sim/time/elapsed-sec",
             ],
         )
-        self.assertEqual([chunk.findtext("type") for chunk in chunks], ["float"] * 4)
+        self.assertEqual([chunk.findtext("type") for chunk in chunks], ["float"] * 5)
 
     def test_receives_atomic_loopback_record_and_converts_altitude(self):
         fake = FakeDatagramSocket([
-            (b"31.0,-81.0,3280.839895,90.0\n", ("127.0.0.1", 5511))
+            (b"31.0,-81.0,3280.839895,90.0,100.0\n", ("127.0.0.1", 5511)),
+            (b"31.0,-81.0,3280.839895,90.0,100.05\n", ("127.0.0.1", 5511))
         ])
         with patch("flightgear_udp.socket.socket", return_value=fake):
             with FlightGearUdpClient() as client:
@@ -65,6 +67,8 @@ class FlightGearUdpTests(unittest.TestCase):
         self.assertEqual(snapshot.state.latitude_deg, 31.0)
         self.assertEqual(snapshot.state.longitude_deg, -81.0)
         self.assertEqual(snapshot.state.heading_deg_true, 90.0)
+        self.assertAlmostEqual(snapshot.state.sim_time_elapsed_s, 100.05)
+        self.assertTrue(snapshot.sim_time_advanced)
         self.assertEqual(snapshot.source_address, "127.0.0.1")
         self.assertGreaterEqual(snapshot.receive_wait_seconds, 0.0)
         self.assertTrue(snapshot.received_at_utc.endswith("Z"))
@@ -73,10 +77,11 @@ class FlightGearUdpTests(unittest.TestCase):
 
     def test_ignores_non_loopback_and_malformed_datagrams(self):
         fake = FakeDatagramSocket([
-            (b"31.0,-81.0,1000,90\n", ("192.0.2.10", 5511)),
+            (b"31.0,-81.0,1000,90,10.0\n", ("192.0.2.10", 5511)),
             (b"not,a,valid,record,shape\n", ("127.0.0.1", 5511)),
-            (b"91.0,-81.0,1000,90\n", ("127.0.0.1", 5511)),
-            (b"31.0,-81.0,1000,90\n", ("127.0.0.1", 5511)),
+            (b"91.0,-81.0,1000,90,10.05\n", ("127.0.0.1", 5511)),
+            (b"31.0,-81.0,1000,90,10.10\n", ("127.0.0.1", 5511)),
+            (b"31.0,-81.0,1000,90,10.15\n", ("127.0.0.1", 5511)),
         ])
         with patch("flightgear_udp.socket.socket", return_value=fake):
             client = FlightGearUdpClient().connect()
@@ -99,6 +104,33 @@ class FlightGearUdpTests(unittest.TestCase):
             FlightGearUdpClient(timeout_seconds=float("nan"))
         with self.assertRaises(ValueError):
             FlightGearUdpClient(max_datagram_bytes=65508)
+
+    def test_repeated_simulator_timestamp_is_not_accepted_as_live_data(self):
+        fake = FakeDatagramSocket([
+            (b"31.0,-81.0,1000,90,20.0\\n", ("127.0.0.1", 5511)),
+            (b"31.0,-81.0,1000,90,20.0\\n", ("127.0.0.1", 5511)),
+            (b"31.0,-81.0,1000,90,20.0\\n", ("127.0.0.1", 5511)),
+        ])
+        with patch("flightgear_udp.socket.socket", return_value=fake):
+            client = FlightGearUdpClient(timeout_seconds=0.01).connect()
+            try:
+                with self.assertRaises(TimeoutError):
+                    client.read_snapshot()
+            finally:
+                client.close()
+
+    def test_paused_snapshot_requires_explicit_opt_in_and_is_marked(self):
+        fake = FakeDatagramSocket([
+            (b"31.0,-81.0,1000,90,20.0\\n", ("127.0.0.1", 5511))
+        ])
+        with patch("flightgear_udp.socket.socket", return_value=fake):
+            client = FlightGearUdpClient(timeout_seconds=0.01).connect()
+            try:
+                snapshot = client.read_snapshot(require_advancing_sim_time=False)
+            finally:
+                client.close()
+        self.assertFalse(snapshot.sim_time_advanced)
+        self.assertAlmostEqual(snapshot.state.sim_time_elapsed_s, 20.0)
 
     def test_timeout_is_reported_without_accepting_empty_packet(self):
         fake = FakeDatagramSocket()
