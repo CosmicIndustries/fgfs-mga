@@ -101,7 +101,7 @@ diff --git a/src/GUI/LauncherController.cxx b/src/GUI/LauncherController.cxx
 index 3ad5fd298..d8df1d6b4 100644
 --- a/src/GUI/LauncherController.cxx
 +++ b/src/GUI/LauncherController.cxx
-@@ -11,9 +11,30 @@
+@@ -11,9 +11,31 @@
  #include <QDebug>
  #include <QDesktopServices>
  #include <QFileDialog>
@@ -133,7 +133,7 @@ index 3ad5fd298..d8df1d6b4 100644
  #include <QNetworkDiskCache>
  #include <QPushButton>
  #include <QQmlComponent>
-@@ -34,6 +55,9 @@
+@@ -34,6 +56,9 @@
  #include <Network/HTTPClient.hxx>
  #include <Main/globals.hxx>
  #include <Airports/airport.hxx>
@@ -143,7 +143,7 @@ index 3ad5fd298..d8df1d6b4 100644
  #include <Main/options.hxx>
  #include <Main/fg_init.hxx>
  #include <Main/fg_props.hxx>
-@@ -89,6 +113,7 @@ LauncherController::LauncherController(QObject *parent, QWindow* window) :
+@@ -89,6 +114,7 @@ LauncherController::LauncherController(QObject *parent, QWindow* window) :
      m_location = new LocationController(this);
      m_locationHistory = new RecentLocationsModel(this);
      m_selectedAircraftInfo = new QmlAircraftInfo(this);
@@ -151,7 +151,7 @@ index 3ad5fd298..d8df1d6b4 100644
  
      // ensure uninstall disables the fly button
      connect(m_selectedAircraftInfo, &QmlAircraftInfo::downloadChanged, this, &LauncherController::canFlyChanged);
-@@ -707,6 +732,360 @@ simgear::pkg::PackageRef LauncherController::packageForAircraftURI(QUrl uri) con
+@@ -707,6 +733,399 @@ simgear::pkg::PackageRef LauncherController::packageForAircraftURI(QUrl uri) con
      return globals->packageRoot()->getPackageById(ident.toStdString());
  }
  
@@ -551,7 +551,7 @@ index 3ad5fd298..d8df1d6b4 100644
  bool LauncherController::validateMetarString(QString metar)
  {
      if (metar.isEmpty()) {
-@@ -1060,3 +1439,561 @@ void LauncherController::onReachabilityChanged()
+@@ -1060,3 +1479,574 @@ void LauncherController::onReachabilityChanged()
      emit networkAvailableChanged();
  #endif
  }
