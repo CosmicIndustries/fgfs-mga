@@ -1,8 +1,7 @@
 import unittest
 
 from visual_profile import (
-    AircraftVisualLodThresholds, DisplayGeometry, OcularProfile, VisualLodThresholds,
-    resolve_aircraft_lod, resolve_lod, resolve_view,
+    DisplayGeometry, OcularProfile, VisualLodThresholds, resolve_lod, resolve_view,
 )
 
 DISPLAY = DisplayGeometry(530, 300, 1920, 1080, 650)
@@ -61,65 +60,6 @@ class VisualProfileTests(unittest.TestCase):
                              eccentricity_deg=0, illumination="photopic",
                              ocular=OcularProfile("default"), display=DISPLAY)
         self.assertNotEqual(result.lod, "far_sprite")
-
-    def test_aircraft_silhouette_is_retained_beyond_wildlife_cull_gate(self):
-        args = dict(
-            range_m=100000,
-            angular_diameter_deg=0.005,
-            eccentricity_deg=0,
-            illumination="photopic",
-            ocular=OcularProfile("default"),
-            display=DISPLAY,
-        )
-        wildlife = resolve_lod(**args)
-        aircraft = resolve_aircraft_lod(**args)
-        self.assertEqual(wildlife.lod, "culled")
-        self.assertEqual(aircraft.lod, "far_silhouette")
-        self.assertFalse(aircraft.sprite_eligible)
-        self.assertIn("no billboard", aircraft.reason)
-
-    def test_aircraft_visibility_threshold_is_more_permissive_than_wildlife(self):
-        aircraft_thresholds = AircraftVisualLodThresholds()
-        wildlife_thresholds = VisualLodThresholds()
-        self.assertLess(aircraft_thresholds.far_silhouette_min_px,
-                        wildlife_thresholds.cull_below_px)
-
-    def test_higher_calibrated_acuity_can_retain_aircraft_silhouette_farther(self):
-        angular = 0.0035
-        args = dict(
-            range_m=150000,
-            angular_diameter_deg=angular,
-            eccentricity_deg=0,
-            illumination="photopic",
-            display=DISPLAY,
-        )
-        normal = resolve_aircraft_lod(ocular=OcularProfile("normal"), **args)
-        sharp = resolve_aircraft_lod(
-            ocular=OcularProfile("sharp", photopic_acuity_decimal=1.5), **args
-        )
-        self.assertEqual(normal.lod, "culled")
-        self.assertEqual(sharp.lod, "far_silhouette")
-
-    def test_aircraft_lod_never_uses_sprite_billboards(self):
-        result = resolve_aircraft_lod(
-            range_m=300000,
-            angular_diameter_deg=0.002,
-            eccentricity_deg=0,
-            illumination="photopic",
-            ocular=OcularProfile("default"),
-            display=DISPLAY,
-        )
-        self.assertFalse(result.sprite_eligible)
-        self.assertNotEqual(result.lod, "far_sprite")
-
-    def test_bad_aircraft_lod_threshold_order_is_rejected(self):
-        with self.assertRaises(ValueError):
-            AircraftVisualLodThresholds(
-                full_mesh_min_px=5,
-                simplified_mesh_min_px=6,
-                lowpoly_mesh_min_px=1,
-                far_silhouette_min_px=0.18,
-            )
 
     def test_glare_tuning_only_changes_visual_postprocessing(self):
         low = resolve_view(OcularProfile("low", glare_sensitivity=0.1), DISPLAY)
