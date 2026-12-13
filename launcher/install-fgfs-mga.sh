@@ -969,7 +969,7 @@ run_fgfs() {   # exec fgfs, inside a memory-protected user scope when we can (sa
   if [[ "$MEM_PROTECT" != 0 && -n "$MEM_PROTECT" ]] && command -v systemd-run >/dev/null 2>&1 \
      && [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/systemd/private" ]]; then
     exec systemd-run --user --scope --quiet --collect -p "MemoryLow=$MEM_PROTECT" \
-      --unit="fgfs-mga-$" -- "$BIN" "$@"
+      --unit="fgfs-mga-$$" -- "$BIN" "$@"
   fi
   exec "$BIN" "$@"
 }
