@@ -60,6 +60,12 @@ class AmbientWildlifeTests(unittest.TestCase):
         self.assertLess(acceleration[0], 0.0)
         self.assertLessEqual(math.sqrt(sum(x*x for x in acceleration)), LIMITS.max_acceleration_mps2)
 
+    def test_direct_steering_call_ignores_neighbors_outside_radius(self):
+        own = agent("own", 0.0, vx=5.0)
+        far = agent("far", 100.0, vx=11.0)
+        acceleration = flock_acceleration(own, [far], (0, 0, 0), LIMITS, CONFIG)
+        self.assertEqual(acceleration, (0.0, 0.0, 0.0))
+
     def test_alignment_uses_air_relative_velocity(self):
         own = agent("own", 0.0, vx=4.0)
         other = agent("other", 10.0, vx=8.0)
