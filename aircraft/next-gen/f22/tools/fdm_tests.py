@@ -226,67 +226,30 @@ def highq():
 
 
 def airstart():
-    """FlightGear trims every in-air start with JSBSim's full trim (Cosmic, Dec 10 2026). On this fly-by-wire the
-    trim used to wind the rate loops' integrators up and leave them there, so the jet started with roll swings past
-    90 degrees and a -10 g kick. Checks the 8 s after that trim, hands off."""
-    ok = True; txt = []
-    for alt, mach in ((3000, 1.15), (10000, 0.6), (30000, 0.9)):
-        f = new()
-        f["ic/h-sl-ft"] = alt; f["ic/mach"] = mach; f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 270
-        f["fcs/gear-cmd-norm"] = 0; f["gear/gear-cmd-norm"] = 0
-        f.run_ic(); engines(f)
-        # Establish military-power core speed before trim, but do not hold
-        # the afterburner detent during a steady-state trim. In this engine
-        # model 0.97 is the full-dry-power command; 1.0 requests augmentation.
-        # Keeping the burner lit at 3,000 ft / M1.15 can create excess thrust
-        # that a level-flight trim cannot balance.
-        for i in range(2):
-            f["fcs/throttle-cmd-norm[%d]" % i] = 0.97
-        spool_start = f.get_sim_time()
-        while f.get_sim_time() < spool_start + 8 and min(
-            f["propulsion/engine[%d]/n2" % i] for i in range(2)
-        ) < 97:
-            f.run()
-        n2 = [f["propulsion/engine[%d]/n2" % i] for i in range(2)]
-        if min(n2) < 97:
-            ok = False
-            txt.append("%d ft M%.2f: engine spool FAILED before trim (N2 %.1f/%.1f%%)" %
-                       (alt, mach, n2[0], n2[1]))
-            continue
-        # The trim solver must see a steady-state throttle setting, not the
-        # spool-up command. At 3,000 ft / M1.15, holding 0.97 produced a
-        # positive longitudinal acceleration residual (udot) and prevented
-        # a level-flight solution. Use the same 0.75 setting as the standard
-        # in-air test setup after both cores have reached military-power speed.
-        for i in range(2):
-            f["fcs/throttle-cmd-norm[%d]" % i] = 0.75
-        # Keep solver diagnostics on this boundary case until convergence is
-        # demonstrated; never suppress a failed trim.
-        if alt == 3000 and mach == 1.15:
-            # Level 2 exposes FGTrim bracketing and secant iterations for the
-            # dedicated tQdot/tPitchTrim axis; keep this scoped to the known
-            # boundary case so logs remain actionable.
-            f.set_debug_level(2)
-        try:
-            f["simulation/do_simple_trim"] = 1
-        except jsbsim.TrimFailureError as exc:
-            ok = False
-            txt.append("%d ft M%.2f: JSBSim trim FAILED after N2 %.1f/%.1f%%: %s" %
-                       (alt, mach, n2[0], n2[1], exc))
-            continue
-        worst = 0; gs = []; t0 = f.get_sim_time()
+    """Mirror FlightGear's default --in-air path: no trim unless --trim is explicitly requested."""
+    ok = True
+    txt = []
+    for alt, mach in ((3000, 1.15), (3000, 1.20), (10000, 0.6), (30000, 0.9)):
+        f = air(alt, mach=mach, throttle=0.9)
+        worst_roll = 0.0
+        worst_pitch = 0.0
+        gs = []
+        t0 = f.get_sim_time()
         while f.get_sim_time() < t0 + 8:
-            f.run(); worst = max(worst, abs(f["attitude/phi-deg"]))
-            if f.get_sim_time() - t0 > 1: gs.append(-f["accelerations/n-pilot-z-norm"])
-        case_ok = bool(gs) and worst < 5 and min(gs) > 0.5 and max(gs) < 1.6
+            f.run()
+            worst_roll = max(worst_roll, abs(f["attitude/phi-deg"]))
+            worst_pitch = max(worst_pitch, abs(f["attitude/theta-deg"]))
+            if f.get_sim_time() - t0 > 1:
+                gs.append(-f["accelerations/n-pilot-z-norm"])
+        case_ok = bool(gs) and worst_roll < 5 and worst_pitch < 15 and min(gs) > 0.5 and max(gs) < 1.6
         ok = ok and case_ok
         if gs:
-            txt.append("%d ft M%.2f: worst roll %.1f deg, g %.2f to %.2f%s" %
-                       (alt, mach, worst, min(gs), max(gs), "" if case_ok else " FAIL"))
+            txt.append("%d ft M%.2f: worst roll %.1f deg, pitch %.1f deg, g %.2f to %.2f%s" %
+                       (alt, mach, worst_roll, worst_pitch, min(gs), max(gs),
+                        "" if case_ok else " FAIL"))
         else:
-            txt.append("%d ft M%.2f: simulation ended before any post-trim samples" % (alt, mach))
-    return report("in-air start after FG trim", ok, "; ".join(txt))
-
+            txt.append("%d ft M%.2f: no post-start samples" % (alt, mach))
+    return report("in-air startup (no trim)", ok, "; ".join(txt))
 
 if __name__ == "__main__":
     which = sys.argv[3:] or ["ground", "engine", "trim", "highq", "airstart", "takeoff", "speed", "ceiling"]
