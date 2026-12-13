@@ -235,9 +235,15 @@ def airstart():
         f["ic/h-sl-ft"] = alt; f["ic/mach"] = mach; f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 270
         f["fcs/gear-cmd-norm"] = 0; f["gear/gear-cmd-norm"] = 0
         f.run_ic(); engines(f)
-        # Do not swallow a failed trim command: the case is specifically a
-        # post-FG/JSBSim-trim stability regression.
-        f["simulation/do_simple_trim"] = 1
+        # Report a failed trim explicitly and continue to the other cases.
+        # The exception was previously swallowed, causing a false-positive
+        # post-trim stability result without a successful trim.
+        try:
+            f["simulation/do_simple_trim"] = 1
+        except jsbsim.TrimFailureError as exc:
+            ok = False
+            txt.append("%d ft M%.2f: JSBSim trim FAILED: %s" % (alt, mach, exc))
+            continue
         worst = 0; gs = []; t0 = f.get_sim_time()
         while f.get_sim_time() < t0 + 8:
             f.run(); worst = max(worst, abs(f["attitude/phi-deg"]))
@@ -263,4 +269,6 @@ if __name__ == "__main__":
     if "takeoff" in which: res.append(takeoff())
     if "speed" in which: res.append(speed())
     if "ceiling" in which: res.append(ceiling())
-    print("ALL PASS" if all(res) else "SOME FAILED")
+    passed = all(res) and bool(res)
+    print("ALL PASS" if passed else "SOME FAILED")
+    sys.exit(0 if passed else 1)
