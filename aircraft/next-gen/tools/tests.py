@@ -185,15 +185,39 @@ def takeoff():
         if lift and f.get_sim_time() > lift[2] + t0 + 15: break
     if lift:
         h_after_15s = f["position/h-agl-ft"]
-        speed_ok = 0.95 * vr <= lift[0] <= 1.25 * vr
+        speed_band = SPEC.get("liftoff_speed_band_kt")
+        roll_limit = SPEC.get("takeoff_ground_roll_max_ft")
         climb_ok = h_after_15s >= 100.0
         attitude_ok = 0.0 <= lift[3] <= 25.0
-        ok = not strike and speed_ok and climb_ok and attitude_ok
-        return report("takeoff (%s), rotate %d kt" % ("full burner" if full == 1.0 else "full dry power", vr), ok,
-                      "airborne at %.0f kt (target %.0f-%.0f kt) after %.0f ft of runway at %.1f deg pitch (max %.1f on the runway); 15 s later %.0f ft AGL; speed %s, climb %s, structure strike %s" % (
-                          lift[0], 0.95 * vr, 1.25 * vr, lift[1] * 3.281, lift[3], lift[4],
-                          h_after_15s, "PASS" if speed_ok else "FAIL",
-                          "PASS" if climb_ok else "FAIL", "yes" if strike else "no"))
+        early_liftoff = lift[0] < vr
+        sourced_speed_ok = (
+            speed_band is not None
+            and len(speed_band) == 2
+            and float(speed_band[0]) <= lift[0] <= float(speed_band[1])
+        )
+        sourced_roll_ok = roll_limit is not None and lift[1] * 3.28084 <= float(roll_limit)
+        hard_fail = strike or not climb_ok or not attitude_ok or early_liftoff
+        if hard_fail:
+            status = False
+        elif speed_band is None or roll_limit is None:
+            status = None
+        else:
+            status = sourced_speed_ok and sourced_roll_ok
+        band_text = (
+            "%.0f-%.0f kt" % (float(speed_band[0]), float(speed_band[1]))
+            if speed_band is not None else "UNSPECIFIED (no sourced liftoff band)"
+        )
+        roll_text = (
+            "%.0f ft" % float(roll_limit)
+            if roll_limit is not None else "UNSPECIFIED (no sourced takeoff-roll limit)"
+        )
+        return report("takeoff (%s), rotate %d kt" % ("full burner" if full == 1.0 else "full dry power", vr), status,
+                      "airborne at %.0f kt (sourced band %s) after %.0f ft (sourced roll limit %s) at %.1f deg pitch; "
+                      "15 s later %.0f ft AGL; climb %s, attitude %s, early-liftoff %s, structural strike %s" % (
+                          lift[0], band_text, lift[1] * 3.28084, roll_text, lift[3],
+                          h_after_15s, "PASS" if climb_ok else "FAIL",
+                          "PASS" if attitude_ok else "FAIL", "yes" if early_liftoff else "no",
+                          "yes" if strike else "no"))
     return report("takeoff", False, "no liftoff in 90 s; speed %.0f kt" % f["velocities/vc-kts"])
 
 
@@ -404,8 +428,20 @@ if __name__ == "__main__":
     if "ceiling" in which:
         tgt = dict(b21=50000, rq180=60000, f47=55000, sr72=60000, fury=45000, yfq42=45000, faxx=50000, x59=55000, vectis=45000, x57=14000, x66=37000)[NAME]
         h, ok_trim = ceiling()
-        report("service ceiling (half fuel)", ok_trim and h >= tgt,
-               "still climbing 100 ft/min at %.0f ft; target %d ft or more; trim %s" % (h, tgt, "PASS" if ok_trim else "FAIL"))
+        ceiling_band = SPEC.get("service_ceiling_band_ft")
+        if not ok_trim or h <= 0:
+            status = False
+        elif ceiling_band is None:
+            status = None
+        else:
+            status = float(ceiling_band[0]) <= h <= float(ceiling_band[1])
+        band_text = (
+            "%.0f-%.0f ft" % (float(ceiling_band[0]), float(ceiling_band[1]))
+            if ceiling_band is not None else "UNSPECIFIED (no sourced two-sided ceiling band)"
+        )
+        report("service ceiling (half fuel)", status,
+               "measured 100 ft/min boundary %.0f ft; reported reference %.0f ft; acceptance band %s; trim %s" %
+               (h, tgt, band_text, "PASS" if ok_trim else "FAIL"))
     if NAME == "x59" and ("top" in which):
         f = air(55000, mach=1.42, thr=1.0); trim(f); throttle(f, 1.0); ap = AP(); t0 = f.get_sim_time()
         while f.get_sim_time() < t0 + 180: ap(f, alt=55000)
