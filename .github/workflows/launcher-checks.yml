@@ -91,6 +91,10 @@ jobs:
         working-directory: aircraft/wildlife
         run: python3 test_wing_pitch.py
 
+      - name: Test composed four-wing dragonfly kinematics
+        working-directory: aircraft/wildlife
+        run: python3 test_dragonfly_kinematics.py
+
       - name: Test synthetic weather-radar beam and attenuation model
         working-directory: aircraft/weather
         run: python3 test_radar.py
