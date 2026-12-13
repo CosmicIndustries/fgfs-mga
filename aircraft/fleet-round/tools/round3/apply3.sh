@@ -8,7 +8,7 @@
 set -e
 L=/tmp/fgfs-board.lock
 LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
-LOCK_OWNED=0
+LOCK_OWNED=0; INHERITED_LOCK=0
 cleanup_lock() {
   if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then
     rm -f "$L"
@@ -19,16 +19,21 @@ trap cleanup_lock EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
-for i in $(seq 1 20); do
-  if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then
-    LOCK_OWNED=1
-    break
+if [ -n "${FGFS_BOARD_LOCK_TOKEN:-}" ] && [ "$(cat "$L" 2>/dev/null)" = "$FGFS_BOARD_LOCK_TOKEN" ]; then
+  LOCK_TOKEN="$FGFS_BOARD_LOCK_TOKEN"
+  INHERITED_LOCK=1
+else
+  for i in $(seq 1 20); do
+    if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then
+      LOCK_OWNED=1
+      break
+    fi
+    sleep 1
+  done
+  if [ "$LOCK_OWNED" != 1 ]; then
+    echo "ABORT: another fleet test or install owns the board lock" >&2
+    exit 1
   fi
-  sleep 1
-done
-if [ "$LOCK_OWNED" != 1 ]; then
-  echo "ABORT: another fleet test or install owns the board lock" >&2
-  exit 1
 fi
 if pgrep -x fgfs >/dev/null 2>&1; then
   echo "ABORT: FlightGear is running; close it before changing installed aircraft files" >&2
