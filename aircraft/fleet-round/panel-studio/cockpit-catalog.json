@@ -1533,7 +1533,6 @@
         "at802-ag"
       ],
       "status": "static-property-path-audit",
-      "source_path": "aircraft/fleet-round/built/Cosmic-AT502B/Models/cockpit/cockpit.xml",
       "findings": [
         {
           "display": "ITT",
@@ -1541,7 +1540,8 @@
           "expected_quantity": "inter-turbine-temperature",
           "actual_quantity": "engine N2",
           "quality_class": "unvalidated-proxy",
-          "blocking_for_training": true
+          "blocking_for_training": true,
+          "object_name": "Needle_ITT"
         },
         {
           "display": "oil pressure",
@@ -1549,7 +1549,8 @@
           "expected_quantity": "oil-pressure",
           "actual_quantity": "engine N2",
           "quality_class": "unvalidated-proxy",
-          "blocking_for_training": true
+          "blocking_for_training": true,
+          "object_name": "Needle_OILP"
         },
         {
           "display": "oil temperature",
@@ -1557,7 +1558,8 @@
           "expected_quantity": "oil-temperature",
           "actual_quantity": "engine N2",
           "quality_class": "unvalidated-proxy",
-          "blocking_for_training": true
+          "blocking_for_training": true,
+          "object_name": "Needle_OILT"
         },
         {
           "display": "voltage",
@@ -1565,11 +1567,16 @@
           "expected_quantity": "bus-voltage",
           "actual_quantity": "engine-running boolean",
           "quality_class": "unvalidated-proxy",
-          "blocking_for_training": true
+          "blocking_for_training": true,
+          "object_name": "Needle_VOLT"
         }
       ],
       "notes": [
         "AT-502B and AT-802 cockpit XML use the same generated gauge bindings. Verify both source files individually before any future binding repair."
+      ],
+      "source_paths": [
+        "aircraft/fleet-round/built/Cosmic-AT502B/Models/cockpit/cockpit.xml",
+        "aircraft/fleet-round/built/Cosmic-AT802/Models/cockpit/cockpit.xml"
       ]
     },
     {
@@ -1578,7 +1585,6 @@
         "decathlon-8kcab"
       ],
       "status": "static-property-path-audit",
-      "source_path": "aircraft/fleet-round/src/gen_cockpit.py",
       "findings": [
         {
           "display": "oil pressure",
@@ -1586,7 +1592,8 @@
           "expected_quantity": "oil-pressure",
           "actual_quantity": "engine RPM",
           "quality_class": "unvalidated-proxy",
-          "blocking_for_training": true
+          "blocking_for_training": true,
+          "object_name": "Needle_OILP"
         },
         {
           "display": "oil temperature",
@@ -1594,7 +1601,8 @@
           "expected_quantity": "oil-temperature",
           "actual_quantity": "engine RPM",
           "quality_class": "unvalidated-proxy",
-          "blocking_for_training": true
+          "blocking_for_training": true,
+          "object_name": "Needle_OILT"
         },
         {
           "display": "voltage",
@@ -1602,11 +1610,16 @@
           "expected_quantity": "bus-voltage",
           "actual_quantity": "engine RPM",
           "quality_class": "unvalidated-proxy",
-          "blocking_for_training": true
+          "blocking_for_training": true,
+          "object_name": "Needle_VOLT"
         }
       ],
       "notes": [
         "Do not label the rendered proxy needles as real engine or electrical measurements. Resolve against actual YASim/FlightGear properties before enabling limit-recognition trainer scoring."
+      ],
+      "source_paths": [
+        "aircraft/fleet-round/built/Cosmic-Citabria/Models/cockpit/cockpit.xml",
+        "aircraft/fleet-round/built/Cosmic-Decathlon/Models/cockpit/cockpit.xml"
       ]
     }
   ],
