@@ -269,7 +269,7 @@ def build_forest_tile(
     tile: TileBounds,
     *,
     levels: Sequence[ForestLodLevel] = DEFAULT_FOREST_LOD_LEVELS,
-    samples_per_axis: int = 4,
+    samples_per_axis: int = 8,
     max_cells_per_level: int = 65_536,
 ) -> dict:
     """Create full-area canopy cells at multiple scales inside one terrain tile.
@@ -399,6 +399,16 @@ def build_forest_tile(
         "patch_biome": patch.biome,
         "patch_canopy_height_m": patch.canopy_height_m,
         "patch_canopy_density": patch.canopy_density,
+        "patch_geometry_m": {
+            "type": "Polygon",
+            "coordinates": [
+                [[x, y] for x, y in patch.exterior + (patch.exterior[0],)],
+                *[
+                    [[x, y] for x, y in ring + (ring[0],)]
+                    for ring in patch.holes
+                ],
+            ],
+        },
         "landcover_source": patch.landcover_source,
         "canopy_height_source": patch.canopy_height_source,
         "canopy_density_source": patch.canopy_density_source,
