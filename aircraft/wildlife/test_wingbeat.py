@@ -29,7 +29,7 @@ class WingbeatRigTests(unittest.TestCase):
         self.assertEqual(pose["fore-left"].mean_flapping_angle_deg, 5.5)
         self.assertEqual(pose["hind-left"].mean_flapping_angle_deg, 17.5)
         self.assertEqual(pose["fore-left"].stroke_angle_deg, 5.5)
-        self.assertEqual(pose["hind-left"].stroke_angle_deg, 17.5)
+        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, 17.5, places=10)
         self.assertEqual(rig.metadata["wing_motion_model"], "symmetric sinusoidal angle approximation; no pitch-flip aerodynamics")
         self.assertAlmostEqual(pose["fore-left"].stroke_rate_deg_s, 69.0 * 2 * 3.141592653589793 * 36.0)
 
