@@ -70,16 +70,14 @@ This is the cross-workstream index for the ongoing FlightGear audit, avionics, f
 
 - Pull request: [#14 — FlightGear audit: launcher, fleet safety, avionics, weather and wildlife](https://github.com/CosmicIndustries/fgfs-mga/pull/14)
 - Branch: `audit/fix-carrier-demo-ci`
-- Current branch head: `bfc8115116e084bf6b5dba438fdcfbd3c8f4b419`.
-- Comparison with `main`: 257 commits ahead, 0 behind; 80 changed files.
-- Latest code adds `odonate_morphology.py`, which loads the Grabow–Rüppell sex-specific *Aeshna juncea* measurements as a typed SI sample. It preserves the source wing-loading statistic separately from a derived mass/area value and refuses to borrow missing values from another publication.
-- The morphology loader's first CI attempt found only a test-rounding expectation issue: the reported male conversion is 3.71672 N/m², not 3.716 to three decimal places. The assertion was corrected to four decimals; the new head's Launcher push has been queued and needs a fresh PR run before the loader can be called verified.
-- The previous code head `5782922304830b25c9283cfb121b9a850ed016aa` passed push Launcher, PR Launcher and PR FFB. The loader source/test and CI registration were added after that green checkpoint.
-- Rüppell and Hilfert (1993) Table I gives rapid straight-flight values for *Aeshna cyanea*, not *A. juncea*. The >10 m/s lower bound is stored only as a separate congener comparator and cannot fill the *A. juncea* flight envelope.
-- No direct empirical *A. juncea* cruise or maximum speed has been established from the reviewed sources. Wang and Sun's 0–3.08 m/s values remain CFD incoming-flow cases only; `flight_envelope_limits` remains null.
-- The corrected wingbeat translation driver at `16589ee` integrates Wang–Sun Eq. (6) using a 34.5° half-range from Φ=69°; pitch-flip Eq. (7) and aerodynamic forces remain unimplemented.
-- The 24-row Wang–Sun CFD table retains per-wing/total coefficients, the *Sympetrum sanguineum* drag proxy and force residuals: 23/24 within vertical iteration target; 17/24 within approximate body-drag target.
-- The weather PPI remains an external synthetic training export, not a native cockpit instrument or live weather feed. The ROCK 5B+ was offline at the last check; live FlightGear/SimGear build and runtime tests remain outstanding.
+- Latest verified branch head before this documentation refresh: `f3af353dd5d68f493f3591c264e5dc073503f605`.
+- Comparison with `main`: 258 commits ahead, 0 behind; 80 changed files.
+- The typed morphology loader test initially failed because the test expected 3.716 N/m² to three decimal places while the conversion of the published 0.379 kg/m² mass loading using standard gravity is 3.71672035 N/m². The test now asserts 3.7167 to four decimal places; the source value and loader calculation were not altered.
+- Hosted CI on the corrected branch head passed: PR Launcher checks **success** (run 530), PR FFB source checks **success** (run 330), and Launcher push checks **success** (run 529). These results cover the typed loader and the previously passing wildlife/weather static tests.
+- SonarCloud remains **unverified**: the last known quality-gate failure was on an older PR head, with New Code Reliability and Security ratings C. No fresh passing analysis has been confirmed.
+- The ROCK 5B+ Desktop Commander device is currently **offline**. No current live FlightGear/SimGear build, Generic Protocol deployment, runtime packet-age measurement, avionics validation, audio/FFB hardware test, multi-monitor test, or wildlife runtime test has been performed.
+- Wildlife remains a reference-software/architecture track: ambient steering and kinematic wingbeat animation exist, but there is no FlightGear wildlife subsystem, biomechanical force/moment model, or flyable JSBSim bird/insect aircraft. The first flyable prototypes remain a house sparrow and a dragonfly; do not use the UFO FDM.
+- Do not merge PR #14 yet. Re-run/triage SonarCloud and complete the ROCK 5B+ runtime gates first.
 
 ## Evidence discipline
 
