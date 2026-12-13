@@ -35,7 +35,8 @@ jobs:
           python -m py_compile \
             aircraft/next-gen/tools/fdmgen.py \
             aircraft/next-gen/tools/build.py \
-            aircraft/next-gen/tools/tests.py
+            aircraft/next-gen/tools/tests.py \
+            aircraft/next-gen/tools/acceptance.py
 
       - name: Run standard-library aerodynamic regression tests
         working-directory: aircraft/next-gen/tools
