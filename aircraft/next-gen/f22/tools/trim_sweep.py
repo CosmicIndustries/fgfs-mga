@@ -230,7 +230,10 @@ def pitch_trim_initial_condition_grid(
         f"qdot={value(f, 'accelerations/qdot-rad_sec2'):+.6f} "
         f"dt={value(f, 'simulation/dt'):.8f} "
         f"trim_status={int(f.get_trim_status())} "
-        f"fcs_trimming={value(f, 'fcs/trimming'):.1f}",
+        f"fcs_trimming={value(f, 'fcs/trimming'):.1f} "
+        f"pitch_integrator={value(f, 'fcs/pitch-rate-integrator'):+.6f} "
+        f"pitch_cmd_summer={value(f, 'fcs/pitch-cmd-summer'):+.6f} "
+        f"el_pitch_cmd={value(f, 'fcs/el-pitch-cmd'):+.6f}",
         flush=True,
     )
     for command in (-0.02, -0.01, -0.005, 0.0, 0.0025, 0.005, 0.01, 0.02):
@@ -317,6 +320,10 @@ def pitch_trim_axis_grid(
             f"alpha={value(f, 'aero/alpha-deg'):+.3f} "
             f"qbar={value(f, 'aero/qbar-psf'):.1f} "
             f"qdot={value(f, 'accelerations/qdot-rad_sec2'):+.6f} "
+            f"pitch_integrator={value(f, 'fcs/pitch-rate-integrator'):+.6f} "
+            f"pitch_cmd_summer={value(f, 'fcs/pitch-cmd-summer'):+.6f} "
+            f"el_pitch_cmd={value(f, 'fcs/el-pitch-cmd'):+.6f} "
+            f"pitch_q_schedule={value(f, 'fcs/pitch-q-schedule'):+.6f} "
             f"pitch_trim_ff={value(f, 'fcs/pitch-trim-ff'):+.5f} "
             f"el_total={value(f, 'fcs/el-total'):+.5f} "
             f"el_scale={value(f, 'fcs/el-reg-scale'):+.5f} "
