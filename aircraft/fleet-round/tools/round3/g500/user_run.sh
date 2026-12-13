@@ -3,6 +3,25 @@
 # photo scenery as configured), only adding a telnet port; then look at the panel, screenshot it and collect every
 # FG1000 / canvas / Nasal line from the log. One FlightGear at a time under the board lock.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g500diag; port=5511
+LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_OWNED=0; lp=
+cleanup() {
+  if [ -n "$lp" ]; then
+    kill -TERM -- "-$lp" 2>/dev/null || true
+    sleep 5
+    kill -KILL -- "-$lp" 2>/dev/null || true
+    wait "$lp" 2>/dev/null || true
+    lp=
+  fi
+  if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then
+    rm -f "$L"
+    LOCK_OWNED=0
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 mkdir -p $G
 while true; do
   q=0
@@ -10,7 +29,7 @@ while true; do
     if [ -e $L ] || pgrep -x fgfs >/dev/null || pgrep -f scenery_test.sh >/dev/null; then q=0; else q=$((q+1)); fi
     sleep 1
   done
-  if ( set -o noclobber; echo "fleet-models $(date +%T)" > $L ) 2>/dev/null; then break; fi
+  if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
 done
 for n in "$@"; do
   log=$G/$n.log; res=$G/$n.result; : > $res
@@ -36,5 +55,5 @@ for n in "$@"; do
   echo DONE >> $res
   sleep 5
 done
-grep -q fleet-models $L && rm -f $L
+if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; LOCK_OWNED=0; fi
 echo "all done $(date +%T)" >> $G/status.txt
