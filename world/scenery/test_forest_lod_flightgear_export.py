@@ -166,7 +166,7 @@ class FlightGearForestExportTests(unittest.TestCase):
                 samples_per_axis=4,
             )
             second = write_flightgear_forest_tile(
-                directory, stg.name, make_patch(),
+                directory, stg.name, make_patch(), TILE,
                 tile_origin_xy=ORIGIN_XY,
                 tile_origin_lon_lat=ORIGIN_LON_LAT,
                 terrain_vertical_datum=DATUM,
