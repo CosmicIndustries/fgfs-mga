@@ -70,6 +70,23 @@ class WingPitchFlipTests(unittest.TestCase):
         self.assertAlmostEqual(end.pitch_rate_deg_s, 0.0, places=8)
         self.assertTrue(start.flip_active and middle.flip_active and end.flip_active)
 
+    def test_stroke_direction_changes_at_flip_midpoint(self):
+        profile = self.profile()
+        period = profile.cycle_period_seconds
+        duration = profile.rotation_duration_seconds
+
+        # Upstroke -> downstroke flip centered at t=0.
+        before = profile.sample(period - duration * 0.25)
+        after = profile.sample(duration * 0.25)
+        self.assertEqual(before.stroke_direction, "upstroke")
+        self.assertEqual(after.stroke_direction, "downstroke")
+
+        # Downstroke -> upstroke flip centered at half a cycle.
+        before = profile.sample(period / 2.0 - duration * 0.25)
+        after = profile.sample(period / 2.0 + duration * 0.25)
+        self.assertEqual(before.stroke_direction, "downstroke")
+        self.assertEqual(after.stroke_direction, "upstroke")
+
     def test_pitch_is_constant_in_midstroke_and_attack_angle_matches_published_values(self):
         profile = self.profile()
         down = profile.sample(profile.cycle_period_seconds * 0.25)
