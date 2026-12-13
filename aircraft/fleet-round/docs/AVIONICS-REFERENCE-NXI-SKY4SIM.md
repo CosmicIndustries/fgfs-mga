@@ -99,6 +99,53 @@ This is a **behavior and UX reference only**. The public sources found here desc
 4. Add map context actions and route draft/compare. Only commit a route when the pilot confirms it.
 5. Treat safety automation as discrete training scenarios with conspicuous simulated status and instructor control. The ROCK 5B+ project is a simulator/training system, not a certified avionics product.
 
+## FlightGear native source map (checked against the upstream FG1000 guide)
+
+The authoritative path for this simulator is the **FGData FG1000**, not the MSFS avionics mirror:
+
+- Upstream directory: [FGData / Aircraft / Instruments-3d / FG1000](https://gitlab.com/flightgear/fgdata/-/tree/next/Aircraft/Instruments-3d/FG1000)
+- Main startup: `Nasal/FG1000.nas`
+- MFD and page framework: `Nasal/MFD.nas`, `Nasal/PageGroupControllers.nas`, `Nasal/FG1000/`
+- Aircraft data boundary: `Nasal/Interfaces/GenericInterfaceController.nas`
+- Engine-data publishing: `Nasal/Interfaces/GenericEISPublisher.nas`
+- Engine information page templates: `EIS/` and `MFDPages/`
+- Display models: `GDU104X/`
+
+The upstream guide describes the FG1000 as an emulation based on the Cessna NAVIII G1000 pilot guide. Existing pages/functionality include PFD instruments, active flight plan, Direct-To, nearest airports, airport/runway/frequency information, NAV/COM, navigation map, traffic map, and checklists. It is an extensible base, not a complete reproduction of the latest NXi product.
+
+**Important source-order nuance:** the upstream FG1000 guide explicitly says to start the FG1000 before starting the generic interface (the interface publishes initialization data the displays consume), but one of its longer example snippets shows the interface being started before the FG1000 instance is created. The current Cosmic `glass.nas` starts `GenericInterfaceController` before calling `FG1000.getOrCreateInstance()`. Treat this as a testable integration-order discrepancy, not a guaranteed bug. Test both orders on a dedicated branch and compare startup status, emitted Emesary data, PFD fields, MFD pages, reload/reset, and paused launch before adopting a change.
+
+### Aircraft-specific EIS work
+
+- **Archer TX:** build a dedicated PA-28 EIS and data publisher using actual FlightGear engine, fuel, electrical, and air-data properties. Check every displayed value against the matching aircraft configuration. Avoid mixing calculated, static, and live values without identifying them.
+- **Seminole:** implement a twin-engine EIS publisher that sends independent left/right values. The upstream generic EIS publisher is not sufficient as-is for multi-engine data. Include left/right RPM, manifold pressure, fuel flow/quantity, oil pressure/temperature, alternator/bus status and annunciations only where the aircraft system exposes real properties.
+- **Arrow / G500 stand-in:** retain the current G500-style PFD stand-in, but avoid presenting the FG1000 PFD as a complete G500 NXi simulation.
+- **Panel Studio:** make the PFD, MFD/EIS, standby instruments, avionics control pad, and EFB separate composable panel assets. Preserve per-aircraft property adapters and layout variants rather than forking display logic for every aircraft.
+
+## Sky4Sim integration pattern
+
+Sky4Sim documentation describes a local internal server, a SimConnect connection to MSFS, and the ability to open the pad in a normal browser on a second monitor. This is a useful architectural pattern for **Cosmic EFB**:
+
+- Keep the EFB UI in a separate Qt Quick/QML or browser surface.
+- Connect it to FlightGear through a local, typed adapter (property tree / documented local protocol), not through MSFS SimConnect.
+- Expose simulator connection state, data freshness, and last update time visibly.
+- Keep route editing in a draft model until the pilot confirms transfer to the simulator route manager.
+- Allow offline airport, checklist, aircraft document and route access; mark network weather/charts as unavailable when offline.
+
+References:
+- [Sky4Sim Core UI: Start Server and SimConnect status](https://sky4sim.com/core-ui-general-tab/)
+- [Sky4Sim NG documentation](https://sky4sim.com/sky4sim-ng-documentation/)
+
+## Black Square / TDS integration behavior
+
+Black Square aircraft provide a useful configuration-management reference: cockpit tablet options select primary/secondary avionics combinations, and supported aircraft can switch between PMS and TDS GTN Xi implementations. TDS publishes a virtual-cockpit integration page and SDK access path for MSFS add-on developers. This is an integration pattern, not portable FlightGear code.
+
+References:
+- [TDS GTNXi virtual-cockpit compatibility and developer SDK contact](https://tdssim.com/gtnxivcintegration)
+- [Black Square Piston Duke manual: avionics selection and TDS GTNXi integration](https://downloads.justflight.com/support/manuals/BKSQ_PistonDukeManual_PrinterFriendly.pdf)
+
+For Cosmic aircraft configuration, use the same *concept*—saved avionics profiles and modular primary/secondary equipment—but define FlightGear-native implementations and property adapters. Do not assume the TDS SDK, SimConnect, or the MSFS aircraft modules work in FlightGear.
+
 ## Recommended FlightGear implementation sequence
 
 1. **Stabilize existing FG1000 integration.** Verify startup ordering, PFD/MFD data population, canvas mipmapping, paused startup, reset behavior, and avionics power gating.
