@@ -76,6 +76,15 @@ class DragonflyCfdLookupTests(unittest.TestCase):
         self.assertAlmostEqual(thrust_edge.body_drag_balance_coefficient_residual, 0.043)
         self.assertFalse(thrust_edge.within_approximate_body_drag_solver_tolerance)
 
+    def test_source_table_balance_quality_counts_are_reproducible(self):
+        summary = self.table.balance_quality_summary()
+        self.assertEqual(summary, {
+            "total_cases": 24,
+            "within_vertical_solver_tolerance": 23,
+            "within_approximate_body_drag_solver_tolerance": 17,
+            "within_both_solver_tolerances": 17,
+        })
+
     def test_hover_case_has_no_division_by_zero_drag_ratio(self):
         result = self.table.estimate(
             hindwing_phase_difference_deg=180, advance_ratio=0.0
