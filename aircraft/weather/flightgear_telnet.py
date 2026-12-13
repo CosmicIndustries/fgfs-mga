@@ -90,14 +90,9 @@ class FlightGearTelnetClient:
             (self.host, self.port), timeout=self.timeout_seconds
         )
         connection.settimeout(self.timeout_seconds)
+        # FlightGear's PropsChannel does not emit an initial prompt when a
+        # socket is accepted. The first response arrives only after a command.
         self._socket = connection
-        try:
-            # FlightGear's command server opens in prompt mode. Consume the
-            # initial root prompt before sending the fixed read-only commands.
-            self._read_until_prompt()
-        except Exception:
-            self.close()
-            raise
         return self
 
     def close(self) -> None:
