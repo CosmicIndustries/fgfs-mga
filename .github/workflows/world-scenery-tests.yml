@@ -26,6 +26,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile world-scene modules
-        run: python -m py_compile world/scenery/world_visibility.py world/scenery/forest_lod.py world/scenery/osm_forest_adapter.py
+        run: python -m py_compile world/scenery/world_visibility.py world/scenery/forest_lod.py world/scenery/osm_forest_adapter.py world/scenery/elevation_fusion.py
       - name: Run high-altitude and forest LOD tests
         run: python -m unittest discover -s world/scenery -p 'test_*.py' -v
