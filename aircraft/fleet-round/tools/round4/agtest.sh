@@ -9,7 +9,12 @@ OUT=$HOME/cosmic-fleet/round4/test-$P
 mkdir -p "$OUT"; rm -f "$OUT"/*.png "$OUT"/*.log
 NAS=$HOME/.fgfs/Aircraft/$A/Nasal/ag.nas
 export DISPLAY=:0
-exec 9>/tmp/fgfs-board.lock; flock -w 20 9 || { echo LOCK_HELD > $OUT/status; exit 1; }
+for i in $(seq 1 20); do
+  if ( set -o noclobber; echo "fleet-models $(date +%T)" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
+  sleep 1
+done
+if [ "$LOCK_OWNED" != 1 ]; then echo LOCK_HELD > "$OUT/status"; exit 1; fi
+if pgrep -x fgfs >/dev/null; then echo "BUSY: another fgfs is running" > "$OUT/status"; exit 1; fi
 echo RUNNING > $OUT/status
 if [ ! -f "$NAS" ]; then echo "missing installed Nasal file: $NAS"; exit 1; fi
 BACKUP=$(mktemp /tmp/agtest-nas.XXXXXX)
@@ -17,6 +22,8 @@ H=$(mktemp -d /tmp/fgcheck-home.XXXXXX)
 CONF=$(mktemp /tmp/fgfs-mga-ag.XXXXXX)
 BACKUP_OK=0
 FG_PID=
+L=/tmp/fgfs-board.lock
+LOCK_OWNED=0
 cleanup() {
   if [ -n "$FG_PID" ]; then
     kill -TERM -- "-$FG_PID" 2>/dev/null || true
@@ -27,6 +34,7 @@ cleanup() {
   if [ "$BACKUP_OK" = 1 ] && [ -f "$BACKUP" ]; then cp "$BACKUP" "$NAS"; fi
   rm -rf "$H"
   rm -f "$CONF" "$BACKUP"
+  if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
