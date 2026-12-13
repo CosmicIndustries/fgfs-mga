@@ -50,7 +50,8 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
         )
         datasets = {item["dataset_id"]: item for item in species["datasets"]}
         modern = datasets["crawford_2026_untagged_takeoff"]
-        self.assertEqual(modern["sample_size"], 82)
+        self.assertEqual(modern["body_mass_sample_size"], 84)
+        self.assertEqual(modern["wingbeat_frequency_sample_size"], 82)
         self.assertAlmostEqual(modern["body_mass_mean_kg"], 0.0246)
         self.assertEqual(modern["wingbeat_frequency_mean_hz"], 22.4)
         self.assertEqual(modern["wingbeat_frequency_95_ci_hz"], [21.9, 22.9])
