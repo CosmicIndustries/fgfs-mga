@@ -30,6 +30,13 @@ class DragonflyCfdLookupTests(unittest.TestCase):
         self.assertEqual(result.mean_thrust_coefficient, 0.004)
         self.assertEqual(result.modeled_forward_flow_speed_mps, 0.62)
         self.assertEqual(result.interpolation_fraction, 0.0)
+        self.assertEqual(result.target_weight_balance_coefficient, 1.35)
+        self.assertAlmostEqual(result.vertical_balance_coefficient_residual, 0.03)
+        self.assertAlmostEqual(result.vertical_support_ratio, 1.38 / 1.35)
+        self.assertAlmostEqual(result.body_drag_balance_coefficient_residual, 0.0)
+        self.assertAlmostEqual(result.body_drag_balance_ratio, 1.0)
+        self.assertTrue(result.within_vertical_solver_tolerance)
+        self.assertTrue(result.within_approximate_body_drag_solver_tolerance)
 
     def test_interpolates_only_within_the_same_hindwing_phase_case(self):
         result = self.table.estimate(
@@ -46,6 +53,35 @@ class DragonflyCfdLookupTests(unittest.TestCase):
         self.assertAlmostEqual(result.mean_thrust_coefficient, 0.0105)
         self.assertAlmostEqual(result.modeled_forward_flow_speed_mps, 0.925)
         self.assertEqual(result.hindwing_phase_difference_deg, 180.0)
+        self.assertAlmostEqual(result.vertical_balance_coefficient_residual, 0.015)
+        self.assertAlmostEqual(result.body_drag_balance_coefficient_residual, -0.0015)
+        self.assertTrue(result.within_vertical_solver_tolerance)
+        self.assertTrue(result.within_approximate_body_drag_solver_tolerance)
+
+    def test_published_edge_cases_expose_force_balance_residuals(self):
+        # The paper's 0-degree phase, J=0.60 case is visibly below its
+        # nominal weight-support coefficient target (1.29 vs 1.35).
+        vertical_edge = self.table.estimate(
+            hindwing_phase_difference_deg=0, advance_ratio=0.60
+        )
+        self.assertAlmostEqual(vertical_edge.vertical_balance_coefficient_residual, -0.06)
+        self.assertAlmostEqual(vertical_edge.vertical_support_ratio, 1.29 / 1.35)
+        self.assertFalse(vertical_edge.within_vertical_solver_tolerance)
+
+        # The 60-degree phase, J=0.75 case retains a larger thrust/drag
+        # mismatch; keep that information instead of silently calling it trim.
+        thrust_edge = self.table.estimate(
+            hindwing_phase_difference_deg=60, advance_ratio=0.75
+        )
+        self.assertAlmostEqual(thrust_edge.body_drag_balance_coefficient_residual, 0.043)
+        self.assertFalse(thrust_edge.within_approximate_body_drag_solver_tolerance)
+
+    def test_hover_case_has_no_division_by_zero_drag_ratio(self):
+        result = self.table.estimate(
+            hindwing_phase_difference_deg=180, advance_ratio=0.0
+        )
+        self.assertEqual(result.body_drag_coefficient_proxy, 0.0)
+        self.assertIsNone(result.body_drag_balance_ratio)
 
     def test_preserves_cross_species_body_drag_proxy_label(self):
         result = self.table.estimate(
