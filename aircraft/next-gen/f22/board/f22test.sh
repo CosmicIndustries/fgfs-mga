@@ -1,17 +1,71 @@
-#!/bin/bash
-# f22test.sh: one 2-minute check of the Cosmic F-22 through fgfs-mga (temporary FG_HOME, board lock, sound off).
-# In the air at 3,000 ft, Mach 1.2, full burner: chase shot of the plume, front quarter, then the fly-by view
-# (logs when the outside listener is ahead of the Mach cone and each boom). At 60 s the throttle comes back to
-# 90% for 4 s and goes forward again, to log the burner going out and lighting again.
-OUT=$HOME/cosmic-fleet/f22/test
-mkdir -p "$OUT"; rm -f "$OUT"/*.png "$OUT"/*.log
-NAS=$HOME/.fgfs/Aircraft-eval/Lockheed-Martin-FA-22A-Raptor/Nasal/cosmic-supersonic.nas
-export DISPLAY=:0
-exec 9>/tmp/fgfs-board.lock; flock -w 20 9 || { echo LOCK_HELD > $OUT/status; exit 1; }
-echo RUNNING > $OUT/status
-cp "$NAS" /tmp/f22test-nas.bak
+#!/usr/bin/env bash
+# Two-minute F-22 board test. Own process group, restore Nasal file on every exit.
+set -Eeuo pipefail
+OUT="${F22_TEST_OUT:-$HOME/cosmic-fleet/f22/test}"
+NAS="${F22_NAS_PATH:-$HOME/.fgfs/Aircraft-eval/Lockheed-Martin-FA-22A-Raptor/Nasal/cosmic-supersonic.nas}"
+LOCK="${F22_BOARD_LOCK:-/tmp/fgfs-board.lock}"
+CONF="${FGFS_MGA_CONF:-/tmp/fgfs-mga-cockpit.conf}"
+TMP_DIR=""
+NAS_BACKUP=""
+NAS_MODIFIED=0
+TEST_PID=""
+TEST_PGID=""
+STARTED_AT=$SECONDS
+
+mkdir -p -- "$OUT"
+rm -f -- "$OUT"/*.png "$OUT"/*.log
+: > "$OUT/status"
+for command in flock setsid timeout fgfs-mga pgrep; do
+  command -v "$command" >/dev/null 2>&1 || { echo "missing command: $command" >&2; exit 1; }
+done
+[[ -f "$NAS" && ! -L "$NAS" ]] || { echo "required regular Nasal file missing or symlink: $NAS" >&2; exit 1; }
+if pgrep -x fgfs >/dev/null 2>&1; then
+  echo "FlightGear is already running; close it before the F-22 test." >&2
+  echo "REFUSED_EXISTING_FGFS" > "$OUT/status"
+  exit 1
+fi
+
+exec 9>"$LOCK"
+flock -w 20 9 || { echo "LOCK_HELD" > "$OUT/status"; exit 1; }
+
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/f22test.XXXXXX")"
+NAS_BACKUP="$TMP_DIR/cosmic-supersonic.nas"
+cp -p -- "$NAS" "$NAS_BACKUP"
+
+cleanup() {
+  local rc=$?
+  trap - EXIT INT TERM
+  # Kill only the dedicated test session, never all fgfs instances.
+  if [[ -n "$TEST_PGID" ]] && kill -0 -- "-$TEST_PGID" 2>/dev/null; then
+    kill -TERM -- "-$TEST_PGID" 2>/dev/null || true
+    for _ in {1..5}; do
+      kill -0 -- "-$TEST_PGID" 2>/dev/null || break
+      sleep 1
+    done
+    kill -KILL -- "-$TEST_PGID" 2>/dev/null || true
+  fi
+  if [[ -n "$TEST_PID" ]]; then wait "$TEST_PID" 2>/dev/null || true; fi
+  if (( NAS_MODIFIED )) && [[ -f "$NAS_BACKUP" ]]; then
+    local restore_tmp="${NAS}.restore.$$"
+    cp -p -- "$NAS_BACKUP" "$restore_tmp"
+    mv -f -- "$restore_tmp" "$NAS"
+  fi
+  [[ -z "$TMP_DIR" || ! -d "$TMP_DIR" ]] || rm -rf -- "$TMP_DIR"
+  if (( rc == 0 )); then
+    echo "DONE after $((SECONDS - STARTED_AT)) s" >> "$OUT/status"
+  else
+    echo "FAILED rc=$rc after $((SECONDS - STARTED_AT)) s" >> "$OUT/status"
+  fi
+  exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+echo RUNNING > "$OUT/status"
+NAS_MODIFIED=1
 cat >> "$NAS" <<'NASEOF'
-# --- temporary test block, removed after the run
+# --- temporary board-test block; f22test.sh restores the exact prior file ---
 setlistener("/sim/signals/fdm-initialized", func(n) {
   if (!n.getBoolValue()) return;
   var t0 = getprop("/sim/time/elapsed-sec");
@@ -23,41 +77,39 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     for (var i = 0; i < 2; i += 1) setprop("/controls/engines/engine[" ~ i ~ "]/throttle", thr);
     var cam = func(v, h, p) { setprop("/sim/current-view/view-number", v); setprop("/sim/current-view/heading-offset-deg", h); setprop("/sim/current-view/pitch-offset-deg", p); };
     var snap = func(w) { fgcommand("screen-capture"); print("F22SHOT " ~ w); };
-    # Dec 10 2026 polish check: the F-22 HUD in the cockpit, then whether the engines stay audible from eyes that
-    # ride along behind the jet (chase, helicopter) and go quiet from eyes ahead or abeam of the Mach cone.
     at(t, 1, func { setprop("/sim/hud/visibility[1]", 1); setprop("/controls/gear/gear-down", 0); cam(0, 0, -4); });
-    at(t, 6, func snap("cockpit with the F-22 HUD"));
+    at(t, 6, func snap("cockpit with F-22 HUD"));
     at(t, 7, func { setprop("/sim/hud/visibility[1]", 0); cam(2, 0, 0); });
-    at(t, 14, func snap("chase full burner (engines should be heard)"));
+    at(t, 14, func snap("chase full burner"));
     at(t, 15, func cam(1, 0, 0));
     at(t, 22, func cam(1, 180, -5));
-    at(t, 27, func snap("helicopter eye out in front (quiet)"));
+    at(t, 27, func snap("helicopter eye ahead"));
     at(t, 28, func cam(1, 90, -5));
     at(t, 34, func cam(1, 160, -6));
     at(t, 35, func setprop("/sim/current-view/view-number", 6));
     at(t, 58, func cam(2, 0, 0));
     at(t, 61, func snap("throttle back to 90 percent"));
     at(t, 68, func snap("burner relit"));
-    printf("F22 t=%.1f mach=%.2f alt=%.0f pitch=%.1f roll=%.1f g=%.2f view=%s thr=%.2f n2=%.1f/%.1f b0=%.2f b1=%.2f aug=%d thrust=%.0f silent=%d eyec=%.2f hoff=%.0f boom=%d booms=%d vol=%.2f hud=%s",
-      t, getprop("/velocities/mach") or 0, getprop("/position/altitude-ft") or 0, getprop("/orientation/pitch-deg") or 0, getprop("/orientation/roll-deg") or 0,
-      -(getprop("/fdm/jsbsim/accelerations/n-pilot-z-norm") or 0), getprop("/sim/current-view/name") or "", thr,
-      getprop("/engines/engine[0]/n2") or 0, getprop("/engines/engine[1]/n2") or 0,
-      getprop("/fdm/jsbsim/fcs/burner-pos-0") or 0, getprop("/fdm/jsbsim/fcs/burner-pos-1") or 0,
-      getprop("/engines/engine[0]/augmentation") or 0, getprop("/engines/engine[0]/thrust_lb") or 0,
-      getprop("/sim/cosmic/sonic/silent") or 0, getprop("/sim/cosmic/sonic/eye-c") or 0, getprop("/sim/current-view/heading-offset-deg") or 0,
-      getprop("/sim/cosmic/sonic/boom") or 0, getprop("/sim/cosmic/sonic/booms") or 0,
-      getprop("/sim/cosmic/sonic/boom-vol") or 0, getprop("/sim/hud/current-path") or "");
   });
   seq.start();
 }, 0, 0);
 NASEOF
-H=/tmp/fgcheck-home; rm -rf $H; mkdir -p $H
-t0=$SECONDS
-FGFS_MGA_CONF=/tmp/fgfs-mga-cockpit.conf timeout 125 fgfs-mga f22-cosmic fast --airport KEZM --no-addons --no-photoscenery \
+
+echo "launching isolated F-22 FlightGear session"
+setsid timeout 125 fgfs-mga f22-cosmic fast --airport KEZM --no-addons --no-photoscenery \
   --no-terrasync --input off --no-ffb --no-memprotect --no-tune --window 1280x720 --disable-sound \
-  -- --in-air --altitude=3000 --mach=1.2 --heading=270 $F22TEST_EXTRA --prop:/sim/paths/screenshot-dir=$OUT > $OUT/run.log 2>&1 &
-while [ $((SECONDS - t0)) -lt 118 ]; do sleep 1; done
-pkill -x fgfs; sleep 3; pkill -9 -x fgfs; sleep 2
-cp /tmp/f22test-nas.bak "$NAS"
-rm -rf /tmp/fgcheck-home
-echo "done after $((SECONDS - t0)) s" >> $OUT/status; echo DONE >> $OUT/status
+  -- --in-air --altitude=3000 --mach=1.2 --heading=270 ${F22TEST_EXTRA:-} --prop:/sim/paths/screenshot-dir="$OUT" > "$OUT/run.log" 2>&1 &
+TEST_PID=$!
+TEST_PGID=$TEST_PID
+
+deadline=$((SECONDS + 118))
+while (( SECONDS < deadline )); do
+  if ! kill -0 "$TEST_PID" 2>/dev/null; then
+    wait "$TEST_PID"
+    TEST_PID=""
+    echo "FlightGear ended before the observation window" >&2
+    exit 1
+  fi
+  sleep 1
+done
+echo "board test observation window completed"
