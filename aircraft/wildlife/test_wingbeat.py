@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for source-backed multi-wing phase generation."""
 from pathlib import Path
+import math
 import unittest
 
 from wingbeat import WingbeatChannelProfile, WingbeatRig
@@ -25,23 +26,47 @@ class WingbeatRigTests(unittest.TestCase):
             180.0,
         )
         self.assertEqual(pose["fore-left"].stroke_plane_angle_deg, 60.0)
-        self.assertEqual(rig.channels[0].stroke_amplitude_deg, 69.0)
+        self.assertEqual(rig.channels[0].stroke_half_range_deg, 34.5)
+        self.assertEqual(rig.metadata["source_stroke_excursion_phi_deg"], "69.0")
+        self.assertEqual(rig.metadata["derived_sinusoidal_half_range_deg"], "34.5")
         self.assertEqual(pose["fore-left"].mean_flapping_angle_deg, 5.5)
         self.assertEqual(pose["hind-left"].mean_flapping_angle_deg, 17.5)
-        self.assertEqual(pose["fore-left"].stroke_angle_deg, 5.5)
-        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, 17.5, places=10)
+        self.assertAlmostEqual(pose["fore-left"].stroke_angle_deg, -29.0, places=10)
+        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, -17.0, places=10)
         self.assertEqual(rig.metadata["wing_motion_model"], "symmetric sinusoidal angle approximation; no pitch-flip aerodynamics")
-        self.assertAlmostEqual(pose["fore-left"].stroke_rate_deg_s, 69.0 * 2 * 3.141592653589793 * 36.0)
+        self.assertAlmostEqual(pose["fore-left"].stroke_rate_deg_s, 0.0, places=10)
 
-    def test_advancing_quarter_period_moves_to_stroke_extremum(self):
+    def test_equation_6_quarter_period_reproduces_mean_angle_and_angular_speed(self):
         rig = WingbeatRig.from_species_registry(
             REGISTRY,
             species_id="aeshna_juncea",
             dataset_id=DRAGONFLY_DATASET,
         )
         pose = {item.channel: item for item in rig.advance(1.0 / 144.0)}
-        self.assertAlmostEqual(pose["fore-left"].stroke_angle_deg, 74.5, places=8)
-        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, -51.5, places=8)
+        self.assertAlmostEqual(pose["fore-left"].stroke_angle_deg, 5.5, places=8)
+        self.assertAlmostEqual(pose["hind-left"].stroke_angle_deg, 17.5, places=8)
+        # Integrating Wang & Sun Eq. (6) gives phi_dot(max)=pi*Phi*n.
+        expected_rate = math.pi * 69.0 * 36.0
+        self.assertAlmostEqual(pose["fore-left"].stroke_rate_deg_s, expected_rate, places=7)
+
+    def test_peak_to_peak_stroke_excursion_matches_published_phi(self):
+        rig = WingbeatRig.from_species_registry(
+            REGISTRY, species_id="aeshna_juncea", dataset_id=DRAGONFLY_DATASET
+        )
+        start = {item.channel: item for item in rig.sample()}
+        half_cycle = {
+            item.channel: item for item in rig.advance(1.0 / 72.0)
+        }
+        fore_excursion = (
+            half_cycle["fore-left"].stroke_angle_deg
+            - start["fore-left"].stroke_angle_deg
+        )
+        hind_excursion = (
+            half_cycle["hind-left"].stroke_angle_deg
+            - start["hind-left"].stroke_angle_deg
+        )
+        self.assertAlmostEqual(fore_excursion, 69.0, places=8)
+        self.assertAlmostEqual(hind_excursion, 69.0, places=8)
 
     def test_phase_is_deterministic_after_full_cycles(self):
         rig_a = WingbeatRig.from_species_registry(
@@ -69,12 +94,12 @@ class WingbeatRigTests(unittest.TestCase):
             REGISTRY,
             species_id="passer_domesticus",
             dataset_id="crawford_2026_untagged_takeoff",
-            visual_amplitude_deg=35.0,
+            visual_half_range_deg=35.0,
             visual_stroke_plane_angle_deg=0.0,
         )
         self.assertEqual([item.name for item in rig.channels], ["left", "right"])
         self.assertEqual(rig.channels[0].frequency_hz, 22.4)
-        self.assertEqual(rig.channels[0].stroke_amplitude_deg, 35.0)
+        self.assertEqual(rig.channels[0].stroke_half_range_deg, 35.0)
         self.assertEqual(
             rig.metadata["animation_parameter_source"],
             "caller_configured_visual_parameters",
@@ -88,7 +113,7 @@ class WingbeatRigTests(unittest.TestCase):
                 REGISTRY,
                 species_id="passer_domesticus",
                 dataset_id="crawford_2026_untagged_takeoff",
-                visual_amplitude_deg=0.0,
+                visual_half_range_deg=0.0,
                 visual_stroke_plane_angle_deg=0.0,
             )
 
