@@ -214,14 +214,15 @@ F-22's rate loops kept integrating, wound up to their limits, and stayed there, 
 swings past 90 degrees and a -10 g kick for about 4 seconds. (Turning the trim off, in the aircraft file or with
 --notrim, stopped the flight model starting at all; checks 4 and 5.) Now, while JSBSim trims, the integrators are
 held at zero and the stick, rudder and throttle go straight to the surfaces and engines. Pitch trim moves the
-stabilators directly instead of adding to the pitch-rate command, where a trimmed jet kept pitching; the
-fly-by-wire still holds 1 g hands off. The lateral trim now converges; the pitch trim still reports failed, but
-the jet starts clean: offline after the same trim, no roll and 0.7 to 1.2 g. New test: in-air start after the trim
-at 3,000, 10,000 and 30,000 ft; 15 of 15 pass. Change: `f22/f22-fcs-trim-2026-12-10.patch`.
-FlightGear check 6 (in-air start at 3,000 ft and Mach 1.2, full burner, hands off): wings level the whole 2 minutes
-(roll 0.0), g 0.96 to 1.17 in the first seconds and 0.99 to 1.01 after, and a slow climb from 3,000 to about
-5,300 ft while accelerating to Mach 1.3. FlightGear still logs the pitch trim as failed ("udot doesn't appear to
-be trimmable"), but nothing is left wound up, so the start is clean.
+stabilators directly instead of adding to the pitch-rate command, which removed the previous post-trim roll kick
+in the recorded FlightGear check. The lateral trim converges; the pitch trim still reports failed in one part of
+the envelope. The current hosted standalone JSBSim suite is **14/15**, not 15/15: 3,000 ft / Mach 1.15 trim
+convergence fails, while 10,000 ft / Mach 0.60 and 30,000 ft / Mach 0.90 converge and pass the post-trim checks.
+Change: `f22/f22-fcs-trim-2026-12-10.patch`.
+A previously recorded FlightGear check at 3,000 ft / Mach 1.2 / full burner held wings level for 2 minutes
+(roll 0.0), with g 0.96 to 1.17 initially and 0.99 to 1.01 after settling, while climbing from about 3,000 to
+5,300 ft. That is a different operating point and is not evidence that the 3,000 ft / Mach 1.15 trim failure is
+resolved. FlightGear still logs pitch trim failure ("udot doesn't appear to be trimmable").
 
 ## Polish pass (Dec 10 2026)
 
