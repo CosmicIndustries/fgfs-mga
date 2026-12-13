@@ -150,7 +150,7 @@ index 3ad5fd298..d8df1d6b4 100644
  
      // ensure uninstall disables the fly button
      connect(m_selectedAircraftInfo, &QmlAircraftInfo::downloadChanged, this, &LauncherController::canFlyChanged);
-@@ -707,6 +732,336 @@ simgear::pkg::PackageRef LauncherController::packageForAircraftURI(QUrl uri) con
+@@ -707,6 +732,360 @@ simgear::pkg::PackageRef LauncherController::packageForAircraftURI(QUrl uri) con
      return globals->packageRoot()->getPackageById(ident.toStdString());
  }
  
@@ -511,7 +511,7 @@ index 3ad5fd298..d8df1d6b4 100644
  bool LauncherController::validateMetarString(QString metar)
  {
      if (metar.isEmpty()) {
-@@ -1060,3 +1415,539 @@ void LauncherController::onReachabilityChanged()
+@@ -1060,3 +1439,561 @@ void LauncherController::onReachabilityChanged()
      emit networkAvailableChanged();
  #endif
  }
