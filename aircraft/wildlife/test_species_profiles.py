@@ -41,7 +41,7 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
     def test_flight_envelopes_remain_unset_until_properly_sourced(self):
         for species in self.payload["species"]:
             self.assertIsNone(species["flight_envelope_limits"])
-            self.assertEqual(species["flight_envelope_status"], "not_established")
+            self.assertTrue(species["flight_envelope_status"].startswith("not_established"))
             self.assertGreater(len(species["not_yet_sourced"]), 0)
 
     def test_sparrow_morphology_and_takeoff_data_keep_distinct_provenance(self):
@@ -143,6 +143,21 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
         self.assertIn("Sympetrum sanguineum", model["body_drag_coefficient_source"])
         self.assertTrue(any("not a measured speed envelope" in item for item in model["limitations"]))
         self.assertIsNone(species["flight_envelope_limits"])
+
+    def test_aeshna_juncea_forward_speed_gap_is_explicit(self):
+        species = next(
+            item for item in self.payload["species"]
+            if item["species_id"] == "aeshna_juncea"
+        )
+        self.assertIsNone(species["flight_envelope_limits"])
+        self.assertEqual(
+            species["flight_envelope_status"],
+            "not_established_empirical_forward_performance_missing",
+        )
+        self.assertTrue(
+            any("direct measured Aeshna juncea cruise-speed" in item
+                for item in species["not_yet_sourced"])
+        )
 
     def test_specific_power_is_explicitly_a_model_output(self):
         species = next(
