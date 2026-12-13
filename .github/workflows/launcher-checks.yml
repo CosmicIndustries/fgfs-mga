@@ -2,7 +2,7 @@ name: Launcher checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, audit/fix-carrier-demo-ci]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -43,19 +43,12 @@ jobs:
           bash -n launcher/tests/test.sh
           bash -n launcher/tests/test-root-installer.sh
 
-      - name: Check fleet diagnostic shell syntax
+      - name: Check all fleet tool shell syntax
         run: |
-          bash -n aircraft/fleet-round/tools/test_start.sh
-          bash -n aircraft/fleet-round/tools/test_start2.sh
-          bash -n aircraft/fleet-round/tools/round3/g500/freeze_check.sh
-          bash -n aircraft/fleet-round/tools/round3/g500/g5_freeze.sh
-          bash -n aircraft/fleet-round/tools/round3/g500/g5_only.sh
-          bash -n aircraft/fleet-round/tools/round3/g500/g5_view.sh
-          bash -n aircraft/fleet-round/tools/round3/g500/reset_run.sh
-          bash -n aircraft/fleet-round/tools/round3/g500/user_run.sh
-          bash -n aircraft/fleet-round/tools/round3/g500/panel_shot.sh
-          bash -n aircraft/fleet-round/tools/round3/g500/panelshot_fix.sh
-          bash -n aircraft/fleet-round/tools/round3/g500/panelshot_v.sh
+          while IFS= read -r -d '' script; do
+            echo "Checking $script"
+            bash -n "$script"
+          done < <(find aircraft/fleet-round/tools -type f -name '*.sh' -print0)
 
       - name: Run launcher, controls, FFB bridge and Qt tests
         env:
