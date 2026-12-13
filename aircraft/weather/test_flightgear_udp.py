@@ -107,9 +107,9 @@ class FlightGearUdpTests(unittest.TestCase):
 
     def test_repeated_simulator_timestamp_is_not_accepted_as_live_data(self):
         fake = FakeDatagramSocket([
-            (b"31.0,-81.0,1000,90,20.0\\n", ("127.0.0.1", 5511)),
-            (b"31.0,-81.0,1000,90,20.0\\n", ("127.0.0.1", 5511)),
-            (b"31.0,-81.0,1000,90,20.0\\n", ("127.0.0.1", 5511)),
+            (b"31.0,-81.0,1000,90,20.0\n", ("127.0.0.1", 5511)),
+            (b"31.0,-81.0,1000,90,20.0\n", ("127.0.0.1", 5511)),
+            (b"31.0,-81.0,1000,90,20.0\n", ("127.0.0.1", 5511)),
         ])
         with patch("flightgear_udp.socket.socket", return_value=fake):
             client = FlightGearUdpClient(timeout_seconds=0.01).connect()
@@ -121,7 +121,7 @@ class FlightGearUdpTests(unittest.TestCase):
 
     def test_paused_snapshot_requires_explicit_opt_in_and_is_marked(self):
         fake = FakeDatagramSocket([
-            (b"31.0,-81.0,1000,90,20.0\\n", ("127.0.0.1", 5511))
+            (b"31.0,-81.0,1000,90,20.0\n", ("127.0.0.1", 5511))
         ])
         with patch("flightgear_udp.socket.socket", return_value=fake):
             client = FlightGearUdpClient(timeout_seconds=0.01).connect()
