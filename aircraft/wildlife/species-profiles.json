@@ -195,7 +195,8 @@
             "The model uses Sympetrum sanguineum body-drag coefficients because Aeshna juncea body-drag coefficients were unavailable.",
             "Model plane angle beta=52 degrees is an assumed setup drawn from the earlier Sun and Lan hovering model, not Norberg's approximately 60-degree measured stroke plane.",
             "Computed force balance is not an experimental validation of a flyable JSBSim model.",
-            "The table values are rounded model input velocities associated with J=0, 0.15, 0.30, 0.45, 0.60 and 0.75."
+            "The table values are rounded model input velocities associated with J=0, 0.15, 0.30, 0.45, 0.60 and 0.75.",
+            "No direct empirical cruise-speed or maximum-forward-speed measurement for Aeshna juncea has been established from the sources currently reviewed; the 0–3.08 m/s interval is the CFD study's prescribed incoming-flow grid only."
           ],
           "modeled_forward_flow_speeds_mps": [
             0,
@@ -547,13 +548,15 @@
         }
       ],
       "flight_envelope_limits": null,
-      "flight_envelope_status": "not_established",
+      "flight_envelope_status": "not_established_empirical_forward_performance_missing",
       "not_yet_sourced": [
         "forward-flight speed range and maximum airspeed",
         "maximum acceleration and turn rate",
         "transition from hover to forward flight",
         "control authority and torque limits for each wing pair",
-        "power limits across maneuvering and forward flight"
+        "power limits across maneuvering and forward flight",
+        "direct measured Aeshna juncea cruise speed and maximum forward-flight speed",
+        "species-specific forward-flight acceleration, turn rate and maneuver envelope"
       ]
     }
   ]
