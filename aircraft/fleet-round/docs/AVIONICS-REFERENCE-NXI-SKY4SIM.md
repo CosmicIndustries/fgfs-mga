@@ -29,6 +29,30 @@ Reference:
 
 **Integration-order item to test:** the project currently calls `GenericInterfaceController.start()` before it creates the `FG1000` instance. FlightGear's guide says to instantiate/start the FG1000 first and start the interface afterward, because the interface publishes data the display needs during initialization. Do not reorder blindly: capture current property/log output, change order on a test branch, then compare PFD/MFD data and startup behavior.
 
+### PA-28 EIS audit and CHT correction (2026-12-13)
+
+The FGData source was inspected directly at [FGDATA mirror / FG1000](https://github.com/robwor/fgdata/tree/next/Aircraft/Instruments-3d/FG1000). The stock `FG1000.nas` loads the C182T EIS class and `EIS-C182T.svg` by default whenever a custom EIS class is not supplied. The stock `GenericEISPublisher.nas` is explicitly a **single-engine** publisher. Its property map sends RPM, manifold pressure, bus voltage/current, engine hours, fuel flow, oil pressure/temperature and normalized EGT, but it does not publish `CHTDegF`.
+
+The C182T EIS page nevertheless draws a CHT pointer and cylinder marker from `engineData.CHTDegF`. The stock EIS controller sanitizes a missing `CHTDegF` field to `0`, so the Archer's default EIS can show a zero CHT indication even while JSBSim exposes the engine's `/engines/engine[0]/cht-degf` property. FlightGear's JSBSim bridge maps the piston CHT output to this standard property. This is a data-publisher omission, not an engine-model omission.
+
+**Applied fix in the audit branch:**
+- Added `tools/round3/g500/GenericEISPublisher-PA28.nas`, a PA-28-specific derivative of the stock GPL FG1000 publisher with a `CHTDegF` property map to `/engines/engine[0]/cht-degf`.
+- Added the same file to the built Archer package at `built/PA28/Models/Cosmic-G500/GenericEISPublisher-PA28.nas`.
+- Updated both source and built `glass.nas` to redirect only the `GenericEISPublisher` interface to that file when `/cosmic/glass/mfd` is true. The Archer TX enables this flag; the trainer inherits its Archer set file. The Arrow and Seminole G500 stand-ins do not enable the MFD and continue to use the stock interface.
+- Added `test_eis_publisher.py` and a GitHub Actions step to verify source/built asset parity, publisher mapping, loader redirection order, and aircraft configuration.
+
+**Remaining EIS limitations:**
+- This fixes CHT source publication only. The Archer still uses the default C182T EIS class/SVG, and each displayed field still needs a live property trace and comparison against the Archer's electrical/engine packet.
+- The stock generic publisher supplies a synthetic engine-hours fallback of 157.0 when engine hours are absent. Do not treat that as a real tach or airframe logbook value.
+- The generic publisher maps both main and essential bus voltage to the same `/systems/electrical/volts` property and both battery current labels to the same `/systems/electrical/amps` property. Those are not independent bus measurements.
+- The Seminole currently sets `/cosmic/glass/mfd=false` and uses only the single FG1000 PFD as a G500 stand-in. The native EIS controller assumes one engine, and its generic publisher sends one engine record. A true Seminole EIS needs a twin-engine publisher, a corresponding controller/page model that consumes both engine records, and independent left/right property validation. Do not simply turn on the MFD and reuse the Archer EIS.
+- Runtime verification of the CHT correction is still pending on the ROCK 5B+ build. The static CI check confirms wiring and file parity, not correct rendering or live values.
+
+References:
+- [FG1000 default EIS and generic publisher sources](https://github.com/robwor/fgdata/tree/next/Aircraft/Instruments-3d/FG1000/Nasal)
+- [FlightGear JSBSim engine property bridge, 2024.1.7](https://github.com/FlightGear/flightgear/blob/2024.1.7/src/FDM/JSBSim/JSBSim.cxx)
+- [FlightGear engine properties reference](https://github.com/FlightGear/flightgear/blob/next/docs-mini/README.properties)
+
 ### 3. Microsoft G1000 NXi source mirror: reference only
 
 Microsoft's [MSFS avionics source mirror](https://github.com/microsoft/msfs-avionics-mirror) contains the Working Title G1000 NXi implementation. Relevant source areas include:
