@@ -141,7 +141,7 @@ Do not assume that all species share one activity clock or sensory range. Dusk a
 | `dragonfly_cfd_lookup.py` | Represents published Wang–Sun CFD balance cases and pitch-flip inputs | CFD cases are not a time-domain aerodynamic solver |
 | `wingbeat.py` | Four-wing translational kinematics | Reduced-order kinematics, not force prediction |
 | `wing_pitch.py` | Dragonfly pitch-flip kinematic schedule | Prescribed pitch; no passive hinge dynamics or aerodynamic moment |
-| `dragonfly_kinematics.py` | Composes translation and pitch states into a four-wing frame | Kinematic output only |
+| `dragonfly_kinematics.py` | Composes translation and pitch states into a four-wing frame | Kinematic output only |\n| `flapping_aero.py` | Explicit-input quasi-steady blade-element loads; couples local wing translation/pitch rates and body flow to instantaneous force and moment estimates | Engineering baseline only; section geometry and coefficients are not calibrated for *A. juncea*; no LEV, wake capture, added mass, wing-wing interaction or FSI |
 | `ambient.py` | Bounded steering, local-neighbor queries and ambient agent state updates | Not a rigid-body flight dynamics model |
 | `ecology.py` | Offline behavioral/game-theory primitives | Not integrated into a live wildlife manager |
 | `impact.py` | Standalone swept-sphere collision and point-impact mechanics | Not connected to FlightGear damage or aircraft systems |
@@ -212,3 +212,12 @@ The ambient-agent update now has explicit hard work ceilings via `PopulationBudg
 Exceeding a ceiling raises `PopulationBudgetExceeded` and fails the frame closed; it does not silently truncate neighbors and bias steering. The default ceilings (512 agents, 512 occupied cells, 27 query cells and 96 candidate visits) are conservative software guardrails, **not** ROCK 5B+ frame-time measurements or a validated optimum. Target-board profiling is still required before setting production budgets or adding near/mid/far update cadence.
 
 Agent energy now has an explicit `powered` / `depleted` / `inactive` state. When an agent exhausts its modeled energy, it is removed from the active population and its velocity is cleared; it no longer remains active and visibly frozen. This is a lifecycle safety transition, not a biological recovery model. A species-calibrated glide, landing/perching and rest/relaunch cycle still requires measured glide/sink, energy and recovery parameters; none are invented here.
+
+
+## Initial kinematics-to-load coupling (Dec 13 2026)
+
+`flapping_aero.py` now provides a deliberately limited quasi-steady blade-element baseline. It consumes the composed wing-translation and pitch states (angles and rates), explicit hinge/axis geometry, spanwise section geometry, body translational/angular velocity, wind and air density. For each section it calculates local relative velocity, angle of attack, bounded lift coefficient, drag coefficient, dynamic pressure, force, pitching moment and moment arm. It returns per-section, per-wing and total body-axis force/moment estimates, plus a signed aerodynamic power diagnostic.
+
+The module has no default species section map or aerodynamic coefficient set. Its unit tests use explicitly synthetic section coefficients to validate the implementation and the adapter from the published dragonfly kinematic schedule. The test results do **not** validate those synthetic coefficients as *A. juncea* biology.
+
+This is a first coupling step, not the final biological model. It omits leading-edge-vortex growth/decay, wake capture, rotational circulation, added mass, forewing/hindwing aerodynamic interference, passive hinge response, structural flexibility and fluid-structure interaction. The published Wang–Sun values in `dragonfly_force_scale.py` are mean CFD balance coefficients; they are not time-resolved section coefficients and must not be copied into the per-section model as though they were.
