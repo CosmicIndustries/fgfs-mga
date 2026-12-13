@@ -1,9 +1,0 @@
-<?xml version="1.0"?>
-<PropertyList>
-  <path>big-brown-bat.ac</path>
-  <!-- Visual prototype. Animation inputs require the wildlife property publisher. -->
-  <animation><type>rotate</type><object-name>WingRootLeft</object-name><property>/ai/models/wildlife/eptesicus_fuscus/left/stroke-angle-deg</property><factor>1</factor><center><x-m>0.000000</x-m><y-m>0.014000</y-m><z-m>0.014000</z-m></center><axis><x>1</x><y>0</y><z>0</z></axis></animation>
-  <animation><type>rotate</type><object-name>WingPitchLeft</object-name><property>/ai/models/wildlife/eptesicus_fuscus/left/pitch-angle-deg</property><factor>1</factor><center><x-m>0.000000</x-m><y-m>0.014000</y-m><z-m>0.014000</z-m></center><axis><x>0</x><y>1</y><z>0</z></axis></animation>
-  <animation><type>rotate</type><object-name>WingRootRight</object-name><property>/ai/models/wildlife/eptesicus_fuscus/right/stroke-angle-deg</property><factor>1</factor><center><x-m>0.000000</x-m><y-m>-0.014000</y-m><z-m>0.014000</z-m></center><axis><x>1</x><y>0</y><z>0</z></axis></animation>
-  <animation><type>rotate</type><object-name>WingPitchRight</object-name><property>/ai/models/wildlife/eptesicus_fuscus/right/pitch-angle-deg</property><factor>-1</factor><center><x-m>0.000000</x-m><y-m>-0.014000</y-m><z-m>0.014000</z-m></center><axis><x>0</x><y>-1</y><z>0</z></axis></animation>
-</PropertyList>
