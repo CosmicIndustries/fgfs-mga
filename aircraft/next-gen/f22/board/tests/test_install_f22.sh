@@ -13,6 +13,7 @@ mkdir -p "$SRC/Engines" "$SRC/fgaddon/Models" "$SRC/fgaddon/Nasal" "$SRC/fgaddon
          "$DST/Engines" "$DST/Models" "$DST/Nasal" "$DST/Sounds" "$DST/Hud" "$BACKUPS" "$BIN"
 printf 'new fdm\n' > "$SRC/f22-cosmic.xml"
 printf 'new engine\n' > "$SRC/Engines/F119-PW-100-cosmic.xml"
+printf 'direct thrust definition\n' > "$SRC/Engines/direct.xml"
 printf 'new model\n' > "$SRC/fgaddon/Models/F-22-cosmic-Model.xml"
 printf 'new Nasal\n' > "$SRC/fgaddon/Nasal/cosmic-supersonic.nas"
 printf 'new sound\n' > "$SRC/fgaddon/Sounds/cosmic-boom.wav"
@@ -24,7 +25,7 @@ printf 'old model\n' > "$DST/Models/F-22-cosmic-Model.xml"
 F22_DEST="$DST" F22_BACKUP_ROOT="$BACKUPS" bash "$INSTALLER" "$SRC" > "$T/success.log"
 [[ "$(cat "$DST/f22-cosmic.xml")" == "new fdm" ]]
 [[ "$(cat "$DST/Models/F-22-cosmic-Model.xml")" == "new model" ]]
-[[ -s "$DST/Engines/F119-PW-100-cosmic.xml" && -s "$DST/Nasal/cosmic-supersonic.nas" ]]
+[[ -s "$DST/Engines/F119-PW-100-cosmic.xml" && -s "$DST/Engines/direct.xml" && -s "$DST/Nasal/cosmic-supersonic.nas" ]]
 B="$(find "$BACKUPS" -mindepth 1 -maxdepth 1 -type d -name 'backup-*' -print -quit)"
 [[ -n "$B" && -s "$B/originals.tgz" ]]
 tar -xOf "$B/originals.tgz" f22-cosmic.xml | grep -qx 'old fdm'
@@ -56,7 +57,7 @@ if PATH="$BIN:$PATH" F22_CP_COUNT_FILE="$T/cp-count" F22_DEST="$DST2" F22_BACKUP
   exit 1
 fi
 [[ "$(cat "$DST2/f22-cosmic.xml")" == "original fdm" ]] || { echo "FAIL: replaced FDM was not restored" >&2; exit 1; }
-[[ ! -e "$DST2/Engines/F119-PW-100-cosmic.xml" ]] || { echo "FAIL: newly created engine file survived rollback" >&2; exit 1; }
+[[ ! -e "$DST2/Engines/F119-PW-100-cosmic.xml" && ! -e "$DST2/Engines/direct.xml" ]] || { echo "FAIL: newly created engine files survived rollback" >&2; exit 1; }
 [[ ! -e "$DST2/Models/F-22-cosmic-Model.xml" ]] || { echo "FAIL: newly created model survived rollback" >&2; exit 1; }
 
 # A symlinked asset destination is refused before any writes.
