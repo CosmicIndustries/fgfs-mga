@@ -23,17 +23,9 @@ def engines(f, on=True):
 
 
 def contacts_wow(f):
-    out = []
-    i = 0
-    while True:
-        try:
-            w = f["gear/unit[%d]/WOW" % i]
-        except Exception:
-            break
-        if w > 0.5: out.append(i)
-        i += 1
-        if i > 20: break
-    return out
+    # The F-22 model has exactly three physical gear units. Do not hide a
+    # missing/bad property by catching arbitrary JSBSim exceptions.
+    return [i for i in range(3) if f["gear/unit[%d]/WOW" % i] > 0.5]
 
 
 def report(name, ok, text):
@@ -71,7 +63,7 @@ def air(alt, kt=None, mach=None, gear=0, throttle=0.75):
     """Start in the air, level, no trim (the FCS holds 1 g)."""
     f = new()
     f["ic/h-sl-ft"] = alt
-    if mach: f["ic/mach"] = mach
+    if mach is not None: f["ic/mach"] = mach
     else: f["ic/vc-kts"] = kt
     f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 90
     f["fcs/gear-cmd-norm"] = gear; f["gear/gear-cmd-norm"] = gear
@@ -127,10 +119,20 @@ def takeoff():
             lift = (v, f["position/distance-from-start-mag-mt"] - x0, f.get_sim_time() - t0)
         if lift and f.get_sim_time() > lift[2] + t0 + 15: break
     if lift:
-        return report("full-burner takeoff, rotate 140 kt", not strike,
-                      "liftoff %.0f kt after %.0f m (%.0f ft), %.1f s; max pitch %.1f deg; tail strike: %s; 15 s later %.0f ft, %.0f kt" % (
-                          lift[0], lift[1], lift[1] * 3.281, lift[2], maxth, "yes" if strike else "no",
-                          f["position/h-agl-ft"], f["velocities/vc-kts"]))
+        # Broad model-regression envelope around the recorded 156 kt / 326 m /
+        # 975 ft result. A test is not allowed to pass on "no strike" alone.
+        liftoff_speed_ok = 120 <= lift[0] <= 180
+        runway_ok = 0 < lift[1] <= 650
+        pitch_ok = 0 < maxth <= 18
+        climb_ok = f["position/h-agl-ft"] >= 500 and f["velocities/vc-kts"] >= lift[0]
+        ok = not strike and liftoff_speed_ok and runway_ok and pitch_ok and climb_ok
+        return report("full-burner takeoff, rotate 140 kt", ok,
+                      "liftoff %.0f kt [%s] after %.0f m (%.0f ft) [%s], %.1f s; max pitch %.1f deg [%s]; "
+                      "tail strike: %s; 15 s later %.0f ft, %.0f kt [%s]" % (
+                          lift[0], "PASS" if liftoff_speed_ok else "FAIL", lift[1], lift[1] * 3.281,
+                          "PASS" if runway_ok else "FAIL", lift[2], maxth, "PASS" if pitch_ok else "FAIL",
+                          "yes" if strike else "no", f["position/h-agl-ft"], f["velocities/vc-kts"],
+                          "PASS" if climb_ok else "FAIL"))
     return report("full-burner takeoff", False, "no liftoff in 60 s; speed %.0f kt" % f["velocities/vc-kts"])
 
 
@@ -173,18 +175,22 @@ def engine():
             if cond(): return f.get_sim_time() - t0
         return None
     for i in range(2): f["fcs/throttle-cmd-norm[%d]" % i] = 0.97
-    t_up = until(lambda: f["propulsion/engine[0]/n2"] >= 97)
+    t_up = until(lambda: all(f["propulsion/engine[%d]/n2" % i] >= 97 for i in range(2)))
     for i in range(2): f["fcs/throttle-cmd-norm[%d]" % i] = 1.0
-    t_ab = until(lambda: f["fcs/burner-pos-0"] >= 0.999)  # includes the stock 1 s throttle lag
-    full = f["propulsion/engine[0]/thrust-lbs"]
+    t_ab = until(lambda: all(f["fcs/burner-pos-%d" % i] >= 0.999 for i in range(2)))
+    thrust = [f["propulsion/engine[%d]/thrust-lbs" % i] for i in range(2)]
+    thrust_mean = sum(thrust) / 2
+    thrust_mismatch = abs(thrust[0] - thrust[1]) / max(thrust_mean, 1.0)
     for i in range(2): f["fcs/throttle-cmd-norm[%d]" % i] = 0.0
-    t_out = until(lambda: f["fcs/burner-pos-0"] <= 0.001)
-    t_dn = until(lambda: f["propulsion/engine[0]/n2"] <= 60)
+    t_out = until(lambda: all(f["fcs/burner-pos-%d" % i] <= 0.001 for i in range(2)))
+    t_dn = until(lambda: all(f["propulsion/engine[%d]/n2" % i] <= 60 for i in range(2)))
     ok = (t_up is not None and 3 <= t_up <= 6 and t_ab is not None and 1.5 <= t_ab <= 3.2 and
-          t_out is not None and t_out <= 0.4 and t_dn is not None and 3 <= t_dn <= 7)
+          t_out is not None and t_out <= 0.4 and t_dn is not None and 3 <= t_dn <= 7 and thrust_mismatch < 0.05)
     return report("spool and afterburner", ok,
-                  "idle to 97%% N2 %.1f s; burner full %.1f s later (%.0f lbf per engine); burner out %.2f s; spool down to 60%% %.1f s" %
-                  (t_up or -1, t_ab or -1, full, t_out if t_out is not None else -1, (t_dn or -1)))
+                  "idle to 97%% N2 %.1f s; both burners full %.1f s later; thrust %.0f/%.0f lbf (%.1f%% mismatch); "
+                  "both burners out %.2f s; both engines spool down to 60%% %.1f s" %
+                  (t_up or -1, t_ab or -1, thrust[0], thrust[1], 100 * thrust_mismatch,
+                   t_out if t_out is not None else -1, (t_dn or -1)))
 
 
 def ground_sit_quiet():
@@ -229,14 +235,20 @@ def airstart():
         f["ic/h-sl-ft"] = alt; f["ic/mach"] = mach; f["ic/gamma-deg"] = 0; f["ic/psi-true-deg"] = 270
         f["fcs/gear-cmd-norm"] = 0; f["gear/gear-cmd-norm"] = 0
         f.run_ic(); engines(f)
-        try: f["simulation/do_simple_trim"] = 1
-        except Exception: pass
+        # Do not swallow a failed trim command: the case is specifically a
+        # post-FG/JSBSim-trim stability regression.
+        f["simulation/do_simple_trim"] = 1
         worst = 0; gs = []; t0 = f.get_sim_time()
         while f.get_sim_time() < t0 + 8:
             f.run(); worst = max(worst, abs(f["attitude/phi-deg"]))
             if f.get_sim_time() - t0 > 1: gs.append(-f["accelerations/n-pilot-z-norm"])
-        ok = ok and worst < 5 and min(gs) > 0.5 and max(gs) < 1.6
-        txt.append("%d ft M%.2f: worst roll %.1f deg, g %.2f to %.2f" % (alt, mach, worst, min(gs), max(gs)))
+        case_ok = bool(gs) and worst < 5 and min(gs) > 0.5 and max(gs) < 1.6
+        ok = ok and case_ok
+        if gs:
+            txt.append("%d ft M%.2f: worst roll %.1f deg, g %.2f to %.2f%s" %
+                       (alt, mach, worst, min(gs), max(gs), "" if case_ok else " FAIL"))
+        else:
+            txt.append("%d ft M%.2f: simulation ended before any post-trim samples" % (alt, mach))
     return report("in-air start after FG trim", ok, "; ".join(txt))
 
 
