@@ -27,7 +27,7 @@ This is the cross-workstream index for the ongoing FlightGear audit, avionics, f
 | Seminole dual-engine EIS | **GREY** | The stock FG1000 generic publisher and EIS controller are single-engine. The current Seminole remains PFD-only/G500 stand-in; this limitation is documented. | Design a two-engine publisher plus a controller/page that consumes separate left/right engine records; verify each value independently before enabling MFD. |
 | G1000 NXi / Black Square / TDS / Sky4Sim references | **GREY** | MSFS-specific sources and integrations identified; source/license boundaries documented. Sky4Sim is treated as an EFB UX reference, not a FlightGear plug-in. | Implement FlightGear-native EFB and avionics features; do not port MSFS-restricted source or rely on SimConnect/TDS SDK. |
 | Garmin AXIS / G2000 PRIME / G3000 PRIME | **GREY** | Garmin product families separated into different aircraft/UX capability profiles; AXIS onboard weather-radar limitation documented. | Translate modular display, synoptic, smart checklist, window management and route-what-if concepts into Panel Studio configuration profiles. |
-| Cloud immersion / weather radar | **AMBER** | CloudSurf/A339X reviewed with portability/license boundaries; native FG WX/RDR-160/Primus display assets, thunderstorm-object WXR layer and RainViewer tile overlay catalogued; radar2 confirmed tactical/RWR. A standalone synthetic radar solver now models ENU storm cylinders, azimuth/tilt, beam footprint, range gates and two-way attenuation with unit tests. | Validate analytic test vectors and scenario truth; connect a typed weather-volume adapter to FlightGear; separately runtime-test legacy WXR display assets and prototype independent OSG cloud immersion with strict particle/frame budgets. |
+| Cloud immersion / weather radar | **AMBER** | CloudSurf/A339X reviewed with portability/license boundaries; native FG WX/RDR-160/Primus display assets, thunderstorm-object WXR layer and RainViewer tile overlay catalogued; radar2 confirmed tactical/RWR. A synthetic beam/range/attenuation solver and a georeferenced training adapter now exist: WGS-84 scenario cells are transformed to aircraft-relative ENU using a coherent FlightGear position/orientation snapshot; scenario provenance is strict and scalar rain/snow values are not treated as dBZ. | Add the actual FlightGear property-tree transport and radar display/controller path; validate scenario truth; separately runtime-test legacy WXR assets and prototype independent OSG cloud immersion with strict particle/frame budgets. The Python adapter only prepares inputs; it is not a live simulator bridge. |
 | Wildlife fleet — ambient + flyable birds/insects | **AMBER** | Requirements and architecture documented: ambient force-based agents; flyable species use six-DOF JSBSim. UFO/teleport movement explicitly excluded. Starter species and flock/foraging behaviors scoped. | Implement and verify a first flyable house sparrow and dragonfly FDM; collect sourced biomechanics values; prototype ambient reduced-order flight manager and LOD on ROCK 5B+. |
 | Wildlife game theory | **GREEN / AMBER** | Python primitives for vigilance volunteer's dilemma, Hawk-Dove contest, foraging expected utility, seeded softmax action choice, pursuit/evasion risk; unit tests run in CI. | Calibrate payoff functions with species/ecology references; connect behavior selection to live agent goals without overriding flight dynamics. |
 | Wildlife collision / impact physics | **AMBER** | Standalone swept-sphere time-of-impact and translational point-impact solver with restitution, Coulomb friction, momentum conservation, energy loss and average force; unit tests added. | Confirm latest CI; add contact-point rotational impulses, mesh/component collision, species injury and aircraft-specific damage adapters; model propeller strike and engine ingestion separately; runtime test. |
@@ -59,7 +59,7 @@ This is the cross-workstream index for the ongoing FlightGear audit, avionics, f
 
 ## Immediate priority order
 
-1. **Revalidate the latest patch-stack change.** The launcher network-cap patch and hunk-count correction need a fresh CI run followed by a Qt build.
+1. **Apply and build the pinned patch stack.** The current branch's hosted source/static CI is green; apply both FlightGear and SimGear patches to the pinned source trees, then run the Qt/C++ build and networking checks on the ROCK board.
 2. **Board-safe test pass.** Run the revised lock protocol on the ROCK board with interruption and restore tests before any long fleet runtime queue.
 3. **Archer EIS validation.** Confirm live CHT and trace the remaining EIS fields; then decide whether the FG1000 startup-order difference needs a fix.
 4. **Finish the existing aircraft baseline.** Rerun the JSBSim suites and complete the in-simulator performance/handling matrix before extending the aircraft fleet.
@@ -68,12 +68,14 @@ This is the cross-workstream index for the ongoing FlightGear audit, avionics, f
 
 ## Latest branch and CI checkpoint
 
+- Pull request: [#14 — FlightGear audit: launcher, fleet safety, avionics, weather and wildlife](https://github.com/CosmicIndustries/fgfs-mga/pull/14)
 - Branch: `audit/fix-carrier-demo-ci`
-- Last inspected head before this radar update: `69bc3bc1d0638ef8bb5ae3ca28adf98ea029ade7`
-- Comparison with `main`: 111 commits ahead, 0 behind; 52 changed files.
-- Latest inspected Launcher checks run on that head: successful. Its single job, `Launcher and controls tests`, completed successfully.
-- This is hosted CI evidence only. It does not prove a FlightGear/SimGear build on the ROCK 5B+, live avionics values, audio/FFB operation, or multi-display runtime.
-- A new weather/radar research note has since been added; its commit must receive its own CI run before treating the updated head as green.
+- Latest adapter-bearing code head at this checkpoint: `273e39260bb61431ed32f8d9875417e4c49d81db`
+- Comparison with `main`: 128 commits ahead, 0 behind; 59 changed files.
+- The prior head `96bdc3f4417649097eccee20a95c432ef61fc4db` passed both `Launcher checks` and `FFB source checks`.
+- The georeferenced synthetic adapter and its new CI step were added after that green checkpoint. Fresh push and pull-request Actions runs were started for the adapter-bearing head; inspect those exact runs before treating this revision as CI-green.
+- The adapter is a preparation layer only. It consumes a coherent FlightGear property snapshot supplied by its caller and instructor-authored synthetic storm cells; it does not provide a socket/property-tree transport, plugin/Nasal bridge, live reflectivity feed, or display renderer.
+- Hosted CI evidence does not prove a FlightGear/SimGear build on the ROCK 5B+, live avionics values, audio/FFB operation, wildlife runtime, or multi-display behavior.
 
 ## Evidence discipline
 
