@@ -139,12 +139,16 @@ class KinematicWingInput:
             object.__setattr__(self, field, _vec(field, getattr(self, field)))
         for field in ("span_axis_body", "stroke_axis_body", "chord_axis_body", "normal_axis_body"):
             object.__setattr__(self, field, _unit(field, getattr(self, field)))
-        axes = (self.span_axis_body, self.stroke_axis_body,
-                self.chord_axis_body, self.normal_axis_body)
-        for i, left in enumerate(axes):
-            for right in axes[i+1:]:
+        # The stroke axis is independent of the local wing basis and may
+        # align with the chord axis (e.g. body-longitudinal wing sweep axis).
+        # Only span/chord/normal must form an orthogonal section frame.
+        section_axes = (
+            self.span_axis_body, self.chord_axis_body, self.normal_axis_body
+        )
+        for i, left in enumerate(section_axes):
+            for right in section_axes[i+1:]:
                 if abs(_dot(left, right)) > 0.05:
-                    raise ValueError("wing reference axes must be mutually near-orthogonal")
+                    raise ValueError("wing section reference axes must be near-orthogonal")
         for field in ("stroke_angle_deg", "stroke_rate_deg_s",
                       "pitch_angle_deg", "pitch_rate_deg_s"):
             value = float(getattr(self, field))
@@ -268,10 +272,10 @@ class QuasiSteadyFlappingAero:
             normal_at_stroke = _unit(
                 "rotated normal", _rotate(wing.normal_axis_body, stroke_axis, stroke_rad)
             )
-            chord = _unit("pitched chord", _rotate(chord_at_stroke, span, pitch_rad))
-            normal = _unit("pitched normal", _rotate(normal_at_stroke, span, pitch_rad))
+            chord = _unit("pitched chord", _rotate(chord_at_stroke, span, -pitch_rad))
+            normal = _unit("pitched normal", _rotate(normal_at_stroke, span, -pitch_rad))
             omega_stroke = _scale(stroke_axis, stroke_rate)
-            omega_pitch = _scale(span, pitch_rate)
+            omega_pitch = _scale(span, -pitch_rate)
 
             wing_force: Vec3 = (0.0, 0.0, 0.0)
             wing_moment: Vec3 = (0.0, 0.0, 0.0)
