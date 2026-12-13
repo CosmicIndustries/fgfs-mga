@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests for bounded interpolation of published dragonfly CFD balance data."""
 from pathlib import Path
+import copy
+import json
 import unittest
 
 from dragonfly_cfd_lookup import DragonflyForwardFlightCfdTable
@@ -81,6 +83,30 @@ class DragonflyCfdLookupTests(unittest.TestCase):
                         hindwing_phase_difference_deg=180,
                         advance_ratio=value,
                     )
+
+    def test_loader_rejects_missing_forewing_or_hindwing_coefficient(self):
+        registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        species = next(x for x in registry["species"] if x["species_id"] == "aeshna_juncea")
+        dataset = next(
+            x for x in species["datasets"]
+            if x["dataset_id"] == "wang_sun_2005_forward_flight_cfd_cases"
+        )
+        broken = copy.deepcopy(dataset)
+        del broken["balance_solution_samples"][0]["mean_thrust_coefficient_hindwing"]
+        with self.assertRaisesRegex(ValueError, "missing finite field"):
+            DragonflyForwardFlightCfdTable(species, broken)
+
+    def test_loader_rejects_mislabeled_cross_species_drag_proxy(self):
+        registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        species = next(x for x in registry["species"] if x["species_id"] == "aeshna_juncea")
+        dataset = next(
+            x for x in species["datasets"]
+            if x["dataset_id"] == "wang_sun_2005_forward_flight_cfd_cases"
+        )
+        broken = copy.deepcopy(dataset)
+        broken["body_drag_coefficient_table_source"]["source_species"] = "aeshna_juncea"
+        with self.assertRaisesRegex(ValueError, "cross-species drag proxy"):
+            DragonflyForwardFlightCfdTable(species, broken)
 
     def test_unknown_species_is_not_silently_treated_as_this_model(self):
         with self.assertRaises(KeyError):
