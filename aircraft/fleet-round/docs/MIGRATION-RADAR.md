@@ -27,7 +27,7 @@ This is the cross-workstream index for the ongoing FlightGear audit, avionics, f
 | Seminole dual-engine EIS | **GREY** | The stock FG1000 generic publisher and EIS controller are single-engine. The current Seminole remains PFD-only/G500 stand-in; this limitation is documented. | Design a two-engine publisher plus a controller/page that consumes separate left/right engine records; verify each value independently before enabling MFD. |
 | G1000 NXi / Black Square / TDS / Sky4Sim references | **GREY** | MSFS-specific sources and integrations identified; source/license boundaries documented. Sky4Sim is treated as an EFB UX reference, not a FlightGear plug-in. | Implement FlightGear-native EFB and avionics features; do not port MSFS-restricted source or rely on SimConnect/TDS SDK. |
 | Garmin AXIS / G2000 PRIME / G3000 PRIME | **GREY** | Garmin product families separated into different aircraft/UX capability profiles; AXIS onboard weather-radar limitation documented. | Translate modular display, synoptic, smart checklist, window management and route-what-if concepts into Panel Studio configuration profiles. |
-| Cloud immersion / weather radar | **AMBER** | CloudSurf and A339X radar add-ons reviewed as MSFS examples; FlightGear weather layer/precipitation source reviewed; docs distinguish visual cloud effects from a true spatial radar-reflectivity volume. | Design native cloud-immersion effect without copying NC-SA assets; identify or implement spatial weather reflectivity; build radar scan/data service and validate it against scenario truth. |
+| Cloud immersion / weather radar | **AMBER** | CloudSurf v1.1 and A339X SYS 1/2 add-on reviewed; CloudSurf CC BY-NC-SA 4.0 source/assets are reference-only absent commercial permission; FlightGear 2024.1.7 exposes cloud-layer geometry plus scalar rain/snow intensity, not a spatial dBZ volume. Detailed renderer/radar architecture and test matrix added in `WEATHER-CLOUD-RADAR-REFERENCE.md`. | Build synthetic training reflectivity volume first; prototype an independent OSG cloud-immersion effect with strict particle/frame budgets; later add timestamped datalink weather and compare display behavior against scenario truth. |
 | Wildlife fleet — ambient + flyable birds/insects | **AMBER** | Requirements and architecture documented: ambient force-based agents; flyable species use six-DOF JSBSim. UFO/teleport movement explicitly excluded. Starter species and flock/foraging behaviors scoped. | Implement and verify a first flyable house sparrow and dragonfly FDM; collect sourced biomechanics values; prototype ambient reduced-order flight manager and LOD on ROCK 5B+. |
 | Wildlife game theory | **GREEN / AMBER** | Python primitives for vigilance volunteer's dilemma, Hawk-Dove contest, foraging expected utility, seeded softmax action choice, pursuit/evasion risk; unit tests run in CI. | Calibrate payoff functions with species/ecology references; connect behavior selection to live agent goals without overriding flight dynamics. |
 | Wildlife collision / impact physics | **AMBER** | Standalone swept-sphere time-of-impact and translational point-impact solver with restitution, Coulomb friction, momentum conservation, energy loss and average force; unit tests added. | Confirm latest CI; add contact-point rotational impulses, mesh/component collision, species injury and aircraft-specific damage adapters; model propeller strike and engine ingestion separately; runtime test. |
@@ -65,6 +65,15 @@ This is the cross-workstream index for the ongoing FlightGear audit, avionics, f
 4. **Finish the existing aircraft baseline.** Rerun the JSBSim suites and complete the in-simulator performance/handling matrix before extending the aircraft fleet.
 5. **Wildlife vertical slice.** First build one flyable JSBSim bird and one insect with sourced aero/biomechanics parameters; then implement ambient populations and game-theoretic behaviors; only then connect collision damage to aircraft.
 6. **Weather vertical slice.** Establish a spatial weather truth model before presenting a localized radar display.
+
+## Latest branch and CI checkpoint
+
+- Branch: `audit/fix-carrier-demo-ci`
+- Last inspected head before this radar update: `69bc3bc1d0638ef8bb5ae3ca28adf98ea029ade7`
+- Comparison with `main`: 111 commits ahead, 0 behind; 52 changed files.
+- Latest inspected Launcher checks run on that head: successful. Its single job, `Launcher and controls tests`, completed successfully.
+- This is hosted CI evidence only. It does not prove a FlightGear/SimGear build on the ROCK 5B+, live avionics values, audio/FFB operation, or multi-display runtime.
+- A new weather/radar research note has since been added; its commit must receive its own CI run before treating the updated head as green.
 
 ## Evidence discipline
 
