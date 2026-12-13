@@ -52,7 +52,12 @@ def split_ac(src, dst):
             vx = [float(v.split()[0]) for v in verts]
             fwd = [s for s, r in surfs if sum(vx[t] for t in r) / len(r) <= JX]
             aft = [s for s, r in surfs if sum(vx[t] for t in r) / len(r) > JX]
+            straddling = sum(1 for _, refs in surfs
+                             if refs and min(vx[t] for t in refs) < JX < max(vx[t] for t in refs))
             print("  %s verts: %d" % (name, nv))
+            if straddling:
+                print("  WARNING: %d surfaces cross joint x=%.3f m; assigned whole by centroid, not clipped"
+                      % (straddling, JX))
             for suffix, part in (("_fwd", fwd), ("_aft", aft)):
                 # keep only the vertices this part uses, renumbered
                 used = sorted({int(l.split()[0]) for s in part for l in s[s.index(next(x for x in s if x.startswith("refs"))) + 1:]})
