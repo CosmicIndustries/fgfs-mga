@@ -45,8 +45,12 @@ class DragonflyKinematicRigTests(unittest.TestCase):
         self.assertEqual(rig.hindwing_pitch.translation_phase_offset_deg, 90.0)
         self.assertEqual(rig.forewing_pitch.translation_phase_offset_deg, 0.0)
         self.assertAlmostEqual(
-            wings["fore-left"].pitch.alpha_downstroke_deg,
-            wings["hind-left"].pitch.alpha_downstroke_deg,
+            rig.forewing_pitch.alpha_downstroke_deg,
+            rig.hindwing_pitch.alpha_downstroke_deg,
+        )
+        self.assertAlmostEqual(
+            rig.forewing_pitch.alpha_upstroke_deg,
+            rig.hindwing_pitch.alpha_upstroke_deg,
         )
 
     def test_translation_and_pitch_advance_together(self):
