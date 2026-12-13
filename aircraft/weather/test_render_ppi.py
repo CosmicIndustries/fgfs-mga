@@ -37,6 +37,7 @@ class PpiRenderTests(unittest.TestCase):
             heading_deg_true=90.0,
             own_altitude_m=1200.0,
             max_range_m=20000.0,
+            aircraft_snapshot_at_utc="2026-12-13T00:00:01Z",
             size_px=800,
         )
         values.update(overrides)
@@ -48,6 +49,7 @@ class PpiRenderTests(unittest.TestCase):
         self.assertIn("training &amp; testing", svg)
         self.assertIn("HDG 090.0° TRUE", svg)
         self.assertIn("not calibrated reflectivity display", svg)
+        self.assertIn("Aircraft snapshot: 2026-12-13T00:00:01Z", svg)
 
     def test_echo_cell_ids_are_escaped_in_attributes_and_titles(self):
         svg = self.render()
