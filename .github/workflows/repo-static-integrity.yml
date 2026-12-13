@@ -108,6 +108,9 @@ jobs:
       - name: Test top-level installer destination backup types
         run: bash tests/test-install-record-destination.sh
 
+      - name: Test FlightGear/SimGear update preflight
+        run: bash launcher/tools/tests/test-update-preflight.sh
+
       - name: Test photo DDS staging and install safety
         run: bash launcher/tools/tests/test-photo-dds.sh
 
