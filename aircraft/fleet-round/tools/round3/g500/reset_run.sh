@@ -3,7 +3,7 @@
 # or to restart a lesson: FlightGear's reset (fgcommand "reset"), and screenshot it twice 25 s apart. A canvas whose
 # update loop died on reset shows the same clock in both shots.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g500diag; port=5511
-LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; lp=
 cleanup() {
   if [ -n "$lp" ]; then
