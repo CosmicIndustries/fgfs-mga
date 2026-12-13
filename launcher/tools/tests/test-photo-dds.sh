@@ -12,9 +12,9 @@ mkdir -p "$ORTHO/tiles" "$BIN"
 cat > "$BIN/convert" <<'EOF'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-[[ "\${FAIL_CONVERT:-0}" != 1 ]] || exit 9
-out="\${@: -1}"
-out="\${out#DDS:}"
+[[ "${FAIL_CONVERT:-0}" != 1 ]] || exit 9
+out="${@: -1}"
+out="${out#DDS:}"
 mkdir -p "$(dirname "$out")"
 cp -- "$1" "$out"
 EOF
@@ -32,11 +32,11 @@ if PATH="$BIN:$PATH" ORTHO_DIR="$ORTHO" FAIL_CONVERT=1 bash "$SCRIPT" make >/dev
   echo "FAIL: conversion failure unexpectedly succeeded" >&2
   exit 1
 fi
-[[ ! -e "\${ORTHO}-dds-staging/.done" ]] || { echo "FAIL: .done marker survived failed conversion" >&2; exit 1; }
+[[ ! -e "${ORTHO}-dds-staging/.done" ]] || { echo "FAIL: .done marker survived failed conversion" >&2; exit 1; }
 
 # A successful run completes both files, including a filename with spaces.
 PATH="$BIN:$PATH" ORTHO_DIR="$ORTHO" bash "$SCRIPT" make >/dev/null
-STAGE="\${ORTHO}-dds-staging"
+STAGE="${ORTHO}-dds-staging"
 [[ -s "$STAGE/tiles/one.dds" && -s "$STAGE/tiles/two tile.dds" ]] || {
   echo "FAIL: staged DDS files missing" >&2
   exit 1
