@@ -253,10 +253,15 @@ def airstart():
             txt.append("%d ft M%.2f: engine spool FAILED before trim (N2 %.1f/%.1f%%)" %
                        (alt, mach, n2[0], n2[1]))
             continue
-        # Report a failed trim explicitly; do not turn an engine or trim
-        # initialization failure into a post-trim stability pass. Enable
-        # JSBSim diagnostics only for the known high-q boundary case so the
-        # CI log captures the trim solver's reason without flooding all runs.
+        # The trim solver must see a steady-state throttle setting, not the
+        # spool-up command. At 3,000 ft / M1.15, holding 0.97 produced a
+        # positive longitudinal acceleration residual (udot) and prevented
+        # a level-flight solution. Use the same 0.75 setting as the standard
+        # in-air test setup after both cores have reached military-power speed.
+        for i in range(2):
+            f["fcs/throttle-cmd-norm[%d]" % i] = 0.75
+        # Keep solver diagnostics on this boundary case until convergence is
+        # demonstrated; never suppress a failed trim.
         if alt == 3000 and mach == 1.15:
             f.set_debug_level(1)
         try:
