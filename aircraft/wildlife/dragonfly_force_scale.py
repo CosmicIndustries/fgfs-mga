@@ -33,14 +33,14 @@ class DimensionalCFDForces:
     force_scale_n_per_coefficient: float
     forewing_vertical_force_n: float
     hindwing_vertical_force_n: float
-    total_vertical_force_n: float
+    combined_fore_hind_vertical_force_on_paper_basis_n: float
     forewing_thrust_force_n: float
     hindwing_thrust_force_n: float
-    total_thrust_force_n: float
+    combined_fore_hind_thrust_force_on_paper_basis_n: float
     body_drag_proxy_force_n: float
-    target_weight_support_force_n: float
-    vertical_balance_residual_n: float
-    body_drag_balance_residual_n: float
+    target_vertical_support_force_on_paper_basis_n: float
+    vertical_balance_residual_on_paper_basis_n: float
+    thrust_minus_body_drag_proxy_residual_on_paper_basis_n: float
     body_drag_source_species: str
     symmetry_factor_applied: float
     symmetry_note: str
@@ -134,18 +134,18 @@ class DragonflyCFDForceScale:
             hindwing_vertical_force_n=(
                 estimate.mean_vertical_force_coefficient_hindwing * scale
             ),
-            total_vertical_force_n=estimate.mean_vertical_force_coefficient * scale,
+            combined_fore_hind_vertical_force_on_paper_basis_n=estimate.mean_vertical_force_coefficient * scale,
             forewing_thrust_force_n=estimate.mean_thrust_coefficient_forewing * scale,
             hindwing_thrust_force_n=estimate.mean_thrust_coefficient_hindwing * scale,
-            total_thrust_force_n=estimate.mean_thrust_coefficient * scale,
+            combined_fore_hind_thrust_force_on_paper_basis_n=estimate.mean_thrust_coefficient * scale,
             body_drag_proxy_force_n=estimate.body_drag_coefficient_proxy * scale,
-            target_weight_support_force_n=(
+            target_vertical_support_force_on_paper_basis_n=(
                 estimate.target_weight_balance_coefficient * scale
             ),
-            vertical_balance_residual_n=(
+            vertical_balance_residual_on_paper_basis_n=(
                 estimate.vertical_balance_coefficient_residual * scale
             ),
-            body_drag_balance_residual_n=(
+            thrust_minus_body_drag_proxy_residual_on_paper_basis_n=(
                 estimate.body_drag_balance_coefficient_residual * scale
             ),
             body_drag_source_species=estimate.body_drag_coefficient_source_species,
