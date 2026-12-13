@@ -32,6 +32,7 @@ REQUIRED_COMPONENTS = {
     "systems-synoptic",
     "audio-panel-transponder",
     "display-system",
+    "ag-application-control-panel",
 }
 REQUIRED_PROFILES = {
     "archer-tx",
@@ -49,6 +50,11 @@ REQUIRED_PROFILES = {
     "operator-yfq42",
     "operator-rq180",
     "operator-vectis",
+    "at502b-ag",
+    "at802-ag",
+    "citabria-7eca",
+    "decathlon-8kcab",
+    "nextgen-f22",
 }
 
 
@@ -149,6 +155,34 @@ class CockpitCatalogTests(unittest.TestCase):
             self.assertIn(state, states)
         self.assertIs(self.catalog["validation_rules"]["static_assets_are_runtime_validation"], False)
         self.assertIs(self.catalog["validation_rules"]["missing_evidence_is_pass"], False)
+
+    def test_agricultural_and_f22_profiles_are_catalogued(self):
+        profiles = {profile["id"]: profile for profile in self.profiles}
+        for profile_id in ("at502b-ag", "at802-ag"):
+            with self.subTest(profile=profile_id):
+                profile = profiles[profile_id]
+                self.assertIn("ag-application-control-panel", profile["components"])
+                self.assertIn("ag-hopper-loading", profile["trainers"])
+                self.assertIn("ag-spray-dump-management", profile["trainers"])
+        self.assertIn("hud", profiles["nextgen-f22"]["components"])
+        self.assertIn("hud-boresight-registration", profiles["nextgen-f22"]["trainers"])
+
+    def test_proxy_gauge_bindings_are_explicitly_blocked_from_scored_training(self):
+        audits = self.catalog["binding_audits"]
+        self.assertGreaterEqual(len(audits), 2)
+        for audit in audits:
+            self.assertEqual(audit["status"], "static-property-path-audit")
+            for finding in audit["findings"]:
+                with self.subTest(display=finding["display"], property=finding["property_path"]):
+                    self.assertEqual(finding["quality_class"], "unvalidated-proxy")
+                    self.assertTrue(finding["blocking_for_training"])
+                    self.assertNotEqual(finding["expected_quantity"], finding["actual_quantity"])
+
+    def test_all_declared_trainer_modules_have_profiles_and_component_families(self):
+        for profile in self.profiles:
+            self.assertTrue(set(profile["trainers"]).issubset(self.trainer_ids))
+        for component in self.components:
+            self.assertTrue(set(component.get("trainer_ids", [])).issubset(self.trainer_ids))
 
     def test_core_trainer_modules_are_represented(self):
         ids = self.trainer_ids
