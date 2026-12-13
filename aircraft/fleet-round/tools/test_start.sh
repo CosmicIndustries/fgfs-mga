@@ -2,7 +2,32 @@
 # test_start.sh NAME  -- one ~60 s ground start at KEZM through fgfs-mga, then quit.
 # Refuses to start if any fgfs is already running (one FlightGear at a time on this board).
 name="$1"; port=5511
+L=/tmp/fgfs-board.lock
+LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_OWNED=0; lp=
+cleanup() {
+  if [ -n "$lp" ]; then
+    kill -TERM -- "-$lp" 2>/dev/null || true
+    sleep 4
+    kill -KILL -- "-$lp" 2>/dev/null || true
+    wait "$lp" 2>/dev/null || true
+    lp=
+  fi
+  if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then
+    rm -f "$L"
+    LOCK_OWNED=0
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 log=~/cosmic-fleet/build/test-$name.log; res=~/cosmic-fleet/build/test-$name.result
+for i in $(seq 1 20); do
+  if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
+  sleep 1
+done
+if [ "$LOCK_OWNED" != 1 ]; then echo "BUSY: board lock held" > "$res"; exit 1; fi
 if pgrep -x fgfs >/dev/null; then echo "BUSY: another fgfs is running" > "$res"; exit 1; fi
 rm -f "$res"
 setsid ~/.local/bin/fgfs-mga "$name" fast --no-ffb --no-terrasync --no-photoscenery --input off -- \
