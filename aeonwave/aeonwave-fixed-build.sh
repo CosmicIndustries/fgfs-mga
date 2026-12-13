@@ -12,11 +12,11 @@ cd "$HOME/builds"
 bash "$SCRIPT_DIR/preserve-build-copy.sh" "$HOME/builds/aeonwave-fixed"
 mkdir aeonwave-fixed
 tar -C aeonwave --exclude=./build -cf - . | tar -C aeonwave-fixed -xf -
-python3 aeonwave-fmadd-fix.py aeonwave-fixed
-python3 aeonwave-wavlist-fix.py aeonwave-fixed
-python3 aeonwave-wavlist-fix2.py aeonwave-fixed
-python3 aeonwave-wavlist-fix3.py aeonwave-fixed
-python3 aeonwave-meta-fix.py aeonwave-fixed
+python3 "$SCRIPT_DIR/aeonwave-fmadd-fix.py" "$HOME/builds/aeonwave-fixed"
+python3 "$SCRIPT_DIR/aeonwave-wavlist-fix.py" "$HOME/builds/aeonwave-fixed"
+python3 "$SCRIPT_DIR/aeonwave-wavlist-fix2.py" "$HOME/builds/aeonwave-fixed"
+python3 "$SCRIPT_DIR/aeonwave-wavlist-fix3.py" "$HOME/builds/aeonwave-fixed"
+python3 "$SCRIPT_DIR/aeonwave-meta-fix.py" "$HOME/builds/aeonwave-fixed"
 cd aeonwave-fixed
 nice -n 19 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/builds/aeonwave-fixed-prefix \
   -DXML_INCLUDE_DIR=$HOME/builds/aeonwave-prefix/include -DXML_LIBRARY=$HOME/builds/aeonwave-prefix/lib64/libzeroxml.a
