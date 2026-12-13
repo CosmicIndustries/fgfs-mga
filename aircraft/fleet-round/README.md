@@ -261,3 +261,9 @@ Build and install: `tools/round4/make_round4.py OUT` writes ag.nas, spray-fx.xml
 - AT-802: held 2.0 GPA at 173 to 186 kt (60 to 64 GPM, 66 to 73 psi), 28 acres in about 60 s, swath count and lightbar followed a 10 degree drift off the line, dump took 376 gal in about 3 s. No Nasal errors.
 - AT-502B: same system; started in a fast dive (a test-start quirk, not the airplane), where the pump hit its 75 psi cap and the screen honestly showed 1.1 to 1.6 GPA going out against 2.0 set.
 - The guidance screen first used FlightGear's led.txf font, which has no M or W; it now uses courier-bold.txf.
+
+## Additional simulator workstreams
+
+- [Avionics references: G1000 NXi, Black Square/TDS, Sky4Sim, G3000 PRIME, AXIS, cloud immersion and weather radar](docs/AVIONICS-REFERENCE-NXI-SKY4SIM.md)
+- [Wildlife fleet: bird/insect FDM architecture, ambient ecology and game-theoretic behavior](docs/WILDLIFE-FLEET-ARCHITECTURE.md)
+- [Wildlife game-theory code and tests](../wildlife/)
