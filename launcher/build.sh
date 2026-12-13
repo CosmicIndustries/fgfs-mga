@@ -17,7 +17,7 @@ assert '__FGFS_MGA_FFB__' not in ffb and '__FGFS_MGA_FFB_XML__' not in ffbxml an
 assert '__FGFS_MGA_LAUNCHER__' not in src and '__FGFS_MGA_INSTALL__' not in src + body + ctl
 assert '__FGFS_MGA_CONTROLS__' not in ctl and '@@' not in src + ctl
 body = body.replace('#!/usr/bin/env bash\n', '', 1).replace('@@LAUNCHER@@', src.rstrip('\n')).replace('@@CONTROLS@@', ctl.rstrip('\n')).replace('@@CONTROLSQT@@', ctlqt.rstrip('\n')).replace('@@FFB@@', ffb.rstrip('\n')).replace('@@FFBXML@@', ffbxml.rstrip('\n'))
-head = ('# fgfs-mga installer: one FlightGear launcher for the MGA setup on the ROCK 5B+.\n'
+head = ('#!/usr/bin/env bash\n'
         '# Paste this whole block into a terminal on the board, or save it and run:\n'
         '#   bash install-fgfs-mga.sh --dry-run     (look first)\n'
         '#   bash install-fgfs-mga.sh               (install)\n'
@@ -29,7 +29,7 @@ open('install-fgfs-mga.sh', 'w').write(out)
 
 a = src.index('# AUDIT-BEGIN\n'); b = src.index('# AUDIT-END\n')
 fn = src[a + len('# AUDIT-BEGIN\n'):b]
-audit = ('# Read-only FlightGear launcher audit. Paste this whole block into a terminal on the board.\n'
+audit = ('#!/usr/bin/env bash\n'
          "bash <<'__FGFS_AUDIT__'\n" + fn + 'do_audit\n__FGFS_AUDIT__\n')
 assert '\t' not in audit
 open('fgfs-audit.sh', 'w').write(audit)
