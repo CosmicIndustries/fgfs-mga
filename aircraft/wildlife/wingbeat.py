@@ -27,7 +27,7 @@ class WingbeatChannelProfile:
         if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("channel name must be a non-empty string")
         for name in (
-            "frequency_hz", "stroke_amplitude_deg",
+            "frequency_hz", "stroke_half_range_deg",
             "stroke_plane_angle_deg", "phase_offset_deg",
             "mean_flapping_angle_deg",
         ):
@@ -37,8 +37,8 @@ class WingbeatChannelProfile:
             object.__setattr__(self, name, value)
         if self.frequency_hz <= 0.0:
             raise ValueError("frequency_hz must be greater than zero")
-        if not 0.0 < self.stroke_amplitude_deg <= 180.0:
-            raise ValueError("stroke_amplitude_deg must be in (0, 180]")
+        if not 0.0 < self.stroke_half_range_deg <= 180.0:
+            raise ValueError("stroke_half_range_deg must be in (0, 180]")
         if not -90.0 <= self.stroke_plane_angle_deg <= 90.0:
             raise ValueError("stroke_plane_angle_deg must be between -90 and 90")
         if not -180.0 <= self.mean_flapping_angle_deg <= 180.0:
@@ -223,7 +223,7 @@ class WingbeatRig:
                 "provenance_url": str(provenance.get("url", "")),
                 "provenance_doi": str(provenance.get("doi", "")),
                 "animation_parameter_source": "caller_configured_visual_parameters",
-                "visual_amplitude_deg": str(amplitude),
+                "visual_half_range_deg": str(amplitude),
                 "visual_stroke_plane_angle_deg": str(stroke_plane),
             },
         )
@@ -233,7 +233,7 @@ class WingbeatRig:
         poses = []
         for channel in self.channels:
             phase = self._phase_rad[channel.name]
-            amplitude = channel.stroke_amplitude_deg
+            amplitude = channel.stroke_half_range_deg
             omega = 2.0 * math.pi * channel.frequency_hz
             poses.append(
                 WingbeatPose(
