@@ -1,10 +1,11 @@
 """Dimensional scale for the published Wang-Sun dragonfly CFD coefficients.
 
 The API requires an explicit air density and uses the paper's documented
-reference velocity and one-forewing-plus-one-hindwing reference area by default.
+reference velocity and fixed one-forewing-plus-one-hindwing coefficient area.
 It converts mean coefficients into force units on that published normalization
-basis; it does NOT reconstruct time-resolved aerodynamic loads or silently
-multiply by a symmetry factor to claim whole-animal forces.
+basis. It deliberately does not permit an area override, because doing so
+without rebasing the coefficients would corrupt the dimensional force. It does
+NOT reconstruct time-resolved aerodynamic loads or claim whole-animal forces.
 """
 from __future__ import annotations
 
@@ -65,8 +66,6 @@ class DragonflyCFDForceScale:
         self,
         *,
         air_density_kg_m3: float,
-        reference_area_s_f_plus_s_h_m2: float | None = None,
-        reference_area_source: str | None = None,
         registry_path: str | Path,
     ) -> None:
         self.air_density = _positive_finite("air_density_kg_m3", air_density_kg_m3)
@@ -98,25 +97,14 @@ class DragonflyCFDForceScale:
         self.reference_velocity = _positive_finite(
             "reference_velocity_u_mps", basis["reference_velocity_u_mps"]
         )
-        paper_area = _positive_finite(
+        self.reference_area = _positive_finite(
             "combined_reference_area_s_f_plus_s_h_m2",
             basis["combined_reference_area_s_f_plus_s_h_m2"],
         )
-        if reference_area_s_f_plus_s_h_m2 is None:
-            self.reference_area = paper_area
-            self.reference_area_source = (
-                "Wang and Sun (2005) CFD model geometry: S_f=3.81 cm^2, "
-                "S_h=5.26 cm^2, one forewing plus one hindwing"
-            )
-            if reference_area_source is not None:
-                raise ValueError("reference_area_source cannot be set without an area override")
-        else:
-            self.reference_area = _positive_finite(
-                "reference_area_s_f_plus_s_h_m2", reference_area_s_f_plus_s_h_m2
-            )
-            if not isinstance(reference_area_source, str) or not reference_area_source.strip():
-                raise ValueError("an explicit source label is required for reference-area overrides")
-            self.reference_area_source = reference_area_source
+        self.reference_area_source = (
+            "Wang and Sun (2005) CFD model geometry: S_f=3.81 cm^2, "
+            "S_h=5.26 cm^2, one forewing plus one hindwing; fixed coefficient basis"
+        )
 
         # This follows the coefficient normalization literally. No factor of
         # two is inserted for the mirrored half-domain; see symmetry_note.
@@ -172,8 +160,6 @@ def dimensionalize_cfd_point(
     air_density_kg_m3: float,
     advance_ratio: float,
     hindwing_phase_difference_deg: float,
-    reference_area_s_f_plus_s_h_m2: float | None = None,
-    reference_area_source: str | None = None,
 ) -> DimensionalCFDForces:
     """Convenience function for one published CFD table point."""
     table = DragonflyForwardFlightCfdTable.from_registry(registry_path)
@@ -183,8 +169,6 @@ def dimensionalize_cfd_point(
     )
     scaler = DragonflyCFDForceScale(
         air_density_kg_m3=air_density_kg_m3,
-        reference_area_s_f_plus_s_h_m2=reference_area_s_f_plus_s_h_m2,
-        reference_area_source=reference_area_source,
         registry_path=registry_path,
     )
     return scaler.dimensionalize(estimate)
