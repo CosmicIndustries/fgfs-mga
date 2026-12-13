@@ -55,21 +55,22 @@ The current default far-sprite gate is 750 m and 1.5 projected pixels or less. T
 - Acuity/contrast inputs adjust projected detail thresholds; scotopic values are optional and explicitly supplied only.
 - Actual per-cockpit eye-point application in FlightGear, visual calibration UI in Panel Studio, and target-display testing remain pending.
 
+## Fast-flight world visibility
 
-## Aircraft and jet visibility retention
+World visibility at high speed is a scenery/terrain streaming and LOD problem, not aircraft-object visibility. Do not solve it by lowering the aircraft's own cull threshold.
 
-Aircraft use a separate LOD resolver from wildlife. The previous wildlife cutoff (`0.45` projected pixels) was too aggressive for distant jet spotting on the current ocular path. The aircraft resolver now uses these initial thresholds:
+The launcher applies a **high-speed world profile** automatically to the next-gen jet fleet, with an override for other aircraft:
+- `--prop:/sim/rendering/static-lod/detailed=2500` — detailed objects within 2.5 km.
+- `--prop:/sim/rendering/static-lod/rough-delta=12500` — rough terrain/objects out to 15 km total.
+- `--prop:/sim/rendering/static-lod/bare-delta=75000` — bare terrain out to 90 km total.
 
-| Aircraft LOD | Projected width |
-|---|---:|
-| Full mesh | 20 px and above |
-| Simplified mesh | 6 px to below 20 px |
-| Low-poly mesh | 1 px to below 6 px |
-| Far 3D silhouette | 0.18 px to below 1 px |
-| Visual cull | Below 0.18 px |
+The base profile on FlightGear 2024.1 is approximately 1.5 km detailed, 9 km rough and 30 km bare terrain. The high-speed profile extends the terrain horizon to 90 km while keeping dense object detail near-field. At 1,000 kt (about 514 m/s), 90 km of terrain gives roughly 175 seconds of forward view, versus about 58 seconds at a 30 km terrain horizon.
 
-This retains an aircraft silhouette to a smaller projected size than the wildlife cull gate. For the same physical target and display geometry, moving from 0.45 px to 0.18 px extends the angular-distance limit by 2.5×. It is still an engineering starting point and must be calibrated on each screen, projection, renderer and contrast condition.
+This is a startup-time setting because FlightGear computes scenery LOD ranges during scenery loading; changing them after tiles are loaded may require scenery reload. It does not disable fog, increase METAR visibility, alter the weather engine, or fabricate a clear horizon. Atmospheric visibility remains governed by the selected weather model. In haze, cloud, precipitation or low visibility, the world should remain obscured accordingly.
 
-Aircraft do **not** become billboard sprites: orientation and silhouette remain meaningful for spotting and formation/traffic awareness. The visibility resolver changes rendering only. Flight dynamics, traffic state, collision processing, sensor data and trainer updates continue independently of whether a far aircraft mesh is drawn.
+Manual override:
+- `fgfs-mga faxx --high-speed-world` forces the extended terrain profile on.
+- `fgfs-mga warrior --high-speed-world` applies the same terrain profile to a non-jet aircraft.
+- `--no-high-speed-world` disables the automatic jet profile.
 
-The implementation currently lives in `aircraft/wildlife/visual_profile.py::resolve_aircraft_lod` with unit tests comparing aircraft and wildlife at the same projected angular size. It is a tested policy function, not yet a verified binding to the FlightGear renderer or every jet model. The next runtime step is to route the actual aircraft/AI model visibility decision through this resolver and measure draw calls, frame time and target-acquisition distance in the simulator.
+The profile increases terrain paging and memory pressure. It is not yet measured on the ROCK 5B+ because the board is unavailable. The next runtime acceptance test must measure tile/file/compile/merge queue depth, p50/p95 frame time, resident memory, terrain pop-in and scene completeness at 250, 500 and 1,000 kt. A 90 km setting is the configured load range, not a claim that every tile is downloaded or rendered immediately.
