@@ -96,6 +96,23 @@ class PhotoSnowCacheTests(unittest.TestCase):
             self.assertEqual(target.read_text(), "user-owned\n")
             self.assertTrue(out.is_symlink())
 
+    def test_fifo_output_is_refused_and_preserved(self):
+        if not hasattr(os, "mkfifo"):
+            self.skipTest("mkfifo is not available")
+        module = load_module()
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            photos = root / "photos"
+            photos.mkdir()
+            (photos / "12345.png").write_bytes(b"image")
+            out = root / "output.xml"
+            os.mkfifo(out)
+            with patch.object(module, "snow_share", return_value=0.5):
+                with patch.object(sys, "argv", ["fgfs-mga-photo-snow", "--photos", str(photos), "--out", str(out)]):
+                    with self.assertRaises(SystemExit):
+                        module.main()
+            self.assertTrue(out.is_fifo())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
