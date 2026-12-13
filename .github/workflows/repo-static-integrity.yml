@@ -103,6 +103,9 @@ jobs:
             xargs -0 -r shellcheck --severity=error
 
       - name: Test AeonWave fixed-build patcher paths
+      - name: Test top-level installer destination backup types
+        run: bash tests/test-install-record-destination.sh
+
         run: bash aeonwave/test-fixed-build-paths.sh
 
       - name: Run AeonWave build-copy preservation tests
