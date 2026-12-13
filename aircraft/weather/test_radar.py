@@ -41,6 +41,13 @@ class WeatherRadarTests(unittest.TestCase):
         cell = StormCell(5000, 0, 100, 500, 2500, 45, cell_id="east")
         self.assertEqual(returns(scan_azimuth([cell], config())), [])
 
+    def test_horizontal_beamwidth_can_reach_nearby_off_axis_cell(self):
+        cell = StormCell(200, 5000, 100, 500, 2500, 38, cell_id="edge")
+        narrow = returns(scan_azimuth([cell], config(horizontal_beamwidth_deg=1)))
+        wide = returns(scan_azimuth([cell], config(horizontal_beamwidth_deg=5)))
+        self.assertEqual(narrow, [])
+        self.assertTrue(any(e.source_cell_id == "edge" for e in wide))
+
     def test_tilt_controls_vertical_intersection(self):
         cell = StormCell(0, 7000, 500, 2400, 3600, 40, cell_id="aloft")
         flat = returns(scan_azimuth([cell], config()))
