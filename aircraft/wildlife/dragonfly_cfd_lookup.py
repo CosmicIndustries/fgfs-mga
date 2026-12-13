@@ -69,14 +69,53 @@ class DragonflyForwardFlightCfdTable:
         self._url = dataset["provenance"].get("url", "")
         if len(self._flow_speeds) != len(self._advance_ratios):
             raise ValueError("forward-flow speed and advance-ratio grids must have equal lengths")
+        if len(self._drag_coefficients) != len(self._flow_speeds):
+            raise ValueError("body-drag coefficients and flow-speed grid must have equal lengths")
+        if not isinstance(self._drag_source_species, str) or not self._drag_source_species.strip():
+            raise ValueError("body-drag proxy source species must be explicitly identified")
+        if self._drag_source_species == self.species_id:
+            raise ValueError("cross-species drag proxy must not be labelled as Aeshna juncea data")
         for values, label in (
             (self._advance_ratios, "advance ratios"),
             (self._flow_speeds, "forward-flow speeds"),
+            (self._drag_coefficients, "body-drag coefficients"),
         ):
             if not values or any(
                 not math.isfinite(value) for value in values
             ) or any(values[i] >= values[i + 1] for i in range(len(values) - 1)):
                 raise ValueError(f"{label} must be finite and strictly increasing")
+        expected_phases = [0.0, 60.0, 90.0, 180.0]
+        expected_ratios = [0.0, 0.15, 0.30, 0.45, 0.60, 0.75]
+        if self._phase_cases != expected_phases:
+            raise ValueError("CFD table must contain all four published hindwing phase cases")
+        if self._advance_ratios != expected_ratios:
+            raise ValueError("CFD table advance-ratio grid does not match the published cases")
+        required_fields = (
+            "downstroke_angle_of_attack_deg",
+            "upstroke_angle_of_attack_deg",
+            "mean_vertical_force_coefficient_forewing",
+            "mean_vertical_force_coefficient_hindwing",
+            "mean_thrust_coefficient_forewing",
+            "mean_thrust_coefficient_hindwing",
+            "mean_vertical_force_coefficient",
+            "mean_thrust_coefficient",
+        )
+        for row in dataset["balance_solution_samples"]:
+            for field in required_fields:
+                if field not in row or not math.isfinite(float(row[field])):
+                    raise ValueError(f"CFD balance row missing finite field: {field}")
+            vertical_sum = (
+                float(row["mean_vertical_force_coefficient_forewing"])
+                + float(row["mean_vertical_force_coefficient_hindwing"])
+            )
+            thrust_sum = (
+                float(row["mean_thrust_coefficient_forewing"])
+                + float(row["mean_thrust_coefficient_hindwing"])
+            )
+            if abs(vertical_sum - float(row["mean_vertical_force_coefficient"])) > 0.011:
+                raise ValueError("fore/hind vertical coefficients do not reconcile with total")
+            if abs(thrust_sum - float(row["mean_thrust_coefficient"])) > 0.0011:
+                raise ValueError("fore/hind thrust coefficients do not reconcile with total")
         self._rows: dict[float, list[dict[str, Any]]] = {}
         for row in dataset["balance_solution_samples"]:
             phase = float(row["hindwing_phase_difference_deg"])
