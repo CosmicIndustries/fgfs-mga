@@ -5,7 +5,7 @@
 <PropertyList include="PA28-181-MGA-set.xml">
 	<sim>
 		<description>Piper PA-28-181 Archer trainer (G1000 + six-pack)</description>
-		<long-description>The MGA Archer TX airframe and 180 hp flight model with a trainer panel: Garmin G1000 PFD and MFD, plus a small mechanical six-pack between them and the PA28's own engine gauges.</long-description>
+		<long-description>The MGA Archer TX FDM with Archer III aileron travel and a trainer panel: Garmin G1000 PFD and MFD, plus a small mechanical six-pack between them and the PA28's own engine gauges.</long-description>
 		<model>
 			<path type="string">Aircraft/PA28/Models/PA28-181-MGA-trainer.xml</path>
 		</model>
