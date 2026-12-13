@@ -112,6 +112,7 @@ def _build_ac3d_mesh(
     tile_origin_xy: tuple[float, float],
     ground_height: GroundHeightSampler,
     max_faces: int,
+    texture_filename: str,
     texture_repeat_m: float = 24.0,
 ) -> tuple[str, int]:
     origin_x, origin_y = tile_origin_xy
@@ -184,7 +185,7 @@ def _build_ac3d_mesh(
         "kids 1",
         "OBJECT poly",
         'name "ForestCanopy"',
-        'texture "forest-canopy.png"',
+        f'texture "{texture_filename}"',
         "texrep 1 1",
         "crease 30.000000",
         f"numvert {len(vertices)}",
@@ -256,6 +257,10 @@ def export_flightgear_forest_tile(
         raise ValueError("tile origin longitude/latitude are outside WGS-84 bounds")
     if max_faces_per_lod < 1:
         raise ValueError("max_faces_per_lod must be positive")
+    if max(tile.max_x - tile.min_x, tile.max_y - tile.min_y) > 20_000.0:
+        raise ValueError("forest mesh tile exceeds 20 km; subdivide before export")
+    if not tile.min_x <= origin_x <= tile.max_x or not tile.min_y <= origin_y <= tile.max_y:
+        raise ValueError("tile origin projected coordinates must lie inside the tile bounds")
     regional_max = _finite("regional_max_range_m", regional_max_range_m)
     if regional_max <= LOD_RANGES_M["regional"][0]:
         raise ValueError("regional maximum range must exceed 200 km")
@@ -275,7 +280,7 @@ def export_flightgear_forest_tile(
     prefix = f"forest_{patch_key}_{digest}"
     texture = _make_canopy_texture(int(digest, 16))
 
-    files: dict[str, str | bytes] = {"forest-canopy.png": texture}
+    texture_name = f"{prefix}_canopy.png"\n    files: dict[str, str | bytes] = {texture_name: texture}
     stg_lines = []
     face_counts = {}
 
@@ -287,6 +292,7 @@ def export_flightgear_forest_tile(
             tile_origin_xy=(origin_x, origin_y),
             ground_height=ground_height_sampler,
             max_faces=max_faces_per_lod,
+            texture_filename=texture_name,
         )
         if face_count == 0:
             continue
