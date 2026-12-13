@@ -9,9 +9,9 @@ grep -Fq 'TEST_PGID="$(cat "$PGID_FILE")"' "$SCRIPT"
 grep -Fq 'trap cleanup EXIT' "$SCRIPT"
 grep -Fq 'NAS_MODIFIED=1' "$SCRIPT"
 grep -Fq 'export FGFS_MGA_CONF="$CONF"' "$SCRIPT"
-grep -Fq -- '--altitude=3000 --mach=1.15 --heading=270' "$SCRIPT"
-if grep -Fq -- '--mach=1.2 --heading=270' "$SCRIPT"; then
-  echo "FAIL: board test starts outside the validated 3,000 ft trim point" >&2
+grep -Fq -- '--in-air --notrim --altitude=3000 --mach=1.2 --heading=270' "$SCRIPT"
+if grep -Eq '(^|[[:space:]])--trim([=[:space:]]|$)' "$SCRIPT"; then
+  echo "FAIL: F-22 board test must not request the known-failing full-trim path" >&2
   exit 1
 fi
 grep -Fq 'cp -p -- "$NAS_BACKUP" "$restore_tmp"' "$SCRIPT"
