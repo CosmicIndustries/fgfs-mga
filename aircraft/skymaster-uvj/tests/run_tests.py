@@ -163,12 +163,16 @@ def run(work, name, ac, ic, end, events):
     sp = os.path.join(work, "scripts")
     os.makedirs(sp, exist_ok=True)
     p = os.path.join(sp, name + ".xml")
-    open(p, "w").write('<?xml version="1.0"?>\n<runscript name="%s">\n  <use aircraft="%s" initialize="%s"/>\n'
-                       '  <run start="0" end="%g" dt="%.8f">\n%s  </run>\n</runscript>\n'
-                       % (name, ac, ic, end, DT, "".join(events)))
-    log = open(os.path.join(work, "log.xml")).read().replace("OUT.csv", name + ".csv")
+    script_text = ('<?xml version="1.0"?>\n<runscript name="%s">\n  <use aircraft="%s" initialize="%s"/>\n'
+                   '  <run start="0" end="%g" dt="%.8f">\n%s  </run>\n</runscript>\n'
+                   % (name, ac, ic, end, DT, "".join(events)))
+    with open(p, "w", encoding="utf-8") as fh:
+        fh.write(script_text)
+    with open(os.path.join(work, "log.xml"), encoding="utf-8") as fh:
+        log = fh.read().replace("OUT.csv", name + ".csv")
     lp = os.path.join(sp, name + "-log.xml")
-    open(lp, "w").write(log)
+    with open(lp, "w", encoding="utf-8") as fh:
+        fh.write(log)
     csv_path = os.path.join(work, name + ".csv")
     # Remove stale results before execution; a failed simulation must not look like
     # a successful run by leaving yesterday's CSV in place.
