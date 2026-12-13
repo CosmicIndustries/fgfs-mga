@@ -348,6 +348,23 @@
         "transponder-mode-and-failure"
       ],
       "validation": "control-state-and-mode-annunciation"
+    },
+    {
+      "id": "ag-application-control-panel",
+      "label": "Agricultural application / hopper controls",
+      "functions": [
+        "hopper-mass",
+        "hopper-normalized-load",
+        "spray-command",
+        "dump-command",
+        "application-cycle"
+      ],
+      "trainer_ids": [
+        "ag-hopper-loading",
+        "ag-spray-dump-management",
+        "display-data-integrity"
+      ],
+      "validation": "mass-property-units-command-state-and-estimated-flow-rates"
     }
   ],
   "trainers": [
@@ -779,6 +796,44 @@
         "check",
         "fault-lab",
         "replay"
+      ]
+    },
+    {
+      "id": "ag-hopper-loading",
+      "family": "ag-application-control-panel",
+      "mode": [
+        "demonstrate",
+        "practice",
+        "check",
+        "replay"
+      ]
+    },
+    {
+      "id": "ag-spray-dump-management",
+      "family": "ag-application-control-panel",
+      "mode": [
+        "demonstrate",
+        "practice",
+        "check",
+        "fault-lab",
+        "replay"
+      ],
+      "limitations": [
+        "Current 240 s spray and 6 s dump emptying constants are engineering estimates, not aircraft-manufacturer performance data. Do not score time-to-empty as a validated real-world procedure."
+      ]
+    },
+    {
+      "id": "display-data-integrity",
+      "family": "display-system",
+      "mode": [
+        "demonstrate",
+        "practice",
+        "check",
+        "fault-lab",
+        "replay"
+      ],
+      "limitations": [
+        "Includes misbound sensor, proxy gauge, stale value, nil value and frozen value scenarios; does not certify the aircraft's actual sensors."
       ]
     }
   ],
@@ -1233,6 +1288,199 @@
       "limitations": [
         "No physical cockpit; operator station is a training/ground-control profile."
       ]
+    },
+    {
+      "id": "at502b-ag",
+      "label": "Air Tractor AT-502B agricultural turboprop cockpit",
+      "category": "agricultural-single-turboprop",
+      "display_stack": [
+        "steam-gauge-panel",
+        "single-engine-turbine-gauge-cluster",
+        "hopper-and-spray-switch-panel",
+        "annunciator-panel"
+      ],
+      "components": [
+        "mechanical-six-pack",
+        "engine-indication-turbine",
+        "ag-application-control-panel",
+        "systems-synoptic",
+        "display-system"
+      ],
+      "trainers": [
+        "pfd-instrument-scan",
+        "engine-turbine",
+        "turbine-start-shutdown",
+        "turbine-limit-recognition",
+        "ag-hopper-loading",
+        "ag-spray-dump-management",
+        "display-data-integrity",
+        "systems-synoptic-diagnosis"
+      ],
+      "source_paths": [
+        "aircraft/fleet-round/src/gen_cockpit.py",
+        "aircraft/fleet-round/built/Cosmic-AT502B/Models/cockpit/cockpit.xml",
+        "aircraft/fleet-round/built/Cosmic-AT502B/Models/cockpit/cockpit.ac",
+        "aircraft/fleet-round/built/Cosmic-AT502B/Nasal/ag.nas",
+        "aircraft/fleet-round/built/Cosmic-AT502B/at502b-yasim.xml"
+      ],
+      "limitations": [
+        "Generated cockpit geometry and textures are a rough visual recreation, not an instrument-accurate certification model.",
+        "ITT, oil-pressure and oil-temperature needles are currently driven by engines/engine[0]/n2; these are not measured ITT/oil values and must remain marked proxy/unvalidated.",
+        "Voltage gauge is driven by the engine running flag, not measured bus voltage.",
+        "The spray and dump flow durations (240 s and 6 s from a full hopper) are engineering estimates in ag.nas, not published Air Tractor data.",
+        "Hopper mass is read from /sim/weight[1]/weight-lb and should be presented as simulator payload mass, not a calibrated load-cell measurement."
+      ]
+    },
+    {
+      "id": "at802-ag",
+      "label": "Air Tractor AT-802 agricultural turboprop cockpit",
+      "category": "agricultural-single-turboprop",
+      "display_stack": [
+        "steam-gauge-panel",
+        "single-engine-turbine-gauge-cluster",
+        "hopper-and-spray-switch-panel",
+        "annunciator-panel"
+      ],
+      "components": [
+        "mechanical-six-pack",
+        "engine-indication-turbine",
+        "ag-application-control-panel",
+        "systems-synoptic",
+        "display-system"
+      ],
+      "trainers": [
+        "pfd-instrument-scan",
+        "engine-turbine",
+        "turbine-start-shutdown",
+        "turbine-limit-recognition",
+        "ag-hopper-loading",
+        "ag-spray-dump-management",
+        "display-data-integrity",
+        "systems-synoptic-diagnosis"
+      ],
+      "source_paths": [
+        "aircraft/fleet-round/src/gen_cockpit.py",
+        "aircraft/fleet-round/built/Cosmic-AT802/Models/cockpit/cockpit.xml",
+        "aircraft/fleet-round/built/Cosmic-AT802/Models/cockpit/cockpit.ac",
+        "aircraft/fleet-round/built/Cosmic-AT802/Nasal/ag.nas",
+        "aircraft/fleet-round/built/Cosmic-AT802/at802-yasim.xml"
+      ],
+      "limitations": [
+        "Generated cockpit geometry and textures are a rough visual recreation, not an instrument-accurate certification model.",
+        "ITT, oil-pressure and oil-temperature needles are currently driven by engines/engine[0]/n2; these are not measured ITT/oil values and must remain marked proxy/unvalidated.",
+        "Voltage gauge is driven by the engine running flag, not measured bus voltage.",
+        "The spray and dump flow durations (240 s and 6 s from a full hopper) are engineering estimates in ag.nas, not published Air Tractor data.",
+        "Hopper mass is read from /sim/weight[1]/weight-lb and should be presented as simulator payload mass, not a calibrated load-cell measurement."
+      ]
+    },
+    {
+      "id": "citabria-7eca",
+      "label": "American Champion 7ECA Citabria conventional cockpit",
+      "category": "training-single-piston",
+      "display_stack": [
+        "steam-gauge-panel",
+        "piston-engine-gauges",
+        "dual-seat-flight-controls"
+      ],
+      "components": [
+        "mechanical-six-pack",
+        "engine-indication-single",
+        "standby-display",
+        "display-system"
+      ],
+      "trainers": [
+        "pfd-instrument-scan",
+        "engine-piston-single",
+        "engine-limit-recognition",
+        "standby-instrument-scan",
+        "instrument-failure-recognition",
+        "display-data-integrity"
+      ],
+      "source_paths": [
+        "aircraft/fleet-round/src/gen_cockpit.py",
+        "aircraft/fleet-round/built/Cosmic-Citabria/Models/cockpit/cockpit.xml",
+        "aircraft/fleet-round/built/Cosmic-Citabria/Models/cockpit/cockpit.ac",
+        "aircraft/fleet-round/built/Cosmic-Citabria/citabria-yasim.xml"
+      ],
+      "limitations": [
+        "Generated cockpit geometry and textures are a rough visual recreation, not an instrument-accurate certification model.",
+        "Oil pressure, oil temperature and voltage needles are currently driven by engine RPM, not measured oil/electrical properties; these indications are proxy/unvalidated."
+      ]
+    },
+    {
+      "id": "decathlon-8kcab",
+      "label": "American Champion 8KCAB Decathlon conventional aerobatic cockpit",
+      "category": "training-single-piston-aerobatic",
+      "display_stack": [
+        "steam-gauge-panel",
+        "piston-engine-gauges",
+        "g-meter",
+        "dual-seat-flight-controls"
+      ],
+      "components": [
+        "mechanical-six-pack",
+        "engine-indication-single",
+        "standby-display",
+        "display-system"
+      ],
+      "trainers": [
+        "pfd-instrument-scan",
+        "engine-piston-single",
+        "engine-limit-recognition",
+        "standby-instrument-scan",
+        "instrument-failure-recognition",
+        "display-data-integrity"
+      ],
+      "source_paths": [
+        "aircraft/fleet-round/src/gen_cockpit.py",
+        "aircraft/fleet-round/built/Cosmic-Decathlon/Models/cockpit/cockpit.xml",
+        "aircraft/fleet-round/built/Cosmic-Decathlon/Models/cockpit/cockpit.ac",
+        "aircraft/fleet-round/built/Cosmic-Decathlon/decathlon-yasim.xml"
+      ],
+      "limitations": [
+        "Generated cockpit geometry and textures are a rough visual recreation, not an instrument-accurate certification model.",
+        "Oil pressure, oil temperature and voltage needles are currently driven by engine RPM, not measured oil/electrical properties; these indications are proxy/unvalidated.",
+        "G-meter is bound to accelerations/pilot-g and requires range/sign and transient-response validation."
+      ]
+    },
+    {
+      "id": "nextgen-f22",
+      "label": "F-22 Raptor custom HUD and flight deck",
+      "category": "nextgen-crewed",
+      "display_stack": [
+        "custom-hud",
+        "flight-path-marker",
+        "pitch-ladder",
+        "heading-tape",
+        "airspeed-altitude-readouts",
+        "mach-g-aoa-readouts",
+        "burner-gear-cues"
+      ],
+      "components": [
+        "hud",
+        "display-system",
+        "engine-indication-turbine"
+      ],
+      "trainers": [
+        "hud-boresight-registration",
+        "hud-flight-path-cues",
+        "hud-failure-and-declutter",
+        "engine-turbine",
+        "turbine-limit-recognition",
+        "display-data-integrity"
+      ],
+      "source_paths": [
+        "aircraft/next-gen/f22/tools/hud.py",
+        "aircraft/next-gen/f22/fgaddon/Hud/F-22-cosmic-hud.xml",
+        "aircraft/next-gen/f22/f22-cosmic.xml",
+        "aircraft/next-gen/f22/fgaddon/Models/F-22-cosmic-Model.xml",
+        "aircraft/next-gen/f22/Engines/F119-PW-100-cosmic.xml"
+      ],
+      "limitations": [
+        "The custom HUD is a public-information-based fighter-style layout, not a reproduction of the F-22's actual classified/non-public symbology.",
+        "HUD boresight, pilot-eye position, field of view, brightness and latency require in-simulator runtime tests.",
+        "This profile catalogues the HUD and associated aircraft display context; it does not claim a complete F-22 glass cockpit or operational avionics suite."
+      ]
     }
   ],
   "binding_rules": {
@@ -1277,5 +1525,116 @@
     "aircraft/fleet-round/docs/PANEL-STUDIO-UNIVERSAL-COCKPIT-SPEC.md",
     "aircraft/fleet-round/docs/STRICT-FLIGHT-TEST-AND-VALIDATION-STANDARD.md",
     "aircraft/fleet-round/docs/AVIONICS-REFERENCE-NXI-SKY4SIM.md"
-  ]
+  ],
+  "binding_audits": [
+    {
+      "profile_ids": [
+        "at502b-ag",
+        "at802-ag"
+      ],
+      "status": "static-property-path-audit",
+      "source_path": "aircraft/fleet-round/built/Cosmic-AT502B/Models/cockpit/cockpit.xml",
+      "findings": [
+        {
+          "display": "ITT",
+          "property_path": "engines/engine[0]/n2",
+          "expected_quantity": "inter-turbine-temperature",
+          "actual_quantity": "engine N2",
+          "quality_class": "unvalidated-proxy",
+          "blocking_for_training": true
+        },
+        {
+          "display": "oil pressure",
+          "property_path": "engines/engine[0]/n2",
+          "expected_quantity": "oil-pressure",
+          "actual_quantity": "engine N2",
+          "quality_class": "unvalidated-proxy",
+          "blocking_for_training": true
+        },
+        {
+          "display": "oil temperature",
+          "property_path": "engines/engine[0]/n2",
+          "expected_quantity": "oil-temperature",
+          "actual_quantity": "engine N2",
+          "quality_class": "unvalidated-proxy",
+          "blocking_for_training": true
+        },
+        {
+          "display": "voltage",
+          "property_path": "engines/engine[0]/running",
+          "expected_quantity": "bus-voltage",
+          "actual_quantity": "engine-running boolean",
+          "quality_class": "unvalidated-proxy",
+          "blocking_for_training": true
+        }
+      ],
+      "notes": [
+        "AT-502B and AT-802 cockpit XML use the same generated gauge bindings. Verify both source files individually before any future binding repair."
+      ]
+    },
+    {
+      "profile_ids": [
+        "citabria-7eca",
+        "decathlon-8kcab"
+      ],
+      "status": "static-property-path-audit",
+      "source_path": "aircraft/fleet-round/src/gen_cockpit.py",
+      "findings": [
+        {
+          "display": "oil pressure",
+          "property_path": "engines/engine[0]/rpm",
+          "expected_quantity": "oil-pressure",
+          "actual_quantity": "engine RPM",
+          "quality_class": "unvalidated-proxy",
+          "blocking_for_training": true
+        },
+        {
+          "display": "oil temperature",
+          "property_path": "engines/engine[0]/rpm",
+          "expected_quantity": "oil-temperature",
+          "actual_quantity": "engine RPM",
+          "quality_class": "unvalidated-proxy",
+          "blocking_for_training": true
+        },
+        {
+          "display": "voltage",
+          "property_path": "engines/engine[0]/rpm",
+          "expected_quantity": "bus-voltage",
+          "actual_quantity": "engine RPM",
+          "quality_class": "unvalidated-proxy",
+          "blocking_for_training": true
+        }
+      ],
+      "notes": [
+        "Do not label the rendered proxy needles as real engine or electrical measurements. Resolve against actual YASim/FlightGear properties before enabling limit-recognition trainer scoring."
+      ]
+    }
+  ],
+  "catalog_scope": {
+    "repository_fleet_built_aircraft": [
+      "Cosmic-AT502B",
+      "Cosmic-AT802",
+      "Cosmic-Citabria",
+      "Cosmic-Decathlon",
+      "PA28",
+      "SenecaII"
+    ],
+    "nextgen_crewed_profiles": [
+      "nextgen-f47",
+      "nextgen-faxx",
+      "nextgen-b21",
+      "nextgen-sr72",
+      "nextgen-x59",
+      "nextgen-x66",
+      "nextgen-x57",
+      "nextgen-f22"
+    ],
+    "operator_profiles": [
+      "operator-fury",
+      "operator-yfq42",
+      "operator-rq180",
+      "operator-vectis"
+    ],
+    "completeness_note": "Profiles represent discovered cockpit/display installations in this repository at catalog revision time. Aircraft without a crewed cockpit are represented as operator stations where appropriate. A profile is catalogued, not thereby validated."
+  }
 }
