@@ -67,6 +67,8 @@ def _clamp_vector(value: Vec3, maximum: float) -> Vec3:
 
 
 def _positive(name: str, value: float) -> float:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be numeric, not boolean")
     result = float(value)
     if not math.isfinite(result) or result <= 0.0:
         raise ValueError(f"{name} must be finite and greater than zero")
@@ -74,6 +76,8 @@ def _positive(name: str, value: float) -> float:
 
 
 def _nonnegative(name: str, value: float) -> float:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be numeric, not boolean")
     result = float(value)
     if not math.isfinite(result) or result < 0.0:
         raise ValueError(f"{name} must be finite and non-negative")
@@ -117,10 +121,10 @@ class SpeciesMotionLimits:
     cruise_power_w_per_kg: float
 
     def __post_init__(self) -> None:
-        _positive("max_airspeed_mps", self.max_airspeed_mps)
-        _positive("max_acceleration_mps2", self.max_acceleration_mps2)
-        _positive("max_turn_rate_deg_s", self.max_turn_rate_deg_s)
-        _nonnegative("cruise_power_w_per_kg", self.cruise_power_w_per_kg)
+        object.__setattr__(self, "max_airspeed_mps", _positive("max_airspeed_mps", self.max_airspeed_mps))
+        object.__setattr__(self, "max_acceleration_mps2", _positive("max_acceleration_mps2", self.max_acceleration_mps2))
+        object.__setattr__(self, "max_turn_rate_deg_s", _positive("max_turn_rate_deg_s", self.max_turn_rate_deg_s))
+        object.__setattr__(self, "cruise_power_w_per_kg", _nonnegative("cruise_power_w_per_kg", self.cruise_power_w_per_kg))
 
 
 @dataclass(frozen=True)
@@ -132,13 +136,13 @@ class FlockConfig:
     cohesion_weight: float = 0.45
 
     def __post_init__(self) -> None:
-        _positive("neighbor_radius_m", self.neighbor_radius_m)
-        _positive("separation_radius_m", self.separation_radius_m)
+        object.__setattr__(self, "neighbor_radius_m", _positive("neighbor_radius_m", self.neighbor_radius_m))
+        object.__setattr__(self, "separation_radius_m", _positive("separation_radius_m", self.separation_radius_m))
         if self.separation_radius_m > self.neighbor_radius_m:
             raise ValueError("separation_radius_m cannot exceed neighbor_radius_m")
-        _nonnegative("separation_weight", self.separation_weight)
-        _nonnegative("alignment_weight", self.alignment_weight)
-        _nonnegative("cohesion_weight", self.cohesion_weight)
+        object.__setattr__(self, "separation_weight", _nonnegative("separation_weight", self.separation_weight))
+        object.__setattr__(self, "alignment_weight", _nonnegative("alignment_weight", self.alignment_weight))
+        object.__setattr__(self, "cohesion_weight", _nonnegative("cohesion_weight", self.cohesion_weight))
 
 
 class SpatialHash:
@@ -197,6 +201,9 @@ def flock_acceleration(
     the local wind); cohesion and separation use world-relative positions.
     """
     wind = _vec("wind_mps", wind_mps)
+    neighbor_ids = [other.agent_id for other in neighbors]
+    if len(neighbor_ids) != len(set(neighbor_ids)):
+        raise ValueError("neighbor agent_id values must be unique")
     radius_sq = config.neighbor_radius_m * config.neighbor_radius_m
     candidates = []
     for other in neighbors:
