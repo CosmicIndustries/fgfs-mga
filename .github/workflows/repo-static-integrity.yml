@@ -116,6 +116,8 @@ jobs:
 
       - name: Test checklist window timer cleanup
         run: python launcher/addons/tests/test_checklist_contract.py
+      - name: Test carrier scenario XML safety
+        run: python launcher/addons/tests/test_carrier_live.py
 
       - name: Test PA28 patcher transaction and backups
         run: python launcher/aircraft/tests/test_pa28_patchers.py
