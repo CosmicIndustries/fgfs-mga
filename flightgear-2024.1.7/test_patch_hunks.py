@@ -23,7 +23,7 @@ for patch in PATCHES:
         old_count = 0
         new_count = 0
         for line in lines[index + 1:]:
-            if line.startswith("@@ ") or line.startswith("diff --git ") or line.startswith("--- "):
+            if line.startswith("@@ ") or line.startswith("diff --git "):
                 break
             if line.startswith(" ") or line.startswith("-"):
                 old_count += 1
