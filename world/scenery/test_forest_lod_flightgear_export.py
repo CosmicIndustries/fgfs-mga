@@ -76,8 +76,10 @@ class FlightGearForestExportTests(unittest.TestCase):
         far_ac = next(value for name, value in files.items() if name.endswith("_far.ac"))
         lines = far_ac.splitlines()
         vertex_line = lines[lines.index(next(x for x in lines if x.startswith("numvert "))) + 1]
-        _, y, _ = map(float, vertex_line.split())
+        x, y, z = map(float, vertex_line.split())
+        self.assertAlmostEqual(x, 512.0, places=3)
         self.assertAlmostEqual(y, 120.0, places=3)
+        self.assertAlmostEqual(z, 512.0, places=3)
 
     def test_mesh_drapes_to_supplied_terrain_sampler(self):
         files = export(
