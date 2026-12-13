@@ -8,17 +8,17 @@ anything without a source is an estimate, not manufacturer data.
 | Aircraft | Folder / id | Length x span x height (m) | Flight tests (JSBSim) | First part to touch nose-up |
 |---|---|---|---|---|
 | B-21 Raider | `Cosmic-B21/b21` | 18.60 x 46.30 x 4.57 | 9 of 9 pass | wing trailing edge at 16.7 deg |
-| RQ-180 | `Cosmic-RQ180/rq180` | 15.21 x 39.60 x 2.96 | 9 of 9 pass | wing trailing edge at 14.2 deg |
-| F-47 | `Cosmic-F47/f47` | 20.35 x 14.00 x 3.52 | 9 of 9 pass | nozzles at 16.8 deg |
-| SR-72 | `Cosmic-SR72/sr72` | 32.10 x 18.00 x 6.60 | 10 of 10 pass (Mach 6.93 at 80,000 ft) | aft fuselage at 13.1 deg |
-| F/A-XX | `Cosmic-FAXX/faxx` | 19.60 x 14.50 x 3.51 | 11 of 11 pass (incl. catapult, trap) | nozzles at 16.4 deg |
+| RQ-180 | `Cosmic-RQ180/rq180` | 15.21 x 39.60 x 2.96 | Trim convergence fails in top-speed case | wing trailing edge at 14.2 deg |
+| F-47 | `Cosmic-F47/f47` | 20.35 x 14.00 x 3.52 | Takeoff liftoff 187 kt exceeds 181 kt test ceiling | nozzles at 16.8 deg |
+| SR-72 | `Cosmic-SR72/sr72` | 32.10 x 18.00 x 6.60 | High-speed trim convergence fails; hypersonic run reaches Mach 6.92 | aft fuselage at 13.1 deg |
+| F/A-XX | `Cosmic-FAXX/faxx` | 19.60 x 14.50 x 3.51 | Takeoff 176 kt exceeds 175 kt limit; ceiling trim fails | nozzles at 16.4 deg |
 | YFQ-44A Fury | `Cosmic-YFQ44/fury` | 6.20 x 5.20 x 2.40 | 11 of 11 pass (incl. catapult, trap) | stowed hook at 16.3 deg |
 | YFQ-42A | `Cosmic-YFQ42/yfq42` | 11.07 x 9.00 x 3.20 | 11 of 11 pass (incl. catapult, trap) | aft fuselage at 14.0 deg |
 | Vectis | `Cosmic-Vectis/vectis` | 10.43 x 11.60 x 1.86 | 11 of 11 pass (incl. catapult, trap) | aft fuselage at 16.1 deg |
-| X-59 Quesst | `Cosmic-X59/x59` | 30.40 x 9.00 x 5.84 | 10 of 10 pass (Mach 1.43 at 55,000 ft) | aft fuselage at 10.3 deg |
+| X-59 Quesst | `Cosmic-X59/x59` | 30.40 x 9.00 x 5.84 | Top-speed and service-ceiling trim convergence fail | aft fuselage at 10.3 deg |
 | X-57 Maxwell | `Cosmic-X57/x57` | 8.80 x 11.52 x 3.09 | 9 of 9 pass (battery ~32 min at 149 kt) | aft fuselage at 13.2 deg |
 | X-66A | `Cosmic-X66/x66` | 46.80 x 52.00 x 10.35 | 9 of 9 pass | aft fuselage at 9.4 deg |
-| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 15 of 15 pass | elevator at 16.3 deg |
+| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 14 of 15 pass; 3,000 ft / M1.15 post-trim start fails trim convergence | elevator at 16.3 deg |
 
 Each tests run trims the aircraft, flies 30 s hands-off, takes a 1 s aileron-and-rudder kick, and checks the
 takeoff (rotation, runway used, nothing but wheels touching), cruise, top speed and service ceiling.
@@ -54,13 +54,24 @@ boom and Nasal) into it, backing up what it replaces. Fly it as `f22-cosmic`.
 
 ## Known gaps
 
-- The eleven aircraft have standalone JSBSim flight-test suites. Selected short FlightGear runtime checks on the ROCK 5B+ are documented below, but a full 11-aircraft in-simulator flight-envelope matrix has not been completed. Control-surface travel direction and complete cockpit/avionics integration remain unverified across the fleet.
-- RQ-180 cruise endurance is about 15.6 h in the current test against reported figures near 24 h.
-- F-47 and F/A-XX still lift off well above their nominal rotation speeds: 191 kt vs 145 kt and 179 kt vs 140 kt in the current standalone results. The earlier note that both exceeded 200 kt is stale.
-- The X-66A model has no buffet limit; the current service-ceiling test reaches about 55,000 ft against a 37,000 ft target.
-- Carrier catapult/trap demonstrations are documented for all four carrier-capable jets. Separate checks of every key binding and hook/launch-bar animation remain outstanding; air-to-air refuelling transfer is also not fully verified.
-- The X-57 uses two 60 kW cruise-motor thrust curves. Its 47 kWh battery is included in empty weight, but there is no battery state-of-charge or depletion model; the 1 lb dummy fuel tank is kept fed. Its twelve high-lift motors are approximated as flap lift.
-- Aircraft-specific electrical distribution and hydraulic pressure/failure models are not established in the next-generation FDM configurations. The carrier-start script currently supplies TACAN with a direct 28 V property override.
+- The eleven generated concept aircraft have not been flown inside FlightGear in the current validation pass; standalone JSBSim results do not establish cockpit or runtime fidelity. The separate FGAddon F-22 has prior board observations documented in `f22/results/report.md`, but its current full in-air start envelope is not green. Control-surface travel direction still needs a current in-sim check.
+- RQ-180 endurance comes out about 16 h against reported figures near 24 h.
+- F-47 and F/A-XX exceed their current takeoff-speed acceptance ceilings (187 kt vs 181 kt; 176 kt vs 175 kt). These are measured outputs of the current models, not real-aircraft performance claims.
+- The X-66A model has no buffet limit, so it climbs to about 58,000 ft.
+- The hook and launch-bar animations, the carrier keys and air refuelling are not checked inside FlightGear yet.
+
+
+## Latest JSBSim acceptance matrix (Dec 13 2026)
+
+The current branch-head hosted JSBSim matrix does **not** pass all eleven aircraft. Six pass every enabled test (B-21, Fury, YFQ-42A, Vectis, X-57 and X-66A); five retain visible failures:
+
+- F-47: takeoff liftoff at 187 kt exceeds the current 1.25× rotation-speed upper bound (181 kt).
+- F/A-XX: liftoff at 176 kt is 1 kt above the current 175 kt bound; service-ceiling trim does not complete.
+- RQ-180: top-speed-case trim does not complete.
+- SR-72: high-speed top-speed trim does not complete; the model still reaches Mach 6.92 in its hypersonic run.
+- X-59: top-speed and service-ceiling trim do not complete, although the recorded run reaches Mach 1.53 and exceeds its ceiling target.
+
+These are model/test findings, not real-aircraft performance statements. Do not widen acceptance limits or remove trim requirements merely to obtain a green matrix. The test harness also has a second-pass review pending for top-speed peak-vs-steady-state semantics and carrier trap capture assumptions; see the PR #14 second-pass realism audit.
 
 ## Refuelling and carrier gear
 
@@ -114,7 +125,7 @@ boom and Nasal) into it, backing up what it replaces. Fly it as `f22-cosmic`.
 
 - **Fly-by-wire pitch law** on every type but the X-57 (which flies with plain stick like the real one). The stick commands pitch rate, neutral stick holds attitude, and the law caps g and angle of attack: about 9 g for F-47, Fury, YFQ-42A and Vectis, 7.5 g for F/A-XX, 5 g for X-59, 3 g for B-21, RQ-180 and SR-72, 2.5 g for X-66A. Full aft stick used to pull 11 to 14 g and tumble. Below about 65 kt and while the nose wheel is on the ground the stick moves the elevator directly, so rotation and rollout feel normal. Pitch trim adds straight to the elevator, which keeps JSBSim's trim routine working.
 - **F-22**: the JSBSim f22.xml rate-command loop had no angle-of-attack limit (full aft stick went past 100 degrees and tumbled) and its lift curve was a straight line to CL 2.3 at 45 degrees. It now limits AoA to 60 degrees gear up and 22 degrees gear down, and lift rounds over to CL 1.84 near 40 degrees then falls off. The change is in `f22/f22-arcade-2026-12-10.patch`; re-apply it if `make_fdm.py` regenerates the file.
-- All flight tests re-run and passing; results in `results/` and `f22/results/fdm-test-results.txt`.
+- Latest hosted standalone JSBSim regression: 14/15 assertions pass. Ground stance, brake release, engine spool/afterburner, five hands-off trim cases, high-q stability, 9 g pull, takeoff, top-speed and ceiling pass. The 3,000 ft / M1.15 in-air start fails JSBSim trim convergence; 10,000 ft / M0.60 and 30,000 ft / M0.90 pass. Do not describe the full suite as green until the high-q trim case is explained and validated.
 
 ## Cockpits (Dec 10 2026, round 5)
 
@@ -216,14 +227,15 @@ F-22's rate loops kept integrating, wound up to their limits, and stayed there, 
 swings past 90 degrees and a -10 g kick for about 4 seconds. (Turning the trim off, in the aircraft file or with
 --notrim, stopped the flight model starting at all; checks 4 and 5.) Now, while JSBSim trims, the integrators are
 held at zero and the stick, rudder and throttle go straight to the surfaces and engines. Pitch trim moves the
-stabilators directly instead of adding to the pitch-rate command, where a trimmed jet kept pitching; the
-fly-by-wire still holds 1 g hands off. The lateral trim now converges; the pitch trim still reports failed, but
-the jet starts clean: offline after the same trim, no roll and 0.7 to 1.2 g. New test: in-air start after the trim
-at 3,000, 10,000 and 30,000 ft; 15 of 15 pass. Change: `f22/f22-fcs-trim-2026-12-10.patch`.
-FlightGear check 6 (in-air start at 3,000 ft and Mach 1.2, full burner, hands off): wings level the whole 2 minutes
-(roll 0.0), g 0.96 to 1.17 in the first seconds and 0.99 to 1.01 after, and a slow climb from 3,000 to about
-5,300 ft while accelerating to Mach 1.3. FlightGear still logs the pitch trim as failed ("udot doesn't appear to
-be trimmable"), but nothing is left wound up, so the start is clean.
+stabilators directly instead of adding to the pitch-rate command, which removed the previous post-trim roll kick
+in the recorded FlightGear check. The lateral trim converges; the pitch trim still reports failed in one part of
+the envelope. The current hosted standalone JSBSim suite is **14/15**, not 15/15: 3,000 ft / Mach 1.15 trim
+convergence fails, while 10,000 ft / Mach 0.60 and 30,000 ft / Mach 0.90 converge and pass the post-trim checks.
+Change: `f22/f22-fcs-trim-2026-12-10.patch`.
+A previously recorded FlightGear check at 3,000 ft / Mach 1.2 / full burner held wings level for 2 minutes
+(roll 0.0), with g 0.96 to 1.17 initially and 0.99 to 1.01 after settling, while climbing from about 3,000 to
+5,300 ft. That is a different operating point and is not evidence that the 3,000 ft / Mach 1.15 trim failure is
+resolved. FlightGear still logs pitch trim failure ("udot doesn't appear to be trimmable").
 
 ## Polish pass (Dec 10 2026)
 
@@ -259,3 +271,25 @@ the jet, and go quiet with the eye swung out in front or abeam; the fly-by view 
 (`results/fg-check-takeoff-f47/`): inconclusive. The parking brake stayed set through the whole run although the
 script released it, so the jet dragged its brakes (slow roll, nose pitched down) and never rotated. The offline
 takeoff test of the same flight model lifts off at 191 kt. Next step: find what keeps the parking brake set.
+
+### Stricter top-speed and carrier-test semantics
+
+The standalone top-speed test no longer accepts the largest Mach sample from a 900-second run as "top speed." It now requires a complete 60-second stabilized window with continuous sample coverage, bounded Mach variation and drift, altitude stability, and dynamic-pressure stability. The peak Mach remains a separate transient diagnostic. The approximate public concept target is compared two-sided against an explicitly declared ±0.05 Mach engineering band; this is not a manufacturer uncertainty interval.
+
+A failed initial trim invalidates the performance run. Failure to establish a stable window is FAIL, not a lower-quality PASS.
+
+The standalone carrier tests are also more explicit: a static-deck catapult exercise can only pass its internal subsystem checks and remains **BLOCKED** as a full carrier launch until relative ship motion, launchbar/shuttle/holdback contact and deck-edge behavior are validated in FlightGear. The standalone JSBSim harness cannot perform actual carrier-wire collision detection. The previous approach forced `systems/hook/arrestor-wire-engaged-hook` at main-wheel weight-on-wheels; that was not a hook capture event. Carrier arrestment is now reported **BLOCKED** until the FlightGear wire-contact path proves the engagement event and validates engagement loads, wire payout, absorbed energy, run-out and bolter behavior.
+
+
+### Takeoff and service-ceiling acceptance bands
+
+The standalone takeoff test no longer uses a generic 0.95–1.25 × rotation-speed window. Rotation speed and liftoff speed are separate quantities. A takeoff can pass only when the aircraft has a **sourced two-sided liftoff-speed band** and a **sourced maximum ground-roll distance**, in addition to structural clearance, climb and attitude checks. Until those aircraft-specific limits are recorded, the takeoff performance verdict is BLOCKED; measured liftoff speed and runway distance remain in the output.
+
+Service ceiling is a boundary measurement, not simply an altitude minimum. A test can pass only against a documented two-sided service-ceiling band at the stated mass, fuel fraction, configuration, Mach and atmosphere. Until each aircraft has a sourced band, the verdict is BLOCKED. A model substantially exceeding a reported ceiling is no longer automatically green.
+
+
+### Cruise acceptance (Dec 13 2026)
+
+Cruise now uses the same continuous 60-second steady-state window analyzer as top-speed acceptance. A cruise test must show continuous one-second simulator samples, bounded Mach span and drift, bounded altitude span and drift, and bounded dynamic-pressure variation. The mean stabilized Mach and altitude are compared with the declared reference bands; a single final sample no longer qualifies.
+
+The X-57 may report a stable cruise point and an engineering shaft-power estimate, but its cruise/endurance acceptance is **BLOCKED** until the aircraft has a valid battery state-of-charge/depletion model, thermal limits and reserve calculation. Its current 47 kWh nominal arithmetic is not a validated energy model.

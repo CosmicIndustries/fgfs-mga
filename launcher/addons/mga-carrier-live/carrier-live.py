@@ -2,8 +2,29 @@
 # carrier-live.py (mga-carrier-live add-on, fgfs-mga): puts FlightGear's Nimitz, as "USS Nimitz", in the area the
 # USNI News Fleet and Marine Tracker last gave for the real USS Nimitz, and writes that ship as a scenario.
 # Usage: carrier-live.py NIMITZ_DEMO_XML OUT_SCENARIO AREA_FILE DRY(0|1) NAME   -> prints "lat lon|area|date"
-import html, os, re, sys, time, urllib.request
+import datetime, html, os, re, sys, tempfile, time, urllib.request, xml.etree.ElementTree as ET
 src, out, cache, dry, name = sys.argv[1:6]
+
+def valid_date(value):
+    try:
+        parsed = datetime.date.fromisoformat(value)
+        return parsed.isoformat() == value
+    except (TypeError, ValueError):
+        return False
+
+
+def atomic_write(path, text):
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".carrier-live-", dir=parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
 # A spot in open water for each area the tracker names, most specific first.
 AREAS = [("north arabian sea", 22.0, 62.0), ("arabian sea", 16.0, 63.0), ("gulf of oman", 24.5, 58.5),
   ("arabian gulf", 27.0, 51.5), ("persian gulf", 27.0, 51.5), ("gulf of aden", 12.8, 47.5), ("red sea", 20.0, 38.5),
@@ -23,11 +44,13 @@ PORTS = [("norfolk", 36.95, -75.6), ("newport news", 36.95, -75.6), ("san diego"
 # an ocean or a home port), and the latest tracker in the feed.
 best = {"lat": 36.8, "lon": -74.8, "area": "Western Atlantic", "date": "2026-12-07"}  # Dec. 7, 2026: "underway in the Western Atlantic"
 try:
-    area, date = open(cache).read().strip().split("|")[:2]
+    with open(cache, encoding="utf-8") as fh:
+        area, date = fh.read().strip().split("|", 1)
     low = area.strip().lower()
+    date = date.strip()
     hit = next((a for a in AREAS if a[0] in low), None) or next((p for p in PORTS if p[0] in low), None)
-    if hit and date.strip() >= best["date"]:
-        best = {"lat": hit[1], "lon": hit[2], "area": area.strip(), "date": date.strip()}
+    if hit and valid_date(date) and date >= best["date"]:
+        best = {"lat": hit[1], "lon": hit[2], "area": area.strip(), "date": date}
 except Exception:
     pass
 # Newer still: the latest tracker in USNI News's own news feed (RSS), read at most once a day. Only the
@@ -43,7 +66,8 @@ if not fresh and dry != "1":
     for url in ("https://news.usni.org/feed", "https://news.usni.org/category/fleet-tracker/feed"):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "fgfs-mga (FlightGear launcher)"})
-            rss = urllib.request.urlopen(req, timeout=10).read(4000000).decode("utf-8", "replace")
+            with urllib.request.urlopen(req, timeout=10) as response:
+                rss = response.read(4000000).decode("utf-8", "replace")
         except Exception:
             continue
         for i in re.findall(r"(?s)<item>.*?</item>", rss):
@@ -59,26 +83,46 @@ if not fresh and dry != "1":
             hit = next((a for a in AREAS if a[0] in low), None) or next((p for p in PORTS if p[0] in low), None)
             if hit:
                 os.makedirs(os.path.dirname(feedcache), exist_ok=True)
-                open(feedcache, "w").write("%s|%s\n" % (hit[0].title(), d))
+                atomic_write(feedcache, "%s|%s\n" % (hit[0].title(), d))
                 break
         break
 try:
-    area, date = open(feedcache).read().strip().split("|")[:2]
+    with open(feedcache, encoding="utf-8") as fh:
+        area, date = fh.read().strip().split("|", 1)
     hit = next((a for a in AREAS if a[0] == area.lower()), None) or next((p for p in PORTS if p[0] == area.lower()), None)
-    if hit and date > best["date"]:
+    if hit and valid_date(date) and date > best["date"]:
         best = {"lat": hit[1], "lon": hit[2], "area": area, "date": date}
 except Exception:
     pass
 if dry != "1":
-    x = open(src).read()
-    e = next(b for b in re.findall(r"(?s)<entry>.*?</entry>", x) if "<name>Nimitz</name>" in b)
-    e = e.replace("<name>Nimitz</name>", "<name>%s</name>" % name)
-    e = re.sub(r"<latitude>[^<]*</latitude>", "<latitude>%.4f</latitude>" % best["lat"], e)
-    e = re.sub(r"<longitude>[^<]*</longitude>", "<longitude>%.4f</longitude>" % best["lon"], e)
-    e = re.sub(r"(?s)<description>.*?</description>", "<description>USS Nimitz CVN-68, %s (USNI News, %s)</description>"
-               % (html.escape(best["area"]), best["date"]), e, count=1)
-    open(out, "w").write('<?xml version="1.0"?>\n<!-- Written by fgfs-mga from the USNI News Fleet Tracker; a rough '
-        'area, not the ship\'s real-time position. -->\n<PropertyList>\n<scenario>\n<name>Carrier: CVN-68 - USS Nimitz, '
-        'live area (%s)</name>\n<description>USS Nimitz in the area USNI News last reported: %s, %s.</description>\n%s\n'
-        '</scenario>\n</PropertyList>\n' % (html.escape(best["area"]), html.escape(best["area"]), best["date"], e))
+    with open(src, encoding="utf-8") as fh:
+        source_xml = fh.read()
+    matches = [entry for entry in re.findall(r"(?s)<entry>.*?</entry>", source_xml)
+               if "<name>Nimitz</name>" in entry]
+    if len(matches) != 1:
+        raise SystemExit("expected exactly one Nimitz entry in " + src)
+    e = matches[0]
+    e = e.replace("<name>Nimitz</name>", "<name>%s</name>" % html.escape(name, quote=False), 1)
+    e, nlat = re.subn(r"<latitude>[^<]*</latitude>", "<latitude>%.4f</latitude>" % best["lat"], e, count=1)
+    e, nlon = re.subn(r"<longitude>[^<]*</longitude>", "<longitude>%.4f</longitude>" % best["lon"], e, count=1)
+    e, ndesc = re.subn(r"(?s)<description>.*?</description>",
+                       "<description>USS Nimitz CVN-68, %s (USNI News, %s)</description>"
+                       % (html.escape(best["area"]), best["date"]), e, count=1)
+    if (nlat, nlon, ndesc) != (1, 1, 1):
+        raise SystemExit("Nimitz entry is missing a unique latitude, longitude, or description field")
+    output = (
+        '<?xml version="1.0"?>\n'
+        '<!-- Written by fgfs-mga from the USNI News Fleet Tracker; a rough area, not the ship\'s real-time position. -->\n'
+        '<PropertyList><scenario>\n'
+        '<name>Carrier: CVN-68 - USS Nimitz, live area (%s)</name>\n'
+        '<description>USS Nimitz in the area USNI News last reported: %s, %s.</description>\n'
+        '%s\n'
+        '</scenario></PropertyList>\n'
+        % (html.escape(best["area"]), html.escape(best["area"]), best["date"], e)
+    )
+    try:
+        ET.fromstring(output)
+    except ET.ParseError as exc:
+        raise SystemExit("generated carrier scenario is not valid XML: %s" % exc)
+    atomic_write(out, output)
 print("%.2f %.2f|%s|%s" % (best["lat"], best["lon"], best["area"], best["date"]))

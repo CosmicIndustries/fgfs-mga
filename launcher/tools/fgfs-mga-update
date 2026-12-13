@@ -20,7 +20,8 @@ if [[ "$mode" == status ]]; then
   echo "Current source-build binary expected: $FG_BUILD/src/Main/fgfs"; exit 0
 fi
 if [[ "$mode" == update ]]; then
-  # Only update clean working trees: never stash or overwrite the user's QML/C++ customization.
+  # Validate all working trees and upstreams before any remote or local changes.
+  UPDATE_REPOS=()
   for repo in "$SIM" "$FG"; do
     [[ -d "$repo/.git" ]] || continue
     if [[ -n "$(git -C "$repo" status --porcelain)" ]]; then
@@ -31,12 +32,32 @@ if [[ "$mode" == update ]]; then
     fi
     upstream="$(git -C "$repo" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)"
     [[ -n "$upstream" ]] || { echo "No upstream configured for $repo; refusing to guess branch/remote." >&2; exit 4; }
+    UPDATE_REPOS+=("$repo")
   done
-  for repo in "$SIM" "$FG"; do
-    [[ -d "$repo/.git" ]] || continue
+
+  # Fetch every repository, then preflight all histories before applying any fast-forward.
+  for repo in "${UPDATE_REPOS[@]}"; do
     echo "Fetching $repo"
     git -C "$repo" fetch --prune
-    git -C "$repo" merge --ff-only '@{u}'
+  done
+  for repo in "${UPDATE_REPOS[@]}"; do
+    head="$(git -C "$repo" rev-parse HEAD)"
+    upstream="$(git -C "$repo" rev-parse --verify '@{u}')"
+    if git -C "$repo" merge-base --is-ancestor "$head" "$upstream"; then
+      echo "Fast-forward available: $repo"
+    elif git -C "$repo" merge-base --is-ancestor "$upstream" "$head"; then
+      echo "Already ahead of upstream; keeping local commits: $repo"
+    else
+      echo "Refusing source update: $repo has diverged from its upstream; no repositories were merged." >&2
+      exit 4
+    fi
+  done
+  for repo in "${UPDATE_REPOS[@]}"; do
+    head="$(git -C "$repo" rev-parse HEAD)"
+    upstream="$(git -C "$repo" rev-parse --verify '@{u}')"
+    if git -C "$repo" merge-base --is-ancestor "$head" "$upstream"; then
+      git -C "$repo" merge --ff-only "$upstream"
+    fi
   done
 elif [[ "$mode" != build ]]; then usage; exit 2
 fi

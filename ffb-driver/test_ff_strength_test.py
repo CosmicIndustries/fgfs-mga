@@ -58,6 +58,11 @@ class StrengthSafetyTests(unittest.TestCase):
         self.assertEqual(MODULE.scaled_force(0x7FFF, 25), 8191)
         self.assertEqual(MODULE.scaled_force(0x7FFF, 100), 0x7FFF)
 
+    def test_test_does_not_change_device_wide_master_gain(self):
+        import inspect
+        source = inspect.getsource(MODULE.main)
+        self.assertNotIn("E.FF_GAIN", source)
+
 
 if __name__ == "__main__":
     unittest.main()
