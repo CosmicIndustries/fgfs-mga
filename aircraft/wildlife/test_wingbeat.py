@@ -51,7 +51,7 @@ class WingbeatRigTests(unittest.TestCase):
         self.assertAlmostEqual(rig_a.elapsed_seconds, 20.0 / 720.0)
 
     def test_sparrow_takeoff_frequency_does_not_invent_missing_wing_geometry(self):
-        with self.assertRaisesRegex(ValueError, "missing: stroke_amplitude_deg"):
+        with self.assertRaisesRegex(ValueError, "missing: wingbeat_frequency_hz, stroke_amplitude_deg"):
             WingbeatRig.from_species_registry(
                 REGISTRY,
                 species_id="passer_domesticus",
