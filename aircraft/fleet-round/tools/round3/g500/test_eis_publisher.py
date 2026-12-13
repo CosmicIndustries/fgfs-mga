@@ -7,7 +7,7 @@ Run from any directory:
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[5]
 SRC = ROOT / "aircraft/fleet-round/tools/round3/g500"
 BUILT = ROOT / "aircraft/fleet-round/built/PA28/Models/Cosmic-G500"
 AIRCRAFT = ROOT / "aircraft/fleet-round/built"
