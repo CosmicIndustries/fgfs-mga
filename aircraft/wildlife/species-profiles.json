@@ -130,12 +130,15 @@
             "url": "https://www.researchgate.net/publication/280025229_Hovering_flight_of_the_dragonfly_Aeschna_juncea_L_kinematics_and_aerodynamics_Pp_763-781_In_Wu_T_Y-T_Brokaw_C_J_and_Brennen_C_Eds_Swimming_and_Flying_in_Nature_Volume_2_Plenum_Prtess_New_York"
           },
           "limitations": [
-            "Norberg reports an approximately 60-degree wingbeat stroke angle; the visualization interprets this as a full excursion and uses half the range as a sinusoidal amplitude.",
-            "Sun and Lan's later computational model specifies a distinct 69-degree Phi parameter and a 52-degree model stroke-plane setting; those model parameters are recorded separately and are not substituted for the original measured values.",
-            "Hovering data only; it is not a forward-flight envelope.",
+            "Norberg's hovering kinematics report beta about 60 degrees, stroke amplitude Phi about 69 degrees, and distinct mean flapping angles for forewing (5.5 degrees) and hindwing (17.5 degrees).",
+            "The 69-degree Phi is a measured/source kinematic amplitude; it is not the mean flapping angle and must not be halved as a full excursion.",
+            "The sinusoidal wingbeat rig is a reduced animation approximation; it does not reproduce the detailed translation and pitch/flip schedule at stroke reversal.",
+            "Hovering data only; it is not a measured forward-flight envelope.",
             "Four-wing interaction, wing pitching and unsteady aerodynamics are material; a fixed-wing polar is insufficient."
           ],
-          "stroke_angle_range_deg": 60
+          "stroke_amplitude_phi_deg": 69,
+          "mean_flapping_angle_forewing_deg": 5.5,
+          "mean_flapping_angle_hindwing_deg": 17.5
         },
         {
           "dataset_id": "sun_lan_2004_hovering_model_parameters_and_output",
@@ -153,6 +156,45 @@
             "69 degrees and 52 degrees are model parameter choices reported by Sun and Lan, not direct measured Norberg wing angle and stroke-plane values.",
             "37 W/kg is a computational aerodynamic power result, not a directly measured metabolic-power value.",
             "These values describe the modeled hovering configuration, not general flight limits."
+          ]
+        },
+        {
+          "dataset_id": "wang_sun_2005_forward_flight_cfd_cases",
+          "condition": "Computational forward-flight model cases; incoming flow speed and advance ratio are CFD inputs, not measured Aeshna juncea speed limits",
+          "advance_ratio_cases": [
+            0,
+            0.15,
+            0.3,
+            0.45,
+            0.6,
+            0.75
+          ],
+          "modeled_forward_flow_speed_range_mps": [
+            0,
+            3.1
+          ],
+          "assumed_stroke_amplitude_phi_deg": 69,
+          "assumed_stroke_plane_angle_beta_deg": 52,
+          "hindwing_lead_phase_cases_deg": [
+            180,
+            90,
+            60,
+            0
+          ],
+          "body_drag_coefficient_source": "Sympetrum sanguineum; Aeshna juncea body-drag data were unavailable",
+          "angles_of_attack_method": "Downstroke and upstroke wing angles of attack were adjusted in the CFD solution to balance mean vertical force with insect weight and mean thrust with body drag.",
+          "provenance": {
+            "type": "published_computational_model_cases",
+            "bibliographic_reference": "Wang, J.K. and Sun, M. (2005), A computational study of the aerodynamics and forewing–hindwing interaction of a model dragonfly in forward flight, Journal of Experimental Biology 208, 3785–3804.",
+            "doi": "10.1242/jeb.01852",
+            "url": "https://doi.org/10.1242/jeb.01852"
+          },
+          "limitations": [
+            "The 0–3.1 m/s range is the CFD model's tested incoming-flow range, not a measured speed envelope or performance limit for the species.",
+            "The model assumes the 69-degree stroke amplitude and wingbeat frequency remain approximately constant over its modeled speeds, with caveats for very high speed.",
+            "The model uses Sympetrum sanguineum body-drag coefficients because Aeshna juncea body-drag coefficients were unavailable.",
+            "Model plane angle beta=52 degrees is an assumed setup drawn from the earlier Sun and Lan hovering model, not Norberg's approximately 60-degree measured stroke plane.",
+            "Computed force balance is not an experimental validation of a flyable JSBSim model."
           ]
         }
       ],
