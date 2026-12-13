@@ -3,7 +3,7 @@
 
 FlightGear supplies aircraft position/orientation only. Weather returns come
 from the explicitly synthetic instructor scenario JSON passed on the command
-line. The Telnet client is loopback-only and reads only four allowlisted values.
+line. FlightGear sends one selected-property record per UDP datagram to loopback.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 
 from flightgear_adapter import load_synthetic_scenario, prepare_scan_inputs
-from flightgear_telnet import FlightGearTelnetClient
+from flightgear_udp import FlightGearUdpClient
 from radar import sweep_volume
 from render_ppi import render_ppi_svg
 
@@ -63,12 +63,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--output", type=Path, default=Path("weather-radar-training.svg"),
         help="output SVG path (default: weather-radar-training.svg)",
     )
-    parser.add_argument("--port", type=_port, default=5501, help="local FlightGear Telnet port")
+    parser.add_argument("--udp-port", type=_port, default=5511, help="local Generic Protocol UDP port")
     parser.add_argument("--range-km", type=_positive_float, default=40.0)
     parser.add_argument("--gate-m", type=_positive_float, default=500.0)
     parser.add_argument("--tilt-deg", type=float, default=0.0)
     parser.add_argument("--azimuth-step-deg", type=_azimuth_step, default=5)
-    parser.add_argument("--snapshot-limit-s", type=_positive_float, default=2.0)
+    parser.add_argument("--udp-timeout-s", type=_positive_float, default=5.0)
     parser.add_argument("--size-px", type=int, choices=range(400, 2401), default=900)
     return parser
 
@@ -80,10 +80,8 @@ def main(argv=None) -> int:
 
     try:
         scenario = load_synthetic_scenario(args.scenario)
-        with FlightGearTelnetClient(port=args.port) as client:
-            snapshot = client.read_snapshot(
-                max_capture_duration_seconds=args.snapshot_limit_s
-            )
+        with FlightGearUdpClient(port=args.udp_port, timeout_seconds=args.udp_timeout_s) as client:
+            snapshot = client.read_snapshot(timeout_seconds=args.udp_timeout_s)
 
         max_range_m = args.range_km * 1000.0
         cells, config = prepare_scan_inputs(
@@ -118,7 +116,7 @@ def main(argv=None) -> int:
     print(f"Scenario: {scenario.scenario_id}")
     print(f"Source: {scenario.source} ({len(cells)} instructor-defined cells)")
     print(f"Aircraft snapshot: {snapshot.captured_at_utc}")
-    print(f"Sequential property-read duration: {snapshot.capture_duration_seconds:.3f}s")
+    print(f"Loopback UDP receive wait: {snapshot.receive_wait_seconds:.3f}s")
     print(f"Sweep: {len(sweep)} cuts at {args.azimuth_step_deg}° spacing")
     print(f"Echo gates: {echo_count}")
     print(f"Output: {args.output}")
