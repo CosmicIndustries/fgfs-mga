@@ -250,3 +250,13 @@ References:
 - Flight-plan edits round-trip between the EFB and FlightGear route manager without duplicate or stale waypoints.
 - METAR/TAF timestamps and source are visible; real-world weather is not silently substituted for simulator weather.
 - Every feature is classified as native simulator data, derived value, static reference data, or training-only approximation.
+
+## Panel Studio universal import and trainer contract
+
+The FG1000 work is one source family, not the definition of Panel Studio. The universal catalog must also import the custom next-gen Canvas suite, HUD/HMD/XVS, nav/TSD, engine/system pages, standby/analog instruments and uncrewed operator stations. Each trainable component receives a matching trainer and deterministic data fixture.
+
+See:
+- [Panel Studio universal cockpit and trainer integration contract](PANEL-STUDIO-UNIVERSAL-COCKPIT-SPEC.md)
+- [Strict flight-model and cockpit validation standard](STRICT-FLIGHT-TEST-AND-VALIDATION-STANDARD.md)
+
+The Panel Studio application source is not present in this FlightGear repository, and the ROCK 5B+ device was offline during this audit. These documents define the import contract and inventory; they do not claim the separate Panel Studio UI has already been integrated.
