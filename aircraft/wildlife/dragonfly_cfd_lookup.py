@@ -286,6 +286,40 @@ class DragonflyForwardFlightCfdTable:
             provenance_url=self._url,
         )
 
+    def balance_quality_summary(self) -> dict[str, int]:
+        """Count source-table cases meeting the paper's iterative balance targets.
+
+        This is a reproducible description of the published table, not a new
+        validation metric. A case may miss one target while meeting the other.
+        """
+        total = 0
+        vertical_ok = 0
+        drag_ok = 0
+        both_ok = 0
+        for phase_rows in self._rows.values():
+            for row in phase_rows:
+                total += 1
+                vertical_residual = (
+                    float(row["mean_vertical_force_coefficient"])
+                    - self._weight_balance_target
+                )
+                speed = self._flow_speed_for_advance_ratio(float(row["advance_ratio"]))
+                drag_target = self._interpolate_drag(speed)
+                drag_residual = (
+                    float(row["mean_thrust_coefficient"]) - drag_target
+                )
+                is_vertical_ok = abs(vertical_residual) < self._vertical_tolerance
+                is_drag_ok = abs(drag_residual) < self._drag_tolerance
+                vertical_ok += int(is_vertical_ok)
+                drag_ok += int(is_drag_ok)
+                both_ok += int(is_vertical_ok and is_drag_ok)
+        return {
+            "total_cases": total,
+            "within_vertical_solver_tolerance": vertical_ok,
+            "within_approximate_body_drag_solver_tolerance": drag_ok,
+            "within_both_solver_tolerances": both_ok,
+        }
+
     def _interpolate_drag(self, flow_speed_mps: float) -> float:
         if flow_speed_mps <= self._flow_speeds[0]:
             return self._drag_coefficients[0]
