@@ -91,6 +91,7 @@ class WingbeatRig:
         *,
         species_id: str,
         dataset_id: str,
+        hindwing_lead_phase_override_deg: float | None = None,
     ) -> "WingbeatRig":
         """Create the standard four-wing rig only when the dataset has required values.
 
@@ -139,7 +140,17 @@ class WingbeatRig:
         stroke_plane = float(dataset["stroke_plane_angle_deg"])
         fore_mean = float(dataset["mean_flapping_angle_forewing_deg"])
         hind_mean = float(dataset["mean_flapping_angle_hindwing_deg"])
-        hind_phase = float(dataset["hindwing_lead_phase_deg"])
+        source_hind_phase = float(dataset["hindwing_lead_phase_deg"])
+        if hindwing_lead_phase_override_deg is None:
+            hind_phase = source_hind_phase
+            hind_phase_source = "published_kinematic_dataset"
+        else:
+            if isinstance(hindwing_lead_phase_override_deg, bool):
+                raise ValueError("hindwing phase override must be numeric, not boolean")
+            hind_phase = float(hindwing_lead_phase_override_deg)
+            if not math.isfinite(hind_phase):
+                raise ValueError("hindwing phase override must be finite")
+            hind_phase_source = "caller_selected_CFD_case"
         channels = (
             WingbeatChannelProfile("fore-left", frequency, amplitude, stroke_plane, 0.0, fore_mean),
             WingbeatChannelProfile("fore-right", frequency, amplitude, stroke_plane, 0.0, fore_mean),
@@ -162,6 +173,9 @@ class WingbeatRig:
                 "stroke_position_model": "mean_angle - (Phi/2)*cos(2*pi*n*t + phase)",
                 "forewing_mean_flapping_angle_deg": str(fore_mean),
                 "hindwing_mean_flapping_angle_deg": str(hind_mean),
+                "source_hindwing_lead_phase_deg": str(source_hind_phase),
+                "effective_hindwing_lead_phase_deg": str(hind_phase),
+                "hindwing_phase_source": hind_phase_source,
                 "wing_motion_model": "symmetric sinusoidal angle approximation; no pitch-flip aerodynamics",
             },
         )
