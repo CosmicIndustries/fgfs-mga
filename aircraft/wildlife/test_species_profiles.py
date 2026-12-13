@@ -105,6 +105,10 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
             if item["dataset_id"] == "wang_sun_2005_forward_flight_cfd_cases"
         )
         self.assertEqual(model["modeled_forward_flow_speed_range_mps"], [0.0, 3.1])
+        self.assertEqual(
+            model["modeled_forward_flow_speeds_mps"],
+            [0.0, 0.62, 1.23, 1.85, 2.47, 3.08],
+        )
         self.assertEqual(model["assumed_stroke_plane_angle_beta_deg"], 52.0)
         self.assertEqual(model["assumed_stroke_amplitude_phi_deg"], 69.0)
         self.assertIn("Sympetrum sanguineum", model["body_drag_coefficient_source"])
