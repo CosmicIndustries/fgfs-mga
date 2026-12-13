@@ -9,7 +9,7 @@ from flightgear_telnet import FlightGearTelnetClient
 class FakeFlightGearSocket:
     def __init__(self, values):
         self.values = values
-        self.buffer = bytearray(b"/> ")
+        self.buffer = bytearray()
         self.commands = []
         self.closed = False
 
