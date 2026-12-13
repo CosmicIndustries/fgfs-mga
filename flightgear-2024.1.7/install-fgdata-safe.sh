@@ -17,7 +17,7 @@ expected_sha256=$3
   exit 66
 }
 [[ "$expected_sha256" =~ ^[[:xdigit:]]{64}$ ]] || {
-  printf 'ERROR: expected SHA-256 must be exactly 64 hexadecimal characters\n' "$expected_sha256" >&2
+  printf 'ERROR: expected SHA-256 must be exactly 64 hexadecimal characters: %s\n' "$expected_sha256" >&2
   exit 64
 }
 
