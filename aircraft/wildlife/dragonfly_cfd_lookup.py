@@ -31,6 +31,13 @@ class BalanceEstimate:
     mean_thrust_coefficient: float
     body_drag_coefficient_proxy: float
     body_drag_coefficient_source_species: str
+    target_weight_balance_coefficient: float
+    vertical_balance_coefficient_residual: float
+    vertical_support_ratio: float
+    body_drag_balance_coefficient_residual: float
+    body_drag_balance_ratio: float | None
+    within_vertical_solver_tolerance: bool
+    within_approximate_body_drag_solver_tolerance: bool
     interpolation_fraction: float
     provenance_doi: str
     provenance_url: str
@@ -65,6 +72,9 @@ class DragonflyForwardFlightCfdTable:
             for value in dataset["body_drag_coefficient_table_source"]["body_drag_coefficient"]
         ]
         self._drag_source_species = dataset["body_drag_coefficient_table_source"]["source_species"]
+        self._weight_balance_target = float(dataset["required_weight_balance_coefficient"])
+        if not math.isfinite(self._weight_balance_target) or self._weight_balance_target <= 0.0:
+            raise ValueError("required weight-balance coefficient must be finite and positive")
         self._doi = dataset["provenance"].get("doi", "")
         self._url = dataset["provenance"].get("url", "")
         if len(self._flow_speeds) != len(self._advance_ratios):
@@ -225,6 +235,10 @@ class DragonflyForwardFlightCfdTable:
 
         speed = self._flow_speed_for_advance_ratio(ratio)
         drag_proxy = self._interpolate_drag(speed)
+        vertical_coefficient = interpolate("mean_vertical_force_coefficient")
+        thrust_coefficient = interpolate("mean_thrust_coefficient")
+        vertical_residual = vertical_coefficient - self._weight_balance_target
+        body_drag_residual = thrust_coefficient - drag_proxy
         return BalanceEstimate(
             species_id=self.species_id,
             dataset_id=self.dataset_id,
@@ -241,6 +255,18 @@ class DragonflyForwardFlightCfdTable:
             mean_thrust_coefficient=interpolate("mean_thrust_coefficient"),
             body_drag_coefficient_proxy=drag_proxy,
             body_drag_coefficient_source_species=self._drag_source_species,
+            target_weight_balance_coefficient=self._weight_balance_target,
+            vertical_balance_coefficient_residual=vertical_residual,
+            vertical_support_ratio=vertical_coefficient / self._weight_balance_target,
+            body_drag_balance_coefficient_residual=body_drag_residual,
+            body_drag_balance_ratio=(
+                thrust_coefficient / drag_proxy if drag_proxy > 0.0 else None
+            ),
+            # The paper describes an absolute vertical-coefficient error <0.05
+            # and body-drag-coefficient error around <0.01 as its iteration goals.
+            # Preserve these as diagnostics, not as claims of model validity.
+            within_vertical_solver_tolerance=abs(vertical_residual) < 0.05,
+            within_approximate_body_drag_solver_tolerance=abs(body_drag_residual) < 0.01,
             interpolation_fraction=fraction,
             provenance_doi=self._doi,
             provenance_url=self._url,
