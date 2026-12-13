@@ -88,7 +88,17 @@ Implications:
 - Fails closed when the candidate/output cell budget is exceeded.
 - Chooses LOD by projected pixel size, not aircraft type or a fixed distance.
 
-`world/scenery/world_visibility.py` calculates geometric horizon and the conservative minimum of geometry, atmosphere and loaded-world range. Unit tests cover the 100,000-ft case and forest coverage/hole behavior.
+`world/scenery/world_visibility.py` calculates geometric horizon and the conservative minimum of geometry, atmosphere and loaded-world range.
+
+`world/scenery/world_tile_streaming.py` plans a bounded set of geographic tile requests for a selected view sector:
+- Computes the horizon cap from observer height and spherical-Earth geometry.
+- Optionally intersects that cap with measured atmospheric visibility and the current loaded-world range.
+- Enumerates a regular geographic tile matrix with antimeridian and polar handling.
+- Prioritizes global low-resolution terrain, imagery, land cover and hydrography.
+- Adds separate AOI elevation, imagery, surface-material and semantic building/road/vegetation layers only where requested AOI bounds intersect.
+- Limits request counts and marks truncated plans rather than silently claiming full world coverage.
+
+The planner is an index/priority contract only. A future adapter must map its keys to the actual FlightGear scenery database, TerrainSync/WS3 paging, COG/GeoTIFF, COPC/LAZ and any selected AOI store. It does not itself download or draw those assets. Unit tests cover the 100,000-ft geometry, atmospheric/loaded-world limits, view-sector selection, antimeridian handling, AOI promotion and request budgets, along with forest coverage and hole preservation.
 
 **Not yet implemented:** GeoTIFF ingestion, LiDAR/DSM fusion, canopy-height estimation from remote sensing, texture atlas baking, terrain draping, FlightGear model/material hookup, flight-path prefetch, and ROCK 5B+ runtime profiling. The OSM adapter handles vector forest footprints only; it does not infer canopy height or species from missing tags. The current output is a tested data contract/generator, not a finished FlightGear rendering integration.
 
