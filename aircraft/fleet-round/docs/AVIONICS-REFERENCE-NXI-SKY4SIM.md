@@ -170,6 +170,70 @@ References:
 
 For Cosmic aircraft configuration, use the same *concept*—saved avionics profiles and modular primary/secondary equipment—but define FlightGear-native implementations and property adapters. Do not assume the TDS SDK, SimConnect, or the MSFS aircraft modules work in FlightGear.
 
+## Cloud immersion, weather radar, and Garmin flight-deck families
+
+### CloudSurf: visual IMC immersion reference
+
+[CloudSurf on Flightsim.to](https://flightsim.to/addon/117893/cloudsurf-fly-through-clouds) is a Microsoft Flight Simulator 2024 add-on. The published description says it spawns soft visual cloud effects at fixed world positions around and ahead of the aircraft while it is in cloud; cloud count/density/brightness follow the simulator's cloud density; it builds the effect on entry, fades after exit, constrains particles to weather layer bounds when those are known, and offers an adaptive-FPS setting and performance presets. Its author states that MSFS reports the cloud the aircraft is currently in, not the future cloud volume ahead, so the effect can only infer the approach to a layer and can show puffs appearing in advance. It is a visual-immersion layer, not a cloud physics or weather-generation engine.
+
+Source code: [Whisperb0x/cloudsurf](https://github.com/Whisperb0x/cloudsurf). **License is CC BY-NC-SA 4.0** for source, effects, materials, textures and docs; third-party textures carry separate terms. Do not copy, port or derive Cosmic commercial assets from this code or textures. We can study the public feature behavior and independently implement an original FlightGear effect system without copying its code, node graphs or assets.
+
+**FlightGear design mapping:**
+- Keep the simulator's weather engine authoritative. Read the current cloud state, coverage, density, layer base/top and flight path; do not modify the weather to make the effect appear.
+- Build an optional visual-immersion module with its own procedural or independently authored cloud particle assets. Place effects in world coordinates so the aircraft moves through them; apply smooth entry/exit fades and hard ground clearance limits.
+- Use separate settings for effect density, particle scale, entry ramp, fade-out, maximum alive particles, spawn distance and adaptive frame-time budget. Include an immediate off switch and diagnostics.
+- Where the weather engine cannot expose cloud-volume samples ahead, do not pretend the effect knows the actual cloud edge. Label any anticipatory particles as an artistic preview; default them off or constrain their range.
+- Ensure this feature does not replace the base cloud renderer, METAR/TAF data or any instrument weather display.
+
+### A339X Weather Radar: aircraft integration reference
+
+The [A339X weather-radar add-on](https://flightsim.to/addon/57937/a339x-weather-radar-for-headwind-simulations-a330) is described as adding the default Asobo A320neo weather-radar functionality to the Headwind A330-900 Development Version. Its instructions place a package in the MSFS Community folder and use a WX Radar SYS selector: SYS 1 for the captain display and SYS 2 for the first-officer display. The listing credits pazzini256 and points back to the original FBW A320 radar mod. This is an aircraft-specific adaptation/integration example, not a portable radar engine. The page is old and community reports include compatibility/functional issues; it should be treated as a historical implementation reference, not a guaranteed current MSFS 2024 component.
+
+**FlightGear design mapping:**
+1. Create a simulator-level weather-radar data service; individual aircraft screens should subscribe to it rather than each implement radar calculations.
+2. Separate the display controller from the data source: captain and copilot displays can select independent display/range/tilt modes while sharing the underlying scan result, where the aircraft configuration supports that architecture.
+3. Build a scan model with range, tilt, beam width, sweep timing, gain, precipitation classification, attenuation and shadowing. Keep the output deterministic and inspectable for training.
+4. Never infer precipitation reflectivity from cloud coverage alone. Cloud layers and precipitation are distinct weather fields.
+5. Display provenance and limitations: simulation-derived, scenario-generated, externally sourced, stale, or unavailable. Do not label basic METAR precipitation as a genuine airborne radar scan.
+
+### FlightGear weather inputs and the radar feasibility boundary
+
+The current FlightGear weather documentation describes two weather engines. Basic Weather defines cloud layers using coverage, base altitude and thickness and exposes precipitation conditions. Advanced Weather uses local weather tiles (documented as 40 × 40 km²) and can build spatially varying weather scenarios. In the FGData source, METAR interpolation writes rain intensity to `/environment/rain-norm` and snow intensity to `/environment/snow-norm`; cloud layer elevation, thickness and coverage are maintained separately under `/environment/clouds/layer[]`. The Advanced Weather package has detailed cloud definitions and tile parameters, but a scan-ready, spatially resolved radar-reflectivity volume was not established by this source audit.
+
+**Implementation consequence:** a first FlightGear weather display can show precipitation state, cloud-layer context, and scenario-relative hazards with clear labels. A more convincing radar training mode requires an independent 3-D weather-cell/reflectivity model or a validated spatial field exposed by the weather engine. It must not turn a single global `rain-norm` value into a fake, localized radar image.
+
+References:
+- [FlightGear Weather](https://wiki.flightgear.org/Weather)
+- [FlightGear Advanced Weather](https://wiki.flightgear.org/Advanced_weather)
+- [FGData METAR interpolation source](https://github.com/robwor/fgdata/blob/next/Environment/metarinterpolator.xml)
+- [FGData cloud-layer and cloud-type source](https://github.com/robwor/fgdata/blob/next/Environment/cloudlayers.xml)
+- [A339X weather-radar add-on page](https://flightsim.to/addon/57937/a339x-weather-radar-for-headwind-simulations-a330)
+
+### Garmin product-family map for Panel Studio
+
+Garmin's flight-deck category is not one interchangeable system. Treat each family as a different design target and aircraft configuration profile:
+
+| Garmin family | Aircraft / role reference | FlightGear / Panel Studio use |
+|---|---|---|
+| **AXIS** | Modular touchscreen displays for certified/experimental/LSA piston singles and twins; optional EIS; select 11.6-inch variants combine IFR GPS, NAV/COMM and audio-panel functions. | The closest reference for a configurable Archer/Arrow/Seminole piston cockpit and modular display/radio/audio equipment. Implement capabilities as aircraft configuration, not assumed universal hardware. |
+| **G3X Touch** | Experimental and smaller-aircraft touchscreen PFD/MFD and engine-data ecosystem. | Small-aircraft layout and configurable instrument stack reference. |
+| **TXi** | Retrofit PFD/MFD/EIS family for piston, turboprop and jet aircraft; multiple display sizes and orientations. | Retrofit-style modular panel and independent EIS display reference. |
+| **G1000 NXi** | Integrated PFD/MFD flight deck with navigation, traffic/weather overlays, procedures, and optional onboard weather radar capability depending on installation. | Existing FlightGear FG1000 is the direct software base; our current implementation remains an approximation, not native NXi. |
+| **G2000 PRIME** | New 2026 integrated flight deck for high-performance piston and electric aircraft; touch-first PDU/SDU architecture, window management, smart checklists, system synoptics and flight-plan what-if tools. | Advanced piston/electric cockpit interaction and multi-display workspace reference. |
+| **G3000 PRIME** | Integrated flight deck for Part 23 turbine, defense and advanced-air-mobility aircraft. | Turbine/advanced-aircraft multi-display, synoptics, checklists and automation UX reference. |
+
+**AXIS weather-radar nuance:** Garmin's current support answer says AXIS does not support onboard weather radar at this time; its dedicated weather app can display ADS-B weather, and Garmin recommends a GTN Xi when onboard radar capability is needed. The G1000 NXi, by contrast, has optional weather-radar capabilities on supported installations. Do not model AXIS as automatically having an onboard radar merely because it has a weather page.
+
+References:
+- [Garmin flight decks and displays](https://www.garmin.com/en-US/c/aviation/general/flight-decks-displays/)
+- [Garmin AXIS announcement, 8 July 2026](https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-unveils-axis-a-new-generation-of-highly-integrated-flight-displays/)
+- [Garmin AXIS radar support](https://support.garmin.com/en-US/?faq=Qb3ya5a9SY35z2ZWiPRbuA)
+- [Garmin AXIS weather display support](https://support.garmin.com/en-US/?faq=mk9kTkH8PK1xcAyiIXYug8)
+- [Garmin G2000 PRIME announcement, 16 July 2026](https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-unveils-g2000-prime-integrated-flight-deck/)
+- [Garmin G3000 PRIME](https://www.garmin.com/en-US/aviation/prime/)
+- [Garmin G1000 NXi features](https://www.garmin.com/en-US/blog/aviation/announcement-garmin-introduces-g1000-nxi-next-generation-integrated-flight-deck/)
+- [Garmin TXi display family](https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-introduces-its-largest-txi-touchscreen-flight-display-yet/)
+
 ## Recommended FlightGear implementation sequence
 
 1. **Stabilize existing FG1000 integration.** Verify startup ordering, PFD/MFD data population, canvas mipmapping, paused startup, reset behavior, and avionics power gating.
