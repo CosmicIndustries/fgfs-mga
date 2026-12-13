@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Cache freshness and atomic output tests for fgfs-mga-photo-snow."""
 import importlib.util
+from importlib.machinery import SourceFileLoader
 import os
 import pathlib
 import sys
@@ -23,9 +24,10 @@ def load_module():
     sys.modules["PIL"] = pil
     sys.modules["PIL.Image"] = image
     try:
-        spec = importlib.util.spec_from_file_location("photo_snow_test_module", SCRIPT)
+        loader = SourceFileLoader("photo_snow_test_module", str(SCRIPT))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
         module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        loader.exec_module(module)
         return module
     finally:
         if old_pil is None:
