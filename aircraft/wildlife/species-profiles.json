@@ -640,6 +640,30 @@
               "source_value_hz": 36,
               "url": "https://doi.org/10.1242/jeb.01852"
             }
+          },
+          "dimensional_reference_basis": {
+            "reference_velocity_u_mps": 2.5,
+            "reference_length_c_m": 0.0081,
+            "forewing_area_one_wing_s_f_m2": 0.000381,
+            "hindwing_area_one_wing_s_h_m2": 0.000526,
+            "combined_reference_area_s_f_plus_s_h_m2": 0.000907,
+            "coefficient_normalization": "0.5 * rho * U^2 * (S_f + S_h)",
+            "forewing_area_source_cm2": 3.81,
+            "hindwing_area_source_cm2": 5.26,
+            "wing_area_semantics": "S_f and S_h are each the planform area of one wing, forewing and hindwing respectively.",
+            "symmetry_treatment": "The Navier-Stokes calculation computes only the right side of the plane of symmetry; left-wing effects are represented by a central mirroring condition.",
+            "provenance": {
+              "type": "published_computational_model_geometry",
+              "bibliographic_reference": "Wang and Sun (2005), A computational study of the aerodynamics and forewing-hindwing interaction of a model dragonfly in forward flight, JEB 208, 3785-3804, model geometry and force coefficient definitions.",
+              "doi": "10.1242/jeb.01852",
+              "url": "https://doi.org/10.1242/jeb.01852"
+            },
+            "limitations": [
+              "Air density rho is not stored as a source value in this dataset and must be supplied explicitly by the caller.",
+              "Dimensionalizing the coefficient normalization is not equivalent to validating a whole-animal unsteady force history.",
+              "Do not silently multiply the normalized force by two; the solver's symmetry-plane force bookkeeping must be respected and independently checked before FDM integration.",
+              "The measured adult male/female wing areas from Grabow and Ruppell are a separate biological sample and must not replace these CFD model reference areas."
+            ]
           }
         }
       ],
