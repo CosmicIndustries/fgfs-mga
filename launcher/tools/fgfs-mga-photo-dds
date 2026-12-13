@@ -5,11 +5,11 @@
 #   fgfs-mga-photo-dds off    remove only unchanged DDS files this staging tree supplied
 set -Eeuo pipefail
 
-ORTHO="\${ORTHO_DIR:-$HOME/.fgfs/Scenery-Addons/Orthophotos}"
-STAGE="\${ORTHO}-dds-staging"
+ORTHO="${ORTHO_DIR:-$HOME/.fgfs/Scenery-Addons/Orthophotos}"
+STAGE="${ORTHO}-dds-staging"
 usage() { sed -n '2,5p' "$0" | sed 's/^# *//'; }
 
-case "\${1:-}" in
+case "${1:-}" in
   make)
     command -v convert >/dev/null 2>&1 || { echo "needs ImageMagick (convert)" >&2; exit 1; }
     [[ -d "$ORTHO" ]] || { echo "no photo scenery at $ORTHO" >&2; exit 1; }
@@ -18,8 +18,8 @@ case "\${1:-}" in
     n=0
     t0=$(date +%s)
     while IFS= read -r -d '' f; do
-      rel="\${f#./}"
-      o="$STAGE/\${rel%.png}.dds"
+      rel="${f#./}"
+      o="$STAGE/${rel%.png}.dds"
       [[ -s "$o" ]] && continue
       mkdir -p -- "$(dirname "$o")"
       tmp="$o.tmp.$$"
@@ -47,8 +47,8 @@ case "\${1:-}" in
     # Preflight all destinations before copying anything. Never overwrite a DDS
     # that is not already byte-identical to this staging output.
     while IFS= read -r -d '' f; do
-      rel="\${f#./}"
-      [[ -f "$ORTHO/\${rel%.dds}.png" ]] || continue
+      rel="${f#./}"
+      [[ -f "$ORTHO/${rel%.dds}.png" ]] || continue
       dst="$ORTHO/$rel"
       if [[ -e "$dst" || -L "$dst" ]]; then
         if [[ -f "$dst" && ! -L "$dst" ]] && cmp -s -- "$STAGE/$rel" "$dst"; then
@@ -60,8 +60,8 @@ case "\${1:-}" in
     done < <(cd "$STAGE" && find . -type f -name '*.dds' -print0 | sort -z)
     n=0
     while IFS= read -r -d '' f; do
-      rel="\${f#./}"
-      [[ -f "$ORTHO/\${rel%.dds}.png" ]] || continue
+      rel="${f#./}"
+      [[ -f "$ORTHO/${rel%.dds}.png" ]] || continue
       dst="$ORTHO/$rel"
       [[ -f "$dst" ]] && continue
       mkdir -p -- "$(dirname "$dst")"
@@ -75,9 +75,9 @@ case "\${1:-}" in
     [[ -d "$STAGE" ]] || { echo "no DDS staging tree at $STAGE" >&2; exit 1; }
     n=0
     while IFS= read -r -d '' f; do
-      rel="\${f#./}"
+      rel="${f#./}"
       dst="$ORTHO/$rel"
-      [[ -f "$ORTHO/\${rel%.dds}.png" ]] || continue
+      [[ -f "$ORTHO/${rel%.dds}.png" ]] || continue
       if [[ -f "$dst" && ! -L "$dst" ]] && cmp -s -- "$STAGE/$rel" "$dst"; then
         rm -- "$dst"
         n=$((n + 1))
