@@ -50,6 +50,9 @@ jobs:
             bash -n "$script"
           done < <(find aircraft/fleet-round/tools -type f -name '*.sh' -print0)
 
+      - name: Check PA-28 FG1000 EIS wiring
+        run: python3 aircraft/fleet-round/tools/round3/g500/test_eis_publisher.py
+
       - name: Run launcher, controls, FFB bridge and Qt tests
         env:
           QT_QPA_PLATFORM: offscreen
