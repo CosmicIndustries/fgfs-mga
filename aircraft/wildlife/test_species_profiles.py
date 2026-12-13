@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Validate source provenance and units in the ambient wildlife species registry."""
+import json
+from pathlib import Path
+import unittest
+
+REGISTRY = Path(__file__).with_name("species-profiles.json")
+
+
+class SpeciesProfileRegistryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.payload = json.loads(REGISTRY.read_text(encoding="utf-8"))
+
+    def test_registry_schema_and_species_ids(self):
+        self.assertEqual(self.payload["schema_version"], 1)
+        species = self.payload["species"]
+        identifiers = [item["species_id"] for item in species]
+        self.assertEqual(len(identifiers), len(set(identifiers)))
+        self.assertEqual(set(identifiers), {"passer_domesticus", "aeshna_juncea"})
+
+    def test_all_datasets_have_traceable_provenance(self):
+        allowed = {
+            "published_measurement",
+            "secondary_reproduction_of_published_measurement",
+            "published_kinematics_reproduced_in_computational_study",
+            "published_model_output",
+        }
+        for species in self.payload["species"]:
+            for dataset in species["datasets"]:
+                provenance = dataset["provenance"]
+                self.assertIn(provenance["type"], allowed)
+                self.assertTrue(provenance.get("url"))
+                self.assertTrue(
+                    provenance.get("doi")
+                    or provenance.get("original_source")
+                    or provenance.get("bibliographic_reference")
+                )
+
+    def test_flight_envelopes_remain_unset_until_properly_sourced(self):
+        for species in self.payload["species"]:
+            self.assertIsNone(species["flight_envelope_limits"])
+            self.assertEqual(species["flight_envelope_status"], "not_established")
+            self.assertGreater(len(species["not_yet_sourced"]), 0)
+
+    def test_sparrow_morphology_and_takeoff_data_keep_distinct_provenance(self):
+        species = next(
+            item for item in self.payload["species"]
+            if item["species_id"] == "passer_domesticus"
+        )
+        datasets = {item["dataset_id"]: item for item in species["datasets"]}
+        modern = datasets["crawford_2026_untagged_takeoff"]
+        self.assertEqual(modern["sample_size"], 82)
+        self.assertAlmostEqual(modern["body_mass_mean_kg"], 0.0246)
+        self.assertEqual(modern["wingbeat_frequency_mean_hz"], 22.4)
+        self.assertEqual(modern["wingbeat_frequency_95_ci_hz"], [21.9, 22.9])
+        legacy = datasets["savile_1957_table_reproduced_by_nasa"]
+        self.assertAlmostEqual(legacy["mass_kg"], 0.0276)
+        self.assertAlmostEqual(legacy["wing_area_m2"], 0.01)
+        self.assertEqual(
+            legacy["provenance"]["type"],
+            "secondary_reproduction_of_published_measurement",
+        )
+
+    def test_dragonfly_hover_kinematics_not_mislabeled_as_forward_flight(self):
+        species = next(
+            item for item in self.payload["species"]
+            if item["species_id"] == "aeshna_juncea"
+        )
+        kinematics = species["datasets"][0]
+        self.assertIn("hovering", kinematics["condition"].lower())
+        self.assertEqual(kinematics["wingbeat_frequency_hz"], 36.0)
+        self.assertEqual(kinematics["hindwing_lead_phase_deg"], 180.0)
+        self.assertEqual(kinematics["stroke_plane_angle_deg"], 60.0)
+        self.assertTrue(any("forward-flight" in item for item in species["not_yet_sourced"]))
+
+    def test_specific_power_is_explicitly_a_model_output(self):
+        species = next(
+            item for item in self.payload["species"]
+            if item["species_id"] == "aeshna_juncea"
+        )
+        power = species["datasets"][1]
+        self.assertEqual(power["mass_specific_power_w_per_kg"], 37.0)
+        self.assertEqual(power["provenance"]["type"], "published_model_output")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
