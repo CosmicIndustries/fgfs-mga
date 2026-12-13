@@ -36,4 +36,21 @@ saved_link="$(awk -F '\t' '$1=="replaced" {p=$3} END {print p}' "$BK/manifest")"
   echo "FAIL: symlink itself was not preserved" >&2
   exit 1
 }
-echo "Top-level installer destination backup tests passed."
+
+# The root installer validates all original backups before any undo operation.
+source <(sed -n '/^preflight_undo_manifest() {/,/^}/p' "$REPO/install.sh")
+UNDO_FIXTURE="$T/undo-fixture"
+mkdir -p "$UNDO_FIXTURE"
+printf 'original\n' > "$UNDO_FIXTURE/first-original"
+printf 'sentinel\n' > "$UNDO_FIXTURE/sentinel"
+printf 'replaced\t%s\t%s\n' "$T/targets/config" "$UNDO_FIXTURE/first-original" > "$UNDO_FIXTURE/valid.manifest"
+preflight_undo_manifest "$UNDO_FIXTURE/valid.manifest"
+printf 'replaced\t%s\t%s\n' "$T/targets/config" "$UNDO_FIXTURE/first-original" > "$UNDO_FIXTURE/missing.manifest"
+printf 'replaced\t%s\t%s\n' "$T/targets/link" "$UNDO_FIXTURE/missing-original" >> "$UNDO_FIXTURE/missing.manifest"
+if preflight_undo_manifest "$UNDO_FIXTURE/missing.manifest"; then
+  echo "FAIL: undo preflight accepted a missing later backup" >&2
+  exit 1
+fi
+[[ "$(cat "$UNDO_FIXTURE/sentinel")" == "sentinel" ]] || { echo "FAIL: preflight modified fixture files" >&2; exit 1; }
+[[ -f "$UNDO_FIXTURE/valid.manifest" && -f "$UNDO_FIXTURE/missing.manifest" ]] || { echo "FAIL: preflight modified manifest files" >&2; exit 1; }
+echo "Top-level installer undo preflight tests passed."
