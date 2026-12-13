@@ -69,6 +69,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--tilt-deg", type=float, default=0.0)
     parser.add_argument("--azimuth-step-deg", type=_azimuth_step, default=5)
     parser.add_argument("--udp-timeout-s", type=_positive_float, default=5.0)
+    parser.add_argument(
+        "--allow-paused-snapshot",
+        action="store_true",
+        help="allow one static packet when the simulator clock is paused; output is labelled PAUSED / STATIC",
+    )
     parser.add_argument("--size-px", type=int, choices=range(400, 2401), default=900)
     return parser
 
@@ -81,7 +86,10 @@ def main(argv=None) -> int:
     try:
         scenario = load_synthetic_scenario(args.scenario)
         with FlightGearUdpClient(port=args.udp_port, timeout_seconds=args.udp_timeout_s) as client:
-            snapshot = client.read_snapshot(timeout_seconds=args.udp_timeout_s)
+            snapshot = client.read_snapshot(
+                timeout_seconds=args.udp_timeout_s,
+                require_advancing_sim_time=not args.allow_paused_snapshot,
+            )
 
         max_range_m = args.range_km * 1000.0
         cells, config = prepare_scan_inputs(
@@ -101,6 +109,8 @@ def main(argv=None) -> int:
             own_altitude_m=snapshot.state.altitude_m,
             max_range_m=max_range_m,
             aircraft_snapshot_at_utc=snapshot.received_at_utc,
+            simulation_time_elapsed_s=snapshot.state.sim_time_elapsed_s,
+            simulation_time_advanced=snapshot.sim_time_advanced,
             size_px=args.size_px,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -115,7 +125,9 @@ def main(argv=None) -> int:
     print("SYNTHETIC TRAINING ONLY")
     print(f"Scenario: {scenario.scenario_id}")
     print(f"Source: {scenario.source} ({len(cells)} instructor-defined cells)")
-    print(f"Aircraft snapshot: {snapshot.received_at_utc}")
+    print(f"Aircraft snapshot received: {snapshot.received_at_utc}")
+    print(f"Simulator elapsed time: {snapshot.state.sim_time_elapsed_s:.3f}s")
+    print("Simulator clock advancing: " + ("yes" if snapshot.sim_time_advanced else "no (explicit paused snapshot)"))
     print(f"Loopback UDP receive wait: {snapshot.receive_wait_seconds:.3f}s")
     print(f"Sweep: {len(sweep)} cuts at {args.azimuth_step_deg}° spacing")
     print(f"Echo gates: {echo_count}")
