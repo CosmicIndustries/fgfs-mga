@@ -55,8 +55,8 @@ sleep 2
 # If hid-generic still owns this device, hand it to the newly loaded driver.
 if [[ -n "$DEV" ]] && [[ "$(basename "$(readlink -f "$DEV/driver" 2>/dev/null || true)")" != hid-universal-pidff ]]; then
   id="$(basename "$DEV")"
-  echo "$id" > /sys/bus/hid/drivers/hid-generic/unbind 2>/dev/null || true
-  echo "$id" > /sys/bus/hid/drivers/hid-universal-pidff/bind 2>/dev/null || true
+  echo "$id" > "$GENERIC_DRIVER/unbind" 2>/dev/null || true
+  echo "$id" > "$TEST_DRIVER/bind" 2>/dev/null || true
   sleep 2
 fi
 
