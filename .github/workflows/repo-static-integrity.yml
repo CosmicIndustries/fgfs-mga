@@ -44,6 +44,7 @@ jobs:
           mkdir -p "$model/Engines" "$model/Systems"
           cp aircraft/next-gen/f22/f22-cosmic.xml "$model/f22-cosmic.xml"
           cp aircraft/next-gen/f22/Engines/F119-PW-100-cosmic.xml "$model/Engines/F119-PW-100-cosmic.xml"
+          cp aircraft/next-gen/f22/Engines/direct.xml "$model/Engines/direct.xml"
 
       - name: Run F-22 ground, engine, trim, high-q, airstart, takeoff and performance tests
         run: python aircraft/next-gen/f22/tools/fdm_tests.py "$RUNNER_TEMP/f22-jsbsim-root" f22-cosmic
