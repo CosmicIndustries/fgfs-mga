@@ -3,7 +3,7 @@
 # Arrow G500 panel (arrow_panel.py), then ground-start each plane at KEZM, look down at the panel, take
 # FlightGear's own screenshot, record frame rate, memory and every FG1000/G500/G5/Nasal error in the log.
 L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; S=$R/panel-status.txt; port=5511
-LOCK_TOKEN="fleet-models pid=$ started=$(date +%s)"
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; lp=
 cleanup() {
   if [ -n "$lp" ]; then
