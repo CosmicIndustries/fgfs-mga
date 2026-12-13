@@ -203,6 +203,54 @@ def pitch_trim_response(
     )
 
 
+def pitch_trim_initial_condition_grid(
+    altitude_ft: float, mach: float, requested_throttle: float
+) -> None:
+    """Probe pitch trim at the saved IC state used by FGTrim::Axis::Run.
+
+    FGTrim::Axis::Run reinitializes from its saved FGInitialCondition before
+    every state evaluation. This probe intentionally does not use the later
+    post-spool live attitude/alpha as its starting point.
+    """
+    f = make_fdm(altitude_ft, mach)
+    for engine in range(2):
+        f[f"fcs/throttle-cmd-norm[{engine}]"] = requested_throttle
+    f.set_trim_status(True)
+    f.suspend_integration()
+    f.run()
+    print(
+        "PITCH-TRIM-IC-BASE "
+        f"alt={altitude_ft:.0f}ft throttle={requested_throttle:.3f} "
+        f"ic_alpha={value(f, 'ic/alpha-deg'):+.3f} "
+        f"alpha={value(f, 'aero/alpha-deg'):+.3f} "
+        f"qbar={value(f, 'aero/qbar-psf'):.1f} "
+        f"mach={value(f, 'velocities/mach'):.4f} "
+        f"udot={value(f, 'accelerations/udot-ft_sec2'):+.4f} "
+        f"wdot={value(f, 'accelerations/wdot-ft_sec2'):+.4f} "
+        f"qdot={value(f, 'accelerations/qdot-rad_sec2'):+.6f} "
+        f"dt={value(f, 'simulation/dt'):.8f} "
+        f"trim_status={int(f.get_trim_status())} "
+        f"fcs_trimming={value(f, 'fcs/trimming'):.1f}",
+        flush=True,
+    )
+    for command in (-0.02, -0.01, -0.005, 0.0, 0.0025, 0.005, 0.01, 0.02):
+        f["fcs/pitch-trim-cmd-norm"] = command
+        f.run()
+        print(
+            "PITCH-TRIM-IC "
+            f"throttle={requested_throttle:.3f} command={command:+.5f} "
+            f"alpha={value(f, 'aero/alpha-deg'):+.3f} "
+            f"qbar={value(f, 'aero/qbar-psf'):.1f} "
+            f"qdot={value(f, 'accelerations/qdot-rad_sec2'):+.6f} "
+            f"el_total={value(f, 'fcs/el-total'):+.5f} "
+            f"el_scale={value(f, 'fcs/el-reg-scale'):+.5f} "
+            f"elevator_sel={value(f, 'fcs/elevator-sel'):+.5f}",
+            flush=True,
+        )
+    f.set_trim_status(False)
+    f.resume_integration()
+
+
 def pitch_trim_axis_grid(
     altitude_ft: float, mach: float, requested_throttle: float
 ) -> None:
@@ -335,6 +383,16 @@ def main():
                     f"command={command:+.3f}: {type(exc).__name__}: {exc}",
                     flush=True,
                 )
+    print("PITCH-TRIM AXIS GRID AT SAVED INITIAL CONDITIONS:", flush=True)
+    for throttle in (0.75, 0.97):
+        try:
+            pitch_trim_initial_condition_grid(3000, 1.15, throttle)
+        except Exception as exc:
+            print(
+                f"PITCH-TRIM-IC ERROR throttle={throttle:.3f}: "
+                f"{type(exc).__name__}: {exc}",
+                flush=True,
+            )
     print("COUPLED-STATE PITCH-TRIM AXIS GRID (post-spool operating point):", flush=True)
     for throttle in (0.75, 0.97):
         try:
