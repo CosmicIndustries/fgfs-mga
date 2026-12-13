@@ -78,8 +78,9 @@ The bundled strength test is deliberately conservative:
 python3 ffb-driver/ff-strength-test.py
 ```
 
-It defaults to 10% gain and scales both the individual effect parameters and
-the device master gain. Values above 25% require `--allow-high-force`, an
+It defaults to 10% gain and scales the individual effect parameters without
+changing the device-wide master gain (which evdev does not expose a portable
+readback for, so it cannot be safely restored). Values above 25% require `--allow-high-force`, an
 interactive terminal, and an exact typed confirmation. Do not use a high-force
 setting until the low-force checks are stable and the stick can be stopped
 immediately.
