@@ -43,6 +43,15 @@ STAGE="${ORTHO}-dds-staging"
 }
 [[ -f "$STAGE/.done" ]] || { echo "FAIL: success marker missing after complete stage" >&2; exit 1; }
 
+# Re-running make must refresh a staged DDS when its source PNG changes.
+sleep 1
+printf 'png-two-updated\n' > "$ORTHO/tiles/two tile.png"
+PATH="$BIN:$PATH" ORTHO_DIR="$ORTHO" bash "$SCRIPT" make >/dev/null
+[[ "$(cat "$STAGE/tiles/two tile.dds")" == "png-two-updated" ]] || {
+  echo "FAIL: changed source PNG left stale staged DDS output" >&2
+  exit 1
+}
+
 # A conflicting existing DDS blocks the entire installation before any copy.
 printf 'user-owned DDS\n' > "$ORTHO/tiles/one.dds"
 if PATH="$BIN:$PATH" ORTHO_DIR="$ORTHO" bash "$SCRIPT" on >/dev/null 2>&1; then
