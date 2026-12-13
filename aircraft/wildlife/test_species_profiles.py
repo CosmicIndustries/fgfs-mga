@@ -185,7 +185,10 @@ class SpeciesProfileRegistryTests(unittest.TestCase):
             item for item in self.payload["species"]
             if item["species_id"] == "aeshna_juncea"
         )
-        power = species["datasets"][1]
+        power = next(
+            item for item in species["datasets"]
+            if item["dataset_id"] == "sun_lan_2004_hovering_model_parameters_and_output"
+        )
         self.assertEqual(power["mass_specific_power_w_per_kg"], 37.0)
         self.assertEqual(power["model_stroke_amplitude_phi_deg"], 69.0)
         self.assertEqual(power["model_stroke_plane_angle_deg"], 52.0)
