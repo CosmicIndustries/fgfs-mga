@@ -125,8 +125,10 @@ class WingPitchFlipTests(unittest.TestCase):
         self.assertEqual(up.stroke_direction, "upstroke")
         self.assertEqual(down.physical_pitch_deg, 52.0)
         self.assertEqual(up.physical_pitch_deg, 172.0)
-        self.assertEqual(down.geometric_angle_of_attack_deg, 52.0)
-        self.assertEqual(up.geometric_angle_of_attack_deg, 8.0)
+        self.assertEqual(down.acute_plane_angle_deg, 52.0)
+        self.assertEqual(up.acute_plane_angle_deg, 8.0)
+        self.assertEqual(down.signed_angle_of_attack_deg, 52.0)
+        self.assertEqual(up.signed_angle_of_attack_deg, 8.0)
         self.assertEqual(down.pitch_rate_deg_s, 0.0)
         self.assertEqual(up.pitch_rate_deg_s, 0.0)
 
@@ -152,12 +154,29 @@ class WingPitchFlipTests(unittest.TestCase):
         self.assertAlmostEqual(fore.sample(0.0).pitch_rate_deg_s,
                                -hind.sample(0.0).pitch_rate_deg_s, places=8)
 
-    def test_aoa_remains_acute_during_physical_pitch_flip(self):
+    def test_signed_attack_angle_uses_the_active_stroke_branch_during_flip(self):
+        profile = self.profile()
+        # At the up-to-down reversal midpoint, the physical chord pitch is
+        # between its up/down endpoints. The branch changes at the reversal.
+        reversal = profile.sample(0.0)
+        self.assertEqual(reversal.stroke_direction, "downstroke")
+        self.assertAlmostEqual(reversal.physical_pitch_deg, 112.0)
+        self.assertAlmostEqual(reversal.acute_plane_angle_deg, 68.0)
+        self.assertAlmostEqual(reversal.signed_angle_of_attack_deg, 112.0)
+
+        # The opposite reversal is down-to-up, so its signed branch is 180-psi.
+        opposite = profile.sample(profile.cycle_period_seconds / 2.0)
+        self.assertEqual(opposite.stroke_direction, "upstroke")
+        self.assertAlmostEqual(opposite.physical_pitch_deg, 112.0)
+        self.assertAlmostEqual(opposite.acute_plane_angle_deg, 68.0)
+        self.assertAlmostEqual(opposite.signed_angle_of_attack_deg, 68.0)
+
+    def test_acute_plane_angle_remains_acute_during_physical_pitch_flip(self):
         profile = self.profile()
         for index in range(101):
             state = profile.sample(profile.rotation_duration_seconds * index / 100.0)
-            self.assertGreaterEqual(state.geometric_angle_of_attack_deg, 0.0)
-            self.assertLessEqual(state.geometric_angle_of_attack_deg, 90.0)
+            self.assertGreaterEqual(state.acute_plane_angle_deg, 0.0)
+            self.assertLessEqual(state.acute_plane_angle_deg, 90.0)
 
     def test_out_of_paper_grid_and_invalid_profiles_are_rejected(self):
         with self.assertRaises(ValueError):
