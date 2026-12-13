@@ -9,6 +9,7 @@ OUT=$HOME/cosmic-fleet/round4/test-$P
 mkdir -p "$OUT"; rm -f "$OUT"/*.png "$OUT"/*.log
 NAS=$HOME/.fgfs/Aircraft/$A/Nasal/ag.nas
 L=/tmp/fgfs-board.lock
+LOCK_TOKEN="fleet-models pid=$BASHPID started=$(date +%s)"
 LOCK_OWNED=0; FG_PID=; BACKUP_OK=0; BACKUP=; H=; CONF=
 cleanup() {
   if [ -n "$FG_PID" ]; then
@@ -21,14 +22,14 @@ cleanup() {
   [ -n "$H" ] && rm -rf "$H"
   [ -n "$CONF" ] && rm -f "$CONF"
   [ -n "$BACKUP" ] && rm -f "$BACKUP"
-  if [ "$LOCK_OWNED" = 1 ] && grep -q '^fleet-models ' "$L"; then rm -f "$L"; fi
+  if [ "$LOCK_OWNED" = 1 ] && [ "$(cat "$L" 2>/dev/null)" = "$LOCK_TOKEN" ]; then rm -f "$L"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 for i in $(seq 1 20); do
-  if ( set -o noclobber; echo "fleet-models $(date +%T)" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
+  if ( set -o noclobber; printf '%s\n' "$LOCK_TOKEN" > "$L" ) 2>/dev/null; then LOCK_OWNED=1; break; fi
   sleep 1
 done
 if [ "$LOCK_OWNED" != 1 ]; then echo LOCK_HELD > "$OUT/status"; exit 1; fi
