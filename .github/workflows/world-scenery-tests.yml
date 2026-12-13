@@ -3,6 +3,7 @@ name: High-altitude world and forest LOD tests
 on:
   push:
     branches:
+      - "main"
       - "audit/**"
     paths:
       - "world/scenery/**"
