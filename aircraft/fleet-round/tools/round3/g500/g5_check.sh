@@ -7,7 +7,15 @@ L=/tmp/fgfs-board.lock; R=~/cosmic-fleet/round3; G=$R/g5check; port=5511
 mkdir -p $G; S=$G/status.txt
 echo "waiting for the arrow flight test $(date +%T)" > $S
 while pgrep -f "ft_probe4.py 5511 arrow" >/dev/null; do sleep 10; done
-pkill -TERM -x fgfs; sleep 6; pkill -KILL -x fgfs; sleep 3
+# The preceding test should have stopped its own process group. Never kill an arbitrary FlightGear instance.
+for i in $(seq 1 30); do
+  pgrep -x fgfs >/dev/null || break
+  sleep 1
+done
+if pgrep -x fgfs >/dev/null; then
+  echo "ABORT: fgfs is still running; refusing to kill an unrelated FlightGear instance" >> "$S"
+  exit 1
+fi
 echo "fleet-models $(date +%T)" > $L            # ours already (queue13 held it); keep it for this check
 echo "lock $(date +%T)" >> $S
 for n in archer arrow; do
