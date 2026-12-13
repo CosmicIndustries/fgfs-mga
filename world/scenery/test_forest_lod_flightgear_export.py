@@ -142,7 +142,7 @@ class FlightGearForestExportTests(unittest.TestCase):
 
     def test_large_tiles_must_be_subdivided(self):
         huge = TileBounds(0.0, 0.0, 25000.0, 25000.0)
-        with self.assertRaisesRegex(ValueError, "exceeds 20 km"):
+        with self.assertRaisesRegex(ValueError, "exceeds 8 km"):
             export_flightgear_forest_tile(
                 make_patch(),
                 huge,
@@ -177,7 +177,7 @@ class FlightGearForestExportTests(unittest.TestCase):
             self.assertTrue(second)
             lines = stg.read_text(encoding="utf-8").splitlines()
             self.assertEqual(sum(line.startswith("OBJECT_STATIC") for line in lines), 2)
-            self.assertTrue((directory / "forest-canopy.png").exists() is False)
+            self.assertTrue(any(path.suffix == ".png" for path in directory.iterdir()))
             self.assertTrue(any(path.suffix == ".ac" for path in directory.iterdir()))
 
 
