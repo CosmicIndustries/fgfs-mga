@@ -280,7 +280,8 @@ def export_flightgear_forest_tile(
     prefix = f"forest_{patch_key}_{digest}"
     texture = _make_canopy_texture(int(digest, 16))
 
-    texture_name = f"{prefix}_canopy.png"\n    files: dict[str, str | bytes] = {texture_name: texture}
+    texture_name = f"{prefix}_canopy.png"
+    files: dict[str, str | bytes] = {texture_name: texture}
     stg_lines = []
     face_counts = {}
 
