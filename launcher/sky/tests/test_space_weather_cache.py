@@ -58,6 +58,18 @@ class SpaceWeatherCacheTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), before)
             self.assertFalse(list(cache.glob(".kp.json-*")))
 
+    def test_malformed_http_200_keeps_recent_known_good_cache(self):
+        with tempfile.TemporaryDirectory() as td:
+            cache = pathlib.Path(td)
+            path = cache / "kp.json"
+            path.write_bytes(GOOD)
+            old = time.time() - 3600
+            os.utime(path, (old, old))
+            before = path.read_bytes()
+            self.run_script(cache, b"<html>upstream error page</html>")
+            self.assertEqual(path.read_bytes(), before)
+            self.assertFalse(list(cache.glob(".kp.json-*")))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
