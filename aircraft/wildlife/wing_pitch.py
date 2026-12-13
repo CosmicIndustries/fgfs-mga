@@ -174,6 +174,19 @@ class WingPitchFlipProfile:
         provenance = pitch_model.get("provenance", {})
         if provenance.get("doi") != "10.1242/jeb.01852":
             raise ValueError("pitch-flip parameters do not identify Wang and Sun (2005)")
+        frequency_provenance = pitch_model.get("frequency_provenance", {})
+        if frequency_provenance.get("type") != "published_measurement_reused_as_model_input":
+            raise ValueError("pitch-flip frequency must retain its measurement provenance")
+        if frequency_provenance.get("source_dataset_id") != "norberg_1975_kinematics_used_by_sun_lan_2004":
+            raise ValueError("pitch-flip frequency must point to the Norberg kinematics dataset")
+        frequency_hz = float(pitch_model["wingbeat_frequency_hz"])
+        source_frequency_hz = float(frequency_provenance.get("source_value_hz", float("nan")))
+        if (
+            not math.isfinite(frequency_hz)
+            or not math.isfinite(source_frequency_hz)
+            or not math.isclose(frequency_hz, source_frequency_hz, rel_tol=0.0, abs_tol=1e-12)
+        ):
+            raise ValueError("pitch-flip frequency and cited Norberg measurement disagree")
 
         table = DragonflyForwardFlightCfdTable.from_registry(registry_path)
         estimate = table.estimate(
@@ -188,7 +201,7 @@ class WingPitchFlipProfile:
             species_id=estimate.species_id,
             dataset_id=estimate.dataset_id,
             wing=wing,
-            frequency_hz=float(pitch_model["wingbeat_frequency_hz"]),
+            frequency_hz=frequency_hz,
             alpha_downstroke_deg=estimate.downstroke_angle_of_attack_deg,
             alpha_upstroke_deg=estimate.upstroke_angle_of_attack_deg,
             reference_speed_u_mps=pitch_model["reference_speed_u_mps"],
