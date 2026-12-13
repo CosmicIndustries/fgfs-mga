@@ -222,34 +222,93 @@ def takeoff():
 
 
 def cruise():
-    """Holds the cruise altitude and Mach with an autothrottle; reports fuel burn and range/endurance."""
+    """Hold cruise and require a continuous stabilized window, not just a final sample."""
     alt, M = SPEC["cruise"]
-    f = air(alt, mach=M, thr=0.7); ok_trim = trim(f); ap = AP()
-    if NAME == "sr72": throttle(f, 0.0, scram=0.6)
-    t0 = f.get_sim_time(); thr = 0.7 if NAME != "sr72" else 0.6; ff = []
+    f = air(alt, mach=M, thr=0.7)
+    ok_trim = trim(f)
+    ap = AP()
+    if NAME == "sr72":
+        throttle(f, 0.0, scram=0.6)
+    t0 = f.get_sim_time()
+    thr = 0.7 if NAME != "sr72" else 0.6
+    ff = []
+    samples = []
+    next_sample = t0 + 121.0
     while f.get_sim_time() < t0 + 240:
         err = M - f["velocities/mach"]
         thr = max(0.0, min(0.98, thr + 0.02 * err * 10 * (1 / 120)))
-        if NAME == "sr72": throttle(f, 0.0, scram=thr)
-        else: throttle(f, thr)
+        if NAME == "sr72":
+            throttle(f, 0.0, scram=thr)
+        else:
+            throttle(f, thr)
         ap(f, alt=alt)
-        if f.get_sim_time() > t0 + 120:
-            ff.append(sum(f["propulsion/engine[%d]/fuel-flow-rate-pps" % i] for i in range(NENG)))
+        now = f.get_sim_time()
+        if now + 1e-9 >= next_sample:
+            samples.append((
+                now - t0,
+                f["velocities/mach"],
+                f["position/h-sl-ft"],
+                f["aero/qbar-psf"],
+            ))
+            next_sample += 1.0
+            ff.append(sum(
+                f["propulsion/engine[%d]/fuel-flow-rate-pps" % i]
+                for i in range(NENG)
+            ))
+    steady = evaluate_steady_window(samples)
+    if not ok_trim:
+        return report("cruise %d ft Mach %.2f" % (alt, M), False,
+                      "initial trim failed; cruise performance result is inadmissible")
+    if steady is None:
+        return report("cruise %d ft Mach %.2f" % (alt, M), False,
+                      "no continuous 60 s stabilized window: Mach span/drift, altitude drift, "
+                      "dynamic-pressure span or sample coverage exceeded the strict criteria")
+
+    mach_error = abs(steady["mean_mach"] - M)
+    altitude_error = abs(steady["mean_altitude_ft"] - alt)
+    within_reference = mach_error <= 0.03 and altitude_error <= 500.0 and thr < 0.97
+    stable_summary = (
+        "steady Mach %.3f (target %.3f), altitude %.0f ft (target %d), "
+        "window %.0f s, Mach span %.4f, Mach drift %.5f/min, "
+        "altitude drift %.1f ft/min, qbar span %.2f%%" % (
+            steady["mean_mach"], M, steady["mean_altitude_ft"], alt,
+            steady["duration_s"], steady["mach_span"],
+            steady["mach_drift_per_min"], steady["altitude_drift_fpm"],
+            100 * steady["qbar_relative_span"],
+        )
+    )
+
     if NAME == "x57":
-        kw = sum(f["propulsion/engine[%d]/thrust-lbs" % i] for i in range(NENG)) * f["velocities/vtrue-fps"] / 0.82 / 737.6
+        kw = sum(
+            f["propulsion/engine[%d]/thrust-lbs" % i]
+            for i in range(NENG)
+        ) * f["velocities/vtrue-fps"] / 0.82 / 737.6
         hours = 47.0 / (kw / 0.90)
-        ok = ok_trim and abs(f["velocities/mach"] - M) < 0.01 and abs(f["position/h-sl-ft"] - alt) < 300 and thr < 0.97
-        return report("cruise %d ft %.0f kt" % (alt, f["velocities/vtrue-kts"]), ok,
-                      "holds it at %.0f%% power, %.0f kW at the shafts; the 47 kWh usable battery lasts about %.0f min (no climb or reserve)" % (
-                          100 * thr, kw, hours * 60))
-    pph = 3600 * sum(ff) / len(ff)
+        return report(
+            "cruise %d ft %.0f kt" % (alt, f["velocities/vtrue-kts"]),
+            None,
+            stable_summary + (
+                "; estimated shaft power %.0f kW and nominal battery time %.0f min "
+                "(BLOCKED as performance acceptance: model has no validated SOC/depletion, "
+                "thermal limits or reserve model)" % (kw, hours * 60)
+            ),
+        )
+
+    pph = 3600 * sum(ff) / max(len(ff), 1)
     fuel = sum(t[1] for t in SPEC["mass"]["tanks"])
-    tas_kt = f["velocities/vtrue-kts"]
+    tas_kt = steady["mean_mach"] * 661.478 if alt <= 36000 else f["velocities/vtrue-kts"]
     hours = 0.85 * fuel / max(pph, 1)
-    ok = ok_trim and abs(f["velocities/mach"] - M) < 0.03 and abs(f["position/h-sl-ft"] - alt) < 500 and thr < 0.97
-    return report("cruise %d ft Mach %.2f" % (alt, M), ok,
-                  "holds it at %.0f%% throttle, %.0f lb/h; with 85%% of %.0f lb fuel: about %.1f h, %.0f nm (no climb or reserve)" % (
-                      100 * thr, pph, fuel, hours, hours * tas_kt))
+    ok = within_reference
+    return report(
+        "cruise %d ft Mach %.2f" % (alt, M),
+        ok,
+        stable_summary + (
+            "; throttle %.1f%%, fuel flow %.0f lb/h, 85%% usable-fuel estimate "
+            "%.1f h / %.0f nm (no climb or reserve)" % (
+                100 * thr, pph, hours, hours * tas_kt
+            )
+        ),
+    )
 
 
 def top():
