@@ -11,6 +11,7 @@ FlightGear 2024.1.7 set up for flight-training practice on a ROCK 5B+ (RK3588, a
 | `aeonwave/` | Fixes to the AeonWave sound library (adalinbv/aax): the NEON mixer that muted 3D sounds, and the WAV reader that crashed on tagged files. (A first fix for Red Griffin voices playing 2.4x slow left FlightGear silent and was withdrawn; the slow voice is still open.) |
 | `simgear/` | SimGear AeonWave sound-manager fixes for Red Griffin ATC voices: a released source counts as stopped, so there's no "unknown source id" flood, and the mixer stops cleanly at exit. |
 | `engen/` | EnGen: reads an engine's RPM, firing evenness and harmonic "genome" from a real recording and rebuilds the sound from it, with known-answer tests; plus the SimGine powerplant design. See `engen/README.md`. |
+| `launcher/addons/mga-fdlas/` | The FDLAS recorder and landing monitor: records every flight as FDLAS telemetry in `~/.fgfs/Export/fdlas/` and shows live g, rates and your last takeoff and landing (Ctrl-L). The analysis is in [Open-FOQA](https://github.com/CosmicIndustries/Open-FOQA). See its README. |
 | `ffb-driver/` | Force feedback for the Saitek Cyborg Evo Force on a kernel without `CONFIG_HID_PID`. Pinned source bootstrap, local driver patches, build/install/test scripts and [the reproducible FFB build guide](ffb-driver/README.md). |
 
 ## Quick start: a fresh board
@@ -33,6 +34,7 @@ What's where once it's installed:
 | `~/.local/bin/fgfs-mga` | the launcher (`fgfs-mga --launcher` opens FlightGear's launcher window with the MGA pages) |
 | `~/.local/share/fgfs-mga/tools/` | the tools behind `fgfs-mga gui`, `controller`, `controls`, `ffb`, `joystick-test`, `event-input`, `update`, `scenery-audit`, `aeonwave-test`, plus the TerraSync and ArcGIS scenery downloaders and `fgfs-mga-photo-dds` (compressed photo scenery) and `fgfs-mga-photo-season-fix` (see Photo scenery below) |
 | `~/.fgfs/fgfs-mga-addons/mga-launcher-extras/` | the add-on the launcher's Assists & start state options use |
+| `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-fdlas/` | the FDLAS recorder and landing monitor (Ctrl-L); recordings go to `~/.fgfs/Export/fdlas/` |
 | `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-checklist/` | the in-flight checklist (Ctrl-K, or the Checklist menu): lines go green as you set each control |
 | `~/.config/fgfs-mga/config` | your settings (never overwritten) |
 | `~/.config/flightgear-rock5b/` | the low / balanced / visual / performance profiles for `fgfs-mga gui` |
