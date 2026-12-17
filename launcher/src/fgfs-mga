@@ -61,6 +61,7 @@
 #       --no-sky            FlightGear's own sky and haze (leave out the fgfs-mga sky overlay)
 #       --no-live-sky       no live space weather (aurora from NOAA's Kp index) and no satellites
 #       --no-satellites     no satellites in the night sky (SATELLITES setting)
+#       --no-winds-aloft    FlightGear's own upper winds, not NOAA's forecast (WINDS_ALOFT setting)
 #       --no-terrasync      don't download scenery
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
@@ -118,6 +119,10 @@ LIVE_SKY=1                          # with the sky overlay: aurora from the live
 SATELLITES="visual,stations"        # with the sky overlay and LIVE_SKY: real satellites in the night sky, from
                                     #   CelesTrak's public orbital elements (these groups; add ",starlink" for
                                     #   thousands more). Fetched at most every 12 h; offline: the last copy. "" = off
+WINDS_ALOFT="all,alaska,hawaii"     # with the sky overlay and live weather: the winds above the ground layer from
+                                    #   NOAA's winds aloft forecast (aviationweather.gov regions) for the nearest US
+                                    #   stations, in place of FlightGear's turned-and-scaled surface wind. Fetched at
+                                    #   most hourly; used only inside the forecast's valid window. "" = off
 DEVELOPER=0                         # 1 = FlightGear developer mode (shows developer alerts, e.g. one
                                     #     "texture size not a power-of-two" line per GUI image)
 FFB="auto"                          # force feedback bridge: auto = on when the Evo Force has its force-feedback
@@ -886,6 +891,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-sky)      SKY=0 ;;
     --no-live-sky) LIVE_SKY=0 ;;
     --no-satellites) SATELLITES="" ;;
+    --no-winds-aloft) WINDS_ALOFT="" ;;
     --fullscreen)  FULLSCREEN=1 ;;
     --window)      need "$@"; WINDOW="$2"; shift ;;
     --fps)         FPS=1 ;;
@@ -1080,6 +1086,20 @@ if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
         ARGS+=("--prop:/nasal/mgasats/file=$SKY_OVERLAY/mga-satellites.nas")
         for a in $sat; do ARGS+=("$a"); done
         [[ "$sat" == *count=* ]] && { n="${sat#*count=}"; PHOTO="$PHOTO, ${n%% *} satellites"; }
+      fi
+    fi
+    # Winds aloft from NOAA's forecast (the FB bulletins) in place of FlightGear's guess from the surface
+    # wind. mga-winds.nas does nothing unless live weather is on and the sim time is inside the forecast's
+    # valid window, and leaves a launcher "Winds aloft" choice alone.
+    if [[ -n "$WINDS_ALOFT" && -f "$SKY_OVERLAY/mga-winds.nas" && -f "$SKY_OVERLAY/winds-aloft.py" ]]; then
+      WIND_FILE="$FG_HOME_DIR/Export/mga-winds-aloft.txt"
+      if (( DRY )); then wa="--prop:/environment/mga-winds/file=$WIND_FILE"
+      else wa="$(timeout 25 python3 "$SKY_OVERLAY/winds-aloft.py" "$HOME/.cache/fgfs-mga" "$WIND_FILE" "$WINDS_ALOFT" 2>/dev/null)" || wa=""
+      fi
+      if [[ -n "$wa" ]]; then
+        ARGS+=("--prop:/nasal/mgawinds/file=$SKY_OVERLAY/mga-winds.nas")
+        for a in $wa; do ARGS+=("$a"); done
+        [[ "$wa" == *station-count=* ]] && PHOTO="$PHOTO, NOAA winds aloft"
       fi
     fi
   else

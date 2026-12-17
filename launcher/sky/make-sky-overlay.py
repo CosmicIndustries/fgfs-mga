@@ -16,7 +16,9 @@ OUT/fgdata-version matches FG_ROOT/version (--no-sky or SKY=0 in the config leav
  - New: the Earth below you above 190,000 ft (mga-globe.nas): Models/mga-globe/ is FlightGear's own Earthview
    globe (tiles and textures linked from FG_ROOT) with Effects/mga-planet.eff, a copy of Effects/planet.eff
    whose haze reads /environment/mga-globe/visibility-m instead of the weather's ground visibility.
-GPL-2.0-or-later, like the FlightGear shaders."""
+ - New: NOAA winds aloft (mga-winds.nas, winds-aloft.py): copied in like the others; no data files.
+GPL-2.0-or-later, like the FlightGear shaders.
+"""
 import os, sys, pathlib, tempfile
 home = pathlib.Path.home()
 root = (pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else home / ".fgfs/fgdata_2024_1").resolve()
@@ -293,7 +295,8 @@ texts["Effects/skydome.eff"] = skydome_eff((root / "Effects/skydome.eff").read_t
 texts.update(NEW)
 texts.update(satellite_files())
 texts.update(globe_files())
-for extra in ("space-weather.py", "mga-aurora.nas", "satellites.py", "mga-satellites.nas", "mga-globe.nas"):   # live aurora, run by fgfs-mga (LIVE_SKY)
+for extra in ("space-weather.py", "mga-aurora.nas", "satellites.py", "mga-satellites.nas", "mga-globe.nas",
+              "winds-aloft.py", "mga-winds.nas"):   # live aurora, run by fgfs-mga (LIVE_SKY)
     src = pathlib.Path(__file__).resolve().parent / extra
     if src.exists():
         texts[extra] = src.read_text()

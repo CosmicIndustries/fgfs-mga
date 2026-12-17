@@ -39,6 +39,12 @@ FlightGear already ships a textured Earth (Earthview). fgfs-mga places it the sa
 ## 2026-12-17: daylight stars left for a SimGear patch
 SimGear's stars.cxx decides star brightness from the sun's height only and hands the GPU no magnitudes, so no overlay can show stars by day; it needs a C++ change, which this sky round does not make.
 
+## 2026-12-17: NOAA winds aloft in place of FlightGear's guess (user said yes)
+With live weather FlightGear makes the upper winds by turning and scaling the METAR surface wind by fixed amounts per layer. The user said yes (thumbs-up, Dec 17) to replacing that with the National Weather Service winds aloft forecast, although it changes FlightGear's weather rather than an aircraft. Only the aloft winds change, only with live weather on and inside the forecast's own valid window, and a launcher "Winds aloft" choice is left alone; `--no-winds-aloft` gives FlightGear's guess back.
+
+## 2026-12-17: winds aloft fill FlightGear's five aloft entries around the aircraft
+FlightGear reads its aloft table once at start, so the number of entries can't grow afterwards. The five entries hold the five forecast levels around the aircraft's altitude and move as it climbs or descends; between two forecast levels FlightGear interpolates linearly, which is how the forecast is read anyway. Stations: the nearest three within 250 nm, inverse distance squared on the wind vector. FlightGear's own rate limit on wind changes (0.5 ft/s per second per component, `Environment/interpolator.xml`) still smooths what the aircraft feels.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.
