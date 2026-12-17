@@ -24,6 +24,13 @@ var main = func(addon) {
     var set = setprop;
     var go = func(p) { phase = p; log.setValue("phase", p); logprint(LOG_ALERT, "lessons-test: phase ", p, " at t=", getprop("/sim/time/elapsed-sec")); };
 
+    # Report what the coach key is bound to once FlightGear has merged the add-on keys.
+    var k = props.globals.getNode("/input/keyboard/key[4]");
+    var kb = k != nil ? k.getNode("binding") : nil;
+    logprint(LOG_ALERT, "lessons-test: key4 name=", k != nil ? k.getValue("name") : "none",
+             " command=", kb != nil ? kb.getValue("command") : "none",
+             " script=", kb != nil ? (kb.getValue("script") or "") : "");
+
     var rollTo = func(target) {
         var e = target - (getprop("/orientation/roll-deg") or 0);
         set("/controls/flight/aileron", clamp(0.04 * e - 0.015 * (getprop("/orientation/roll-rate-degps") or 0), -0.6, 0.6));

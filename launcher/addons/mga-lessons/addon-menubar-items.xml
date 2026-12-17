@@ -9,7 +9,7 @@
             <label>Lessons</label>
             <enabled type="bool">true</enabled>
             <item>
-                <label>Lesson coach (Ctrl-E)</label>
+                <label>Lesson coach (Ctrl-D)</label>
                 <binding><command>nasal</command><script>mgaLessons.toggle();</script></binding>
             </item>
             <item>

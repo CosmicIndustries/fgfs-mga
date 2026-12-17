@@ -4,11 +4,12 @@ _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries b
 
 ## 2026-12-17 (training lessons, branch `training-lessons`)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `c7ea0cb` (`main`).
-- New add-on `launcher/addons/mga-lessons` 0.1.0 (scored training lessons with a live coach, Ctrl-E and a **Lessons** menu):
+- New add-on `launcher/addons/mga-lessons` 0.1.0 (scored training lessons with a live coach, Ctrl-D and a **Lessons** menu):
   - `lessons/warrior-pattern-kezm.xml`: one left-hand traffic pattern in the PA-28-161 Warrior, graded on Vy 79 KIAS +10/-5 in the climb (MGA Warrior checklist, ACS PA.IV.A.S13), the crosswind turn within 300 ft of pattern altitude and 1/2 mile past the runway (AIM 4-3-3), pattern altitude 1,000 ft AGL +/-100 and steady speed +/-10 kt on downwind (AIM 4-3-3, ACS PA.III.B.S5), 70 KIAS +10/-5 on final (MGA checklist, ACS), touchdown on or up to 400 ft past the 1,000-ft aim point and mains first (ACS). Side drift, centerline offset, sink rate, bounces and peak g are shown, not graded. KEZM 2/20, left traffic, field 303 ft (FAA data via AirNav, effective 2026-11-26).
   - `lessons/straight-and-level.xml`: 10-minute cruise drill graded on ACS PA.VIII.A.S2 (+/-200 ft, +/-20 deg, +/-10 kt) with live coaching for slow drift (smoothed climb rate and heading creep; bank first, then pitch/trim, heading, speed).
   - `Nasal/score.nas` (pure scoring, cues, JSON), `Nasal/engine.nas` (lesson files, phase tracking in the runway frame, grading, result files), `Nasal/coach.nas` (window). Reads the property tree only.
   - Results: `$FG_HOME/Export/mga-lessons/<stamp>-<lesson>.json` (schema `mga-lesson-result/1`) and `history.jsonl` (one line per lesson; for career mode). `tools/lesson_report.py` prints a debrief, `--history`, `--json`, `--check`.
+  - Coach key is **Ctrl-D** (moved from Ctrl-E on 2026-12-17: the flight bag in PR #21 binds Ctrl-E). Ctrl-D is free in FlightGear 2024.1 and on every open fgfs-mga branch; the contract test and the headless test check it.
   - Uses the FDLAS landing monitor's numbers for the same touchdown when mga-fdlas is loaded (draft PR #17); measures them itself otherwise.
   - Your own lessons: XML files in `$FG_HOME/Export/mga-lessons/lessons/` (same id replaces a built-in one).
 - `launcher/src/fgfs-mga` 1.4.0 -> 1.5.0: `--lesson ID` / `--lesson=ID` starts a lesson when the sim is ready; `mga-lessons` added to the default `ADDONS`. `launcher/install-fgfs-mga.sh` regenerated with `launcher/build.sh`. `install.sh` installs the add-on to `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/`.

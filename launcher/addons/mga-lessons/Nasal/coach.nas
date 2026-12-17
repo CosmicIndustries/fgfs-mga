@@ -1,4 +1,4 @@
-# mga-lessons coach window (Ctrl-E): the lesson list, live targets and cues while you fly, and the
+# mga-lessons coach window (Ctrl-D): the lesson list, live targets and cues while you fly, and the
 # debrief afterwards. GPL-2.0-or-later.
 
 var CW = 460;
@@ -24,7 +24,7 @@ var f1 = func(v, tenths) { return v == nil ? "--" : sprintf(tenths ? "%.1f" : "%
 
 var build = func {
     var x = getprop("/sim/startup/xsize") or 1280;
-    win = canvas.Window.new([CW, CH], "dialog").set("title", "Lesson coach (Ctrl-E hides)");
+    win = canvas.Window.new([CW, CH], "dialog").set("title", "Lesson coach (Ctrl-D hides)");
     win.setPosition(20, 80);
     win.del = func {
         if (uiTimer != nil) uiTimer.stop();

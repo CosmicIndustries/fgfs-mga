@@ -1,7 +1,7 @@
 # mga-lessons: scored training lessons for FlightGear (fgfs-mga). GPL-2.0-or-later.
 #
 # Loads Nasal/score.nas, engine.nas and coach.nas into the mgaLessons namespace and reads the
-# lesson files. Start a lesson from the Lessons menu, with Ctrl-E, by setting
+# lesson files. Start a lesson from the Lessons menu, with Ctrl-D, by setting
 # /sim/mga-lessons/start to a lesson id, or at launch with --prop:/sim/mga-lessons/autostart=<id>
 # (fgfs-mga --lesson <id>). The add-on only reads the aircraft's properties.
 
@@ -20,7 +20,7 @@ var main = func(addon) {
     m.reload = func { m.loadLessons(addon.basePath); gui.popupTip(sprintf("%d lessons", size(m.order)), 2); };
     m.startById = func(id) { m.lastResult = nil; m.start(id); m.show(); };
     m.stopLesson = func { m.stop("stopped by pilot"); };
-    logprint(LOG_INFO, "mga-lessons: ", size(m.order), " lessons (", m.join(", ", m.order), "); Ctrl-E shows the coach");
+    logprint(LOG_INFO, "mga-lessons: ", size(m.order), " lessons (", m.join(", ", m.order), "); Ctrl-D shows the coach");
 
     setlistener("/sim/mga-lessons/start", func(n) {
         var id = n.getValue() or "";
