@@ -78,6 +78,11 @@ eq("path quiet", pathCue(0.2, 5000) == nil ? "quiet" : "talk", "quiet");
 eq("path high", pathCue(0.6, 4000).key, "path-high");
 eq("path low", pathCue(-1, 3000).key, "path-low");
 
+eq("course quiet", courseCue(0.6) == nil ? "quiet" : "talk", "quiet");
+eq("course right", courseCue(2.2).key, "course-right");
+eq("course right turns left", find("turn left about 22 deg", courseCue(2.2).text) >= 0 ? "yes" : "no", "yes");
+eq("course left capped", find("turn right about 30 deg", courseCue(-5).text) >= 0 ? "yes" : "no", "yes");
+
 # JSON
 eq("json string kept", json({rwy: "02"}), '{"rwy":"02"}');
 eq("json numbers", json([1, 2.5, -3]), "[1,2.5,-3]");

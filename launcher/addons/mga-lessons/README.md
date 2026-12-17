@@ -1,7 +1,8 @@
 # mga-lessons: scored training lessons with a live coach
 
 Lessons for the fgfs-mga sim, starting with what MGA students fly first: a traffic pattern in the
-PA-28-161 Warrior at KEZM, and a straight-and-level drill for slow altitude and heading drift.
+PA-28-161 Warrior at KEZM, a straight-and-level drill for slow altitude and heading drift, a
+short cross-country from KEZM to Macon, and a straight-in autorotation in the Robinson R22.
 Each lesson is graded against the FAA Private Pilot ACS (FAA-S-ACS-6C) and MGA's own Warrior
 checklist, coaches you while you fly, and writes a scored result for the debrief and for career
 mode.
@@ -12,16 +13,30 @@ add `mga-lessons` there.
 
 ## Flying a lesson
 
-- **Lessons** menu, or **Ctrl-D** for the coach window. The menu starts the Warrior pattern or the
-  straight-and-level drill directly; *Next lesson* and *Start selected* reach every lesson,
+- **Lessons** menu, or **Ctrl-D** for the coach window. The menu starts the Warrior pattern, the
+  straight-and-level drill or the R22 autorotation directly; *Next lesson* and *Start selected* reach every lesson,
   including your own.
-- At launch: `fgfs-mga --lesson warrior-pattern` (or `straight-and-level`).
+- At launch: `fgfs-mga --lesson warrior-pattern` (or `straight-and-level`, or
+  `warrior-xc-kezm-kmcn`, or `fgfs-mga r22 --lesson r22-autorotation`).
 - **Warrior pattern**: start anywhere on the field. The lesson begins when you roll down a runway
   and uses that runway: take off, climb at Vy, turn crosswind, fly downwind at 1,000 ft above the
   field, base, final at 70 KIAS, full-stop landing. A go-around ends the lesson without a landing
   grade; a touch-and-go grades the landing up to the touchdown.
 - **Straight-and-level**: start it in cruise. It takes your altitude (nearest 100 ft), heading
   (nearest 5 deg) and speed (nearest 5 kt) as targets for 10 minutes.
+- **Cross-country, KEZM to KMCN**: take off from Eastman and fly to Macon over Cochran Airport
+  (48A) at 4,500 ft. The clock starts 2 nm out on the course line; each checkpoint's ETA comes from
+  the lesson's planned groundspeed (105 kt). A checkpoint counts at your closest point to it
+  within 1 nm, or when you pass abeam it. The coach tells you when you're more than 1 nm off the
+  line and which way to turn, and watches your cruise altitude. It ends when you land at Macon; a
+  landing anywhere else on the last leg ends it as incomplete.
+- **R22 autorotation**: fly toward a runway, lined up with it, at 500 ft AGL or more with the
+  engine running. Take the power off: key or magnetos off, or the clutch switch off. The lesson
+  starts at that moment and picks the runway ahead (the nearer centerline when two are parallel);
+  the landing point is 500 ft past its threshold. Glide at 65 KIAS with the rotor at 97 to 110%,
+  flare at about 40 ft, level the skids at about 8 ft. It ends at touchdown, or at a stabilized
+  hover if you bring the power back (power recovery). The coach watches rotor speed first, then
+  airspeed, and calls the flare and the level-off.
 - On final the coach also watches your path: it tells you when you're more than 0.3 deg high or
   low of a 3-degree path to the aim point (the PAPI's angle at KEZM), in feet at that distance,
   once the airspeed is where it should be.
@@ -56,6 +71,35 @@ Straight-and-level (`lessons/straight-and-level.xml`): altitude +/-200 ft, headi
 airspeed +/-10 kt (ACS PA.VIII.A.S2). It also shows your time within 50 ft and 5 deg, and your
 average climb rate and turn rate, which is what a slow drift looks like in numbers.
 
+Cross-country (`lessons/warrior-xc-kezm-kmcn.xml`), FAA-S-ACS-6C Area VI Task A:
+
+| Item | Tolerance | Source |
+|---|---|---|
+| Position | within 3 nm of the route, 90% of the time | PA.VI.A.S5 |
+| Checkpoints (Cochran, Macon) | within 5 minutes of the ETA (the worst one counts) | PA.VI.A.S6 |
+| Cruise altitude (from first reaching it to 12 nm from Macon) | 4,500 ft +/-200 | PA.VI.A.S7; 4,500 because the course is northwest (14 CFR 91.159) |
+| Track against the course (not in the minute after a checkpoint turn) | +/-15 deg | PA.VI.A.S7 asks for heading +/-15; the lesson can't know your wind correction, so it checks the track |
+
+The route is 13.3 nm to Cochran and 25.9 nm on to Macon (39.2 nm, from FlightGear's airport
+data). 105 kt is the lesson's planning number, not a standard: copy the file to your own lesson
+folder and put your flight log's groundspeed and altitude in it. The checkpoint times and how far
+from each one you passed are in the result under `metrics.checkpoints`.
+
+R22 autorotation (`lessons/r22-autorotation.xml`):
+
+| Item | Tolerance | Source |
+|---|---|---|
+| Glide airspeed (from 3 s after the power cut down to 40 ft) | 65 KIAS +/-10 | R22 POH Sec. 3 (11 May 2020): glide at about 65 KIAS; FAA-S-ACS-15 PH.VI.B.S7 (+/-10 kt) |
+| Rotor speed in the glide | 97 to 110% | R22 POH Sec. 3; ACS-15 PH.VI.B.S8 (rotor within normal limits) |
+| Lowest and highest rotor speed, entry to the end | 90% to 110% | R22 POH Sec. 2 rotor speed limits, power off (459 to 561 RPM, so 100% = 510 RPM) |
+| Distance from the landing point at touchdown or hover | 200 ft | ACS-15 PH.VI.B.S12 |
+| Entry height, airspeed at the flare, ground speed at 8 ft, pitch, nose off the track, rotor at the end, sink rate | shown, not graded | POH flare and touchdown steps; no hard-landing limit (FDLAS rule) |
+
+In FlightGear's R22 the rotor speed is `/rotors/main/rpm` (530 RPM, 104%, when governed) and the
+engine drives the rotor only while `/engines/engine/clutch-engaged` is true, which is how the
+lesson sees the power cut. Starting the R22 in the air leaves its rotor stopped; the lesson
+waits for flight rotor speed (80% or more) before it counts an entry, so start on the ground.
+
 A sampled item passes when you're inside the tolerance at least 90% of the time
 (`pass-fraction`, our setting, so a brief excursion you correct right away doesn't fail you). Its
 score is the share of time in tolerance; a one-time item scores 100 or 0. The lesson score is the
@@ -68,16 +112,30 @@ This is a simulator and these are its readings. It doesn't replace your instruct
 
 Copy a file from `lessons/` to `~/.fgfs/Export/mga-lessons/lessons/`, change `<id>` (or keep it to
 replace the built-in one) and the numbers, then *Lessons > Reload lesson files*. A lesson has a
-`<type>` (`pattern` or `hold`), the settings for that type, and `<criteria>`:
+`<type>` (`pattern`, `hold`, `autorotation` or `crosscountry`), the settings for that type, and `<criteria>`:
 
-- `band`: a value sampled through a phase. `phase` is `climb`, `downwind`, `final` (pattern) or
-  `hold`; `metric` is `ias-kt`, `alt-above-field-ft` (pattern) or `alt-dev-ft`, `hdg-dev-deg`,
-  `ias-dev-kt` (hold). `target`, or `target-from` `tpa` (pattern altitude) or `median` (your own
+- `band`: a value sampled through a phase. `phase` is `climb`, `downwind`, `final` (pattern),
+  `hold`, `glide` (autorotation), or `enroute` and `cruise` (cross-country); `metric` is `ias-kt`,
+  `alt-above-field-ft` (pattern), `alt-dev-ft`, `hdg-dev-deg`, `ias-dev-kt` (hold), `ias-kt`,
+  `rotor-rpm-pct` (autorotation), `xtk-nm` (enroute), `alt-dev-ft` or `trk-dev-deg` (cruise). `target`, or `target-from` `tpa` (pattern altitude) or `median` (your own
   steady value); `low` and `high` around it; `pass-fraction`; `weight`.
 - `event`: one measured value with `min` and/or `max`: `crosswind-turn-below-tpa-ft`,
-  `crosswind-turn-past-end-ft`, `touchdown-past-aim-ft`, `nose-wheel-first`, `touchdown-drift-deg`.
+  `crosswind-turn-past-end-ft`, `touchdown-past-aim-ft`, `nose-wheel-first`, `touchdown-drift-deg`;
+  autorotation: `rotor-rpm-lowest-pct`, `rotor-rpm-highest-pct`, `termination-from-point-ft`;
+  cross-country: `checkpoint-eta-worst-min`.
 - `report`: shown and saved, not graded: `touchdown-centerline-ft`, `touchdown-sink-fpm`,
-  `bounces`, `touchdown-peak-g`, `mean-vs-fpm`, `mean-turn-dpm`.
+  `bounces`, `touchdown-peak-g`, `mean-vs-fpm`, `mean-turn-dpm`; autorotation: `entry-agl-ft`,
+  `flare-ias-kt`, `level-groundspeed-kt`, `termination-pitch-deg`, `termination-drift-deg`,
+  `termination-rotor-rpm-pct`, `touchdown-sink-fpm`; cross-country: `level-at-nm`.
+- A cross-country lesson's `<crosscountry>` block has the cruise altitude, the planned
+  groundspeed, where the clock starts (`departure-nm`), where cruise ends (`descent-nm`), how close
+  counts as passing a checkpoint (`passage-nm`), whether to end with a landing (`land`), and the
+  `waypoint`s, each an `airport` or a `lat`/`lon`, with a `name`. A lesson can set its own
+  `max-minutes`.
+- An autorotation lesson's `<autorotation>` block names the rotor speed property and its 100%
+  RPM, one or more `power-off-when` property/value pairs, the landing point past the threshold
+  and the flare and level-off heights. For another helicopter, take these from its flight manual
+  and its FlightGear model.
 - `graded` false keeps an item visible without counting it. Put the number's origin in `source`.
 
 ## Results (for the debrief and career mode)
@@ -104,12 +162,19 @@ Properties under `/sim/mga-lessons` (defaults in `addon-config.xml`): `popups`, 
 
 ## Tests
 
-`../tests/lessons-headless-test.sh [unit|good|sloppy|hold|all]`: Nasal syntax and the scoring unit
+`../tests/lessons-headless-test.sh [unit|good|sloppy|hold|auto|all]`: Nasal syntax and the scoring unit
 tests with SimGear's own interpreter (`nasal-run.c`), then three flights in a headless FlightGear
 with the test-only `lessons-driver` add-on: a pattern flown to the numbers (expects *meets the
 standard*), one flown high, fast and long (expects exactly those three misses), and a shortened
 straight-and-level drill with a slow climb built in (expects the drift in the result and the coach
-to have spoken). The flights run on a virtual display with scenery drawing off, never on the board's
+to have spoken). `auto` plays two scripted autorotations with the null flight model (the
+test-only `lessons-auto-driver` add-on and a test copy of the R22 lesson): one to the POH numbers
+(expects *meets the standard*, touchdown 2 ft from the point) and one fast with the rotor low,
+landing long (expects exactly glide airspeed, glide rotor speed and landing point missed). The
+real R22 is checked on the board, because its in-air start has the rotor stopped. `xc` plays two
+scripted cross-countries the same way (a test copy routed Honolulu, a fix 4 nm west, Kalaeloa):
+one on the line and on time (expects *meets the standard*), one slow, 350 ft high and 4 nm off the
+second leg (expects exactly route, checkpoint ETA and cruise altitude missed). The flights run on a virtual display with scenery drawing off, never on the board's
 screen.
 
 On the cloud test bench (`tests/bench/`, FlightGear 2024.1.7 with the board's PA28), fly the real

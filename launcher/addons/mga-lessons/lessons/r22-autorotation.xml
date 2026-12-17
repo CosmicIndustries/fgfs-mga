@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-lessons: a straight-in autorotation in the Robinson R22, to touchdown or to a power
+     recovery and hover. Fly toward a runway at 500 ft AGL or more, lined up with it, then take the
+     power off (engine off with the key or magnetos, or the clutch switch off). The lesson starts
+     at that moment, picks the runway ahead and grades the glide, the rotor speed and where you
+     end up.
+
+     Numbers: R22 POH Section 3 (11 May 2020) "Power failure above 500 feet AGL": steady glide
+     at about 65 KIAS, rotor 97-110 %, cyclic flare at about 40 ft AGL, level at about 8 ft.
+     R22 POH Section 2 rotor speed limits, power off: 90 % (459 RPM) to 110 % (561 RPM), so
+     100 % = 510 RPM. FAA-S-ACS-15 (Nov 2023) PH.VI.B.S7 autorotation airspeed +/-10 kt,
+     S8 rotor within normal limits, S12 terminate within 200 ft of a designated point.
+
+     FlightGear's R22 (FGAddon, YASim): /rotors/main/rpm is real rotor RPM (530 = 104 % when
+     governed); the engine drives the rotor only while /engines/engine/clutch-engaged is true.
+     Touchdown and sink rate are shown, not graded (same rule as FDLAS: no hard-landing limits).
+     Simulated flight, not a substitute for a flight instructor. GPL-2.0-or-later. -->
+<PropertyList>
+    <id type="string">r22-autorotation</id>
+    <version type="int">1</version>
+    <title type="string">R22 straight-in autorotation</title>
+    <type type="string">autorotation</type>
+    <aircraft-match type="string">R22</aircraft-match>
+    <brief type="string">Line up with a runway at 500 ft AGL or more and take the power off (key or magnetos off, or clutch off). Lower the collective at once, glide at 65 KIAS with the rotor at 97 to 110 percent, flare at about 40 ft, level the skids at about 8 ft. The landing point is 500 ft past the threshold.</brief>
+    <autorotation>
+        <rotor-rpm-property type="string">/rotors/main/rpm</rotor-rpm-property>
+        <rotor-rpm-100-percent type="double">510</rotor-rpm-100-percent>
+        <power-off-when>
+            <property type="string">/engines/engine/clutch-engaged</property>
+            <equals type="bool">false</equals>
+        </power-off-when>
+        <aim-point-ft type="double">500</aim-point-ft>
+        <flare-agl-ft type="double">40</flare-agl-ft>
+        <level-agl-ft type="double">8</level-agl-ft>
+    </autorotation>
+    <criteria>
+        <criterion>
+            <id type="string">glide-airspeed</id>
+            <label type="string">Glide airspeed</label>
+            <kind type="string">band</kind>
+            <phase type="string">glide</phase>
+            <metric type="string">ias-kt</metric>
+            <unit type="string">kt</unit>
+            <target type="double">65</target>
+            <low type="double">-10</low>
+            <high type="double">10</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">30</weight>
+            <source type="string">R22 POH Sec. 3: steady glide at approximately 65 KIAS. FAA-S-ACS-15 PH.VI.B.S7: autorotation airspeed +/-10 kt.</source>
+        </criterion>
+        <criterion>
+            <id type="string">glide-rotor-rpm</id>
+            <label type="string">Rotor speed in the glide</label>
+            <kind type="string">band</kind>
+            <phase type="string">glide</phase>
+            <metric type="string">rotor-rpm-pct</metric>
+            <unit type="string">%</unit>
+            <target type="double">97</target>
+            <low type="double">0</low>
+            <high type="double">13</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">30</weight>
+            <source type="string">R22 POH Sec. 3: adjust collective to keep RPM between 97 and 110 %. FAA-S-ACS-15 PH.VI.B.S8: rotor within normal limits.</source>
+        </criterion>
+        <criterion>
+            <id type="string">rotor-rpm-low-limit</id>
+            <label type="string">Lowest rotor speed</label>
+            <kind type="string">event</kind>
+            <metric type="string">rotor-rpm-lowest-pct</metric>
+            <unit type="string">%</unit>
+            <min type="double">90</min>
+            <weight type="double">10</weight>
+            <source type="string">R22 POH Sec. 2 rotor speed limits, power off: minimum 90 % (459 RPM).</source>
+        </criterion>
+        <criterion>
+            <id type="string">rotor-rpm-high-limit</id>
+            <label type="string">Highest rotor speed</label>
+            <kind type="string">event</kind>
+            <metric type="string">rotor-rpm-highest-pct</metric>
+            <unit type="string">%</unit>
+            <max type="double">110</max>
+            <weight type="double">10</weight>
+            <source type="string">R22 POH Sec. 2 rotor speed limits, power off: maximum 110 % (561 RPM).</source>
+        </criterion>
+        <criterion>
+            <id type="string">landing-point</id>
+            <label type="string">Distance from the landing point</label>
+            <kind type="string">event</kind>
+            <metric type="string">termination-from-point-ft</metric>
+            <unit type="string">ft</unit>
+            <max type="double">200</max>
+            <weight type="double">20</weight>
+            <source type="string">FAA-S-ACS-15 PH.VI.B.S12: terminate within 200 ft of a designated point (applied to the touchdown or the hover).</source>
+        </criterion>
+        <criterion>
+            <id type="string">entry-height</id>
+            <label type="string">Entry height</label>
+            <kind type="string">report</kind>
+            <metric type="string">entry-agl-ft</metric>
+            <unit type="string">ft AGL</unit>
+            <source type="string">R22 POH Sec. 3: this is the "above 500 feet AGL" procedure.</source>
+        </criterion>
+        <criterion>
+            <id type="string">flare-airspeed</id>
+            <label type="string">Airspeed at the flare</label>
+            <kind type="string">report</kind>
+            <metric type="string">flare-ias-kt</metric>
+            <unit type="string">kt</unit>
+            <source type="string">R22 POH Sec. 3: begin the cyclic flare at about 40 ft AGL.</source>
+        </criterion>
+        <criterion>
+            <id type="string">level-groundspeed</id>
+            <label type="string">Ground speed at 8 ft</label>
+            <kind type="string">report</kind>
+            <metric type="string">level-groundspeed-kt</metric>
+            <unit type="string">kt</unit>
+            <source type="string">R22 POH Sec. 3: at about 8 ft AGL level the ship; the flare should have slowed it.</source>
+        </criterion>
+        <criterion>
+            <id type="string">termination-pitch</id>
+            <label type="string">Pitch at the end</label>
+            <kind type="string">report</kind>
+            <metric type="string">termination-pitch-deg</metric>
+            <unit type="string">deg</unit>
+            <source type="string">R22 POH Sec. 3: touch down in level attitude; no aft cyclic on touchdown (tail cone). FAA-S-ACS-15 PH.VI.B.S10: tail boom clearance.</source>
+        </criterion>
+        <criterion>
+            <id type="string">termination-drift</id>
+            <label type="string">Nose off the track at the end</label>
+            <kind type="string">report</kind>
+            <metric type="string">termination-drift-deg</metric>
+            <unit type="string">deg</unit>
+            <source type="string">R22 POH Sec. 3: nose straight ahead.</source>
+        </criterion>
+        <criterion>
+            <id type="string">termination-rotor-rpm</id>
+            <label type="string">Rotor speed at the end</label>
+            <kind type="string">report</kind>
+            <metric type="string">termination-rotor-rpm-pct</metric>
+            <unit type="string">%</unit>
+            <source type="string">Shown for the debrief.</source>
+        </criterion>
+        <criterion>
+            <id type="string">touchdown-sink</id>
+            <label type="string">Sink rate at touchdown</label>
+            <kind type="string">report</kind>
+            <metric type="string">touchdown-sink-fpm</metric>
+            <unit type="string">ft/min</unit>
+            <source type="string">Shown, not graded: no hard-landing limit (fgfs-mga FDLAS rule).</source>
+        </criterion>
+    </criteria>
+</PropertyList>

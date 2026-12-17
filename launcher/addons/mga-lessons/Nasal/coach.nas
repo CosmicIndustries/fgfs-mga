@@ -75,6 +75,37 @@ var refresh = func {
                             lessonsN.getValue("live/turn-trend-dpm") or 0)); i += 1;
             var rem = lessonsN.getValue("live/remaining-s") or 0;
             line(i, sprintf("Time left  %d:%02d", int(rem / 60), int(math.mod(rem, 60))), GREY); i += 2;
+        } elsif (d.type == "crosscountry") {
+            line(i, sprintf("%s   cruise %d ft   planned %d kt", lessonsN.getValue("target/route") or "", d.xc.alt, d.xc.gs), CYAN); i += 1;
+            var nx = lessonsN.getValue("live/next");
+            if (st.phase == "armed") { line(i, sprintf("Course starts %d nm out from %s", d.xc.departNm, size(st.wps) ? st.wps[0].name : "?"), GREY); i += 1; }
+            elsif (nx != nil and st.phase == "enroute") {
+                var eta = lessonsN.getValue("live/next-eta-min") or 0;
+                line(i, sprintf("Next  %s  %.1f nm   ETA in %s%d:%02d", nx, lessonsN.getValue("live/next-nm") or 0,
+                                eta < 0 ? "-" : "", int(math.abs(eta)), int(math.mod(math.abs(eta) * 60, 60)))); i += 1;
+                var xt = lessonsN.getValue("live/xtk-nm") or 0;
+                line(i, sprintf("Course  %.1f nm %s", math.abs(xt), xt >= 0 ? "right" : "left"), math.abs(xt) < 1 ? GREEN : AMBER); i += 1;
+            }
+            foreach (var c; st.cps) {
+                line(i, sprintf("%s  %.1f min %s ETA", c.name, math.abs(c.eta_error_min), c.eta_error_min >= 0 ? "after" : "before"),
+                     math.abs(c.eta_error_min) <= 5 ? GREEN : AMBER); i += 1;
+            }
+            i += 1;
+        } elsif (d.type == "autorotation") {
+            var cb = func(m) { foreach (var c; d.criteria) if (c.phase == "glide" and c.metric == m and c.kind == "band") return c; return nil; };
+            var ib = cb("ias-kt"); var rb = cb("rotor-rpm-pct");
+            line(i, sprintf("Glide %s KIAS   rotor %s..%s%%   landing point %d ft past the threshold",
+                            ib == nil ? "--" : f0(ib.target), rb == nil ? "--" : f0(rb.target + rb.low),
+                            rb == nil ? "--" : f0(rb.target + rb.high), d.auto.aim), CYAN); i += 1;
+            var s = st.lastS;
+            if (s != nil) {
+                var pct = lessonsN.getValue("live/rotor-rpm-pct");
+                var tp = lessonsN.getValue("live/to-point-ft");
+                line(i, sprintf("Now  %d ft AGL   %d KIAS   rotor %s%%   %s", s.agl, s.ias, pct == nil ? "--" : f0(pct),
+                                tp == nil ? "" : sprintf("%d ft to the point", tp))); i += 1;
+            }
+            if (st.phase == "armed") { line(i, "Power off (as the brief says) to start the autorotation", GREY); i += 1; }
+            i += 1;
         } else {
             var tpa = st.tpaFt == nil ? "" : sprintf("%d ft MSL", math.round(st.tpaFt / 10) * 10);
             line(i, sprintf("Pattern %s (%d AGL) %s traffic   aim %d ft past the threshold", tpa, d.pattern.tpa,

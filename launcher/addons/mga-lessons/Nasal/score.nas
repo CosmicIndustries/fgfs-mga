@@ -137,6 +137,18 @@ var pathCue = func(devDeg, distFt) {
     return {key: "path-low", text: sprintf("Low on the 3-degree path by about %d ft: add power, don't pull the nose up without it", ft)};
 };
 
+# Cross-country course cue. xtkNm: nautical miles right (+) or left (-) of the course line.
+# Quiet within 1 nm (a third of the ACS's 3 nm); past it, which way to turn and by about how much
+# to rejoin within a few minutes (about 10 deg per nm off, at most 30).
+var courseCue = func(xtkNm) {
+    if (xtkNm == nil or math.abs(xtkNm) < 1) return nil;
+    var turn = math.abs(xtkNm) * 10;
+    if (turn > 30) turn = 30;
+    return {key: xtkNm > 0 ? "course-right" : "course-left",
+            text: sprintf("%.1f nm %s of course: turn %s about %d deg to rejoin, then correct for the wind",
+                          math.abs(xtkNm), xtkNm > 0 ? "right" : "left", xtkNm > 0 ? "left" : "right", turn)};
+};
+
 # --------------------------------------------------------------- JSON
 
 var jstr = func(s) {

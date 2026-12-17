@@ -48,3 +48,19 @@ The lesson's home is KEZM, but it starts on whatever runway you roll down and no
 - Why: the avionics round's flight bag (mga-efb, PR #21) also binds Ctrl-E. Ctrl-D is free in FlightGear 2024.1's keyboard.xml, the generic glider hitch keys (Ctrl-O), and every fgfs-mga add-on on open branches (E flight bag, F mothership, K checklist, L FDLAS, Y weather radar).
 - Guard: `test_lessons_contract.py` lists the taken Ctrl keys and fails if another add-on in the tree binds Ctrl-D.
 - Rollback: restore `<key n="5">`/Ctrl-E in `launcher/addons/mga-lessons/addon-config.xml` (and the text), or revert the commit.
+
+## 2026-12-17: R22 autorotation lesson
+- Numbers come from the R22 POH (Sec. 3, 11 May 2020: 65 KIAS, rotor 97-110%, flare about 40 ft, level about 8 ft; Sec. 2: power-off rotor 90-110%, 459-561 RPM, so 100% = 510 RPM) and FAA-S-ACS-15 (Nov 2023) PH.VI.B: airspeed +/-10 kt, rotor within limits, end within 200 ft of the point. The ACS's 200 ft is applied to the touchdown or the hover.
+- The add-on still only reads the aircraft. The pilot takes the power off (key, magnetos or clutch); the lesson sees it through `/engines/engine/clutch-engaged`, the property that couples FlightGear's R22 engine to its rotor.
+- Touchdown sink and attitude are shown, not graded (no hard-landing limits, same rule as FDLAS).
+- Not done: an R44 lesson. FlightGear's R44 (FGAddon r21935, YASim) uses a 495 RPM rotor where the real R44's 100% is 400 RPM, and its tachometer maps RPM to needle angle, not percent, so its percent scale can't be set without flying it. Its POH numbers are known (70 KIAS, rotor 97-108%).
+- The real R22 model can't be flown in the cloud from an in-air start (rotor stopped); its check is the board's 2-minute flight.
+
+## 2026-12-17: Warrior cross-country lesson
+- Route KEZM, Cochran (48A), KMCN: MGA's home field to the nearest towered airport over a landmark airport, 39 nm. Cruise 4,500 ft because the course is northwest (91.159, even thousand + 500 above 3,000 AGL).
+- ACS PA.VI.A gives the numbers (3 nm, 5 min, 200 ft, 15 deg). The 15 deg is applied to track, not heading, because the lesson doesn't know the wind; the README and the file say so.
+- 105 kt planned groundspeed is a planning value for the lesson, not a standard; students are told to copy the file and use their own flight log.
+- Checkpoint time is the closest point within 1 nm (or abeam, or landing at the destination), so a perfect flight isn't marked early.
+
+## 2026-12-17: Panel Trainer on its own, held back
+- A `--page trainer|garmin` option for Panel Studio and an `fgfs-mga trainer` command would open Panel Trainer by itself (the Dec 7 design package's "independently launchable module"). The Panel Studio part is written and its argument test passes, but opening the QML needs PySide6, which isn't installed in the cloud and is listed in Panel Studio's requirements, so installing it waits for the user's yes. Not pushed; the patch is saved in the task notes (`panel-trainer-start-page.patch`).
