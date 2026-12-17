@@ -67,6 +67,18 @@ The Zlin and the c182s draw their registration from their own menus, so the MGA 
 ## 2026-12-17: 4x anti-aliasing on by default, property locking left on
 Board measurement (2026-11-26, noon): 4x MSAA costs about 1 fps; random trees draw nothing over KEZM's photoscenery. The owner's rule is realism first, then frame rate, so 4x MSAA goes into balanced/training/high, trees and shadows into high only, and all three get switches. `SG_PROPERTY_LOCKING=0` measured about 2 % (2026-11-23) and risks crashes from threads sharing the property tree; not adopted.
 
+## 2026-12-17: satellites run SGP4 in the sim, not precomputed
+Positions are computed in Nasal from the elements every frame for the points drawn, so any sim date or time warp near the element epoch works without the launcher knowing the flight's time. SGP4 is the model the TLEs are fitted with; a simpler Kepler orbit would drift kilometres in hours.
+
+## 2026-12-17: satellite points sit inside the visibility
+FlightGear left out models past about the visibility on the bench, so a point is placed on the true line of sight at 40 % of the visibility (1 to 30 km). The direction is exact; clouds closer than the point hide it, terrain or cloud beyond it does not.
+
+## 2026-12-17: the high-altitude Earth uses Earthview's globe, not a new one
+FlightGear already ships a textured Earth (Earthview). fgfs-mga places it the same way but uses the mean Earth radius for the scale and changes no weather; its own copy of the planet effect keeps Earthview unchanged when someone runs it.
+
+## 2026-12-17: daylight stars left for a SimGear patch
+SimGear's stars.cxx decides star brightness from the sun's height only and hands the GPU no magnitudes, so no overlay can show stars by day; it needs a C++ change, which this sky round does not make.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.
