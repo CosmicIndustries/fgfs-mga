@@ -7,10 +7,12 @@ on:
       - "audit/**"
     paths:
       - "world/scenery/**"
+      - "world/airports/**"
       - ".github/workflows/world-scenery-tests.yml"
   pull_request:
     paths:
       - "world/scenery/**"
+      - "world/airports/**"
       - ".github/workflows/world-scenery-tests.yml"
   workflow_dispatch:
 
@@ -30,3 +32,5 @@ jobs:
         run: python -m py_compile world/scenery/world_visibility.py world/scenery/forest_lod.py world/scenery/osm_forest_adapter.py world/scenery/elevation_fusion.py world/scenery/world_tile_streaming.py
       - name: Run high-altitude and forest LOD tests
         run: python -m unittest discover -s world/scenery -p 'test_*.py' -v
+      - name: Run airport data tests (KEZM ground network)
+        run: python -m unittest discover -s world/airports -p 'test_*.py' -v

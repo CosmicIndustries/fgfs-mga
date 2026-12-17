@@ -234,6 +234,17 @@ out="$(fgfs-mga --airport KMCN -n 2>&1)"; has "$out" "--com1=119.300" "new-forma
 out="$(fgfs-mga --no-tune -n 2>&1)"; hasnt "$out" "--com1=" "--no-tune leaves radios alone"
 out="$(fgfs-mga --com1=122.8 -n 2>&1)"; hasnt "$out" "--com1=123.000" "own --com1 wins"; has "$out" "--com1=122.8" "own --com1 passed"
 before="$(snap)"; fgfs-mga -n >/dev/null 2>&1; [[ "$before" == "$(snap)" ]] && ok "radio lookup in a dry run writes no cache" || bad "dry run wrote the radio cache"
+# ---- fgfs-mga's own airport data (world/airports): KEZM taxiways, ramp spots, real tower/ground ----
+MS="$HOME/.fgfs/fgfs-mga-scenery"; mkdir -p "$MS/Airports/K/E/Z" "$MS/NavData/apt"; touch "$MS/Airports/K/E/Z/KEZM.groundnet.xml"
+printf '%s\n' I "1200 Version" "1    304 0 0 KEZM Heart of Georgia Regl" "1050 119425 AWOS 3" "1054 124550 Tower" \
+  "1053 121175 Ground" "1055 124200 ATLANTA APP/DEP" "99" > "$MS/NavData/apt/fgfs-mga-KEZM.dat"
+out="$(fgfs-mga -n 2>&1)"; has "$out" "--fg-scenery=$MS:" "own airport data first in the scenery list"
+has "$out" "--com1=124.550" "COM1 tuned to the real KEZM tower/CTAF"; has "$out" "--com2=124.200" "COM2 tuned to approach"
+out="$(fgfs-mga --airport KMCN -n 2>&1)"; has "$out" "--com1=119.300" "other airports still read fgdata's apt.dat"
+out="$(fgfs-mga --ramp -n 2>&1)"; has "$out" "--parkpos=New\\ Ramp\\ Start\\ 97" "--ramp starts at the default KEZM tie-down"; hasnt "$out" "--runway=" "--ramp gives no runway"
+out="$(fgfs-mga --ramp=GA1 -n 2>&1)"; has "$out" "--parkpos=GA1" "--ramp=SPOT picks the spot"
+out="$(fgfs-mga --ramp --runway 20 -n 2>&1)"; has "$out" "--runway=20" "--runway wins over --ramp"; hasnt "$out" "--parkpos=" "no parking with --runway"
+rm -rf "$MS"; out="$(fgfs-mga -n 2>&1)"; hasnt "$out" "fgfs-mga-scenery" "no own airport data: scenery list as before"
 hasnt "$out" "--fg-home" "no --fg-home flag"
 out="$(fgfs-mga fast seminole --runway 20 --fps --prop:/foo=1 -n 2>&1)"
 has "$out" "--aircraft=SenecaII" "fleet name"; has "$out" "--fog-fastest" "preset fast"; has "$out" "--prop:/foo=1" "pass-through flag"
