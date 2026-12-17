@@ -197,6 +197,7 @@ fi
 # ---------------- 2. tools, launcher add-on, profiles ----------------
 say "== tools (in $TOOLS)"
 for f in "$HERE"/launcher/tools/*; do
+  [[ -d "$f" ]] && continue          # tests/ and caches are not tools
   case "$f" in *.c) continue ;; esac
   place_or_die "$f" "$TOOLS/${f##*/}" 755
 done
