@@ -108,7 +108,10 @@ def debrief(res: dict) -> str:
     g = {"meets-standard": "Meets the standard", "not-yet": "Not yet"}.get(res["grade"], res["grade"])
     score = "--" if res.get("score") is None else f"{res['score']:.0f}"
     apt = res.get("airport") or {}
-    where = f" at {apt.get('icao')} runway {apt.get('runway')}" if apt else ""
+    if apt and apt.get("destination"):
+        where = f" from {apt.get('icao')} to {apt.get('destination')}"
+    else:
+        where = f" at {apt.get('icao')} runway {apt.get('runway')}" if apt else ""
     out = [f"{res['lesson']['title']}{where}: {g}, score {score} ({res['outcome']})",
            f"  {res['aircraft'].get('id', '?')}, {res['started_utc']}, {res['sim_seconds'] / 60:.1f} min"]
     for c in res["criteria"]:

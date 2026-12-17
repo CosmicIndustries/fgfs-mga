@@ -28,7 +28,13 @@ PATTERN_METRICS = {"ias-kt", "alt-above-field-ft", "path-dev-deg", "crosswind-tu
                    "touchdown-past-aim-ft", "nose-wheel-first", "touchdown-drift-deg", "touchdown-centerline-ft",
                    "touchdown-sink-fpm", "bounces", "touchdown-peak-g"}
 HOLD_METRICS = {"alt-dev-ft", "hdg-dev-deg", "ias-dev-kt", "mean-vs-fpm", "mean-turn-dpm"}
-PHASES = {"pattern": {"climb", "downwind", "final"}, "hold": {"hold"}}
+AUTO_METRICS = {"ias-kt", "rotor-rpm-pct", "rotor-rpm-lowest-pct", "rotor-rpm-highest-pct", "termination-from-point-ft",
+                "entry-agl-ft", "flare-ias-kt", "level-groundspeed-kt", "termination-pitch-deg", "termination-drift-deg",
+                "termination-rotor-rpm-pct", "touchdown-sink-fpm"}
+XC_METRICS = {"xtk-nm", "alt-dev-ft", "trk-dev-deg", "checkpoint-eta-worst-min", "level-at-nm"}
+METRICS = {"pattern": PATTERN_METRICS, "hold": HOLD_METRICS, "autorotation": AUTO_METRICS, "crosscountry": XC_METRICS}
+PHASES = {"pattern": {"climb", "downwind", "final"}, "hold": {"hold"}, "autorotation": {"glide"},
+          "crosscountry": {"enroute", "cruise"}}
 
 
 def lessons():
@@ -83,7 +89,7 @@ class LessonFileTests(unittest.TestCase):
                 self.assertIn(kind, {"band", "event", "report"}, f"{p.name}:{cid}")
                 self.assertTrue((c.findtext("source") or "").strip(), f"{p.name}:{cid} has no source")
                 metric = c.findtext("metric")
-                known = PATTERN_METRICS if typ == "pattern" else HOLD_METRICS
+                known = METRICS[typ]
                 self.assertIn(metric, known, f"{p.name}:{cid} metric {metric}")
                 if kind == "band":
                     self.assertIn(c.findtext("phase"), PHASES[typ], f"{p.name}:{cid}")
@@ -93,15 +99,20 @@ class LessonFileTests(unittest.TestCase):
                     self.assertGreaterEqual(float(c.findtext("high")), 0, f"{p.name}:{cid}")
                 if kind == "event":
                     self.assertTrue(c.findtext("min") is not None or c.findtext("max") is not None, f"{p.name}:{cid}")
-        self.assertEqual(ids, {"warrior-pattern", "straight-and-level"})
+        self.assertEqual(ids, {"warrior-pattern", "straight-and-level", "r22-autorotation", "warrior-xc-kezm-kmcn"})
 
     def test_engine_produces_every_metric_a_lesson_uses(self):
         eng = NASAL["engine.nas"]
         for m in PATTERN_METRICS - {"ias-kt", "alt-above-field-ft", "path-dev-deg"}:
             self.assertIn(f'"{m}"', eng, m)
         for key in ("climb:ias-kt", "downwind:alt-above-field-ft", "downwind:ias-kt", "final:ias-kt", "final:path-dev-deg",
-                    "hold:alt-dev-ft", "hold:hdg-dev-deg", "hold:ias-dev-kt"):
+                    "hold:alt-dev-ft", "hold:hdg-dev-deg", "hold:ias-dev-kt", "glide:ias-kt", "glide:rotor-rpm-pct",
+                    "enroute:xtk-nm", "cruise:alt-dev-ft", "cruise:trk-dev-deg"):
             self.assertIn(f'"{key}"', eng, key)
+        for m in AUTO_METRICS - {"ias-kt", "rotor-rpm-pct"}:
+            self.assertIn(f'"{m}"', eng, m)
+        for m in ("checkpoint-eta-worst-min", "level-at-nm"):
+            self.assertIn(f'"{m}"', eng, m)
 
     def test_warrior_numbers_match_their_sources(self):
         root = ET.parse(ADDON / "lessons/warrior-pattern-kezm.xml").getroot()
@@ -113,6 +124,36 @@ class LessonFileTests(unittest.TestCase):
         self.assertEqual(float(root.findtext("pattern/tpa-agl-ft")), 1000)   # AIM 4-3-3
         self.assertEqual(root.findtext("pattern/direction"), "left")         # KEZM 2 and 20
         self.assertEqual(root.findtext("airport"), "KEZM")
+
+
+class AutorotationNumberTests(unittest.TestCase):
+    def test_r22_numbers_match_their_sources(self):
+        root = ET.parse(ADDON / "lessons/r22-autorotation.xml").getroot()
+        c = {x.findtext("id"): x for x in root.findall("criteria/criterion")}
+        self.assertEqual(float(c["glide-airspeed"].findtext("target")), 65)          # R22 POH Sec. 3
+        self.assertEqual((float(c["glide-airspeed"].findtext("low")), float(c["glide-airspeed"].findtext("high"))), (-10, 10))  # ACS-15 PH.VI.B.S7
+        nr = c["glide-rotor-rpm"]
+        self.assertEqual((float(nr.findtext("target")) + float(nr.findtext("low")),
+                          float(nr.findtext("target")) + float(nr.findtext("high"))), (97, 110))  # R22 POH Sec. 3
+        self.assertEqual(float(c["rotor-rpm-low-limit"].findtext("min")), 90)        # R22 POH Sec. 2, power off
+        self.assertEqual(float(c["rotor-rpm-high-limit"].findtext("max")), 110)
+        self.assertEqual(float(c["landing-point"].findtext("max")), 200)            # ACS-15 PH.VI.B.S12
+        self.assertEqual(float(root.findtext("autorotation/rotor-rpm-100-percent")), 510)  # 459 RPM = 90 %, 561 = 110 %
+        self.assertEqual(float(root.findtext("autorotation/flare-agl-ft")), 40)
+        self.assertEqual(float(root.findtext("autorotation/level-agl-ft")), 8)
+
+
+class CrossCountryNumberTests(unittest.TestCase):
+    def test_xc_numbers_match_their_sources(self):
+        root = ET.parse(ADDON / "lessons/warrior-xc-kezm-kmcn.xml").getroot()
+        c = {x.findtext("id"): x for x in root.findall("criteria/criterion")}
+        self.assertEqual((float(c["on-route"].findtext("low")), float(c["on-route"].findtext("high"))), (-3, 3))  # PA.VI.A.S5
+        self.assertEqual(float(c["checkpoint-eta"].findtext("max")), 5)                                         # PA.VI.A.S6
+        self.assertEqual(float(c["cruise-altitude"].findtext("high")), 200)                                     # PA.VI.A.S7
+        self.assertEqual(float(c["course-held"].findtext("high")), 15)                                          # PA.VI.A.S7
+        alt = float(root.findtext("crosscountry/cruise-altitude-ft"))
+        self.assertEqual(alt % 2000, 500)   # westbound (magnetic course 180-359): even thousand + 500 (14 CFR 91.159)
+        self.assertEqual([w.findtext("airport") for w in root.findall("crosscountry/waypoint")], ["KEZM", "48A", "KMCN"])
 
 
 class KeyTests(unittest.TestCase):

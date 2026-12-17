@@ -34,7 +34,7 @@ What's where once it's installed:
 | `~/.local/share/fgfs-mga/tools/` | the tools behind `fgfs-mga gui`, `controller`, `controls`, `ffb`, `joystick-test`, `event-input`, `update`, `scenery-audit`, `aeonwave-test`, plus the TerraSync and ArcGIS scenery downloaders and `fgfs-mga-photo-dds` (compressed photo scenery) and `fgfs-mga-photo-season-fix` (see Photo scenery below) |
 | `~/.fgfs/fgfs-mga-addons/mga-launcher-extras/` | the add-on the launcher's Assists & start state options use |
 | `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-checklist/` | the in-flight checklist (Ctrl-K, or the Checklist menu): lines go green as you set each control |
-| `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/` | scored lessons with a live coach (Ctrl-D, or the Lessons menu): the Warrior traffic pattern at KEZM and a straight-and-level drill, graded on the Private Pilot ACS; results in `~/.fgfs/Export/mga-lessons/`. `fgfs-mga --lesson warrior-pattern` starts one at launch |
+| `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/` | scored lessons with a live coach (Ctrl-D, or the Lessons menu): the Warrior traffic pattern at KEZM, a straight-and-level drill and a KEZM-Macon cross-country (Private Pilot ACS), and an R22 straight-in autorotation (R22 POH, helicopter ACS); results in `~/.fgfs/Export/mga-lessons/`. `fgfs-mga --lesson warrior-pattern` starts one at launch |
 | `~/.config/fgfs-mga/config` | your settings (never overwritten) |
 | `~/.config/flightgear-rock5b/` | the low / balanced / visual / performance profiles for `fgfs-mga gui` |
 

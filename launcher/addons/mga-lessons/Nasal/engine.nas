@@ -41,7 +41,10 @@ var readLesson = func(path) {
              type: n.getValue("type") or "pattern", brief: n.getValue("brief") or "",
              airport: n.getValue("airport") or "", match: [], criteria: [],
              pattern: {direction: "left", tpa: 1000, aim: 1000, glidepath: 3.0},
-             hold: {duration: 600, alt: 0, hdg: 0, ias: 0}};
+             hold: {duration: 600, alt: 0, hdg: 0, ias: 0},
+             auto: {rpmProp: "/rotors/main/rpm", rpm100: 0, aim: 500, flare: 40, level: 8, powerOff: []},
+             xc: {alt: 0, gs: 100, departNm: 2, descentNm: 10, passNm: 1, land: 1, wps: []},
+             maxMin: n.getValue("max-minutes")};
     foreach (var m; n.getChildren("aircraft-match")) append(d.match, m.getValue());
     var p = n.getNode("pattern");
     if (p != nil) {
@@ -57,6 +60,28 @@ var readLesson = func(path) {
         d.hold.alt = h.getValue("altitude-ft") or 0;
         d.hold.hdg = h.getValue("heading-deg") or 0;
         d.hold.ias = h.getValue("airspeed-kt") or 0;
+    }
+    var a = n.getNode("autorotation");
+    if (a != nil) {
+        d.auto.rpmProp = a.getValue("rotor-rpm-property") or d.auto.rpmProp;
+        d.auto.rpm100 = a.getValue("rotor-rpm-100-percent") or 0;
+        if (a.getValue("aim-point-ft") != nil) d.auto.aim = a.getValue("aim-point-ft");
+        d.auto.flare = a.getValue("flare-agl-ft") or 40;
+        d.auto.level = a.getValue("level-agl-ft") or 8;
+        foreach (var w; a.getChildren("power-off-when"))
+            append(d.auto.powerOff, {prop: w.getValue("property"), equals: w.getValue("equals") or 0});
+    }
+    var x = n.getNode("crosscountry");
+    if (x != nil) {
+        d.xc.alt = x.getValue("cruise-altitude-ft") or 0;
+        d.xc.gs = x.getValue("groundspeed-kt") or 100;
+        d.xc.departNm = x.getValue("departure-nm") or 2;
+        d.xc.descentNm = x.getValue("descent-nm") or 10;
+        d.xc.passNm = x.getValue("passage-nm") or 1;
+        if (x.getValue("land") != nil) d.xc.land = x.getValue("land") ? 1 : 0;
+        foreach (var w; x.getChildren("waypoint"))
+            append(d.xc.wps, {icao: w.getValue("airport") or "", name: w.getValue("name") or (w.getValue("airport") or "?"),
+                              lat: w.getValue("lat"), lon: w.getValue("lon")});
     }
     var cs = n.getNode("criteria");
     if (cs != nil) foreach (var c; cs.getChildren("criterion")) {
@@ -121,7 +146,8 @@ var readState = func {
             altFt: getprop("/position/altitude-ft") or 0, agl: getprop("/position/altitude-agl-ft") or 0,
             vsFpm: (getprop("/velocities/vertical-speed-fps") or 0) * 60,
             roll: getprop("/orientation/roll-deg") or 0, pitch: getprop("/orientation/pitch-deg") or 0,
-            nose: g(noseIdx), mains: g(mainA) or g(mainB), nz: az == nil ? nil : -az / 32.174,
+            nose: g(noseIdx), mains: g(mainA) or g(mainB), anyWow: g(0) or g(1) or g(2) or g(3) or g(4) or g(5),
+            nz: az == nil ? nil : -az / 32.174,
             pos: geo.aircraft_position()};
 };
 
@@ -209,6 +235,9 @@ var start = func(id) {
         append(st.notes, "This lesson is written for " ~ d.match[0] ~ "; you are flying " ~ (getprop("/sim/aircraft") or "?") ~ ". Its speeds may not fit.");
     if (d.type == "hold") holdStart();
     else say(d.title ~ ": " ~ d.brief, 8);
+    if (d.type == "crosscountry") xcStart();
+    if (d.type == "autorotation") { st.entryT = nil; st.termT = nil; st.recovered = 0; st.rpmLow = nil; st.rpmHigh = nil;
+                                    st.flareSaid = 0; st.levelSaid = 0; st.hoverSince = nil; st.aimPos = nil; }
     if (!timer.isRunning) timer.start();
     logprint(LOG_INFO, "mga-lessons: started ", id, " (", d.type, ")");
 };
@@ -239,10 +268,12 @@ var tick = func {
     append(st.hist, [s.t, s.vsFpm, s.altFt, s.nz]);
     while (size(st.hist) and st.hist[0][0] < s.t - 3) st.hist = subvec(st.hist, 1);
     if (st.def.type == "hold") holdTick(s, dt);
+    elsif (st.def.type == "autorotation") autoTick(s, dt);
+    elsif (st.def.type == "crosscountry") xcTick(s, dt);
     else patternTick(s, dt);
     if (st == nil) return;                 # the lesson finished in this tick
     st.lastS = s;
-    if (st != nil and s.t - st.t0 > setting("max-minutes", 45) * 60) stop("timed out");
+    if (st != nil and s.t - st.t0 > (st.def.maxMin != nil ? st.def.maxMin : setting("max-minutes", 45)) * 60) stop("timed out");
 };
 
 # --------------------------------------------------------------- pattern lesson
@@ -488,7 +519,286 @@ var holdTick = func(s, dt) {
     if (st.tHold >= st.def.hold.duration) stop("complete");
 };
 
+# --------------------------------------------------------------- autorotation lesson
+
+# Rotor speed in percent of the flight manual's 100 %, or nil if the lesson file has no scale.
+var rotorPct = func {
+    var a = st.def.auto;
+    var r = getprop(a.rpmProp);
+    if (r == nil or !a.rpm100) return nil;
+    return r / a.rpm100 * 100;
+};
+# Power is off when any of the lesson's power-off-when properties has its value.
+var powerOff = func {
+    foreach (var w; st.def.auto.powerOff) {
+        var v = getprop(w.prop);
+        if (v != nil and (v ? 1 : 0) == (w.equals ? 1 : 0)) return 1;
+    }
+    return 0;
+};
+
+# The landing area: the runway end ahead that lines up with the track (within 30 deg) and whose
+# extended centerline we're nearest (so the right one of two parallel runways), a point
+# aim-point-ft past its threshold. Nil when no runway of the nearest airport is ahead.
+var pickLandingArea = func(s) {
+    var apt = airportinfo();
+    if (apt == nil) return nil;
+    var best = nil;
+    foreach (var rid; keys(apt.runways)) {
+        var r = apt.runways[rid];
+        if (math.abs(norm180(s.track - r.heading)) > 30) continue;
+        var thr = geo.Coord.new().set_latlon(r.lat, r.lon);
+        var d = thr.distance_to(s.pos);
+        var rel = (thr.course_to(s.pos) - r.heading) * D2R;
+        var x = d * math.cos(rel); var y = d * math.sin(rel);
+        if (x > r.length or x < -6000 or math.abs(y) > 800) continue;
+        # the one we're lined up with: least sideways offset (parallel runways), then nearest
+        if (best == nil or math.abs(y) < best.y - 30 or (math.abs(y) < best.y + 30 and d < best.d))
+            best = {id: rid, r: r, d: d, y: math.abs(y)};
+    }
+    if (best == nil) return nil;
+    var r = best.r;
+    return {icao: apt.id, name: apt.name, id: best.id, lat: r.lat, lon: r.lon, heading: r.heading,
+            length: r.length, width: r.width, fieldFt: apt.elevation * M2FT,
+            thr: geo.Coord.new().set_latlon(r.lat, r.lon)};
+};
+
+var autoTerminate = func(s, how) {
+    st.termT = s.t;
+    if (st.aimPos != nil) {
+        var xy = rwyXY(st.rw, s.pos);
+        var dx = (xy[0] - st.aimM) * M2FT; var dy = xy[1] * M2FT;
+        setMetric("termination-from-point-ft", math.sqrt(dx * dx + dy * dy));
+        setMetric("termination-past-point-ft", dx);
+        setMetric("termination-centerline-ft", dy);
+    }
+    setMetric("termination", how);
+    setMetric("termination-rotor-rpm-pct", rotorPct());
+    setMetric("termination-groundspeed-kt", s.gs);
+    setMetric("termination-pitch-deg", s.pitch);
+    setMetric("termination-drift-deg", math.abs(norm180(s.track - s.hdg)));
+    if (how == "touchdown") {
+        var sink = 0; var n = 0;
+        foreach (var h; st.hist) if (h[0] >= s.t - 0.5 and h[0] < s.t) { sink += h[1]; n += 1; }
+        setMetric("touchdown-sink-fpm", n ? -sink / n : nil);
+    }
+    phaseTo("terminated");
+    var m = st.metrics;
+    say(contains(m, "termination-from-point-ft") ?
+        sprintf("%s %d ft from the point", how == "touchdown" ? "Touchdown" : "Hover", m["termination-from-point-ft"]) :
+        (how == "touchdown" ? "Touchdown" : "Stabilized hover"), 4);
+};
+
+var autoTick = func(s, dt) {
+    var a = st.def.auto;
+    var pct = rotorPct();
+    if (pct != nil) lessonsN.setValue("live/rotor-rpm-pct", pct);
+    if (st.phase == "armed") {
+        if (s.anyWow or s.agl < 20) return;
+        if (!powerOff()) return;
+        # A rotor that isn't turning at flight speed (an in-air start of FlightGear's R22 begins
+        # with the rotor stopped) is not an autorotation entry; wait for flight rotor speed.
+        if (pct != nil and pct < 80) {
+            if (s.t - st.cueShown > 10) { st.cueShown = s.t; say(sprintf("Rotor at %d%%: start the autorotation from powered flight", pct), 4); }
+            return;
+        }
+        # entry
+        st.entryT = s.t;
+        st.rw = pickLandingArea(s);
+        if (st.rw != nil) {
+            st.aimM = a.aim / M2FT;
+            st.aimPos = 1;
+        } else append(st.notes, "No runway lined up ahead at the entry, so the landing point is not graded.");
+        setMetric("entry-agl-ft", s.agl);
+        setMetric("entry-ias-kt", s.ias);
+        st.rpmLow = pct; st.rpmHigh = pct;
+        phaseTo("entry", sprintf("Power off at %d ft AGL: lower the collective", s.agl));
+        return;
+    }
+    if (st.phase == "terminated") {
+        if (s.t - st.termT >= 3) stop("complete");
+        return;
+    }
+    if (pct != nil) {
+        if (st.rpmLow == nil or pct < st.rpmLow) st.rpmLow = pct;
+        if (st.rpmHigh == nil or pct > st.rpmHigh) st.rpmHigh = pct;
+        setMetric("rotor-rpm-lowest-pct", st.rpmLow);
+        setMetric("rotor-rpm-highest-pct", st.rpmHigh);
+    }
+    var since = s.t - st.entryT;
+    if (s.anyWow) { autoTerminate(s, "touchdown"); return; }
+    if (!powerOff() and !st.recovered) {
+        st.recovered = 1;
+        setMetric("power-recovery-agl-ft", s.agl);
+        phaseTo("recovery", "Power back: bring it to a hover");
+    }
+    if (st.recovered) {
+        if (s.agl > 300 and s.vsFpm > 300) { stop("go-around"); return; }
+        if (s.agl < 15 and s.gs < 3) {
+            if (st.hoverSince == nil) st.hoverSince = s.t;
+            elsif (s.t - st.hoverSince >= 2) autoTerminate(s, "hover");
+        } else st.hoverSince = nil;
+        return;
+    }
+    if (st.phase == "entry" and since >= 3) phaseTo("glide");
+    if (st.phase == "glide") {
+        if (s.agl <= a.flare) {
+            setMetric("flare-ias-kt", s.ias);
+            phaseTo("flare");
+            say("Flare: aft cyclic to slow the descent and forward speed", 3);
+            return;
+        }
+        addSample("glide:ias-kt", s.ias, dt);
+        if (pct != nil) addSample("glide:rotor-rpm-pct", pct, dt);
+        if (st.rw != nil) {
+            var xy = rwyXY(st.rw, s.pos);
+            lessonsN.setValue("live/to-point-ft", (st.aimM - xy[0]) * M2FT);
+        }
+        # coach: rotor speed first (it keeps the rotor flying), then airspeed
+        var rb = critBand("glide", "rotor-rpm-pct");
+        if (pct != nil and rb != nil and (pct < rb.target + rb.low or pct > rb.target + rb.high))
+            cue({key: pct < rb.target + rb.low ? "nr-low" : "nr-high",
+                 text: sprintf("Rotor %d%%: %s the collective", pct, pct < rb.target + rb.low ? "lower" : "raise")});
+        else {
+            var ib = critBand("glide", "ias-kt");
+            if (ib != nil) cue(bandCue("Airspeed", s.ias, ib.target, ib.low, ib.high, "kt", nil));
+        }
+        return;
+    }
+    if (st.phase == "flare") {
+        if (s.agl <= a.level and !st.levelSaid) {
+            st.levelSaid = 1;
+            setMetric("level-groundspeed-kt", s.gs);
+            say("Level the skids, cushion with collective", 3);
+        }
+    }
+};
+
+# --------------------------------------------------------------- cross-country lesson
+
+# Waypoints come from the lesson file: an airport (its reference point) or a lat/lon.
+var xcStart = func {
+    var x = st.def.xc;
+    st.wps = []; st.leg = 0; st.tDep = nil; st.leveled = 0; st.passT = nil; st.cps = []; st.cumNm = [0];
+    st.cpMinD = nil; st.cpMinT = nil;
+    foreach (var w; x.wps) {
+        var c = nil;
+        if (w.lat != nil and w.lon != nil) c = geo.Coord.new().set_latlon(w.lat, w.lon);
+        elsif (w.icao != "") {
+            var a = airportinfo(w.icao);
+            if (a != nil) { c = geo.Coord.new().set_latlon(a.lat, a.lon); w.elevFt = a.elevation * M2FT; }
+        }
+        if (c == nil) { append(st.notes, "Waypoint " ~ w.name ~ " was not found; the lesson can't run."); st.wps = []; break; }
+        append(st.wps, {name: w.name, icao: w.icao, c: c, elevFt: contains(w, "elevFt") ? w.elevFt : nil});
+    }
+    for (var i = 1; i < size(st.wps); i += 1)
+        append(st.cumNm, st.cumNm[i - 1] + st.wps[i - 1].c.distance_to(st.wps[i].c) / 1852);
+    if (size(st.wps) >= 2) {
+        var l = st.wps[0].c.distance_to(st.wps[size(st.wps) - 1].c) / 1852;
+        lessonsN.setValue("target/route", st.wps[0].name ~ " to " ~ st.wps[size(st.wps) - 1].name);
+        lessonsN.setValue("target/route-nm", st.cumNm[size(st.cumNm) - 1]);
+    }
+};
+
+# where we are on leg i: along-track and cross-track (nm, + right of course) and the course
+var xcLeg = func(i, pos) {
+    var a = st.wps[i].c; var b = st.wps[i + 1].c;
+    var crs = a.course_to(b);
+    var dp = a.distance_to(pos) / 1852;
+    var rel = (a.course_to(pos) - crs) * D2R;
+    return {along: dp * math.cos(rel), xtk: dp * math.sin(rel), len: a.distance_to(b) / 1852, crs: crs};
+};
+
+var xcEta = func(i) { return st.tDep + (st.cumNm[i] - st.def.xc.departNm) / st.def.xc.gs * 3600; };
+
+var xcTick = func(s, dt) {
+    var x = st.def.xc;
+    if (size(st.wps) < 2) { if (st.phase == "armed") { phaseTo("no-route"); stop("no route"); } return; }
+    var last = size(st.wps) - 1;
+    if (st.phase == "armed") {
+        if (s.anyWow) return;
+        var g = xcLeg(0, s.pos);
+        if (g.along < x.departNm) return;
+        st.tDep = s.t;
+        setMetric("departure-time-s", s.t - st.t0);
+        phaseTo("enroute", sprintf("Course set for %s: %d nm, ETA in %d min", st.wps[1].name,
+                                   st.cumNm[1] - x.departNm, (st.cumNm[1] - x.departNm) / x.gs * 60));
+        return;
+    }
+    if (st.phase == "arrival") {
+        var dDest = st.wps[last].c.distance_to(s.pos) / 1852;
+        if (!x.land) { stop("complete"); return; }
+        if (s.anyWow and s.gs < 30) {
+            if (dDest < 3) { setMetric("landed", 1); stop("complete"); }
+            else { setMetric("landed", 0); append(st.notes, sprintf("Landed %.1f nm from %s.", dDest, st.wps[last].name)); stop("landed elsewhere"); }
+        }
+        return;
+    }
+    if (st.phase != "enroute") return;
+    var g = xcLeg(st.leg, s.pos);
+    var dNext = st.wps[st.leg + 1].c.distance_to(s.pos) / 1852;
+    lessonsN.setValue("live/xtk-nm", g.xtk);
+    lessonsN.setValue("live/next", st.wps[st.leg + 1].name);
+    lessonsN.setValue("live/next-nm", dNext);
+    lessonsN.setValue("live/next-eta-min", (xcEta(st.leg + 1) - s.t) / 60);
+    # checkpoint passage: the closest point to it once within passage-nm, or abeam it
+    # (along-track past the leg's end) when you never come that close
+    var passed = 0; var pT = s.t; var pD = dNext;
+    if (dNext <= x.passNm) {
+        if (st.cpMinD == nil or dNext < st.cpMinD) { st.cpMinD = dNext; st.cpMinT = s.t; }
+        elsif (dNext > st.cpMinD + 0.05) { passed = 1; pT = st.cpMinT; pD = st.cpMinD; }
+    }
+    # ... or landed on the last leg before passing the destination's reference point
+    var landedThere = st.leg + 1 == last and s.anyWow and s.gs < 30;
+    if (!passed and (g.along >= g.len or landedThere)) {
+        passed = 1;
+        if (st.cpMinD != nil) { pT = st.cpMinT; pD = st.cpMinD; }
+    }
+    if (passed) {
+        st.cpMinD = nil; st.cpMinT = nil;
+        var i = st.leg + 1;
+        var late = (pT - xcEta(i)) / 60;
+        dNext = pD;
+        append(st.cps, {name: st.wps[i].name, eta_error_min: late, distance_nm: pD,
+                        time_min: (pT - st.tDep) / 60});
+        var worst = 0;
+        foreach (var c; st.cps) if (math.abs(c.eta_error_min) > worst) worst = math.abs(c.eta_error_min);
+        setMetric("checkpoint-eta-worst-min", worst);
+        st.metrics["checkpoints"] = st.cps;
+        st.passT = s.t;
+        if (i == last) {
+            phaseTo("arrival", sprintf("%s %s %.1f min %s ETA", st.wps[i].name, dNext <= x.passNm ? "reached" : "abeam",
+                                       math.abs(late), late >= 0 ? "after" : "before"));
+            return;
+        }
+        st.leg = i;
+        say(sprintf("%s: %.1f min %s ETA. Next %s, %d nm", st.wps[i].name, math.abs(late), late >= 0 ? "after" : "before",
+                    st.wps[i + 1].name, st.wps[i].c.distance_to(st.wps[i + 1].c) / 1852), 5);
+        return;
+    }
+    addSample("enroute:xtk-nm", g.xtk, dt);
+    var dDest = st.wps[last].c.distance_to(s.pos) / 1852;
+    if (!st.leveled and math.abs(s.altFt - x.alt) <= 200) { st.leveled = 1; setMetric("level-at-nm", st.cumNm[st.leg] + g.along); }
+    var cruising = st.leveled and dDest > x.descentNm;
+    if (cruising) {
+        addSample("cruise:alt-dev-ft", s.altFt - x.alt, dt);
+        # course held: track against the leg's course, not in the first minute after a checkpoint turn
+        if ((st.passT == nil or s.t - st.passT > 60) and s.gs > 30)
+            addSample("cruise:trk-dev-deg", norm180(s.track - g.crs), dt);
+    }
+    # coach: off course first, then altitude in cruise
+    var c = courseCue(g.xtk);
+    if (c == nil and cruising) c = bandCue("Cruise", s.altFt, x.alt, -200, 200, "ft", s.vsFpm);
+    cue(c);
+};
+
 # --------------------------------------------------------------- grading and the result file
+
+var xcTarget = func {
+    var r = [];
+    forindex (var i; st.wps) append(r, {name: st.wps[i].name, airport: st.wps[i].icao, nm_from_start: st.cumNm[i]});
+    return {route: r, cruise_altitude_ft: st.def.xc.alt, planned_groundspeed_kt: st.def.xc.gs};
+};
 
 var finish = func {
     var d = st.def;
@@ -536,9 +846,14 @@ var finish = func {
         aircraft: {id: getprop("/sim/aircraft") or "", description: getprop("/sim/description") or "",
                    matches_lesson: jb(!st.aircraftWarn)},
         simulator: {name: "FlightGear", version: getprop("/sim/version/flightgear") or ""},
-        airport: rw == nil ? nil : {icao: rw.icao, runway: rw.id, field_elevation_ft: rw.fieldFt,
-                                    pattern_altitude_msl_ft: st.tpaFt, direction: d.pattern.direction},
-        target: d.type == "hold" ? {altitude_ft: st.target.alt, heading_deg: st.target.hdg, airspeed_kt: st.target.ias} : nil,
+        airport: d.type == "crosscountry" ? (size(st.wps) ? {icao: st.wps[0].icao, destination: st.wps[size(st.wps) - 1].icao} : nil) :
+                 (rw == nil ? nil : (d.type == "autorotation" ?
+                                    {icao: rw.icao, runway: rw.id, field_elevation_ft: rw.fieldFt,
+                                     landing_point_past_threshold_ft: d.auto.aim} :
+                                    {icao: rw.icao, runway: rw.id, field_elevation_ft: rw.fieldFt,
+                                     pattern_altitude_msl_ft: st.tpaFt, direction: d.pattern.direction})),
+        target: d.type == "hold" ? {altitude_ft: st.target.alt, heading_deg: st.target.hdg, airspeed_kt: st.target.ias} :
+                (d.type == "crosscountry" ? xcTarget() : nil),
         started_utc: st.startedUtc, finished_utc: utcStamp(),
         sim_seconds: (getprop("/sim/time/elapsed-sec") or 0) - st.t0,
         outcome: st.outcome, score: tot.score, grade: tot.grade, graded_count: tot.graded,
