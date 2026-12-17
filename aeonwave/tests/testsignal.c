@@ -1,7 +1,7 @@
 /* testsignal.c: checks that AeonWave's _aaxSignalWaitTimed reports success when
  * the trigger came in before the wait (the case that stopped the mixer thread and
  * froze FlightGear). Exit 0 = fixed, 1 = the bug is still there.
- * Build/run: run-signaltest.sh AEONWAVE_TREE BUILD_DIR */
+ * Build/run: run-test.sh testsignal AEONWAVE_TREE BUILD_DIR */
 #include <stdio.h>
 #include <base/types.h>
 #include <base/xthreads.h>
