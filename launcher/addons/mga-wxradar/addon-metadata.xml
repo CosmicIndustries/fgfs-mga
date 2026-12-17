@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-wxradar: simulated weather radar from instructor storm cells (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-wxradar</identifier>
+        <name type="string">MGA weather radar (simulated)</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">Weather-radar screen for training, fed by storm cells an instructor sets up.</short-description>
+        <long-description type="string">A 120-degree radar picture with range, tilt and gain. The returns come from instructor storm cells (a scenario file, or one practice cell put 15 NM ahead), worked out with the same beam, tilt and attenuation maths as aircraft/weather/radar.py. It never shows FlightGear's own clouds or rain as radar returns, and every screen says SIMULATED.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">weather</tag>
+            <tag type="string">training</tag>
+        </tags>
+    </addon>
+</PropertyList>

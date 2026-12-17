@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- FG1000 GDU 1040 bezel, device 2 (MFD), at 77% like the Seminole's PFD. Cosmic Industries, 2026-12-17.
+     Used by the Seminole G1000 NXi variant (PA44-180-nxi); the MFD carries the two-engine strip. -->
+<PropertyList>
+	<model>
+		<name>GDU2</name>
+		<path>Aircraft/Instruments-3d/FG1000/GDU104X/GDU-1040.2.xml</path>
+	</model>
+	<animation>
+		<type>scale</type>
+		<object-name>GDU2</object-name>
+		<x-offset>0.77</x-offset>
+		<y-offset>0.77</y-offset>
+		<z-offset>0.77</z-offset>
+	</animation>
+</PropertyList>

@@ -1,6 +1,14 @@
-# Panel Studio v0.5.22 — Flight Asset Foundry, visual trainer, systems graph, live telemetry, and Livery Studio
+# Panel Studio v0.5.23 — Flight Asset Foundry, visual trainer, systems graph, live telemetry, and Livery Studio
 
 Panel Studio is a universal FlightGear cockpit engineering environment. PSIR remains the canonical panel project representation; source aircraft files are read-only unless the user deliberately applies an exported livery texture.
+
+## v0.5.23 (2026-12-17): every aircraft variant, cockpit profiles and display styles
+
+- **Every variant opens.** A variant `-set.xml` that inherits `<sim><model><path>` (and its description) from the file it includes is now offered in the 3D cockpit list; before, such variants were skipped (the stock C172P's six variants all were). `Aircraft/<folder>/...` paths now resolve in any aircraft folder, as FlightGear does, not only one literally called `Aircraft`.
+- **Cockpit profiles** (`backend/cockpit_profiles.py`): for each variant, the flight model, how many engines of what kind (a package that picks one of two engines with `active-engine` counts as one), the display suite it runs today (FG1000 PFD only, PFD and MFD, PFD and MFD with the two-engine strip, the Cosmic next-gen Canvas suite, or analog) and the engine properties each indication must read.
+- **Display styles** (`data/display_styles.json`): analog, G1000 NXi-style (FlightGear's FG1000), G3000-style, G2000-style, AXIS-style and the Cosmic Canvas suite, as layout and capability profiles with the Garmin pages they were taken from. `check_style()` says whether a style fits an aircraft and why not (wrong class of aircraft, engine count, a twin without the two-engine strip, or an onboard radar on AXIS, which does not support one). These are descriptions for laying out and checking cockpits, not Garmin software or artwork.
+- **Every-aircraft check**: `python3 tools/audit_every_aircraft.py --fg-root ~/.fgfs/fgdata_2024_1 ~/.fgfs/Aircraft` lists each variant, whether its 3D cockpit builds, its profile and the styles that fit; exit code 1 if any cockpit fails to build.
+- Not yet in the window: the profiles and styles are in the backend and the check tool; the QML pages do not show them yet.
 
 ## Update the existing ROCK 5B installation
 

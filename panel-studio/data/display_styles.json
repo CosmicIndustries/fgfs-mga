@@ -1,0 +1,255 @@
+{
+  "schema": "panel-studio-display-styles/1",
+  "note": "Layout and capability profiles for Panel Studio. They describe what each display family does so a cockpit can be laid out and checked; they are not Garmin software, artwork or trade dress, and nothing here makes a FlightGear screen a certified or exact Garmin unit. Sources are Garmin's public product pages, listed per style.",
+  "styles": [
+    {
+      "id": "steam",
+      "name": "Analog six-pack",
+      "family": "analog",
+      "displays": [],
+      "input": [
+        "knobs"
+      ],
+      "roles": [
+        "piston-single",
+        "piston-twin",
+        "turboprop",
+        "jet",
+        "helicopter",
+        "glider"
+      ],
+      "engines": {
+        "min": 0,
+        "max": 8
+      },
+      "engine_indication": "separate gauges per engine",
+      "onboard_radar": "separate radar indicator if the aircraft has one",
+      "features": [
+        "six-pack",
+        "separate engine gauges",
+        "separate radios"
+      ],
+      "sources": []
+    },
+    {
+      "id": "g1000-nxi-style",
+      "name": "G1000 NXi-style integrated deck (FlightGear FG1000)",
+      "family": "integrated",
+      "displays": [
+        {
+          "role": "PFD",
+          "size_in": 10.4,
+          "aspect": "4:3"
+        },
+        {
+          "role": "MFD",
+          "size_in": 10.4,
+          "aspect": "4:3",
+          "engine_strip": "left edge"
+        }
+      ],
+      "input": [
+        "bezel softkeys",
+        "knobs"
+      ],
+      "roles": [
+        "piston-single",
+        "piston-twin",
+        "turboprop"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 2
+      },
+      "engine_indication": "MFD engine strip; twins need a two-engine strip (Cosmic-TwinEIS)",
+      "onboard_radar": "optional on supported installations",
+      "features": [
+        "PFD",
+        "MFD map",
+        "nearest",
+        "flight plan",
+        "checklists"
+      ],
+      "fg_implementation": "FG1000 (fgdata Aircraft/Instruments-3d/FG1000) started by glass.nas",
+      "sources": [
+        "https://www.garmin.com/en-US/blog/aviation/announcement-garmin-introduces-g1000-nxi-next-generation-integrated-flight-deck/"
+      ]
+    },
+    {
+      "id": "g3000-style",
+      "name": "G3000-style touch flight deck",
+      "family": "integrated-touch",
+      "displays": [
+        {
+          "role": "PDU (PFD/MFD windows)",
+          "size_in": 14,
+          "aspect": "wide",
+          "windows": "full or split"
+        },
+        {
+          "role": "PDU (PFD/MFD windows)",
+          "size_in": 14,
+          "aspect": "wide",
+          "windows": "full or split"
+        },
+        {
+          "role": "SDU (touch controller)",
+          "size_in": 7,
+          "aspect": "portrait",
+          "size_note": "7 in secondary display units in the original announcement"
+        }
+      ],
+      "input": [
+        "touch controllers",
+        "knobs"
+      ],
+      "roles": [
+        "turboprop",
+        "jet"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 2
+      },
+      "engine_indication": "engine and electrical indications that open system synoptics",
+      "onboard_radar": "optional",
+      "features": [
+        "split windows",
+        "system synoptics",
+        "smart checklists linked to alerts",
+        "flight plan what-if before commit",
+        "display presets"
+      ],
+      "sources": [
+        "https://www.garmin.com/en-US/aviation/prime/",
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-unveils-its-new-industry-leading-integrated-flight-deck-g3000-prime/"
+      ]
+    },
+    {
+      "id": "g2000-style",
+      "name": "G2000-style touch flight deck",
+      "family": "integrated-touch",
+      "displays": [
+        {
+          "role": "PDU (PFD/MFD windows)",
+          "size_in": null,
+          "aspect": "wide",
+          "windows": "full or split",
+          "size_note": "screen size not stated in the sources read"
+        },
+        {
+          "role": "touch controller",
+          "size_in": null,
+          "aspect": "portrait"
+        }
+      ],
+      "input": [
+        "touch controllers",
+        "knobs"
+      ],
+      "roles": [
+        "piston-single",
+        "piston-twin",
+        "electric"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 2
+      },
+      "engine_indication": "engine indication with synoptics",
+      "onboard_radar": "not assumed",
+      "features": [
+        "window management",
+        "system synoptics",
+        "smart checklists",
+        "flight plan what-if"
+      ],
+      "sources": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-unveils-g2000-prime-integrated-flight-deck/"
+      ]
+    },
+    {
+      "id": "axis-style",
+      "name": "AXIS-style modular touch displays",
+      "family": "modular-touch",
+      "displays": [
+        {
+          "role": "PFD/MFD",
+          "size_in": 11.6,
+          "aspect": "wide"
+        },
+        {
+          "role": "PFD/MFD",
+          "size_in": 11.6,
+          "aspect": "wide",
+          "optional": true
+        }
+      ],
+      "input": [
+        "touch",
+        "knobs"
+      ],
+      "roles": [
+        "piston-single",
+        "piston-twin",
+        "lsa",
+        "experimental"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 2
+      },
+      "engine_indication": "optional EIS",
+      "onboard_radar": "not supported (weather page shows ADS-B datalink weather only)",
+      "features": [
+        "IFR GPS, NAV/COM and audio in the display on some sizes",
+        "ADS-B weather page"
+      ],
+      "sources": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-unveils-axis-a-new-generation-of-highly-integrated-flight-displays/",
+        "https://support.garmin.com/en-US/?faq=Qb3ya5a9SY35z2ZWiPRbuA"
+      ]
+    },
+    {
+      "id": "cosmic-canvas",
+      "name": "Cosmic next-gen Canvas suite",
+      "family": "custom",
+      "displays": [
+        {
+          "role": "PFD"
+        },
+        {
+          "role": "TSD/NAV"
+        },
+        {
+          "role": "ENGINE"
+        },
+        {
+          "role": "HUD/HMD",
+          "optional": true
+        }
+      ],
+      "input": [
+        "HOTAS",
+        "touch"
+      ],
+      "roles": [
+        "jet"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 4
+      },
+      "engine_indication": "engine page",
+      "onboard_radar": "aircraft specific",
+      "features": [
+        "PFD",
+        "TSD",
+        "engine page",
+        "HUD/HMD"
+      ],
+      "fg_implementation": "aircraft/next-gen/tools/cockpit.py -> Nasal/cockpit-displays.nas",
+      "sources": []
+    }
+  ]
+}

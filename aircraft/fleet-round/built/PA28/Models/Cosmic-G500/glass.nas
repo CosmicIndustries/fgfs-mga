@@ -1,5 +1,6 @@
 # Cosmic Industries fleet round 3 (2026-12-05): starts the FG1000 on the glass panel bezels of MGA's Arrow and
 # Seminole (G500 stand-in: PFD on device 1) and Archer (G1000: PFD on device 1, MFD on device 2).
+# 2026-12-17: the Seminole G1000 NXi variant (PA44-180-nxi) gets PFD and MFD with a two-engine strip.
 # Loaded from the aircraft's -set.xml, because FlightGear only runs <nasal> of the top-level model XML, not
 # of sub-models. The set file says whether there is an MFD with /cosmic/glass/mfd. The screens are on
 # whenever the sim runs (no avionics-bus model). Reports /cosmic/glass/status = "ok" or the error.
@@ -9,6 +10,7 @@ var cosmic_g1000_canvas = func(name) {
     return canvas.new({"name": name, "size": [1024, 768], "view": [1024, 768], "mipmapping": 1});
 };
 var cosmic_glass_err = [];
+var cosmic_twin_eis_publisher = nil;
 call(func {
     var nasal_dir = getprop("/sim/fg-root") ~ "/Aircraft/Instruments-3d/FG1000/Nasal/";
     if (!contains(globals, "fg1000") or !contains(globals.fg1000, "FG1000")) {
@@ -21,7 +23,10 @@ call(func {
     # The stock single-engine publisher omits CHTDegF, although the C182T EIS
     # template draws it. The Archer uses JSBSim's standard cht-degf property.
     # Swap in the PA-28 publisher before the interface starts publishing.
-    if (getprop("/cosmic/glass/mfd")) {
+    # Twin-engine aircraft (2026-12-17) set /cosmic/glass/eis to "twin" and name their settings file in
+    # /cosmic/glass/eis-config; they get the two-engine strip below instead of a one-engine publisher.
+    var twin_eis = (getprop("/cosmic/glass/eis") == "twin");
+    if (getprop("/cosmic/glass/mfd") and !twin_eis) {
         var aircraft_dir = getprop("/sim/aircraft-dir");
         var pa28_eis_publisher = aircraft_dir ~ "/Models/Cosmic-G500/GenericEISPublisher-PA28.nas";
         foreach (var interface; fg1000.GenericInterfaceController.INTERFACE_LIST) {
@@ -29,7 +34,25 @@ call(func {
         }
     }
     ic.start();
-    var sys = fg1000.FG1000.getOrCreateInstance();
+    var sys = nil;
+    if (twin_eis) {
+        # The FG1000 page base class needs EISStyles and EISOptions for a page called "EIS"; fgdata only loads
+        # them with its own one-engine strip, so they are loaded here.
+        io.load_nasal(nasal_dir ~ "EIS/EISStyles.nas", "fg1000");
+        io.load_nasal(nasal_dir ~ "EIS/EISOptions.nas", "fg1000");
+        var twin_dir = getprop("/sim/aircraft-dir") ~ "/Models/Cosmic-TwinEIS/";
+        io.load_nasal(twin_dir ~ getprop("/cosmic/glass/eis-config"), "fg1000");
+        io.load_nasal(twin_dir ~ "CosmicTwinEIS.nas", "fg1000");
+        io.load_nasal(twin_dir ~ "CosmicTwinEISPublisher.nas", "fg1000");
+        # One engine feed at a time: the stock one-engine publisher stops, the two-engine one takes over.
+        ic.GenericEISPublisherInstance.stop();
+        cosmic_twin_eis_publisher = fg1000.CosmicTwinEISPublisher.new();
+        cosmic_twin_eis_publisher.start();
+        sys = fg1000.FG1000.getOrCreateInstance(fg1000.CosmicTwinEIS, twin_dir ~ "EIS-CosmicTwin.svg");
+        setprop("/cosmic/glass/eis-status", "twin");
+    } else {
+        sys = fg1000.FG1000.getOrCreateInstance();
+    }
     sys.addPFD(1, cosmic_g1000_canvas("PFD Canvas"));
     sys.display(1);
     sys.show(1);
