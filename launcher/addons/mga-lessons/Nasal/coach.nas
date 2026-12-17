@@ -1,0 +1,186 @@
+# mga-lessons coach window (Ctrl-E): the lesson list, live targets and cues while you fly, and the
+# debrief afterwards. GPL-2.0-or-later.
+
+var CW = 460;
+var CH = 470;
+var FONT = "LiberationFonts/LiberationSans-Regular.ttf";
+var FONT_B = "LiberationFonts/LiberationSans-Bold.ttf";
+var WHITE = [0.92, 0.92, 0.92];
+var GREY = [0.62, 0.62, 0.62];
+var CYAN = [0.45, 0.85, 1.0];
+var AMBER = [1.0, 0.72, 0.2];
+var GREEN = [0.35, 0.9, 0.35];
+var RED = [1.0, 0.42, 0.38];
+var NLINES = 14;
+
+var win = nil;
+var ui = nil;
+var uiTimer = nil;
+var selected = 0;
+
+var col = func(el, c) { el.setColor(c[0], c[1], c[2]); return el; };
+var f0 = func(v) { return v == nil ? "--" : sprintf("%.0f", v); };
+var f1 = func(v, tenths) { return v == nil ? "--" : sprintf(tenths ? "%.1f" : "%.0f", v); };
+
+var build = func {
+    var x = getprop("/sim/startup/xsize") or 1280;
+    win = canvas.Window.new([CW, CH], "dialog").set("title", "Lesson coach (Ctrl-E hides)");
+    win.setPosition(20, 80);
+    win.del = func {
+        if (uiTimer != nil) uiTimer.stop();
+        call(canvas.Window.del, [], me);
+        win = nil; ui = nil;
+        lessonsN.setBoolValue("coach-visible", 0);
+    };
+    var c = win.createCanvas().set("background", "#15171ce8");
+    var g = c.createGroup();
+    var text = func(x, y, size, font = nil) {
+        return g.createChild("text").setFont(font or FONT).setFontSize(size).setAlignment("left-baseline").setTranslation(x, y);
+    };
+    ui = {};
+    ui.title = col(text(12, 26, 16, FONT_B), WHITE);
+    ui.sub = col(text(12, 46, 12), GREY);
+    ui.cue = col(text(12, 72, 14, FONT_B), AMBER);
+    ui.cue.set("max-width", CW - 24);
+    ui.lines = [];
+    for (var i = 0; i < NLINES; i += 1) append(ui.lines, col(text(12, 120 + i * 21, 13), WHITE));
+    ui.foot = col(text(12, CH - 14, 11), GREY);
+    lessonsN.setBoolValue("coach-visible", 1);
+};
+
+var line = func(i, s, c = nil) {
+    if (i >= NLINES) return;
+    ui.lines[i].setText(s);
+    col(ui.lines[i], c == nil ? WHITE : c);
+};
+var clearFrom = func(i) { for (var k = i; k < NLINES; k += 1) ui.lines[k].setText(""); };
+
+var refresh = func {
+    if (win == nil or ui == nil) return;
+    var a = lessonsN.getValue("active") or "";
+    if (a != "" and st != nil) {
+        var d = st.def;
+        ui.title.setText(d.title);
+        ui.sub.setText("Phase: " ~ string.uc(st.phase) ~ (st.rw != nil ? "   " ~ st.rw.icao ~ " runway " ~ st.rw.id : ""));
+        ui.cue.setText(st.cueText or "");
+        var i = 0;
+        if (d.type == "hold" and st.target == nil) {
+            line(i, "Waiting until you're flying above 40 KIAS to take the targets", GREY); i += 2;
+        } elsif (d.type == "hold") {
+            line(i, sprintf("Target  %d ft   heading %03d   %d KIAS", st.target.alt, st.target.hdg, st.target.ias), CYAN); i += 1;
+            var ad = lessonsN.getValue("live/alt-dev-ft"); var hd = lessonsN.getValue("live/hdg-dev-deg");
+            var sd = lessonsN.getValue("live/ias-dev-kt");
+            line(i, sprintf("Off by  %+d ft   %+d deg   %+d kt", ad or 0, hd or 0, sd or 0)); i += 1;
+            line(i, sprintf("Drift   %+d ft/min   %+.0f deg/min", lessonsN.getValue("live/vs-trend-fpm") or 0,
+                            lessonsN.getValue("live/turn-trend-dpm") or 0)); i += 1;
+            var rem = lessonsN.getValue("live/remaining-s") or 0;
+            line(i, sprintf("Time left  %d:%02d", int(rem / 60), int(math.mod(rem, 60))), GREY); i += 2;
+        } else {
+            var tpa = st.tpaFt == nil ? "" : sprintf("%d ft MSL", math.round(st.tpaFt / 10) * 10);
+            line(i, sprintf("Pattern %s (%d AGL) %s traffic   aim %d ft past the threshold", tpa, d.pattern.tpa,
+                            d.pattern.direction, d.pattern.aim), CYAN); i += 1;
+            var s = st.lastS;
+            if (s != nil) {
+                line(i, sprintf("Now  %s ft above field   %d KIAS   %+d ft/min", f0(lessonsN.getValue("live/above-field-ft")),
+                                s.ias, s.vsFpm)); i += 1;
+            }
+            i += 1;
+        }
+        # running status of each band criterion in this phase
+        foreach (var c; d.criteria) {
+            if (c.kind != "band" or !c.graded) continue;
+            var key = c.phase ~ ":" ~ c.metric;
+            if (!contains(st.series, key) or !size(st.series[key])) continue;
+            var target = c.target;
+            if (c.targetFrom == "tpa") target = d.pattern.tpa;
+            elsif (c.targetFrom == "median") {
+                var vals = [];
+                foreach (var x; st.series[key]) append(vals, x[0]);
+                target = median(vals);
+            }
+            var b = evalBand(st.series[key], target, c.low, c.high, c.passFraction);
+            line(i, sprintf("%s  %d%% in tolerance so far", c.label, b.fraction * 100), b.pass ? GREEN : AMBER);
+            i += 1;
+        }
+        foreach (var n; st.notes) { line(i, n, GREY); i += 1; }
+        clearFrom(i);
+        ui.foot.setText("Lesson menu: Stop lesson. Results go to Export/mga-lessons.");
+        return;
+    }
+    ui.cue.setText("");
+    if (lastResult != nil) { debrief(lastResult); return; }
+    ui.title.setText("Lessons");
+    ui.sub.setText("Lesson menu: Next lesson picks, Start selected lesson starts it");
+    var i = 0;
+    forindex (var k; order) {
+        var d = defs[order[k]];
+        line(i, (k == selected ? "> " : "   ") ~ d.title, k == selected ? CYAN : WHITE);
+        i += 1;
+    }
+    if (size(order) and selected < size(order)) {
+        i += 1;
+        line(i, defs[order[selected]].brief, GREY);
+        ui.lines[i].set("max-width", CW - 24);
+        i += 1;
+    }
+    clearFrom(i);
+    ui.foot.setText("Your own lessons: copy a file from the add-on's lessons folder to Export/mga-lessons/lessons.");
+};
+
+var debrief = func(r) {
+    ui.title.setText(r.lesson.title);
+    var g = r.grade == "meets-standard" ? "Meets the standard" : (r.grade == "not-yet" ? "Not yet" : string.uc(r.grade));
+    ui.sub.setText(sprintf("%s   score %s   (%s)", g, r.score == nil ? "--" : sprintf("%.0f", r.score), r.outcome));
+    var i = 0;
+    foreach (var c; r.criteria) {
+        if (i >= NLINES) break;
+        var v = c.value;
+        var vs = v == nil ? "--" : (c.kind == "band" ? sprintf("%d%% in %s..%s %s", (c.fraction or 0) * 100, f1(c.min, c.max - c.min < 10), f1(c.max, c.max - c.min < 10), c.unit)
+                                                       : sprintf("%s %s", isnum(v) ? sprintf(c.unit == "g" ? "%.2f" : "%.0f", v) : v, c.unit));
+        if (c.id == "mains-first") vs = v == nil ? "--" : (v ? "nose wheel first" : "yes");
+        var mark = c.kind == "report" or c.graded.__json != "true" ? "   " : (c.pass.__json == "true" ? "OK " : "-- ");
+        var colr = c.kind == "report" or c.graded.__json != "true" ? GREY : (c.pass.__json == "true" ? GREEN : RED);
+        line(i, mark ~ c.label ~ ":  " ~ vs, colr);
+        i += 1;
+    }
+    clearFrom(i);
+    ui.foot.setText(r.file == nil ? "Result not saved (see the log)" : "Saved: " ~ r.file);
+};
+
+var show = func {
+    if (win == nil) {
+        var err = [];
+        call(build, [], nil, nil, err);
+        if (size(err)) {
+            logprint(LOG_ALERT, "mga-lessons: could not open the coach: ", err[0], " at line ", err[2] or "?");
+            if (win != nil) win.del();
+            return;
+        }
+    }
+    refresh();
+    if (uiTimer == nil) uiTimer = maketimer(0.25, func {
+        var err = [];
+        call(refresh, [], nil, nil, err);
+        if (size(err)) { uiTimer.stop(); logprint(LOG_ALERT, "mga-lessons: coach window: ", err[0], " line ", err[2] or "?"); }
+    });
+    uiTimer.start();
+};
+var hide = func {
+    if (uiTimer != nil) uiTimer.stop();
+    if (win != nil) win.del();
+};
+var toggle = func { if (win == nil) show(); else hide(); };
+
+var nextLesson = func {
+    if (!size(order)) return;
+    lastResult = nil;
+    selected = math.mod(selected + 1, size(order));
+    gui.popupTip("Lesson: " ~ defs[order[selected]].title, 2);
+    show();
+};
+var startSelected = func {
+    if (!size(order)) return;
+    lastResult = nil;
+    start(order[selected]);
+    show();
+};

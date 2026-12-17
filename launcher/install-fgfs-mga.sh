@@ -192,6 +192,8 @@ else
 #       --no-sky            FlightGear's own sky and haze (leave out the fgfs-mga sky overlay)
 #       --no-live-sky       no live space weather (aurora from NOAA's Kp index)
 #       --no-terrasync      don't download scenery
+#       --lesson ID         start a scored lesson when the sim is ready: warrior-pattern,
+#                           straight-and-level, or your own (mga-lessons add-on; Ctrl-E coach)
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
 #       --fullscreen        start full screen
@@ -204,7 +206,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.4.0"
+VERSION="1.5.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -234,7 +236,7 @@ OPENAL_DEVICE=""                    # source/system builds: sound device, empty 
 ADDON_ROOT=""                       # old setting; if set, the only add-on folder searched
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
-ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live"
+ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-lessons"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -999,6 +1001,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-carrier|--land) PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
     --telemetry)   TELEMETRY=1 ;;
     --weather-in)  WEATHER_IN=1 ;;
+    --lesson)      need "$@"; PASS+=("--prop:/sim/mga-lessons/autostart=$2"); shift ;;
+    --lesson=*)    PASS+=("--prop:/sim/mga-lessons/autostart=${1#*=}") ;;
     --aeonwave)    AUDIO=aeonwave ;;
     --new|--fg2024) NEW_BUILD=1 ;;
     --old)         NEW_BUILD=0 ;;
@@ -4699,7 +4703,7 @@ DEFAULT_BUILD="source"                       # source | aeonwave | system
 #FGFS_BIN_SYSTEM="/usr/local/bin/fgfs"
 #FG_ROOT_DIR="\$HOME/.fgfs/fgdata_2024_1"
 #AIRCRAFT_DIRS="\$HOME/.fgfs/Aircraft"
-#ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons"
+#ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-lessons"
 #TERRASYNC=1
 #INPUT_MODE="event"                         # event | joystick | both | off
 #AUDIO_FIX=1                                # unmute the ES8316 codec and fgfs stream at start

@@ -93,6 +93,11 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
 - Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
   100,000 ft), and above about 200,000 ft the ground past the scenery is black (FlightGear's own space colour).
 
+## 1.5.0 (Dec 17): lessons
+`fgfs-mga --lesson ID` starts a scored lesson from the `mga-lessons` add-on when the sim is ready
+(`warrior-pattern`, `straight-and-level`, or your own). `mga-lessons` is in the default add-on list.
+See `addons/mga-lessons/README.md`.
+
 ## 1.4.0 (Dec 17): sound test, Demos page and Test sound button
 
 - `fgfs-mga sound-test` plays a short chime (left, right, then both) on the output a flight uses, with the same routing past a virtual-surround sink, frozen-output reset and codec unmute, then says which output it played on and whether that output is muted or very quiet. `-n` shows what it would do. If the chime plays and the sim is silent, try `fgfs-mga aeonwave-test`.

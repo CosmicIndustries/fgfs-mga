@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-lessons: a 10-minute straight-and-level cruise drill with live coaching for slow drift
+     (a slow climb, a slow heading creep). Start it in cruise: it takes your current altitude
+     (to the nearest 100 ft), heading (nearest 5 deg) and airspeed (nearest 5 kt) as the targets.
+     Graded against the Private Pilot ACS straight-and-level tolerances; a tighter band is shown
+     so you can see progress past the minimum. Any aircraft. GPL-2.0-or-later. -->
+<PropertyList>
+    <id type="string">straight-and-level</id>
+    <version type="int">1</version>
+    <title type="string">Straight-and-level cruise drill (10 min)</title>
+    <type type="string">hold</type>
+    <brief type="string">Hold your altitude, heading and airspeed for 10 minutes. Trim off the control pressure first. The coach speaks up when a slow climb or a heading creep starts, before it turns into a big correction.</brief>
+    <hold>
+        <duration-s type="double">600</duration-s>
+        <!-- 0 = take the target from the moment the lesson starts -->
+        <altitude-ft type="double">0</altitude-ft>
+        <heading-deg type="double">0</heading-deg>
+        <airspeed-kt type="double">0</airspeed-kt>
+    </hold>
+    <criteria>
+        <criterion>
+            <id type="string">altitude</id>
+            <label type="string">Altitude</label>
+            <kind type="string">band</kind>
+            <phase type="string">hold</phase>
+            <metric type="string">alt-dev-ft</metric>
+            <unit type="string">ft</unit>
+            <target type="double">0</target>
+            <low type="double">-200</low>
+            <high type="double">200</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">40</weight>
+            <source type="string">FAA-S-ACS-6C PA.VIII.A.S2: maintain altitude +/-200 ft (straight-and-level flight).</source>
+        </criterion>
+        <criterion>
+            <id type="string">heading</id>
+            <label type="string">Heading</label>
+            <kind type="string">band</kind>
+            <phase type="string">hold</phase>
+            <metric type="string">hdg-dev-deg</metric>
+            <unit type="string">deg</unit>
+            <target type="double">0</target>
+            <low type="double">-20</low>
+            <high type="double">20</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">35</weight>
+            <source type="string">FAA-S-ACS-6C PA.VIII.A.S2: maintain heading +/-20 deg.</source>
+        </criterion>
+        <criterion>
+            <id type="string">airspeed</id>
+            <label type="string">Airspeed</label>
+            <kind type="string">band</kind>
+            <phase type="string">hold</phase>
+            <metric type="string">ias-dev-kt</metric>
+            <unit type="string">kt</unit>
+            <target type="double">0</target>
+            <low type="double">-10</low>
+            <high type="double">10</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">25</weight>
+            <source type="string">FAA-S-ACS-6C PA.VIII.A.S2: maintain airspeed +/-10 kt.</source>
+        </criterion>
+        <criterion>
+            <id type="string">altitude-tight</id>
+            <label type="string">Time within 50 ft</label>
+            <kind type="string">band</kind>
+            <phase type="string">hold</phase>
+            <metric type="string">alt-dev-ft</metric>
+            <unit type="string">ft</unit>
+            <target type="double">0</target>
+            <low type="double">-50</low>
+            <high type="double">50</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <graded type="bool">false</graded>
+            <source type="string">Progress band, not graded: a tighter goal than the ACS minimum.</source>
+        </criterion>
+        <criterion>
+            <id type="string">heading-tight</id>
+            <label type="string">Time within 5 deg</label>
+            <kind type="string">band</kind>
+            <phase type="string">hold</phase>
+            <metric type="string">hdg-dev-deg</metric>
+            <unit type="string">deg</unit>
+            <target type="double">0</target>
+            <low type="double">-5</low>
+            <high type="double">5</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <graded type="bool">false</graded>
+            <source type="string">Progress band, not graded.</source>
+        </criterion>
+        <criterion>
+            <id type="string">mean-vs</id>
+            <label type="string">Average vertical speed (your drift)</label>
+            <kind type="string">report</kind>
+            <metric type="string">mean-vs-fpm</metric>
+            <unit type="string">ft/min</unit>
+            <source type="string">Shown only. A steady climb or descent with the controls let go usually means the trim isn't set for this power.</source>
+        </criterion>
+        <criterion>
+            <id type="string">mean-turn</id>
+            <label type="string">Average heading change (your drift)</label>
+            <kind type="string">report</kind>
+            <metric type="string">mean-turn-dpm</metric>
+            <unit type="string">deg/min</unit>
+            <source type="string">Shown only. A steady creep with wings level usually means uncoordinated flight (check the ball) or a wing held slightly low.</source>
+        </criterion>
+    </criteria>
+</PropertyList>

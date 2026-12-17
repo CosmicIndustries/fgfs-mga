@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Source-level contract for the mga-lessons add-on (fgfs-mga, GPL-2.0-or-later).
+
+Runs without FlightGear: the add-on only reads the aircraft, every lesson file parses and every
+graded number names its source, the metrics a lesson asks for are ones the engine produces, the
+keyboard shortcut doesn't clash with the other fgfs-mga add-ons, and the report tool accepts a
+well-formed result and rejects broken ones. The flights themselves are in lessons-headless-test.sh.
+"""
+import copy
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+
+REPO = pathlib.Path(__file__).resolve().parents[3]
+ADDON = REPO / "launcher/addons/mga-lessons"
+ADDONS = REPO / "launcher/addons"
+NASAL = {p.name: p.read_text() for p in (ADDON / "Nasal").glob("*.nas")}
+MAIN = (ADDON / "addon-main.nas").read_text()
+REPORT = ADDON / "tools/lesson_report.py"
+sys.path.insert(0, str(ADDON / "tools"))
+import lesson_report  # noqa: E402
+
+PATTERN_METRICS = {"ias-kt", "alt-above-field-ft", "path-dev-deg", "crosswind-turn-below-tpa-ft", "crosswind-turn-past-end-ft",
+                   "touchdown-past-aim-ft", "nose-wheel-first", "touchdown-drift-deg", "touchdown-centerline-ft",
+                   "touchdown-sink-fpm", "bounces", "touchdown-peak-g"}
+HOLD_METRICS = {"alt-dev-ft", "hdg-dev-deg", "ias-dev-kt", "mean-vs-fpm", "mean-turn-dpm"}
+PHASES = {"pattern": {"climb", "downwind", "final"}, "hold": {"hold"}}
+
+
+def lessons():
+    for p in sorted((ADDON / "lessons").glob("*.xml")):
+        yield p, ET.parse(p).getroot()
+
+
+class ReadOnlyTests(unittest.TestCase):
+    def test_nasal_writes_only_its_own_properties(self):
+        for name, src in list(NASAL.items()) + [("addon-main.nas", MAIN)]:
+            for m in re.finditer(r'setprop\(\s*"([^"]+)"', src):
+                self.assertTrue(m.group(1).startswith("/sim/mga-lessons"), f"{name} writes {m.group(1)}")
+            self.assertNotIn('"/controls/', src, f"{name} names a /controls property")
+            self.assertNotRegex(src, r'setprop\(\s*"/(controls|fdm|engines|orientation|position|velocities)',
+                                f"{name} writes an aircraft property")
+            self.assertNotIn("fgcommand(", src, f"{name} runs FlightGear commands")
+
+    def test_node_writes_go_through_the_lessons_node(self):
+        for name, src in NASAL.items():
+            for m in re.finditer(r'(\w+)\.set(?:Value|IntValue|BoolValue|DoubleValue)\(', src):
+                self.assertIn(m.group(1), {"lessonsN", "n", "p", "node"}, f"{name}: {m.group(0)}")
+        self.assertIn('lessonsN = props.globals.getNode("/sim/mga-lessons", 1)', NASAL["engine.nas"])
+        self.assertIn('getNode("last-result", 1)', NASAL["engine.nas"])
+
+    def test_timers_stop_and_errors_are_caught(self):
+        coach = NASAL["coach.nas"]
+        handler = coach[coach.find("win.del = func"):coach.find("};", coach.find("win.del = func"))]
+        self.assertIn("uiTimer.stop()", handler)
+        self.assertIn("call(canvas.Window.del, [], me)", handler)
+        self.assertIn("call(tick, [], nil, nil, err)", NASAL["engine.nas"])
+        self.assertIn("if (st == nil) return;", NASAL["engine.nas"])
+
+
+class LessonFileTests(unittest.TestCase):
+    def test_each_lesson_parses_and_cites_its_numbers(self):
+        ids = set()
+        for p, root in lessons():
+            lid = root.findtext("id")
+            self.assertTrue(lid, p)
+            self.assertNotIn(lid, ids, f"duplicate lesson id {lid}")
+            ids.add(lid)
+            typ = root.findtext("type")
+            self.assertIn(typ, PHASES, p)
+            crit = root.findall("criteria/criterion")
+            self.assertTrue(crit, p)
+            cids = set()
+            for c in crit:
+                cid = c.findtext("id")
+                self.assertNotIn(cid, cids, f"{p.name}: duplicate criterion {cid}")
+                cids.add(cid)
+                kind = c.findtext("kind")
+                self.assertIn(kind, {"band", "event", "report"}, f"{p.name}:{cid}")
+                self.assertTrue((c.findtext("source") or "").strip(), f"{p.name}:{cid} has no source")
+                metric = c.findtext("metric")
+                known = PATTERN_METRICS if typ == "pattern" else HOLD_METRICS
+                self.assertIn(metric, known, f"{p.name}:{cid} metric {metric}")
+                if kind == "band":
+                    self.assertIn(c.findtext("phase"), PHASES[typ], f"{p.name}:{cid}")
+                    self.assertTrue(c.findtext("target") is not None or c.findtext("target-from") in {"tpa", "median"},
+                                    f"{p.name}:{cid} has no target")
+                    self.assertLessEqual(float(c.findtext("low")), 0, f"{p.name}:{cid}")
+                    self.assertGreaterEqual(float(c.findtext("high")), 0, f"{p.name}:{cid}")
+                if kind == "event":
+                    self.assertTrue(c.findtext("min") is not None or c.findtext("max") is not None, f"{p.name}:{cid}")
+        self.assertEqual(ids, {"warrior-pattern", "straight-and-level"})
+
+    def test_engine_produces_every_metric_a_lesson_uses(self):
+        eng = NASAL["engine.nas"]
+        for m in PATTERN_METRICS - {"ias-kt", "alt-above-field-ft", "path-dev-deg"}:
+            self.assertIn(f'"{m}"', eng, m)
+        for key in ("climb:ias-kt", "downwind:alt-above-field-ft", "downwind:ias-kt", "final:ias-kt", "final:path-dev-deg",
+                    "hold:alt-dev-ft", "hold:hdg-dev-deg", "hold:ias-dev-kt"):
+            self.assertIn(f'"{key}"', eng, key)
+
+    def test_warrior_numbers_match_their_sources(self):
+        root = ET.parse(ADDON / "lessons/warrior-pattern-kezm.xml").getroot()
+        c = {x.findtext("id"): x for x in root.findall("criteria/criterion")}
+        self.assertEqual(float(c["climb-vy"].findtext("target")), 79)        # MGA Warrior checklist Vy
+        self.assertEqual(float(c["final-airspeed"].findtext("target")), 70)  # MGA Warrior checklist final
+        self.assertEqual((float(c["final-airspeed"].findtext("low")), float(c["final-airspeed"].findtext("high"))), (-5, 10))
+        self.assertEqual(float(c["touchdown-point"].findtext("max")), 400)   # ACS
+        self.assertEqual(float(root.findtext("pattern/tpa-agl-ft")), 1000)   # AIM 4-3-3
+        self.assertEqual(root.findtext("pattern/direction"), "left")         # KEZM 2 and 20
+        self.assertEqual(root.findtext("airport"), "KEZM")
+
+
+class KeyTests(unittest.TestCase):
+    def test_ctrl_e_is_free_among_fgfs_mga_addons(self):
+        mine = ET.parse(ADDON / "addon-config.xml").getroot().find("input/keyboard/key")
+        self.assertEqual(mine.get("n"), "5")
+        for cfg in ADDONS.glob("*/addon-config.xml"):
+            if cfg.parent == ADDON:
+                continue
+            for k in ET.parse(cfg).getroot().iterfind("input/keyboard/key"):
+                self.assertNotEqual(k.get("n"), "5", f"{cfg} also binds Ctrl-E")
+
+
+def sample_result():
+    return {
+        "schema": "mga-lesson-result/1", "engine": "mga-lessons 0.1.0",
+        "lesson": {"id": "warrior-pattern", "version": 1, "title": "Warrior traffic pattern (KEZM)", "type": "pattern"},
+        "pilot": "N123MG", "aircraft": {"id": "PA28-161-160", "description": "", "matches_lesson": True},
+        "simulator": {"name": "FlightGear", "version": "2024.1.7"},
+        "airport": {"icao": "KEZM", "runway": "02", "field_elevation_ft": 303.4, "pattern_altitude_msl_ft": 1303.4, "direction": "left"},
+        "target": None, "started_utc": "2027-01-20T15:00:00Z", "finished_utc": "2027-01-20T15:07:00Z",
+        "sim_seconds": 420.0, "outcome": "complete", "score": 100, "grade": "meets-standard", "graded_count": 1,
+        "phases": [{"phase": "takeoff", "t": 3}],
+        "criteria": [
+            {"id": "final-airspeed", "label": "70 KIAS on final", "kind": "band", "graded": True, "pass": True,
+             "score": 100, "value": 71.0, "unit": "kt", "fraction": 1.0, "min": 65, "max": 80, "source": "x", "weight": 15},
+            {"id": "bounces", "label": "Bounces", "kind": "report", "graded": False, "pass": None,
+             "score": None, "value": 0, "unit": "", "source": "x", "weight": 1},
+        ],
+        "metrics": {}, "notes": [], "coaching": [], "fdlas": {"used": False},
+    }
+
+
+class ReportToolTests(unittest.TestCase):
+    def test_good_result_passes(self):
+        self.assertEqual(lesson_report.check(sample_result()), [])
+
+    def test_broken_results_are_caught(self):
+        r = sample_result(); r["schema"] = "other"
+        self.assertTrue(lesson_report.check(r))
+        r = sample_result(); r["criteria"][0]["pass"] = False
+        self.assertTrue(any("meets-standard" in p for p in lesson_report.check(r)))
+        r = sample_result(); r["score"] = 140
+        self.assertTrue(lesson_report.check(r))
+        r = sample_result(); r["criteria"][1]["pass"] = True
+        self.assertTrue(any("report line" in p for p in lesson_report.check(r)))
+        r = sample_result(); del r["grade"]
+        self.assertTrue(lesson_report.check(r))
+
+    def test_history_best_score(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / "history.jsonl"
+            rows = [{"lesson": "warrior-pattern", "score": 70, "grade": "not-yet", "started_utc": "a", "missed": ["x"]},
+                    {"lesson": "warrior-pattern", "score": 92, "grade": "meets-standard", "started_utc": "b", "missed": []},
+                    {"lesson": "straight-and-level", "score": None, "grade": "incomplete", "started_utc": "c"}]
+            p.write_text("\n".join(json.dumps(r) for r in rows) + "\nnot json\n")
+            h = lesson_report.history(pathlib.Path(d))
+            self.assertEqual(len(h["lessons"]), 3)
+            self.assertEqual(h["best"]["warrior-pattern"]["score"], 92)
+            self.assertNotIn("straight-and-level", h["best"])
+            self.assertEqual(h["meets_standard"], 1)
+            out = subprocess.run([sys.executable, str(REPORT), "--json", "--history", d], capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(out.stdout)["best"]["warrior-pattern"]["score"], 92)
+
+    def test_debrief_prints(self):
+        text = lesson_report.debrief(sample_result())
+        self.assertIn("Meets the standard", text)
+        self.assertIn("KEZM runway 02", text)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

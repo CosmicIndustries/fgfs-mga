@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on menu bar items</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <menubar-items>
+        <menu>
+            <label>Lessons</label>
+            <enabled type="bool">true</enabled>
+            <item>
+                <label>Lesson coach (Ctrl-E)</label>
+                <binding><command>nasal</command><script>mgaLessons.toggle();</script></binding>
+            </item>
+            <item>
+                <label>Warrior traffic pattern</label>
+                <binding><command>nasal</command><script>mgaLessons.startById("warrior-pattern");</script></binding>
+            </item>
+            <item>
+                <label>Straight-and-level drill (10 min)</label>
+                <binding><command>nasal</command><script>mgaLessons.startById("straight-and-level");</script></binding>
+            </item>
+            <item>
+                <label>Next lesson in the list</label>
+                <binding><command>nasal</command><script>mgaLessons.nextLesson();</script></binding>
+            </item>
+            <item>
+                <label>Start selected lesson</label>
+                <binding><command>nasal</command><script>mgaLessons.startSelected();</script></binding>
+            </item>
+            <item>
+                <label>Stop lesson (grades what was flown)</label>
+                <binding><command>nasal</command><script>mgaLessons.stopLesson();</script></binding>
+            </item>
+            <item>
+                <label>Reload lesson files</label>
+                <binding><command>nasal</command><script>mgaLessons.reload();</script></binding>
+            </item>
+        </menu>
+    </menubar-items>
+</PropertyList>
