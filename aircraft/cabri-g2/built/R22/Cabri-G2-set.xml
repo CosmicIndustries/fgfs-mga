@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!-- Guimbal Cabri G2 on the R22 airframe: fgfs-mga aircraft/cabri-g2. Includes the stock R22-set.xml. -->
+<PropertyList include="R22-set.xml">
+  <sim>
+    <description>Guimbal Cabri G2 (MGA, flight model on the R22 airframe)</description>
+    <long-description>Guimbal Cabri G2 flight model: three-blade 7.2 m rotor turning clockwise at 530 rpm, shrouded tail rotor, 145 hp O-360-J2A, 1,543 lb gross, 45 gal tank. The cockpit, exterior and systems are the R22's; no Cabri 3D model exists for FlightGear yet.</long-description>
+    <aero>Cabri-G2</aero>
+    <variant-of>R22</variant-of>
+    <tags>
+      <tag>helicopter</tag>
+      <tag>guimbal</tag>
+      <tag>piston</tag>
+      <tag>single-engine</tag>
+      <tag>fixed-gear</tag>
+    </tags>
+  </sim>
+</PropertyList>

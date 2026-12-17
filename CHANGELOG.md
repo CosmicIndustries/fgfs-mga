@@ -2,6 +2,19 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-17 (fleet round 4)
+Fleet realism round 4 (Mandatory Change Documentation Protocol record), branch `fleet-round4`. Rollback point: `c7ea0cb`.
+- New `aircraft/liveries/`: MGA Aviation N0MGA liveries for the FGAddon Zlin-50lx and c182s (`built/`, `install-mga-liveries.sh` with `--undo`, generator `tools/make_mga_liveries.py`, pytest `tests/`, in-sim image). Writes only `MGA-N0MGA.*` files into the aircraft folders.
+- New `aircraft/cabri-g2/`: Guimbal Cabri G2 YASim flight model on the R22 airframe (`tools/make_cabri.py`, `install-cabri.sh` with `--undo`, `built/R22/`, pytest and board test scripts in `tests/`). Writes only `Cabri-G2.xml` and `Cabri-G2-set.xml` into the R22 folder.
+- `launcher/src/fgfs-mga` 1.4.0 -> 1.4.1:
+  - `cabri` now opens `R22/Cabri-G2` when installed (falls back to the R22); `r22` stays the R22.
+  - 4x anti-aliasing (`multi-sample-buffers`/`multi-samples=4`) in balanced, training and high; high also turns shadows on (no tree shadows). fast unchanged.
+  - New `--aa 0|2|4|8`, `--shadows`/`--no-shadows`, `--trees`/`--no-trees`, applied after the preset.
+  - Picks the `MGA Aviation N0MGA` livery when the aircraft folder has `Models/Liveries/MGA-N0MGA.xml` and no livery was passed.
+  - `launcher/install-fgfs-mga.sh` regenerated with `launcher/build.sh`; `launcher/tests/test.sh` 16 new checks.
+- `aircraft/fleet-round/README.md`: round 4 section (Citabria 7ECA re-flown on the cloud bench; no FDM change). `aircraft/next-gen/README.md`: F-22 dark-rendering finding; `f22/results/fg-check-bench-noon.jpg`.
+- Tests: `launcher/tests/test.sh` 180 checks passed (shellcheck clean); `aircraft/fleet-round/tests` 18 passed; new Cabri and livery pytest 6 passed. FlightGear 2024.1.7 + MGA patches built on Ubuntu 24.04 x86_64 (OpenAL, Xvfb): both liveries load by name and show on the models; Citabria book flight test (see the fleet-round README); Cabri G2 loads and spins up to 529.5 rpm; helicopter flight not testable on the bench (stock R22 breaks up too). Not yet run on the ROCK 5B+.
+
 ## 2026-12-17
 Cloud test bench (Mandatory Change Documentation Protocol record). Rollback point before this work: `82f0353`.
 - New `tests/bench/`: `setup-fg-bench.sh` builds a headless FlightGear 2024.1.7 off the board (Ubuntu 24.04, under `~/fgbench`): SimGear `c903a7b` and FlightGear `7241807` (the commits in `flightgear-2024.1.7/UPSTREAM.txt`) with the board's patch stack (`simgear-mga-on-2024.1.7`, `simgear-sky-sun-color`, `flightgear-mga-on-2024.1.7` + `flightgear-new-files.tgz`, `flightgear-sky-sun-moon-distance`, `flightgear-sky-texture-path`, `flightgear-launcher-carrier-search`), the repo's `fg-openal-init.cmake` options, official fgdata 2024.1.7 (SHA-256 checked by `install-fgdata-safe.sh`), FGAddon PA28 r21935 with `pa28-realism.py` and `pa28-gauges.py`, and a fake home laid out like the board's. Patches not yet built on the board (the Demos/Test sound patch) stay out unless `EXTRA_PATCHES` names them.

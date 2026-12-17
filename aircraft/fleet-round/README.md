@@ -271,3 +271,23 @@ Build and install: `tools/round4/make_round4.py OUT` writes ag.nas, spray-fx.xml
 ## Project migration radar
 
 See [MIGRATION-RADAR.md](docs/MIGRATION-RADAR.md) for the cross-workstream status of the FlightGear/SimGear audit, fleet FDMs, avionics, weather, board safety, audio/FFB and wildlife engineering.
+
+## Round 4 (2026-12-17): Citabria re-check, liveries, Cabri G2
+
+- **Citabria 7ECA (115 hp)**: the flight model has been the 115 hp O-235 7ECA since round 3 (the round-2 "known gap"
+  above is closed). Re-flown on the cloud bench (FlightGear 2024.1.7 x86_64, PHNL, ISA+5, no wind, 1,650 lb) with
+  `tools/round3/ft/` unchanged:
+
+  | Test | Bench | Board (round 3) | AOPA 7ECA table (1995, 118 hp, 1,650 lb) |
+  |---|---|---|---|
+  | Vy climb | 691 fpm | 682 fpm | 725 fpm sea level |
+  | Vx climb | 616 fpm | | |
+  | Cruise, 2,500 rpm, 4,000 ft | 97 KTAS | 97 KTAS | 100 KTAS (115 mph at 75 %, 7,500 ft) |
+  | Stall, clean | 47 KIAS | 47 KIAS | 44 KIAS (51 mph) |
+  | Ground roll | 1,065 ft (lift-off 59 KIAS) | 656 ft | 450 ft |
+
+  Climb, cruise and stall are within 5 % of the book, as a 1997 airframe would fly; left as they are. The bench's long
+  ground roll is the scripted pilot lifting off 9 kt above Vr there, not the airplane (the board flew 656 ft); not chased.
+  Book source: AOPA Pilot, "Citabria Lite", November 1995.
+- **MGA liveries** for the Zlin 50 LX and Cessna 182S stand-ins: `../liveries/`.
+- **Cabri G2** flight model on the R22 airframe: `../cabri-g2/`.

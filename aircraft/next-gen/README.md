@@ -293,3 +293,12 @@ Service ceiling is a boundary measurement, not simply an altitude minimum. A tes
 Cruise now uses the same continuous 60-second steady-state window analyzer as top-speed acceptance. A cruise test must show continuous one-second simulator samples, bounded Mach span and drift, bounded altitude span and drift, and bounded dynamic-pressure variation. The mean stabilized Mach and altitude are compared with the declared reference bands; a single final sample no longer qualifies.
 
 The X-57 may report a stable cruise point and an engineering shaft-power estimate, but its cruise/endurance acceptance is **BLOCKED** until the aircraft has a valid battery state-of-charge/depletion model, thermal limits and reserve calculation. Its current 47 kWh nominal arithmetic is not a validated energy model.
+
+## F-22 dark rendering (fleet round 4, 2026-12-17)
+
+The F-22 was reported "near-black" in board shots. On the cloud bench (FlightGear 2024.1.7, software graphics, PHNL)
+it renders its normal gray at noon and at dusk (`f22/results/fg-check-bench-noon.jpg`). `f22/board/f22test.sh` sets
+no time of day, so its shots take the real local time at KEZM, and the dark ones were most likely flown at night.
+Next board check: run it with `F22TEST_EXTRA=--timeofday=noon`. The bench can't fly the F-22 itself yet: every in-air
+start there (main and PR #15, 3,000 ft Mach 1.2 and 10,000 ft Mach 0.6) breaks up in the first seconds while the
+Citabria flies fine, so the F-22's flying still rests on the board runs above.

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MGA Aviation livery (fictional N0MGA), fgfs-mga aircraft/liveries. Texture derived from the stock FGAddon paint (GPL v2+). -->
+<PropertyList>
+  <sim>
+    <model>
+      <livery>
+        <name type="string">MGA Aviation N0MGA</name>
+        <texture type="string">Liveries/2048x2048/MGA-N0MGA.png</texture>
+        <specular>
+          <red type="float">0.03</red>
+          <green type="float">0.03</green>
+          <blue type="float">0.03</blue>
+        </specular>
+      </livery>
+    </model>
+  </sim>
+</PropertyList>
