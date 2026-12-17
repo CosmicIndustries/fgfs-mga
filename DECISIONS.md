@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-17: checks a non-pilot can do, without changing the lessons
+The user flies fixed-wing and is not an instrument or helicopter pilot. Checks that needed a helicopter flown now either run a helper that flies it (Cabri hover, judged by which way the nose swings) or only open the lesson (R22 autorotation); the ILS check starts with the radio tuned. The lessons themselves are unchanged: tuning the localizer stays the pilot's job in the ILS lesson (FAA-S-ACS-8C IR.VI.B.S3), and nothing flies the autorotation for you. The satellite tips are off unless a check turns them on, so a normal flight's sky is as before.
+
 ## 2026-12-17: board steps live in their own window, not in FlightGear's launcher
 The user wanted the board update and the 2-minute checks inside the launcher so there is nothing to remember. FlightGear's own launcher window only changes with a FlightGear rebuild on the board (the Demos/Test sound patch is still waiting for one), so the steps went into a separate `fgfs-mga board` window, opened from the menu entry's right-click action or `fgfs-mga board`. The update refuses to touch a board copy with its own changes or commits, and backs up everything it replaces; the check list is a data file so each new package adds its checks there.
 

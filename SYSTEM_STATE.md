@@ -1,6 +1,6 @@
 # System state
 
-_Last updated 2026-12-17 (fgfs-mga 1.6.0, Board window)._
+_Last updated 2026-12-17 (board check fixes on branch `board-checks-fix`, after fgfs-mga 1.6.0)._
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `c7ea0cb` (cloud test bench). Earlier: `82f0353` (launcher round), `20e08ae` (docs files), `603ec5f` (2026-12-13).
@@ -17,6 +17,7 @@ _Last updated 2026-12-17 (fgfs-mga 1.6.0, Board window)._
 - `aircraft/` fleet aircraft and add-ons (`aircraft/liveries/` MGA paint for FGAddon stand-ins, `aircraft/cabri-g2/` Cabri G2 on the R22); `world/` scenery planning tools; `engen/` engine sound tools; `ffb-driver/`, `aeonwave/`, `audio-fix/`, `simgear/`, `flightgear-2024.1.7/` build and patch material; `tests/`.
 
 ## Open work
+- Board checks of 2026-12-17 (first results, `dba2c47`): 6 pass (Warrior lesson, Seminole NXi, Zlin, 182S, Arrow horn, 4x AA frame rate). Reworked after the user's results: Cabri hover (helper flies it), night sky (evening, tips), R22 lesson (opens only), Macon ILS (radios set); fly those four again after the next Board update. The Archer G1000 went dark after the 1.6.0 Board update (missing `GenericEISPublisher-PA28.nas`); the next Board update copies the folder.
 - Fleet round 4 (PR #22, merged 2026-12-17): board 2-minute checks still to do: `bash aircraft/cabri-g2/install-cabri.sh` then `fgfs-mga cabri` (hover with right pedal, rotor near 530 rpm); `bash aircraft/liveries/install-mga-liveries.sh` then `fgfs-mga zlin` and `fgfs-mga c182`; frame rate of balanced with 4x anti-aliasing at KEZM in daylight.
 - The cloud bench breaks up YASim helicopters (stock R22 too) and the F-22 in in-air starts; fixed-wing YASim/JSBSim GA planes fly. Cause not found.
 - Cloud test bench: flies at PHNL (fgdata scenery) because TerraSync's servers were unreachable from the sandbox that built it; KEZM needs its TerraSync tile copied into the bench. Sentry and VR are off on the bench (no SDK/OpenXR); the AeonWave build is not on the bench.
