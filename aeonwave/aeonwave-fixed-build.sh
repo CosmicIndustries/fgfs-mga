@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds AeonWave with the NEON fmadd fix and the WAV tag-parser fix into ~/builds/aeonwave-fixed (a copy of ~/builds/aeonwave) and puts
+# Builds AeonWave with the NEON fixes (fmadd + neon64), the mixer-thread signal fix and the WAV tag-parser fix into ~/builds/aeonwave-fixed (a copy of ~/builds/aeonwave) and puts
 # the library in ~/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu. The original tree and prefix stay as they are.
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 exec > "$HOME/builds/aeonwave-fixed-build.log" 2>&1
@@ -17,12 +17,18 @@ python3 "$SCRIPT_DIR/aeonwave-wavlist-fix.py" "$HOME/builds/aeonwave-fixed"
 python3 "$SCRIPT_DIR/aeonwave-wavlist-fix2.py" "$HOME/builds/aeonwave-fixed"
 python3 "$SCRIPT_DIR/aeonwave-wavlist-fix3.py" "$HOME/builds/aeonwave-fixed"
 python3 "$SCRIPT_DIR/aeonwave-meta-fix.py" "$HOME/builds/aeonwave-fixed"
+python3 "$SCRIPT_DIR/aeonwave-signal-fix.py" "$HOME/builds/aeonwave-fixed"
+python3 "$SCRIPT_DIR/aeonwave-neon64-fix.py" "$HOME/builds/aeonwave-fixed"
 cd aeonwave-fixed
 nice -n 19 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/builds/aeonwave-fixed-prefix \
   -DXML_INCLUDE_DIR=$HOME/builds/aeonwave-prefix/include -DXML_LIBRARY=$HOME/builds/aeonwave-prefix/lib64/libzeroxml.a
 nice -n 19 cmake --build build -j3 --target aax
 L=$HOME/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu
 mkdir -p "$L"
+# keep the library that is being replaced, so it can be put back (see ROLLBACK.md)
+if [[ -f "$L/libaax.so.4.0.0" ]]; then
+  cp -p "$L/libaax.so.4.0.0" "$L/libaax.so.4.0.0.before-$(date +%Y%m%d-%H%M%S)"
+fi
 cp -P build/libaax.so build/libaax.so.4 build/libaax.so.4.0.0 "$L"/
 ls -la "$L"
 echo BUILT

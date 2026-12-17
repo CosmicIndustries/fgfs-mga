@@ -26,6 +26,11 @@ Flights start through `launcher/src/fgfs-mga` (never a hand-built `fgfs` command
 
 ## 2026-12-17: bench scenery is fgdata's
 TerraSync's servers and the FGAddon SVN host were not reachable from the sandbox. The bench flies at PHNL (fgdata ships Hawaii and Iceland) and takes the PA28 from SourceForge's snapshot of FGAddon trunk r21935. KEZM needs its tile copied in.
+## 2026-12-17: test AeonWave's NEON code against its own C code, on an emulated ARM64
+The board's Desktop Commander budget is spent and every NEON bug so far showed up as silence on the board. Each NEON routine the ARM64 build uses is now compared with AeonWave's plain C version on the same input, in a cross build run under qemu; the unfixed upstream build must fail the same test so the test is known to catch the bugs. Fixes stay as patch scripts on a copy of the tree, like the earlier ones, so upstream stays untouched.
+
+## 2026-12-17: Arrow gear horn uses a synthesised tone at the POH beep rate
+No free recording of the Piper gear horn was found. The 90 beeps a minute comes from the Piper POH; the 2.9 kHz tone is an assumption (a typical panel piezo horn) and can be swapped for a recording later. The horn follows the FDM's existing `systems/gear/warning-horn`, so the trigger logic stays in one place.
 
 ## Standing rules for this repo
 - Test before pushing; never push untested work.

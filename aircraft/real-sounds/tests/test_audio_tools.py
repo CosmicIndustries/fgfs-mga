@@ -13,6 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, "aircraft", "real-sounds", "src"))
 import make_loops
 import gen_sounds
+import make_horn
 
 
 class AudioToolTests(unittest.TestCase):
@@ -84,6 +85,54 @@ class AudioToolTests(unittest.TestCase):
             self.assertGreaterEqual(os.path.getsize(copy_path), gen_sounds.MIN_DATA_BYTES)
             with wave.open(copy_path, "rb") as w:
                 self.assertGreater(w.getnframes(), 0)
+
+
+class GearHornTests(unittest.TestCase):
+    SOUNDS = os.path.join(ROOT, "aircraft", "real-sounds", "Sounds")
+
+    def test_horn_beeps_90_times_a_minute_and_loops_cleanly(self):
+        x = make_horn.horn()
+        self.assertEqual(x.size, int(round(make_loops.RATE * 60 / 90)))
+        loop = np.tile(x, 90)                       # one minute of the looped file
+        blocks = np.abs(loop[: loop.size // 147 * 147]).reshape(-1, 147).max(axis=1)   # 3.3 ms envelope
+        env = blocks > 0.01
+        onsets = np.count_nonzero(env[1:] & ~env[:-1]) + int(env[0])
+        self.assertEqual(onsets, 90)
+        self.assertLess(abs(x[0]), 1e-3)            # no click at the loop point
+        self.assertLess(abs(x[-1]), 1e-3)
+
+    def test_committed_horn_wav_matches_generator(self):
+        with wave.open(os.path.join(self.SOUNDS, "gear-horn.wav")) as w:
+            self.assertEqual((w.getnchannels(), w.getsampwidth(), w.getframerate()), (1, 2, 44100))
+            data = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32767.0
+        ref = make_horn.horn()
+        ref = ref * min(1.0, 0.98 / np.max(np.abs(ref)))
+        self.assertEqual(data.size, ref.size)
+        self.assertLess(np.max(np.abs(data - ref)), 1e-3)
+        self.assertGreaterEqual(data.size * 2, gen_sounds.MIN_DATA_BYTES)   # AeonWave can load it
+
+    def test_arrow_sound_file_gets_the_horn_on_the_fdm_property(self):
+        import xml.etree.ElementTree as ET
+        gear = open(os.path.join(ROOT, "aircraft", "fleet-round", "src", "pa28r-gear.xml")).read()
+        prop = gen_sounds.GEAR_HORNS["PA28"]
+        self.assertTrue(prop.startswith("/fdm/jsbsim/"))
+        self.assertIn('name="%s"' % prop[len("/fdm/jsbsim/"):], gear)
+        with tempfile.TemporaryDirectory() as td:
+            base = os.path.join(td, "sound.xml")
+            open(base, "w").write('<PropertyList><fx><engine><name>e</name><path>engine.wav</path>'
+                                  '<property>/engines/engine[0]/running</property></engine></fx></PropertyList>')
+            root = ET.fromstring(gen_sounds.sound_xml([(0, "piston")], base, "Aircraft/PA28/Sounds",
+                                                      ("engine.wav",), "PA28", prop))
+        horns = root.findall("./fx/gear-horn")
+        self.assertEqual(len(horns), 1)
+        h = horns[0]
+        self.assertEqual(h.findtext("mode"), "looped")
+        self.assertEqual(h.findtext("path"), "Aircraft/PA28/Sounds/real/gear-horn.wav")
+        self.assertEqual(h.findtext("condition/and/greater-than/property"), prop)
+        self.assertEqual(h.findtext("condition/and/property"), "/sim/current-view/internal")
+        # planes without a horn entry are unchanged
+        root2 = ET.fromstring(gen_sounds.sound_xml([(0, "piston")], None, None, (), "Cosmic-Citabria"))
+        self.assertEqual(root2.findall("./fx/gear-horn"), [])
 
 
 if __name__ == "__main__":
