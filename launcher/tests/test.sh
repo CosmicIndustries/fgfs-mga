@@ -146,7 +146,7 @@ has "$out" "all pilots: 4 flights, 2.9 h" "logbook totals for everyone"; has "$o
 has "$out" "Home base KMCN: 1 flights from it, 0.4 h, 1 landings at it" "--home picks another base"
 out="$(fgfs-mga logbook --db "$LBDB" --pilot Nobody 2>&1)"; has "$out" "pilots in this logbook: Austin, Dana" "unknown pilot lists who is logged"
 out="$(fgfs-mga logbook --db "$T/none.sqlite" 2>&1)"; has "$out" "no Logbook database yet" "missing logbook explained"
-before_lb="$(md5sum < "$LBDB")"; fgfs-mga logbook --db "$LBDB" >/dev/null 2>&1; [[ "$before_lb" == "$(md5sum < "$LBDB")" ]] && ok "logbook report is read-only" || bad "logbook report changed the database"
+before_lb="$(sha256sum < "$LBDB")"; fgfs-mga logbook --db "$LBDB" >/dev/null 2>&1; [[ "$before_lb" == "$(sha256sum < "$LBDB")" ]] && ok "logbook report is read-only" || bad "logbook report changed the database"
 out="$(OPENAL_DEVICE_TEST=1 fgfs-mga --prop:/sim/foo= -n 2>&1)"; has "$out" "left out --prop:/sim/foo" "empty --prop is dropped with a warning"; hasnt "$out" "/sim/foo= " "and not passed"; hasnt "$out" "/sim/foo= \\" "and not passed (line form)"
 out="$(fgfs-mga --launcher -n 2>&1)"
 hasnt "$out" "Logbook" "launcher window's add-on not doubled"; has "$out" "Addons/PAR" "disabled launcher add-on still passed"
