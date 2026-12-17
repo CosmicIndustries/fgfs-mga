@@ -25,7 +25,7 @@ R="$HOME/.fgfs/fgdata_2024_1"; mkdir -p "$R/Scenery" "$R/Protocol" "$HOME/.fgfs/
 touch "$R/Protocol/fg_telemetry_out.xml"
 for a in ATCChatter SpokenATC SpokenGCA PAR Logbook; do mkdir -p "$R/Addons/$a"; printf '<identifier type="string"> org.fg.%s</identifier>\n' "$a" > "$R/Addons/$a/addon-metadata.xml"; done
 mkdir -p "$HOME/.fgfs/Addons/Logbook-v2.1.0"; echo '<identifier>org.fg.Logbook</identifier>' > "$HOME/.fgfs/Addons/Logbook-v2.1.0/addon-metadata.xml"
-for a in landing_rate which-runway; do mkdir -p "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a"; echo "<identifier>org.fg.$a</identifier>" > "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a/addon-metadata.xml"; done
+for a in landing_rate which-runway mga-logbook; do mkdir -p "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a"; echo "<identifier>org.fg.$a</identifier>" > "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a/addon-metadata.xml"; done
 mkdir -p "$HOME/.fgfs/FlightGear" "$HOME/.fgfs/Scenery-Addons/Orthophotos"
 printf '[General]\nx=1\n\n[addon-modules]\n1\\enable=true\n1\\path=%s\n2\\enable=false\n2\\path=%s\nsize=2\n' "$HOME/.fgfs/Addons/Logbook-v2.1.0" "$R/Addons/PAR" > "$HOME/.fgfs/FlightGear/FlightGear_2024.1.ini"
 mkdir -p "$R/Addons/RedGriffinATC/trunk"; touch "$R/Addons/RedGriffinATC/trunk/addon-metadata.xml"
@@ -112,6 +112,41 @@ has "$out" "Addons/Logbook-v2.1.0" "newer Logbook picked"; hasnt "$out" "fgdata_
 has "$out" "Addons-MGA/which-runway" "MGA add-on loaded"
 has "$out" "no-event-input=false" "event input on"; has "$out" "photoscenery/enabled=true" "photoscenery on"
 has "$out" "fg-scenery=$HOME/.fgfs/Scenery-Addons:" "photoscenery path first"; hasnt "$out" "sound/device-name=" "no empty device option (fgfs stops at --prop:x=)"
+# student pilot for the Logbook: callsign + property, mga-logbook loads before Logbook
+out="$(fgfs-mga -n 2>&1)"
+hasnt "$out" "--callsign=" "no pilot set: callsign left alone"
+has "$out" "/sim/mga-logbook/home-base=KEZM" "home base passed for the logbook"
+lb="$(grep -n 'Addons-MGA/mga-logbook' <<<"$out" | head -n1 | cut -d: -f1)"; lg="$(grep -n 'Addons/Logbook-v2.1.0' <<<"$out" | head -n1 | cut -d: -f1)"
+[[ -n "$lb" && -n "$lg" && "$lb" -lt "$lg" ]] && ok "mga-logbook loads before Logbook" || bad "mga-logbook order ($lb vs $lg)"
+out="$(fgfs-mga --pilot "Austin U" -n 2>&1)"
+has "$out" "--callsign=Austin\\ U" "--pilot sets the callsign the Logbook records"
+has "$out" "/sim/mga-logbook/pilot=Austin\\ U" "--pilot passed to mga-logbook"
+out="$(fgfs-mga --pilot=Austin --callsign=N123MG -n 2>&1)"
+hasnt "$out" "--callsign=Austin" "a --callsign given by hand wins"; has "$out" "--callsign=N123MG" "hand callsign passed"
+out="$(fgfs-mga --help 2>&1)"; has "$out" "Settings live in" "help prints to the end of the header"; has "$out" "--pilot NAME" "help lists --pilot"
+LBDB="$T/logbook.sqlite"
+python3 - "$LBDB" <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+c.execute('CREATE TABLE logbooks (id INTEGER PRIMARY KEY, date TEXT, time TEXT, aircraft TEXT, variant TEXT, aircraft_type TEXT, callsign TEXT, "from" TEXT, "to" TEXT, landing INTEGER, crash INTEGER, day REAL, night REAL, instrument REAL, multiplayer REAL, swift REAL, duration REAL, distance REAL, fuel REAL, max_alt REAL, note TEXT)')
+rows = [("PA28", "PA28-161-160", "ga-single", "Austin", "KEZM", "KEZM", 1, None, 1.0, 0.5, 0.0, 1.5),
+        ("SenecaII", "PA44-180", "ga-multi", "Austin", "KEZM", "KMCN", 1, None, 0.8, 0.0, 0.3, 0.8),
+        ("R22", "R22", "heli", "Austin", "KMCN", "KEZM", 1, None, 0.4, 0.0, 0.0, 0.4),
+        ("PA28", "PA28-161-160", "ga-single", "Dana", "KEZM", "", None, 1, 0.2, 0.0, 0.0, 0.2)]
+for a, v, t, cs, f, to, ld, cr, d, n, i, dur in rows:
+    c.execute('INSERT INTO logbooks (aircraft, variant, aircraft_type, callsign, "from", "to", landing, crash, day, night, instrument, duration) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (a, v, t, cs, f, to, ld, cr, d, n, i, dur))
+c.commit()
+PY
+out="$(fgfs-mga logbook --db "$LBDB" --pilot Austin 2>&1)"
+has "$out" "Logbook, pilot Austin: 3 flights, 2.7 h (day 2.2, night 0.5, instrument 0.3), 3 landings" "logbook totals for one pilot"
+has "$out" "Home base KEZM: 2 flights from it, 2.3 h, 2 landings at it" "logbook home-base totals"
+has "$out" "ga-single" "logbook by aircraft type"; has "$out" "PA44-180" "logbook by aircraft"
+out="$(fgfs-mga logbook --db "$LBDB" --all --home kmcn 2>&1)"
+has "$out" "all pilots: 4 flights, 2.9 h" "logbook totals for everyone"; has "$out" ", 1 crashed" "crash counted"
+has "$out" "Home base KMCN: 1 flights from it, 0.4 h, 1 landings at it" "--home picks another base"
+out="$(fgfs-mga logbook --db "$LBDB" --pilot Nobody 2>&1)"; has "$out" "pilots in this logbook: Austin, Dana" "unknown pilot lists who is logged"
+out="$(fgfs-mga logbook --db "$T/none.sqlite" 2>&1)"; has "$out" "no Logbook database yet" "missing logbook explained"
+before_lb="$(sha256sum < "$LBDB")"; fgfs-mga logbook --db "$LBDB" >/dev/null 2>&1; [[ "$before_lb" == "$(sha256sum < "$LBDB")" ]] && ok "logbook report is read-only" || bad "logbook report changed the database"
 out="$(OPENAL_DEVICE_TEST=1 fgfs-mga --prop:/sim/foo= -n 2>&1)"; has "$out" "left out --prop:/sim/foo" "empty --prop is dropped with a warning"; hasnt "$out" "/sim/foo= " "and not passed"; hasnt "$out" "/sim/foo= \\" "and not passed (line form)"
 out="$(fgfs-mga --launcher -n 2>&1)"
 hasnt "$out" "Logbook" "launcher window's add-on not doubled"; has "$out" "Addons/PAR" "disabled launcher add-on still passed"

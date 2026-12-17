@@ -23,6 +23,8 @@
 #       Same as: fgfs-mga JET --carrier   or   fgfs-mga JET --carrier-deck. The carrier jets (faxx vectis
 #       yfq42 fury) start on catapult 1 anyway; --airport ICAO (or --land for KEZM) starts them on land.
 #       The launcher window's Location page lists the same ship as USS Nimitz.
+#   fgfs-mga logbook [--pilot NAME] [--home ICAO] [--db FILE]  your Logbook totals: by aircraft type and
+#       aircraft, day/night/instrument hours, landings, and flights from and landings at the home base
 #   fgfs-mga legacy [aeonwave] ... run your original training launcher from the backup
 # Tools (your own scripts, kept as they were):
 #   fgfs-mga gui [low|balanced|visual]  FlightGear's own launcher window (was fg-rock5b)
@@ -49,6 +51,7 @@
 #   -p, --preset NAME       same as the PRESET word
 #       --airport ICAO      start airport (default KEZM, Heart of Georgia Regional, Eastman)
 #       --runway RWY        start runway, e.g. 20
+#       --pilot NAME        log this flight under NAME (default: PILOT setting)
 #       --build NAME        source (default) | aeonwave | system (/usr/local/bin/fgfs)
 #       --aeonwave          same as --build aeonwave
 #       --no-tune           leave the radios where the aircraft starts them (default: COM_TUNE setting)
@@ -103,7 +106,8 @@ OPENAL_DEVICE=""                    # source/system builds: sound device, empty 
 ADDON_ROOT=""                       # old setting; if set, the only add-on folder searched
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
-ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas"
+# mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -129,6 +133,10 @@ MEM_PROTECT="4G"                    # run fgfs in a user scope with MemoryLow= t
 DEFAULT_AIRCRAFT="warrior"
 DEFAULT_PRESET="balanced"
 DEFAULT_AIRPORT="KEZM"
+PILOT=""                            # student pilot's name for the Logbook (passed as the callsign, which the
+                                    #   Logbook records with each flight, and ATC add-ons also say). "" = leave
+                                    #   the callsign as it is. Per flight: --pilot NAME
+HOME_BASE=""                        # home base for fgfs-mga logbook's report; "" = DEFAULT_AIRPORT
 DEFAULT_BUILD="source"
 TERRASYNC=1
 TRAINING_METAR="KEZM 011200Z 00000KT 10SM CLR 20/10 A3000"
@@ -802,6 +810,82 @@ do_demo() {
   esac
 }
 
+# ---------- logbook report ----------
+# Totals from the Logbook add-on's database (read-only). By default all flights; --pilot keeps the
+# ones logged under that callsign (fgfs-mga --pilot NAME), --home picks the home base.
+do_logbook() {
+  local pilot="$PILOT" home="${HOME_BASE:-$DEFAULT_AIRPORT}" db=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --pilot) need_v "$@"; pilot="$2"; shift ;;
+      --pilot=*) pilot="${1#*=}" ;;
+      --all) pilot="" ;;
+      --home) need_v "$@"; home="$2"; shift ;;
+      --home=*) home="${1#*=}" ;;
+      --db) need_v "$@"; db="$2"; shift ;;
+      --db=*) db="${1#*=}" ;;
+      -h|--help) say "fgfs-mga logbook [--pilot NAME | --all] [--home ICAO] [--db FILE]"; return 0 ;;
+      *) die "logbook: don't know '$1' (fgfs-mga logbook --help)" ;;
+    esac
+    shift
+  done
+  if [[ -z "$db" ]]; then
+    db="$FG_HOME_DIR/Export/Addons/org.flightgear.addons.logbook/logbook.sqlite"
+    if [[ ! -f "$db" ]]; then
+      local f; f="$(find "$FG_HOME_DIR/Export" -name logbook.sqlite 2>/dev/null | head -n 1)"
+      [[ -n "$f" ]] && db="$f"
+    fi
+  fi
+  [[ -f "$db" ]] || die "no Logbook database yet ($db). Fly one take-off and landing with the Logbook add-on loaded."
+  command -v python3 >/dev/null || die "fgfs-mga logbook needs python3"
+  python3 - "$db" "$pilot" "${home^^}" <<'PY'
+import sqlite3, sys
+db, pilot, home = sys.argv[1], sys.argv[2], sys.argv[3]
+con = sqlite3.connect("file:" + db + "?mode=ro", uri=True)
+con.row_factory = sqlite3.Row
+cols = {r[1] for r in con.execute("PRAGMA table_info(logbooks)")}
+if not {"aircraft", "variant", "aircraft_type", "callsign", "from", "to", "landing", "duration"} <= cols:
+    sys.exit("fgfs-mga: this logbook.sqlite has no Logbook 2.x flight table")
+where, args = "", []
+if pilot:
+    where, args = "WHERE callsign = ?", [pilot]
+rows = con.execute(f"SELECT * FROM logbooks {where}", args).fetchall()
+def num(r, k):
+    try:
+        return float(r[k] or 0) if k in r.keys() else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+def tot(rs):
+    return (len(rs), sum(num(r, "duration") for r in rs), sum(num(r, "day") for r in rs),
+            sum(num(r, "night") for r in rs), sum(num(r, "instrument") for r in rs),
+            sum(1 for r in rs if num(r, "landing") >= 1), sum(1 for r in rs if num(r, "crash") >= 1))
+who = f"pilot {pilot}" if pilot else "all pilots"
+n, h, d, nt, ins, ld, cr = tot(rows)
+print(f"Logbook, {who}: {n} flights, {h:.1f} h (day {d:.1f}, night {nt:.1f}, instrument {ins:.1f}), {ld} landings"
+      + (f", {cr} crashed" if cr else ""))
+if not rows:
+    others = [r[0] for r in con.execute("SELECT DISTINCT callsign FROM logbooks WHERE callsign <> ''")]
+    if pilot and others:
+        print("  pilots in this logbook: " + ", ".join(sorted(others)))
+    sys.exit(0)
+fr = [r for r in rows if (r["from"] or "").upper() == home]
+at = sum(1 for r in rows if (r["to"] or "").upper() == home and num(r, "landing") >= 1)
+fn, fh = len(fr), sum(num(r, "duration") for r in fr)
+print(f"Home base {home}: {fn} flights from it, {fh:.1f} h, {at} landings at it")
+def table(title, key):
+    groups = {}
+    for r in rows:
+        groups.setdefault(r[key] or "?", []).append(r)
+    print(title)
+    for k, rs in sorted(groups.items(), key=lambda kv: -tot(kv[1])[1]):
+        c, hh, _, _, _, l, _ = tot(rs)
+        print(f"  {k:<24} {c:>4} flights {hh:>7.1f} h {l:>4} landings")
+table("By aircraft type:", "aircraft_type")
+table("By aircraft:", "variant")
+PY
+}
+need_v() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
+
 # ---------- argument parsing ----------
 DRY=0
 MODE=run
@@ -813,6 +897,7 @@ case "${1:-}" in
   demo|demos) shift; do_demo "$@" ;;
   sound-test|soundtest|test-sound) shift; do_sound_test "$@"; exit 0 ;;
   carrier) shift; do_carrier "$@" ;;
+  logbook) shift; do_logbook "$@"; exit $? ;;
   gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test)
            DRY=0; t="$1"; shift
            [[ "${1:-}" == -n || "${1:-}" == --dry-run ]] && { DRY=1; shift; }
@@ -858,6 +943,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;
     --runway)      need "$@"; RUNWAY="$2"; shift ;;
     --runway=*)    RUNWAY="${1#*=}" ;;
+    --pilot)       need "$@"; PILOT="$2"; shift ;;
+    --pilot=*)     PILOT="${1#*=}" ;;
     --lat|--lon)    need "$@"; PASS+=("$1" "$2"); PLACE_GIVEN=1; shift ;;
     --lat=*|--lon=*) PASS+=("$1"); PLACE_GIVEN=1 ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
@@ -1003,6 +1090,14 @@ car_pass=0; for a in "${PASS[@]}"; do [[ "$a" == --carrier=* ]] && car_pass=1; d
 if [[ -n "$CARRIER_START" ]] || (( LAUNCHER || car_pass )); then
   ARGS+=(--ai-scenario=cosmic-carrier-live)
 fi
+# Student pilot for the Logbook: the callsign is what it records with each flight (mga-logbook shows
+# that column). A --callsign given by hand wins.
+if [[ -n "$PILOT" ]]; then
+  has_cs=0; for a in "${PASS[@]}"; do [[ "$a" == --callsign=* ]] && has_cs=1; done
+  (( has_cs )) || ARGS+=("--callsign=$PILOT")
+  ARGS+=("--prop:string:/sim/mga-logbook/pilot=$PILOT")
+fi
+ARGS+=("--prop:string:/sim/mga-logbook/home-base=${HOME_BASE:-$DEFAULT_AIRPORT}")
 (( FULLSCREEN )) && ARGS+=(--enable-fullscreen)
 [[ -n "$WINDOW" ]] && ARGS+=("--geometry=$WINDOW")
 (( FPS )) && ARGS+=(--prop:/sim/rendering/fps-display=true)

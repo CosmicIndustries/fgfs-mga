@@ -6,6 +6,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 |---|---|---|
 | Before the FDLAS add-on (branch `fdlas-phase1`) | `20e08ae` | Docs-files commit on `main` |
 | Before the strict jet criteria | `82f0353` | `main` before PR #19 (`test/strict-jet-criteria`); reverting PR #19's merge restores the old jet checks |
+| Before checklists and student logbook | parent of the `checklists-logbook` merge (or close the draft PR) | Removes the seven written checklists, run-time tie pruning, `mga-logbook`, `--pilot` and `fgfs-mga logbook` |
 | Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
 | Before the 2026-12-17 cloud test bench | `82f0353` | `main` before `tests/bench/` and `bench-checks.yml` |
 | Before the 2026-12-17 sound round | `82f0353` | `main` with Launcher 1.4.0, before the AeonWave NEON/signal fixes and the Arrow horn |
@@ -43,3 +44,10 @@ Prefer `git revert <commit>..HEAD` over a reset. A reset plus force-push rewrite
 ## FDLAS add-on (branch `fdlas-phase1`)
 Before merge: delete the branch. After a merge: `git revert <merge commit>`, then `bash launcher/build.sh`.
 On the board, without reverting: drop `mga-fdlas` from `ADDONS` in `~/.config/fgfs-mga/config` (or run `fgfs-mga --addons "..."` without it), or remove `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-fdlas/`; `bash install.sh --undo` also removes the files the last install created. Recordings in `~/.fgfs/Export/fdlas/` are left alone.
+## Undo the checklists and student logbook on the board
+After `bash install.sh` from the `checklists-logbook` branch:
+```
+bash install.sh --undo   # puts back the files that install replaced; files it created
+                         # (the mga-logbook add-on, the new checklists) move into the backup folder
+```
+Your Logbook data (`~/.fgfs/Export/Addons/org.flightgear.addons.logbook/logbook.sqlite`) is never written by these changes. Flights logged with `--pilot` keep that name in their Callsign column.

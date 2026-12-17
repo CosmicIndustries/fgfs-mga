@@ -12,6 +12,12 @@ Elevation-fusion and resource-scaling documents were reverted from `main` on the
 ## 2026-12-13: fix aircraft with aircraft-specific configuration
 PR #15 targets the F-22 startup flip and Archer roll response with per-aircraft configuration (for example disabling automatic startup trim on the F-22) instead of global control gains.
 
+## 2026-12-17: write checklists from the type's handbook, and fail safe on wiring
+Seven fleet aircraft ship no checklist, so theirs are written from the operating handbook named in each file (R22 POH Section 4; R182 POH via a club checklist; PA-18-150 Information Manual; Lycoming IO-540 operator's manual for the Zlin). For the 337, Dromader and Ag-Cat no flight manual was available: those files say so and give green-arc wording instead of numbers that couldn't be sourced. Ties name the properties of one version of each model; the board's copies may be newer, so a tie to a missing property is dropped at run time and logged instead of leaving a line stuck amber, or green because a missing switch reads as off.
+
+## 2026-12-17: the student's name goes in the Logbook's callsign field
+The Logbook (v2.1.0) records `/sim/multiplay/callsign` with each flight and offers it as a column and a filter; it has no separate pilot field. `fgfs-mga --pilot NAME` sets the callsign rather than patching the Logbook. Trade-off: ATC add-ons say that name and multiplayer shows its first 7 characters; a `--callsign` given by hand still wins.
+
 ## 2026-12-17: Demos page closes the launcher before the demo flies
 The launcher window is itself an `fgfs` process. Starting a demo beside it would run two FlightGears on the ROCK 5B+, which has frozen the board before, so the Demos page starts `fgfs-mga demo` detached and then quits the launcher. A dry run (`--dry-run`) goes first so a missing jet or carrier add-on is reported in the window instead of failing after it has closed. Inside a running flight (in-app launcher) the page refuses rather than start a second sim.
 
