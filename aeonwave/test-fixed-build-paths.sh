@@ -10,13 +10,15 @@ for patch in \
   aeonwave-wavlist-fix.py \
   aeonwave-wavlist-fix2.py \
   aeonwave-wavlist-fix3.py \
-  aeonwave-meta-fix.py; do
+  aeonwave-meta-fix.py \
+  aeonwave-signal-fix.py \
+  aeonwave-neon64-fix.py; do
   grep -Fq "python3 \"\$SCRIPT_DIR/$patch\" \"\$HOME/builds/aeonwave-fixed\"" "$BUILD" || {
     echo "FAIL: $patch is not invoked from SCRIPT_DIR with explicit build destination" >&2
     exit 1
   }
 done
-if grep -Eq 'python3 aeonwave-(fmadd|wavlist|meta)-fix' "$BUILD"; then
+if grep -Eq 'python3 aeonwave-(fmadd|wavlist|meta|signal|neon64)-fix' "$BUILD"; then
   echo "FAIL: found cwd-relative AeonWave patcher invocation" >&2
   exit 1
 fi
