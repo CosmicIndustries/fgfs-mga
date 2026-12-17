@@ -58,6 +58,7 @@ python -m pip install -r requirements.txt
 - Loads six real FlightGear instrument illustrations: airspeed, attitude, altimeter, heading, turn coordinator, and vertical speed.
 - Each visual lesson explains the instrument principle and gives specific features to inspect.
 - Includes an interactive pitch/bank attitude-indicator lab and a knowledge-check reveal.
+- Opens on its own with `./run.sh --page trainer` (or `--page garmin` for the Garmin trainer), or `fgfs-mga trainer [garmin]` from the launcher. `--page` also takes `overview`, `library`, `cockpit`, `catalog`, `systems`, `live` and `livery`.
 
 ### Systems Graph
 - Extracts property references from selected instrument XML definitions.

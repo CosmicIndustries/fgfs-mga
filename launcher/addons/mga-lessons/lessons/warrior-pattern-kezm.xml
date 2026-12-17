@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-lessons: one traffic pattern (takeoff, upwind, crosswind, downwind, base, final, full-stop
+     landing) in the PA-28-161 Warrior, scored against the FAA Private Pilot ACS and MGA's own
+     Warrior checklist. Home is KEZM (Heart of Georgia Regional, Eastman), runways 2/20, left
+     traffic both ways (FAA chart data via AirNav, effective 26 Nov 2026). The lesson runs at
+     whichever runway you take off from, so it also works away from KEZM.
+
+     To make your own lesson, copy this file, give it a new <id>, and change the numbers. Every
+     criterion says where its number comes from. GPL-2.0-or-later. -->
+<PropertyList>
+    <id type="string">warrior-pattern</id>
+    <version type="int">1</version>
+    <title type="string">Warrior traffic pattern (KEZM)</title>
+    <type type="string">pattern</type>
+    <brief type="string">Take off, fly one left-hand pattern at 1,000 ft AGL and make a full-stop landing on the same runway. Vy 79 KIAS in the climb, 70 KIAS on final, touch down on or up to 400 ft past the aiming point markers.</brief>
+    <airport type="string">KEZM</airport>
+    <!-- aircraft ids this lesson is meant for (prefix match on /sim/aircraft); others get a warning, not a block -->
+    <aircraft-match type="string">pa28-161</aircraft-match>
+    <aircraft-match type="string">PA28-161</aircraft-match>
+    <aircraft-match type="string">pa28</aircraft-match>
+    <aircraft-match type="string">PA28</aircraft-match>
+
+    <pattern>
+        <!-- left or right; KEZM 2 and 20 are both left traffic -->
+        <direction type="string">left</direction>
+        <!-- AIM 4-3-3: propeller aircraft fly the pattern at 1,000 ft AGL (above the runway's field elevation) -->
+        <tpa-agl-ft type="double">1000</tpa-agl-ft>
+        <!-- Where you aim to touch down, measured from the landing threshold. The aiming point
+             markings on a precision runway (KEZM 2 and 20) are about 1,000 ft in. -->
+        <aim-point-ft type="double">1000</aim-point-ft>
+        <!-- the visual approach path the coach and the path item use; KEZM 2 and 20 have 3.00-deg PAPIs -->
+        <glidepath-deg type="double">3.0</glidepath-deg>
+    </pattern>
+
+    <criteria>
+        <criterion>
+            <id type="string">climb-vy</id>
+            <label type="string">Climb at Vy</label>
+            <kind type="string">band</kind>
+            <phase type="string">climb</phase>
+            <metric type="string">ias-kt</metric>
+            <unit type="string">kt</unit>
+            <target type="double">79</target>
+            <low type="double">-5</low>
+            <high type="double">10</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">15</weight>
+            <source type="string">MGA Warrior checklist (2025): Vy 79 KIAS. FAA-S-ACS-6C PA.IV.A.S13: maintain Vy +10/-5 kt to a safe maneuvering altitude. Window: 200 ft AGL to 300 ft below pattern altitude.</source>
+        </criterion>
+        <criterion>
+            <id type="string">crosswind-turn-altitude</id>
+            <label type="string">Crosswind turn within 300 ft of pattern altitude</label>
+            <kind type="string">event</kind>
+            <metric type="string">crosswind-turn-below-tpa-ft</metric>
+            <unit type="string">ft</unit>
+            <min type="double">-300</min>
+            <weight type="double">10</weight>
+            <source type="string">AIM 4-3-3: the departure climb continues to at least 1/2 mile beyond the departure end and within 300 ft of pattern altitude.</source>
+        </criterion>
+        <criterion>
+            <id type="string">crosswind-turn-distance</id>
+            <label type="string">Crosswind turn 1/2 mile past the runway</label>
+            <kind type="string">event</kind>
+            <metric type="string">crosswind-turn-past-end-ft</metric>
+            <unit type="string">ft</unit>
+            <min type="double">2640</min>
+            <weight type="double">5</weight>
+            <source type="string">AIM 4-3-3 (same paragraph): at least 1/2 mile (2,640 ft) beyond the departure end of the runway.</source>
+        </criterion>
+        <criterion>
+            <id type="string">downwind-altitude</id>
+            <label type="string">Pattern altitude on downwind</label>
+            <kind type="string">band</kind>
+            <phase type="string">downwind</phase>
+            <metric type="string">alt-above-field-ft</metric>
+            <unit type="string">ft</unit>
+            <target-from type="string">tpa</target-from>
+            <low type="double">-100</low>
+            <high type="double">100</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">25</weight>
+            <source type="string">FAA-S-ACS-6C PA.III.B.S5: maintain traffic pattern altitude +/-100 ft. Window: from 10 s after rolling out on downwind until abeam the aiming point, where the descent starts.</source>
+        </criterion>
+        <criterion>
+            <id type="string">downwind-airspeed</id>
+            <label type="string">Steady airspeed on downwind</label>
+            <kind type="string">band</kind>
+            <phase type="string">downwind</phase>
+            <metric type="string">ias-kt</metric>
+            <unit type="string">kt</unit>
+            <!-- MGA's checklist gives no downwind speed, so the target is the speed you settle on
+                 (the median over the window), and you are graded on holding it. -->
+            <target-from type="string">median</target-from>
+            <low type="double">-10</low>
+            <high type="double">10</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">10</weight>
+            <source type="string">FAA-S-ACS-6C PA.III.B.S5: maintain the appropriate airspeed +/-10 kt. The target is your own median downwind speed, because the MGA checklist names none.</source>
+        </criterion>
+        <criterion>
+            <id type="string">final-airspeed</id>
+            <label type="string">70 KIAS on final</label>
+            <kind type="string">band</kind>
+            <phase type="string">final</phase>
+            <metric type="string">ias-kt</metric>
+            <unit type="string">kt</unit>
+            <target type="double">70</target>
+            <low type="double">-5</low>
+            <high type="double">10</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">15</weight>
+            <source type="string">MGA Warrior checklist (2025), Landing: 70 KIAS on final. FAA-S-ACS-6C PA.IV.B: manufacturer's approach speed +10/-5 kt. Window: 500 ft to 50 ft above the runway.</source>
+        </criterion>
+        <criterion>
+            <id type="string">final-path</id>
+            <label type="string">On a 3-degree path to the aim point</label>
+            <kind type="string">band</kind>
+            <phase type="string">final</phase>
+            <metric type="string">path-dev-deg</metric>
+            <unit type="string">deg</unit>
+            <target type="double">0</target>
+            <low type="double">-0.5</low>
+            <high type="double">0.5</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <graded type="bool">false</graded>
+            <source type="string">Coaching, not graded: the ACS asks for a stabilized approach but gives no path tolerance. KEZM runways 2 and 20 have 3.00-deg PAPIs (FAA data via AirNav). Window: 500 ft to 50 ft above the runway.</source>
+        </criterion>
+        <criterion>
+            <id type="string">touchdown-point</id>
+            <label type="string">Touchdown on or past the aim point, within 400 ft</label>
+            <kind type="string">event</kind>
+            <metric type="string">touchdown-past-aim-ft</metric>
+            <unit type="string">ft</unit>
+            <min type="double">0</min>
+            <max type="double">400</max>
+            <weight type="double">15</weight>
+            <source type="string">FAA-S-ACS-6C, normal approach and landing: touch down within 400 ft beyond or on the specified point. Measured at the main wheels' first contact.</source>
+        </criterion>
+        <criterion>
+            <id type="string">mains-first</id>
+            <label type="string">Main wheels first</label>
+            <kind type="string">event</kind>
+            <metric type="string">nose-wheel-first</metric>
+            <unit type="string"></unit>
+            <max type="double">0</max>
+            <weight type="double">5</weight>
+            <source type="string">FAA-S-ACS-6C PA.IV.B: touch down at a proper pitch attitude; in a tricycle-gear airplane the nose wheel touches last.</source>
+        </criterion>
+        <criterion>
+            <id type="string">touchdown-drift</id>
+            <label type="string">No side drift at touchdown</label>
+            <kind type="string">event</kind>
+            <metric type="string">touchdown-drift-deg</metric>
+            <unit type="string">deg</unit>
+            <max type="double">3</max>
+            <weight type="double">0</weight>
+            <graded type="bool">false</graded>
+            <source type="string">FAA-S-ACS-6C PA.IV.B: no side drift. The ACS gives no number; the angle between track and heading is shown here, not graded.</source>
+        </criterion>
+        <criterion>
+            <id type="string">touchdown-centerline</id>
+            <label type="string">Distance from the centerline at touchdown</label>
+            <kind type="string">report</kind>
+            <metric type="string">touchdown-centerline-ft</metric>
+            <unit type="string">ft</unit>
+            <source type="string">FAA-S-ACS-6C PA.IV.B: longitudinal axis aligned with and over the runway centerline. Shown, not graded (no number in the ACS).</source>
+        </criterion>
+        <criterion>
+            <id type="string">sink-rate</id>
+            <label type="string">Sink rate at touchdown</label>
+            <kind type="string">report</kind>
+            <metric type="string">touchdown-sink-fpm</metric>
+            <unit type="string">ft/min</unit>
+            <source type="string">Shown only. No hard-landing limit is applied (same rule as FDLAS: none has been validated).</source>
+        </criterion>
+        <criterion>
+            <id type="string">bounces</id>
+            <label type="string">Bounces</label>
+            <kind type="string">report</kind>
+            <metric type="string">bounces</metric>
+            <unit type="string"></unit>
+            <source type="string">Shown only. From the FDLAS landing monitor when it is loaded.</source>
+        </criterion>
+        <criterion>
+            <id type="string">peak-g</id>
+            <label type="string">Peak normal g at touchdown</label>
+            <kind type="string">report</kind>
+            <metric type="string">touchdown-peak-g</metric>
+            <unit type="string">g</unit>
+            <source type="string">Shown only, from the FDLAS landing monitor when it is loaded.</source>
+        </criterion>
+    </criteria>
+</PropertyList>

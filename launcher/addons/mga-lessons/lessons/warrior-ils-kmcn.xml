@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-lessons: the ILS RWY 5 at Middle Georgia Regional (KMCN, Macon) in the PA-28-161
+     Warrior, flown by the needles to the decision altitude, then a landing or the missed approach.
+
+     Approach data from the FAA chart "ILS or LOC RWY 5", Amdt 4A, 29 OCT 2026 (d-TPP 2612):
+     localizer I-MCN 109.5, approach course 054, glideslope 3.00 deg, TCH 56, glideslope
+     intercept 2,000 ft at ALLMN (MCN 5.8 DME), TDZE 345, S-ILS 5 DA 545 (200 ft above the
+     touchdown zone), categories A and B. FlightGear's own navaid data has the same localizer
+     (IMCN 109.50, 3.00 deg glideslope). Check the current chart before you use these numbers
+     for anything but this lesson.
+
+     Graded against FAA-S-ACS-8C Area VI Task B (precision approach):
+       IR.VI.B.S9   before the final approach segment: no more than 3/4-scale CDI deflection,
+                    airspeed +/-10 kt, altitude +/-100 ft (checked where you meet the glideslope);
+       IR.VI.B.S12  glideslope intercept to the DA: no more than 3/4-scale deflection of either
+                    needle, desired airspeed +/-10 kt.
+     "Desired airspeed" is yours: the lesson takes the middle (median) of the speeds you flew in
+     each segment as the target. Full scale is FlightGear's: 10 needle units for the localizer,
+     0.7 deg either side of the glideslope.
+     The lesson reads the nav radio; tuning, identifying and setting the course are yours
+     (IR.VI.B.S3), and it tells you when NAV1 isn't on 109.5. Whether to land or go missed at
+     the DA depends on what you see (S13), so that's reported, not graded.
+
+     Start it on the way in, before the glideslope: for example at BLSKY (11.7 DME) at 2,000 ft,
+     or on vectors to the localizer. Simulated flight, not a substitute for a flight instructor.
+     GPL-2.0-or-later. -->
+<PropertyList>
+    <id type="string">warrior-ils-kmcn</id>
+    <version type="int">1</version>
+    <title type="string">Warrior ILS RWY 5 at KMCN</title>
+    <type type="string">approach</type>
+    <aircraft-match type="string">PA28-161</aircraft-match>
+    <airport type="string">KMCN</airport>
+    <max-minutes type="double">40</max-minutes>
+    <brief type="string">Tune NAV1 to 109.5 (I-MCN), identify it and set the course to 054. Join the localizer at 2,000 ft, keep both needles inside three-quarters of full scale and a steady speed to the DA of 545 ft, then land or fly the missed approach.</brief>
+    <approach>
+        <nav-index type="int">0</nav-index>
+        <frequency-mhz type="double">109.5</frequency-mhz>
+        <ident type="string">I-MCN</ident>
+        <course-deg type="double">54</course-deg>
+        <runway type="string">05</runway>
+        <glideslope-deg type="double">3.0</glideslope-deg>
+        <tdze-ft type="double">345</tdze-ft>
+        <da-ft type="double">545</da-ft>
+        <faf-altitude-ft type="double">2000</faf-altitude-ft>
+        <missed-climb-ft type="double">300</missed-climb-ft>
+    </approach>
+    <criteria>
+        <criterion>
+            <id type="string">intermediate-localizer</id>
+            <label type="string">Localizer before the glideslope (worst)</label>
+            <kind type="string">event</kind>
+            <metric type="string">intermediate-loc-max</metric>
+            <unit type="string">of full scale</unit>
+            <max type="double">0.75</max>
+            <weight type="double">15</weight>
+            <source type="string">FAA-S-ACS-8C IR.VI.B.S9: no more than 3/4-scale CDI deflection prior to beginning the final approach segment (counted once the needle is first inside 3/4 scale).</source>
+        </criterion>
+        <criterion>
+            <id type="string">intercept-altitude</id>
+            <label type="string">Altitude at the glideslope intercept</label>
+            <kind type="string">event</kind>
+            <metric type="string">gs-intercept-alt-dev-ft</metric>
+            <unit type="string">ft from 2,000</unit>
+            <min type="double">-100</min>
+            <max type="double">100</max>
+            <weight type="double">10</weight>
+            <source type="string">FAA-S-ACS-8C IR.VI.B.S9: maintain altitude +/-100 ft prior to the final approach segment; the chart's glideslope intercept altitude is 2,000 ft.</source>
+        </criterion>
+        <criterion>
+            <id type="string">intermediate-airspeed</id>
+            <label type="string">Airspeed before the glideslope</label>
+            <kind type="string">band</kind>
+            <phase type="string">intermediate</phase>
+            <metric type="string">ias-kt</metric>
+            <unit type="string">KIAS</unit>
+            <target-from type="string">median</target-from>
+            <low type="double">-10</low>
+            <high type="double">10</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">10</weight>
+            <source type="string">FAA-S-ACS-8C IR.VI.B.S9: airspeed +/-10 kt (target: the middle of the speeds you flew).</source>
+        </criterion>
+        <criterion>
+            <id type="string">final-localizer</id>
+            <label type="string">Localizer on the glideslope (worst)</label>
+            <kind type="string">event</kind>
+            <metric type="string">final-loc-max</metric>
+            <unit type="string">of full scale</unit>
+            <max type="double">0.75</max>
+            <weight type="double">25</weight>
+            <source type="string">FAA-S-ACS-8C IR.VI.B.S12: no more than 3/4-scale deflection of the lateral guidance from the final approach fix to the DA.</source>
+        </criterion>
+        <criterion>
+            <id type="string">final-glideslope</id>
+            <label type="string">Glideslope to the DA (worst)</label>
+            <kind type="string">event</kind>
+            <metric type="string">final-gs-max</metric>
+            <unit type="string">of full scale</unit>
+            <max type="double">0.75</max>
+            <weight type="double">25</weight>
+            <source type="string">FAA-S-ACS-8C IR.VI.B.S12: no more than 3/4-scale deflection of the vertical guidance from the final approach fix to the DA.</source>
+        </criterion>
+        <criterion>
+            <id type="string">final-airspeed</id>
+            <label type="string">Airspeed on the glideslope</label>
+            <kind type="string">band</kind>
+            <phase type="string">final</phase>
+            <metric type="string">ias-kt</metric>
+            <unit type="string">KIAS</unit>
+            <target-from type="string">median</target-from>
+            <low type="double">-10</low>
+            <high type="double">10</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">15</weight>
+            <source type="string">FAA-S-ACS-8C IR.VI.B.S12: maintain the desired airspeed +/-10 kt (target: the middle of the speeds you flew on the glideslope).</source>
+        </criterion>
+        <criterion>
+            <id type="string">descent-rate</id>
+            <label type="string">Mean descent on the glideslope</label>
+            <kind type="string">report</kind>
+            <metric type="string">final-mean-vs-fpm</metric>
+            <unit type="string">ft/min</unit>
+            <source type="string">FAA-S-ACS-8C IR.VI.B.S11: compare with the glideslope's own rate at your groundspeed (glideslope-vs-fpm in the result).</source>
+        </criterion>
+        <criterion>
+            <id type="string">da-needles</id>
+            <label type="string">Glideslope needle at the DA</label>
+            <kind type="string">report</kind>
+            <metric type="string">da-gs-norm</metric>
+            <unit type="string">of full scale (+ = below)</unit>
+            <source type="string">Shown for the debrief.</source>
+        </criterion>
+        <criterion>
+            <id type="string">went-missed</id>
+            <label type="string">Missed approach flown (1) or landed (0)</label>
+            <kind type="string">report</kind>
+            <metric type="string">went-missed</metric>
+            <unit type="string"></unit>
+            <source type="string">FAA-S-ACS-8C IR.VI.B.S13/S14: your call at the DA, by what you can see.</source>
+        </criterion>
+        <criterion>
+            <id type="string">below-da</id>
+            <label type="string">Lowest point below the DA</label>
+            <kind type="string">report</kind>
+            <metric type="string">lowest-below-da-ft</metric>
+            <unit type="string">ft</unit>
+            <source type="string">For a missed approach: how far below the DA the go-around bottomed out (IR.VI.B.S13, initiate immediately at the DA).</source>
+        </criterion>
+        <criterion>
+            <id type="string">touchdown</id>
+            <label type="string">Touchdown past the runway end</label>
+            <kind type="string">report</kind>
+            <metric type="string">touchdown-past-threshold-ft</metric>
+            <unit type="string">ft</unit>
+            <source type="string">Shown for the debrief (from the runway end in FlightGear's airport data).</source>
+        </criterion>
+    </criteria>
+</PropertyList>

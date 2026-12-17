@@ -237,6 +237,12 @@ for addon in mga-wxradar mga-efb; do
   done < <(find "$HERE/launcher/addons/$addon" -type f ! -path '*/tools/*' ! -name '*.pyc' | sort)
 done
 
+say "== training lessons add-on (Lessons menu, Ctrl-D coach)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/launcher/addons/mga-lessons/}"
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/$sub"
+done < <(find "$HERE/launcher/addons/mga-lessons" -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
+
 say "== ROCK 5B performance profiles (yours are kept if you have them)"
 for f in "$HERE"/launcher/config/flightgear-rock5b/*; do
   d="$HOME/.config/flightgear-rock5b/${f##*/}"
