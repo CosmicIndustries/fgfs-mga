@@ -26,7 +26,7 @@ nice -n 19 cmake --build build -j3 --target aax
 L=$HOME/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu
 mkdir -p "$L"
 # keep the library that is being replaced, so it can be put back (see ROLLBACK.md)
-if [ -f "$L/libaax.so.4.0.0" ]; then
+if [[ -f "$L/libaax.so.4.0.0" ]]; then
   cp -p "$L/libaax.so.4.0.0" "$L/libaax.so.4.0.0.before-$(date +%Y%m%d-%H%M%S)"
 fi
 cp -P build/libaax.so build/libaax.so.4 build/libaax.so.4.0.0 "$L"/

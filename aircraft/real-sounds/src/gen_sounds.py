@@ -144,25 +144,37 @@ def _engine_index(fx):
     return int(m.group(1) or 0) if m else None
 
 
-def sound_xml(engines, base=None, base_dir=None, drop=(), d=None, horn=None):
+def _keep_base(base, base_dir, drop):
+    """Load a plane's own sound file, minus the engine samples in `drop`.
+    Returns (root, fx element, {engine index: <position> of a dropped engine sample})."""
     positions = {}
+    root = ET.parse(base).getroot()
+    fxroot = root.find("fx")
+    for fx in list(fxroot):
+        path = (fx.findtext("path") or "").strip()
+        if path and not path.startswith(("Aircraft/", "Sounds/")) and base_dir:
+            fx.find("path").text = base_dir.rstrip("/") + "/" + path       # make relative paths absolute
+        if fx.find("property") is None and fx.find("condition") is None and fx.find("volume/property") is not None:
+            # FlightGear 2024 reports a sound with neither as misconfigured (a pop-up error):
+            # play it while its own volume property is above zero, which is what it meant
+            fx.append(_above(fx.find("volume/property").text.strip(), 0.001))
+        if any(d.lower() in path.lower() for d in drop):
+            _remember_position(fx, positions)
+            fxroot.remove(fx)
+    return root, fxroot, positions
+
+
+def _remember_position(fx, positions):
+    i = _engine_index(fx)
+    if i is not None and fx.find("position") is not None and i not in positions:
+        positions[i] = fx.find("position")
+
+
+def sound_xml(engines, base=None, base_dir=None, drop=(), d=None, horn=None):
     if base:
-        root = ET.parse(base).getroot()
-        fxroot = root.find("fx")
-        for fx in list(fxroot):
-            path = (fx.findtext("path") or "").strip()
-            if path and not path.startswith(("Aircraft/", "Sounds/")) and base_dir:
-                fx.find("path").text = base_dir.rstrip("/") + "/" + path       # make relative paths absolute
-            if fx.find("property") is None and fx.find("condition") is None and fx.find("volume/property") is not None:
-                # FlightGear 2024 reports a sound with neither as misconfigured (a pop-up error):
-                # play it while its own volume property is above zero, which is what it meant
-                fx.append(_above(fx.find("volume/property").text.strip(), 0.001))
-            if any(d.lower() in path.lower() for d in drop):
-                i = _engine_index(fx)
-                if i is not None and fx.find("position") is not None and i not in positions:
-                    positions[i] = fx.find("position")
-                fxroot.remove(fx)
+        root, fxroot, positions = _keep_base(base, base_dir, drop)
     else:
+        positions = {}
         root = ET.Element("PropertyList"); fxroot = ET.SubElement(root, "fx")
         for e in extras():
             fxroot.append(e)
