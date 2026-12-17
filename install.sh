@@ -214,6 +214,12 @@ while IFS= read -r f; do
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-checklist/$sub"
 done < <(find "$HERE/launcher/addons/mga-checklist" -type f ! -path '*/tools/*' ! -name '*.pyc' | sort)
 
+say "== FDLAS recorder and landing monitor add-on (Ctrl-L in flight)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/launcher/addons/mga-fdlas/}"
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-fdlas/$sub"
+done < <(find "$HERE/launcher/addons/mga-fdlas" -type f ! -name '*.pyc' | sort)
+
 say "== ROCK 5B performance profiles (yours are kept if you have them)"
 for f in "$HERE"/launcher/config/flightgear-rock5b/*; do
   d="$HOME/.config/flightgear-rock5b/${f##*/}"

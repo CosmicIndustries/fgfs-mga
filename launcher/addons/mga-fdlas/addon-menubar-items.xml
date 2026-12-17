@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on menu bar items</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <menubar-items>
+        <menu>
+            <label>FDLAS</label>
+            <enabled type="bool">true</enabled>
+            <item>
+                <label>Landing monitor (Ctrl-L)</label>
+                <binding><command>nasal</command><script>mgaFdlas.toggle();</script></binding>
+            </item>
+            <item>
+                <label>Reset peak G</label>
+                <binding><command>nasal</command><script>mgaFdlas.resetPeaks();</script></binding>
+            </item>
+            <item>
+                <label>Start a new recording file</label>
+                <binding><command>nasal</command><script>mgaFdlas.newFile();</script></binding>
+            </item>
+            <item>
+                <label>Pause / resume recording</label>
+                <binding><command>nasal</command><script>mgaFdlas.toggleRecording();</script></binding>
+            </item>
+        </menu>
+    </menubar-items>
+</PropertyList>
