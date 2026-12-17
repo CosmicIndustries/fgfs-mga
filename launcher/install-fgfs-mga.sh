@@ -190,7 +190,8 @@ else
 #       --input MODE        event (default: Saitek sticks on this kernel) | joystick | both | off
 #       --no-photoscenery   don't turn on the photoscenery overlay
 #       --no-sky            FlightGear's own sky and haze (leave out the fgfs-mga sky overlay)
-#       --no-live-sky       no live space weather (aurora from NOAA's Kp index)
+#       --no-live-sky       no live space weather (aurora from NOAA's Kp index) and no satellites
+#       --no-satellites     no satellites in the night sky (SATELLITES setting)
 #       --no-terrasync      don't download scenery
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
@@ -245,6 +246,9 @@ SKY=1                               # fgfs-mga sky overlay: above 20,000 ft the 
 SKY_OVERLAY=""                      # empty = ~/.local/share/fgfs-mga/sky-overlay (a FlightGear --data folder)
 LIVE_SKY=1                          # with the sky overlay: aurora from the live NOAA Kp index (needs the network;
                                     #   offline: cache under 6 h old, else no aurora). 0 = off
+SATELLITES="visual,stations"        # with the sky overlay and LIVE_SKY: real satellites in the night sky, from
+                                    #   CelesTrak's public orbital elements (these groups; add ",starlink" for
+                                    #   thousands more). Fetched at most every 12 h; offline: the last copy. "" = off
 DEVELOPER=0                         # 1 = FlightGear developer mode (shows developer alerts, e.g. one
                                     #     "texture size not a power-of-two" line per GUI image)
 FFB="auto"                          # force feedback bridge: auto = on when the Evo Force has its force-feedback
@@ -1012,6 +1016,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-photoscenery) PHOTOSCENERY=0 ;;
     --no-sky)      SKY=0 ;;
     --no-live-sky) LIVE_SKY=0 ;;
+    --no-satellites) SATELLITES="" ;;
     --fullscreen)  FULLSCREEN=1 ;;
     --window)      need "$@"; WINDOW="$2"; shift ;;
     --fps)         FPS=1 ;;
@@ -1182,6 +1187,8 @@ fi
 if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
   if [[ "$(cat "$SKY_OVERLAY/fgdata-version" 2>/dev/null)" == "$(cat "$FG_ROOT_DIR/version" 2>/dev/null)" ]]; then
     ARGS+=("--data=$SKY_OVERLAY"); PHOTO="$PHOTO, sky"
+    # Above 190,000 ft the whole Earth shows below (FlightGear's Earthview globe; no weather change).
+    [[ -f "$SKY_OVERLAY/mga-globe.nas" ]] && ARGS+=("--prop:/nasal/mgaglobe/file=$SKY_OVERLAY/mga-globe.nas")
     # Aurora where and when it would really show, from the latest observed planetary Kp (NOAA SWPC), and
     # the sun with today's sunspots (NASA SDO; shown only by a FlightGear built with the fgfs-mga sun patch).
     if (( LIVE_SKY )) && [[ -f "$SKY_OVERLAY/mga-aurora.nas" && -f "$SKY_OVERLAY/space-weather.py" ]]; then
@@ -1191,6 +1198,19 @@ if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
               "$FG_ROOT_DIR/Textures/Sky/sun.png" "$SKY_OVERLAY/Textures/Sky/sun.png" 2>/dev/null)" || sw=""
         for a in $sw; do ARGS+=("$a"); done
         [[ "$sw" == *kp=* ]] && PHOTO="$PHOTO, live Kp ${sw#*kp=}" && PHOTO="${PHOTO%% --prop*}"
+      fi
+    fi
+    # Satellites from public orbital elements (CelesTrak), propagated with SGP4 in the sim. The element
+    # file goes under FG_HOME, where FlightGear's Nasal may read.
+    if (( LIVE_SKY )) && [[ -n "$SATELLITES" && -f "$SKY_OVERLAY/mga-satellites.nas" && -f "$SKY_OVERLAY/satellites.py" ]]; then
+      SAT_FILE="$FG_HOME_DIR/Export/mga-satellites.txt"
+      if (( DRY )); then sat="--prop:/environment/mga-satellites/file=$SAT_FILE"
+      else sat="$(timeout 25 python3 "$SKY_OVERLAY/satellites.py" "$HOME/.cache/fgfs-mga" "$SAT_FILE" "$SATELLITES" 2>/dev/null)" || sat=""
+      fi
+      if [[ -n "$sat" ]]; then
+        ARGS+=("--prop:/nasal/mgasats/file=$SKY_OVERLAY/mga-satellites.nas")
+        for a in $sat; do ARGS+=("$a"); done
+        [[ "$sat" == *count=* ]] && { n="${sat#*count=}"; PHOTO="$PHOTO, ${n%% *} satellites"; }
       fi
     fi
   else
