@@ -1,0 +1,382 @@
+{
+  "schema_version": "1.0",
+  "source_basis": [
+    "Installed PA-28 G5 and GNS 530 model/XML/control definitions",
+    "Installed FlightGear FG1000 GDU104X PFD/MFD XML and page artwork",
+    "Installed FlightGear GMA1347 audio-panel XML and interface model"
+  ],
+  "training_scope": "Offline procedural familiarization. This curriculum does not provide certified Garmin firmware emulation, current aeronautical databases, live radio transmission, approved checklists or operational avionics instruction.",
+  "courses": [
+    {
+      "id": "g5-pfd-fundamentals",
+      "device": "g5",
+      "title": "G5 Primary Flight Display Fundamentals",
+      "level": "Private Pilot · Avionics Familiarization",
+      "description": "Identify the G5 display layers, interpret its attitude and air-data indications, and understand its independent instrument role.",
+      "objective": "Correctly interpret pitch, bank, airspeed, altitude, heading, slip/skid and barometric setting without confusing display cues with aircraft performance.",
+      "prerequisites": [
+        "Primary flight instrument scan",
+        "Pitot-static system basics"
+      ],
+      "lessons": [
+        {
+          "id": "g5-boot-and-layout",
+          "title": "Power-up and display orientation",
+          "goal": "Recognize the unit's powered state and identify the primary display regions.",
+          "steps": [
+            "Start with the display powered off; identify the physical bezel and power control.",
+            "Power on and identify the attitude horizon, airspeed tape, altitude tape, heading presentation and annunciation area.",
+            "Locate the barometric setting and selected-altitude reference.",
+            "State which indications are attitude references and which are pressure-derived."
+          ],
+          "expected": "The pilot can locate each indication and explain its purpose before interpreting a manoeuvre.",
+          "check": "Which G5 presentation gives pitch and bank attitude, and which indications are derived from pitot-static pressure?",
+          "answer": "The attitude horizon gives pitch and bank. Airspeed and altitude are pressure-derived; the heading presentation is a directional reference."
+        },
+        {
+          "id": "g5-attitude-crosscheck",
+          "title": "Attitude and performance cross-check",
+          "goal": "Use the attitude display as a control reference and verify the resulting aircraft performance.",
+          "steps": [
+            "Set a small pitch-up attitude and observe horizon movement.",
+            "Add bank and verify the bank indication changes independently of pitch.",
+            "Increase indicated airspeed and observe the airspeed presentation.",
+            "Compare altitude and vertical trend rather than chasing a single tape."
+          ],
+          "expected": "Attitude changes precede the resulting airspeed/altitude trend; supporting indications verify aircraft response.",
+          "check": "Why should a pilot avoid chasing the airspeed or altitude tape when establishing a pitch change?",
+          "answer": "The attitude reference guides the control input. Airspeed and altitude are performance indications that respond to the manoeuvre and are cross-checked rather than chased."
+        },
+        {
+          "id": "g5-qnh-and-bugs",
+          "title": "Barometric setting and altitude bug",
+          "goal": "Set a pressure reference and selected-altitude target while distinguishing target cues from actual altitude.",
+          "steps": [
+            "Read the displayed barometric setting.",
+            "Change the trainer's QNH control and observe the setting window.",
+            "Move the selected-altitude target and identify its cue.",
+            "Compare actual indicated altitude with the selected target; do not treat the bug as current altitude."
+          ],
+          "expected": "The learner distinguishes barometric reference, indicated altitude and selected-altitude guidance.",
+          "check": "Does changing the selected-altitude bug change the aircraft's indicated altitude?",
+          "answer": "No. The bug is a selected reference/target cue; actual indicated altitude changes only with the aircraft's pressure-altitude state and barometric reference."
+        }
+      ]
+    },
+    {
+      "id": "g5-abnormal-and-limitations",
+      "device": "g5",
+      "title": "G5 Flags, Power and Display Limitations",
+      "level": "Private Pilot · Systems Awareness",
+      "description": "Understand power state, invalid indications and the need for independent cross-checks.",
+      "objective": "Recognize that an electronic display is a sensor-and-power system, not an infallible source of truth.",
+      "prerequisites": [
+        "G5 Primary Flight Display Fundamentals"
+      ],
+      "lessons": [
+        {
+          "id": "g5-power-state",
+          "title": "Power loss and recovery",
+          "goal": "Recognize the powered/unpowered presentation and discuss the operational implications.",
+          "steps": [
+            "Switch the trainer display off and identify the blank/off state.",
+            "Restore power and observe the return of the display.",
+            "Explain why backup instruments and approved aircraft procedures remain essential.",
+            "Identify the aircraft documents and limitations that govern the installed G5 configuration."
+          ],
+          "expected": "The learner recognises display loss and does not assume that a power cycle resolves an aircraft electrical or sensor fault.",
+          "check": "What is the correct response to an unexpected primary display failure in flight?",
+          "answer": "Maintain aircraft control, transition to the available approved standby references, apply the aircraft/avionics abnormal checklist and communicate as appropriate. This offline trainer is not an approved checklist."
+        },
+        {
+          "id": "g5-sensor-crosscheck",
+          "title": "Sensor disagreement and flags",
+          "goal": "Use independent indications to detect inconsistent data.",
+          "steps": [
+            "Vary attitude, airspeed and altitude individually in the trainer.",
+            "Observe which displays should respond to each simulated input.",
+            "Describe a cross-check using standby instruments and outside references.",
+            "State that simulated slider values do not validate real sensor accuracy."
+          ],
+          "expected": "The learner identifies an inconsistent indication and seeks an independent reference.",
+          "check": "Why is agreement between two indications not always proof that both are correct?",
+          "answer": "They may share a sensor, power source or data path. Independence and aircraft-specific system architecture matter."
+        }
+      ]
+    },
+    {
+      "id": "gns530-frequency-and-controls",
+      "device": "gns530",
+      "title": "GNS 530 Controls and Frequency Management",
+      "level": "Private Pilot · GPS/NAV/COM Familiarization",
+      "description": "Learn the GNS 530 bezel controls, active/standby frequency workflow, range control and page navigation.",
+      "objective": "Use the correct control for a task, verify active versus standby values, and avoid assuming that an offline trainer transmits or tunes real avionics.",
+      "prerequisites": [
+        "Radio communication fundamentals",
+        "VOR/GPS navigation fundamentals"
+      ],
+      "lessons": [
+        {
+          "id": "gns530-front-panel",
+          "title": "Front-panel control identification",
+          "goal": "Identify the major buttons and concentric controls.",
+          "steps": [
+            "Locate DIRECT, MENU, CLR, ENT, CDI, OBS, MSG, FPL, VNAV and PROC.",
+            "Identify the COM/VLOC frequency knobs and GPS cursor knobs.",
+            "Locate the range control and frequency flip-flop controls.",
+            "Explain the difference between a page key, a data-entry control and a frequency control."
+          ],
+          "expected": "The learner can name the control that initiates a task before pressing it.",
+          "check": "Which control begins a direct-to entry, and which control accepts a selected entry?",
+          "answer": "DIRECT begins the direct-to workflow; ENT accepts/activates the selected entry after it has been checked."
+        },
+        {
+          "id": "gns530-com-frequency",
+          "title": "COM active/standby and flip-flop",
+          "goal": "Tune a standby frequency and transfer it to active without confusing the two fields.",
+          "steps": [
+            "Read the active and standby COM frequencies separately.",
+            "Use the inner control to change the standby frequency in the trainer.",
+            "Verify the full frequency before transfer.",
+            "Use COM FLIP and confirm that active and standby have exchanged places.",
+            "State explicitly that this trainer does not transmit."
+          ],
+          "expected": "The learner verifies the standby frequency before making it active.",
+          "check": "Why should the standby frequency be checked before using the flip-flop control?",
+          "answer": "The flip-flop transfers the standby value to the active position; an incorrect standby value would become the active selection."
+        },
+        {
+          "id": "gns530-vloc-frequency",
+          "title": "VLOC frequency and CDI source",
+          "goal": "Tune a VLOC standby frequency and distinguish GPS from VLOC guidance.",
+          "steps": [
+            "Read the active and standby VLOC frequencies.",
+            "Adjust the standby VLOC value in the local trainer.",
+            "Use VLOC FLIP to swap active and standby values.",
+            "Press CDI and identify the selected navigation source.",
+            "Explain why the selected CDI source must agree with the intended navigation task."
+          ],
+          "expected": "The learner keeps frequency selection separate from course guidance and confirms the active CDI source.",
+          "check": "Does tuning a NAV frequency automatically prove that the CDI is using that receiver?",
+          "answer": "No. Frequency tuning and CDI source selection are separate tasks; verify the displayed source."
+        }
+      ]
+    },
+    {
+      "id": "gns530-direct-to-flight-plan",
+      "device": "gns530",
+      "title": "GNS 530 Direct-To and Flight Planning",
+      "level": "Private Pilot · GPS Navigation",
+      "description": "Practise waypoint entry, route verification, flight-plan review and page navigation with a local training waypoint set.",
+      "objective": "Enter an identifier, verify the selected waypoint and resulting course/distance, then review the flight plan before use.",
+      "prerequisites": [
+        "GNS 530 Controls and Frequency Management"
+      ],
+      "lessons": [
+        {
+          "id": "gns530-direct-to",
+          "title": "Direct-To waypoint workflow",
+          "goal": "Enter and verify a direct-to destination.",
+          "steps": [
+            "Press DIRECT and identify the waypoint-ident field.",
+            "Enter a supported local training identifier (KSSI, KJAX, KCRG, KSGJ, KGNV, KSAV or KAGS).",
+            "Check the full identifier before pressing ENT.",
+            "Review the resulting bearing, distance and desired track.",
+            "Confirm that the page returns to NAV with the training route active."
+          ],
+          "expected": "The entered identifier is confirmed and the resulting route data is reviewed.",
+          "check": "What should be checked before activating a direct-to waypoint?",
+          "answer": "Verify the complete waypoint identifier and ensure that it refers to the intended destination. Then review the resulting course, distance and navigation source."
+        },
+        {
+          "id": "gns530-flight-plan-review",
+          "title": "Active flight-plan review",
+          "goal": "Review waypoints and identify the active leg.",
+          "steps": [
+            "Open FPL and identify the active flight-plan list.",
+            "Move the cursor through the listed waypoints using the GPS outer knob.",
+            "Select a leg and identify its desired track and distance fields.",
+            "Return to NAV and confirm that the active destination is understood."
+          ],
+          "expected": "The learner can identify the active leg and distinguish it from other stored waypoints.",
+          "check": "Why is reviewing the active leg important after modifying a flight plan?",
+          "answer": "The active leg determines the navigation guidance being followed. A route edit can change which waypoint/leg is active."
+        },
+        {
+          "id": "gns530-procedure-vnav",
+          "title": "Procedures, OBS and VNAV pages",
+          "goal": "Recognize the role and limitations of procedure, OBS and VNAV functions.",
+          "steps": [
+            "Open PROC and identify the procedure-selection page.",
+            "Review the training procedure list without assuming it is an approved approach database.",
+            "Open OBS and adjust the selected course using the trainer control.",
+            "Open VNAV and identify target altitude and required vertical-speed fields.",
+            "State that actual procedure selection, database currency and aircraft approvals must be checked in the installed avionics and current documents."
+          ],
+          "expected": "The learner understands the page purpose and avoids treating a training database as an operational navigation database.",
+          "check": "Does selecting a procedure in an offline training screen clear a real approach for use?",
+          "answer": "No. The offline trainer is not connected to a certified navigation database or aircraft avionics. Use current approved procedures and the installed unit's operating documentation."
+        }
+      ]
+    },
+    {
+      "id": "g1000-pfd-scan",
+      "device": "g1000-pfd",
+      "title": "G1000 PFD Scan and Flight Data",
+      "level": "Private Pilot · Integrated Flight Display",
+      "description": "Interpret the G1000 PFD using the original FlightGear PFD artwork and controllable training data.",
+      "objective": "Build a disciplined PFD scan across attitude, airspeed, altitude, VSI, heading, CDI and annunciations.",
+      "prerequisites": [
+        "Primary flight instrument scan",
+        "G5 Primary Flight Display Fundamentals"
+      ],
+      "lessons": [
+        {
+          "id": "g1000-pfd-layout",
+          "title": "PFD layout and primary scan",
+          "goal": "Identify the main instrument regions and establish a stable scan.",
+          "steps": [
+            "Identify the attitude display and flight-director cue region.",
+            "Locate the airspeed tape and trend information.",
+            "Locate the altitude tape, selected-altitude bug and VSI.",
+            "Identify the HSI, heading bug and selected CDI source.",
+            "Read annunciations and status flags before interpreting the guidance."
+          ],
+          "expected": "The learner scans by instrument function and cross-checks flight performance.",
+          "check": "What is the difference between the actual heading and the selected heading bug?",
+          "answer": "Actual heading is the aircraft's directional state; the heading bug is a selected reference or command target."
+        },
+        {
+          "id": "g1000-pfd-attitude-airdata",
+          "title": "Attitude, airspeed, altitude and VSI",
+          "goal": "Interpret the PFD response to pitch, bank and air-data changes.",
+          "steps": [
+            "Set a small pitch-up input and observe the horizon presentation.",
+            "Add bank and check the bank scale and slip/skid cue.",
+            "Increase IAS and observe the speed tape/trend.",
+            "Change altitude and VSI independently; identify actual altitude versus vertical trend.",
+            "Explain why the PFD should be cross-checked with standby instruments and aircraft performance."
+          ],
+          "expected": "The learner recognises the difference between attitude, current state, trend and selected guidance.",
+          "check": "Why is a VSI not a substitute for the altimeter?",
+          "answer": "The VSI indicates rate of altitude change; the altimeter indicates altitude. They answer different questions."
+        },
+        {
+          "id": "g1000-pfd-cdi-baro",
+          "title": "CDI, barometric setting and selected bugs",
+          "goal": "Set and verify PFD references.",
+          "steps": [
+            "Adjust the barometric setting and confirm the displayed value.",
+            "Move the heading bug and compare it with actual heading.",
+            "Change CDI source between GPS and VLOC in the trainer.",
+            "Set the selected course and altitude references.",
+            "Read the selected values back before interpreting guidance."
+          ],
+          "expected": "The learner verifies selected references and the source of navigation guidance.",
+          "check": "Why must a pilot confirm GPS/VLOC CDI source before following course-deviation guidance?",
+          "answer": "The same CDI presentation can represent different navigation sources; the selected source must match the intended receiver and task."
+        }
+      ]
+    },
+    {
+      "id": "g1000-mfd-nav",
+      "device": "g1000-mfd",
+      "title": "G1000 MFD Navigation and Flight Plan",
+      "level": "Private Pilot · Integrated Navigation",
+      "description": "Practise MFD page selection, map range, flight plan, direct-to, nearest, traffic and checklist page purposes.",
+      "objective": "Use the MFD to retrieve information while maintaining the primary flight reference on the PFD.",
+      "prerequisites": [
+        "G1000 PFD Scan and Flight Data",
+        "GNS 530 Direct-To and Flight Planning"
+      ],
+      "lessons": [
+        {
+          "id": "g1000-mfd-page-groups",
+          "title": "MFD page groups and softkeys",
+          "goal": "Identify page navigation and softkey context.",
+          "steps": [
+            "Identify the map page and page-group labels.",
+            "Select the flight-plan and direct-to pages.",
+            "Review EIS, nearest, checklist and traffic page purposes.",
+            "Press a softkey and observe how page state or displayed options change.",
+            "Explain why softkey labels are context-sensitive."
+          ],
+          "expected": "The learner selects the page that serves the task and reads its softkey context.",
+          "check": "Why should a pilot read softkey labels rather than memorise fixed actions by position?",
+          "answer": "Softkey functions can change with the displayed page and context. Read the label before use."
+        },
+        {
+          "id": "g1000-mfd-flight-plan",
+          "title": "Flight plan and direct-to review",
+          "goal": "Understand the route-edit and waypoint-review workflow.",
+          "steps": [
+            "Open the flight-plan page and identify route/leg information.",
+            "Open the direct-to page and identify the waypoint-entry field.",
+            "Review the waypoint and route summary before activation.",
+            "Return to the map and identify the selected range and course information."
+          ],
+          "expected": "The learner verifies destination and active leg before relying on map guidance.",
+          "check": "What is the risk of activating a waypoint before verifying its identifier?",
+          "answer": "A similar or incorrect identifier may direct the aircraft to the wrong waypoint. Verify the complete ident and route context."
+        },
+        {
+          "id": "g1000-mfd-eis-traffic",
+          "title": "EIS, traffic, nearest and checklist",
+          "goal": "Distinguish engine monitoring from navigation and advisory information.",
+          "steps": [
+            "Open the EIS page and identify engine-parameter groups.",
+            "Open nearest and identify the type of information it provides.",
+            "Open traffic and identify advisory targets and their limitations.",
+            "Open the checklist page and relate it to the aircraft's approved checklist.",
+            "Explain why advisory displays do not replace visual lookout or approved procedures."
+          ],
+          "expected": "The learner uses MFD pages as supplemental information and maintains the appropriate primary scan.",
+          "check": "Does a traffic display replace the pilot's see-and-avoid responsibility?",
+          "answer": "No. Traffic information is supplemental; maintain visual lookout and follow the applicable right-of-way and traffic-avoidance procedures."
+        }
+      ]
+    },
+    {
+      "id": "gma1347-audio-panel",
+      "device": "gma1347",
+      "title": "GMA 1347 Audio Panel and Intercom",
+      "level": "Private Pilot · Avionics / Communications",
+      "description": "Study audio source selection, COM/NAV monitoring, speaker/headset routing, marker and intercom modes.",
+      "objective": "Understand who hears which audio source, distinguish transmit selection from receive monitoring, and avoid accidental isolation or missed calls.",
+      "prerequisites": [
+        "Radio communication fundamentals"
+      ],
+      "lessons": [
+        {
+          "id": "gma1347-audio-source",
+          "title": "COM and NAV audio monitoring",
+          "goal": "Identify selected audio sources and distinguish monitoring from transmission selection.",
+          "steps": [
+            "Locate COM1 and COM2 receive-select controls.",
+            "Locate NAV1 and NAV2 audio-select controls.",
+            "Toggle a receive source and observe the trainer state.",
+            "Explain that listening to a receiver is not the same as selecting a transmitter.",
+            "State which radio is selected for transmission before a simulated call."
+          ],
+          "expected": "The learner distinguishes receive monitoring from transmit selection.",
+          "check": "Does selecting COM2 receive audio necessarily select COM2 for transmission?",
+          "answer": "No. Receive audio monitoring and transmit selection are distinct control functions; confirm the transmit selection separately."
+        },
+        {
+          "id": "gma1347-intercom",
+          "title": "Intercom isolation and crew audio",
+          "goal": "Understand pilot/copilot isolation and crew/passenger audio routing.",
+          "steps": [
+            "Identify pilot, copilot and passenger intercom paths.",
+            "Toggle the simulated isolation or split mode and identify who hears which sources.",
+            "Check speaker/headset and marker functions where installed.",
+            "Discuss how an isolation setting can affect crew coordination."
+          ],
+          "expected": "The learner recognises the crew-audio consequences of isolation and split modes.",
+          "check": "Why should the crew verify intercom isolation before a high-workload phase?",
+          "answer": "An incorrect isolation state can prevent a crewmember from hearing radio or intercom information. Verify the actual panel mode and the aircraft procedure."
+        }
+      ]
+    }
+  ]
+}

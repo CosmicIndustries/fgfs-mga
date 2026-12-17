@@ -60,7 +60,6 @@ Kept: the four `patch_launcher_*.py` (needed again if the FG source is reset), a
   the Logbook records; ATC add-ons say it too), the Logbook's Callsign column is shown, and fleet aircraft
   without type tags get them so the Logbook files them as single, multi, helicopter or turboprop.
 - `fgfs-mga logbook [--pilot NAME | --all] [--home ICAO]`: totals from the Logbook database, read-only.
-- `fgfs-mga --help` now prints the whole option list (it stopped after `--telemetry`).
 
 ## Sky at altitude (Dec 10)
 FlightGear's ALS haze treats the air above the boundary layer as one uniform haze, so from a jet at 30,000 to
@@ -104,6 +103,14 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   0.542 deg. Parallax was already right. This is in the FlightGear build, so --no-sky doesn't turn it off.
 - Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
   100,000 ft), and above about 200,000 ft the ground past the scenery is black (FlightGear's own space colour).
+
+## 1.4.0 (Dec 17): sound test, Demos page and Test sound button
+
+- `fgfs-mga sound-test` plays a short chime (left, right, then both) on the output a flight uses, with the same routing past a virtual-surround sink, frozen-output reset and codec unmute, then says which output it played on and whether that output is muted or very quiet. `-n` shows what it would do. If the chime plays and the sim is silent, try `fgfs-mga aeonwave-test`.
+- `fgfs-mga --help` shows every option again (it stopped partway through the list).
+- Launcher window (`flightgear-2024.1.7/flightgear-launcher-demos-sound-test.patch`, rebuild `fgfs` to get it):
+  - **Demos** page: catapult, trap and walker, one button per jet. A click checks the demo with a dry run, then starts it and closes the launcher so only one FlightGear runs. If the check fails, the reason shows and nothing starts.
+  - **Test sound** button in Settings > Sound and in a Sound check panel on the Controls page.
 
 ## 1.3.0 (Nov 24): FlightGear launcher pages
 
