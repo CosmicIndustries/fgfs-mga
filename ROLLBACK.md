@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the strict jet criteria | `20e08ae` | `main` before branch `test/strict-jet-criteria`; reverting that branch's commit restores the old checks |
 | Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |

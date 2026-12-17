@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-17: next-gen jet tests judge against published figures only
+The second-pass audit found top-speed and takeoff tests that passed against each model's own target. From now on a speed or takeoff test passes or fails only against a figure published by the maker, operator or a named reporter quoting them (kept in `aircraft/next-gen/tools/references.py`); otherwise it is BLOCKED (UNCHARACTERIZED). Band width is half the figure's last published digit or +/-2 %, whichever is larger, fixed before rerunning. Failing aircraft are reported, not changed, in this round (other work packages fix the planes). Alternatives rejected: keeping a fixed +/-0.05 Mach band (too wide for slow aircraft, about +/-22 % for the X-57) and inventing takeoff bands from each model's rotation speed (not source-backed).
+
 ## 2026-12-13: land the audit work through pull requests
 PRs #12, #13 and #14 were reviewed on audit branches and merged together, rather than committing directly to `main`. PR #14 describes merge as gated on static analysis and hardware/runtime verification.
 

@@ -5,6 +5,7 @@ Tests: ground trim takeoff cruise top ceiling hyper carrier (catapult + arrested
 import math, os, pickle, sys
 import jsbsim
 from acceptance import evaluate_steady_window
+import references
 
 ROOT, NAME = os.path.abspath(sys.argv[1]), sys.argv[2]
 KT = 1.68781
@@ -184,41 +185,23 @@ def takeoff():
             lift = (v, f["position/distance-from-start-mag-mt"], f.get_sim_time() - t0, f["attitude/theta-deg"], maxth)
         if lift and f.get_sim_time() > lift[2] + t0 + 15: break
     if lift:
+        # Two separate results (second-pass audit 1.3): clearance is a model sanity check that can PASS or
+        # FAIL on its own; performance can only PASS or FAIL against published takeoff figures.
         h_after_15s = f["position/h-agl-ft"]
-        speed_band = SPEC.get("liftoff_speed_band_kt")
-        roll_limit = SPEC.get("takeoff_ground_roll_max_ft")
+        roll_ft = lift[1] * 3.28084
         climb_ok = h_after_15s >= 100.0
         attitude_ok = 0.0 <= lift[3] <= 25.0
         early_liftoff = lift[0] < vr
-        sourced_speed_ok = (
-            speed_band is not None
-            and len(speed_band) == 2
-            and float(speed_band[0]) <= lift[0] <= float(speed_band[1])
-        )
-        sourced_roll_ok = roll_limit is not None and lift[1] * 3.28084 <= float(roll_limit)
-        hard_fail = strike or not climb_ok or not attitude_ok or early_liftoff
-        if hard_fail:
-            status = False
-        elif speed_band is None or roll_limit is None:
-            status = None
-        else:
-            status = sourced_speed_ok and sourced_roll_ok
-        band_text = (
-            "%.0f-%.0f kt" % (float(speed_band[0]), float(speed_band[1]))
-            if speed_band is not None else "UNSPECIFIED (no sourced liftoff band)"
-        )
-        roll_text = (
-            "%.0f ft" % float(roll_limit)
-            if roll_limit is not None else "UNSPECIFIED (no sourced takeoff-roll limit)"
-        )
-        return report("takeoff (%s), rotate %d kt" % ("full burner" if full == 1.0 else "full dry power", vr), status,
-                      "airborne at %.0f kt (sourced band %s) after %.0f ft (sourced roll limit %s) at %.1f deg pitch; "
-                      "15 s later %.0f ft AGL; climb %s, attitude %s, early-liftoff %s, structural strike %s" % (
-                          lift[0], band_text, lift[1] * 3.28084, roll_text, lift[3],
-                          h_after_15s, "PASS" if climb_ok else "FAIL",
-                          "PASS" if attitude_ok else "FAIL", "yes" if early_liftoff else "no",
-                          "yes" if strike else "no"))
-    return report("takeoff", False, "no liftoff in 90 s; speed %.0f kt" % f["velocities/vc-kts"])
+        clear_ok = not strike and climb_ok and attitude_ok and not early_liftoff
+        report("takeoff clearance (%s), rotate %d kt" % ("full burner" if full == 1.0 else "full dry power", vr), clear_ok,
+               "airborne at %.0f kt after %.0f ft at %.1f deg pitch (max %.1f); 15 s later %.0f ft AGL; "
+               "non-wheel contact %s, liftoff before rotation speed %s, climb %s, attitude %s" % (
+                   lift[0], roll_ft, lift[3], lift[4], h_after_15s, "yes" if strike else "no",
+                   "yes" if early_liftoff else "no", "PASS" if climb_ok else "FAIL", "PASS" if attitude_ok else "FAIL"))
+        status, text = references.takeoff_performance_verdict(references.TAKEOFF.get(NAME), lift[0], roll_ft, vr)
+        return report("takeoff performance vs published", None if status == "BLOCKED" else status == "PASS", text)
+    report("takeoff clearance", False, "no liftoff in 90 s; speed %.0f kt" % f["velocities/vc-kts"])
+    return report("takeoff performance vs published", False, "no liftoff in 90 s")
 
 
 def cruise():
@@ -369,14 +352,17 @@ def ceiling():
 
 
 def hyper():
-    """SR-72: from Mach 3.2 at 75,000 ft, scramjet full, climb to 80,000 ft and accelerate."""
+    """SR-72: from Mach 3.2 at 75,000 ft, scramjet full, climb to 80,000 ft and accelerate.
+    Returns the transient peak and a stabilized-window summary (or None)."""
     f = air(75000, mach=3.2, thr=0.0)
     throttle(f, 0.0, scram=0.6); ok_trim = trim(f); throttle(f, 0.0, scram=1.0); ap = AP()
-    best = 0; t0 = f.get_sim_time(); t6 = None
+    best = 0; t0 = f.get_sim_time(); t6 = None; samples = []; next_sample = t0 + 1.0
     while f.get_sim_time() < t0 + 900 and f["propulsion/total-fuel-lbs"] > 5000:
-        ap(f, alt=80000); m = f["velocities/mach"]; best = max(best, m)
-        if t6 is None and m >= 6.0: t6 = f.get_sim_time() - t0
-    return best, t6, f["position/h-sl-ft"], f["propulsion/total-fuel-lbs"], ok_trim
+        ap(f, alt=80000); m = f["velocities/mach"]; best = max(best, m); now = f.get_sim_time()
+        if t6 is None and m >= 6.0: t6 = now - t0
+        if now + 1e-9 >= next_sample:
+            samples.append((now - t0, m, f["position/h-sl-ft"], f["aero/qbar-psf"])); next_sample += 1.0
+    return best, t6, f["position/h-sl-ft"], f["propulsion/total-fuel-lbs"], ok_trim, evaluate_steady_window(samples)
 
 
 def catapult():
@@ -463,27 +449,23 @@ if __name__ == "__main__":
     if "top" in which:
         alt, ref, mode = SPEC["top"]
         result = top()
+        label = "top speed at %d ft (%s)" % (alt, mode)
+        # A failed trim is a model failure in its own right; the speed it would have measured is then
+        # inadmissible, so the performance result is BLOCKED rather than counted as a separate FAIL.
+        report("top-speed start trim at %d ft" % alt, result["trim_ok"],
+               "JSBSim trim completed" if result["trim_ok"] else "JSBSim trim did not converge")
         if not result["trim_ok"]:
-            report("top speed at %d ft (%s)" % (alt, mode), False,
-                   "trim did not converge; no performance result is admissible")
-        elif result["steady"] is None:
-            peak = result["peak_mach"]
-            report("top speed at %d ft (%s)" % (alt, mode), False,
-                   "transient peak Mach %.3f; NO 60 s stabilized window within 900 s; target %.3f" % (peak, ref))
+            report(label, None, "BLOCKED: prerequisite trim failed; no performance result is admissible")
         else:
             steady = result["steady"]
-            # ±0.05 Mach is a declared comparison band for approximate public
-            # concept targets, not an uncertainty interval or certification limit.
-            tolerance = float(SPEC.get("top_tolerance_mach", 0.05))
-            steady_mach = steady["mean_mach"]
-            in_band = abs(steady_mach - ref) <= tolerance
-            report("top speed at %d ft (%s)" % (alt, mode), in_band,
-                   "steady Mach %.3f (target %.3f ± %.3f); transient peak %.3f; "
-                   "window %.0f s, Mach span %.4f, altitude drift %.1f ft/min, "
-                   "qbar span %.2f%%" % (
-                       steady_mach, ref, tolerance, result["peak_mach"],
-                       steady["duration_s"], steady["mach_span"],
-                       steady["altitude_drift_fpm"], 100 * steady["qbar_relative_span"]))
+            status, text = references.speed_verdict(references.TOP_SPEED.get(NAME),
+                                                    steady["mean_mach"] if steady else None, ref)
+            if steady:
+                text += "; window %.0f s, Mach span %.4f, altitude drift %.1f ft/min, transient peak %.3f" % (
+                    steady["duration_s"], steady["mach_span"], steady["altitude_drift_fpm"], result["peak_mach"])
+            else:
+                text += "; transient peak %.3f, no 60 s stabilized window within 900 s" % result["peak_mach"]
+            report(label, None if status == "BLOCKED" else status == "PASS", text)
     if "ceiling" in which:
         tgt = dict(b21=50000, rq180=60000, f47=55000, sr72=60000, fury=45000, yfq42=45000, faxx=50000, x59=55000, vectis=45000, x57=14000, x66=37000)[NAME]
         h, ok_trim = ceiling()
@@ -502,18 +484,33 @@ if __name__ == "__main__":
                "measured 100 ft/min boundary %.0f ft; reported reference %.0f ft; acceptance band %s; trim %s" %
                (h, tgt, band_text, "PASS" if ok_trim else "FAIL"))
     if NAME == "x59" and ("top" in which):
-        f = air(55000, mach=1.42, thr=1.0); trim(f); throttle(f, 1.0); ap = AP(); t0 = f.get_sim_time()
-        while f.get_sim_time() < t0 + 180: ap(f, alt=55000)
-        m = f["velocities/mach"]
-        report("design cruise, Mach 1.42 at 55,000 ft", m >= 1.40, "after 3 min on full burner holding 55,000 ft: Mach %.2f, %.0f lb/h" % (
-            m, 3600 * f["propulsion/engine[0]/fuel-flow-rate-pps"]))
+        cref = references.CRUISE_SPEED["x59"]
+        f = air(cref["altitude_ft"], mach=1.42, thr=1.0); ok_trim = trim(f); throttle(f, 1.0); ap = AP(); t0 = f.get_sim_time()
+        samples = []; next_sample = t0 + 1.0
+        while f.get_sim_time() < t0 + 600:
+            ap(f, alt=cref["altitude_ft"]); now = f.get_sim_time()
+            if now + 1e-9 >= next_sample:
+                samples.append((now - t0, f["velocities/mach"], f["position/h-sl-ft"], f["aero/qbar-psf"])); next_sample += 1.0
+        steady = evaluate_steady_window(samples)
+        label = "design cruise, Mach 1.4 at 55,000 ft (NASA)"
+        if not ok_trim:
+            report(label, False, "JSBSim trim did not converge at Mach 1.42, 55,000 ft")
+        else:
+            status, text = references.speed_verdict(cref, steady["mean_mach"] if steady else None)
+            report(label, status == "PASS", text + "; full burner, %.0f lb/h at end" % (
+                3600 * f["propulsion/engine[0]/fuel-flow-rate-pps"]))
     if "carrier" in which or ("maritime" in SPEC and not sys.argv[3:]):
         catapult(); trap()
     if "hyper" in which:
-        b, t6, h, fu, ok_trim = hyper()
-        report("scramjet run to Mach 6 at 80,000 ft", ok_trim and b >= 5.9 and 75000 <= h <= 85000 and fu > 0,
-               "reaches Mach %.2f%s; altitude %.0f ft; %.0f lb fuel left; trim %s" % (
-                   b, (" (Mach 6 after %.0f s)" % t6) if t6 else "", h, fu, "PASS" if ok_trim else "FAIL"))
+        b, t6, h, fu, ok_trim, steady = hyper()
+        label = "scramjet run at 80,000 ft vs published Mach 6"
+        info = "transient peak Mach %.2f%s; altitude %.0f ft; %.0f lb fuel left" % (
+            b, (" (Mach 6 after %.0f s)" % t6) if t6 else "", h, fu)
+        if not ok_trim:
+            report(label, False, "JSBSim trim did not converge at Mach 3.2, 75,000 ft; " + info)
+        else:
+            status, text = references.speed_verdict(references.HYPERSONIC.get(NAME), steady["mean_mach"] if steady else None)
+            report(label, None if status == "BLOCKED" else status == "PASS", text + "; " + info)
     counts = {state: sum(1 for result in RESULTS if result[1] == state)
               for state in ("PASS", "FAIL", "BLOCKED")}
     print("RESULT SUMMARY: %d PASS, %d FAIL, %d BLOCKED" %

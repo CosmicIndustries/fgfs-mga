@@ -2,6 +2,9 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-17
+- Next-gen jet tests (`aircraft/next-gen/tools/tests.py`) moved to published-figure criteria. New `tools/references.py` holds each published figure with source, wording and read date, plus the verdict rules; new `tools/test_references.py` (15 unit tests) covers them. Top speed and the X-59 cruise and SR-72 scramjet checks now compare a steady 60 s window mean with a published figure (two-sided band, or one-sided where only a minimum is published) and are BLOCKED where nothing is published, instead of PASS within +/-0.05 Mach of the model's own target. A failed start trim is reported as its own FAIL and blocks the speed result. Takeoff is split into a clearance check (PASS/FAIL) and a performance check against published figures (BLOCKED for all eleven: none published). The CI workflow also compiles `references.py`. No aircraft model was changed.
+
 ## 2026-12-16
 - Added CHANGELOG.md, SYSTEM_STATE.md, DECISIONS.md and ROLLBACK.md (documentation only, no code changed).
 
