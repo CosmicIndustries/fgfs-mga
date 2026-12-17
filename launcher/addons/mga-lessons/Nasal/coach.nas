@@ -91,6 +91,19 @@ var refresh = func {
                      math.abs(c.eta_error_min) <= 5 ? GREEN : AMBER); i += 1;
             }
             i += 1;
+        } elsif (d.type == "approach") {
+            line(i, sprintf("%s %.2f   course %03d   DA %d ft   intercept at %d ft", d.ap.ident, d.ap.freq, d.ap.crs,
+                            d.ap.da, d.ap.faf), CYAN); i += 1;
+            var ln = lessonsN.getValue("live/loc-norm"); var gn = lessonsN.getValue("live/gs-norm");
+            if (st.phase != "armed" and ln != nil) {
+                var sc = func(v) { return sprintf("%3d%% %s", math.abs(v) * 100, v >= 0 ? "+" : "-"); };
+                line(i, sprintf("Localizer %s   glideslope %s   (full scale 100%%)", sc(ln), sc(gn)),
+                     (math.abs(ln) <= 0.75 and math.abs(gn) <= 0.75) ? GREEN : AMBER); i += 1;
+                var s = st.lastS;
+                if (s != nil) { line(i, sprintf("Now  %d KIAS   %+d ft/min   %d ft above the DA", s.ias, s.vsFpm,
+                                                lessonsN.getValue("live/above-da-ft") or 0)); i += 1; }
+            } elsif (st.phase == "armed") { line(i, "Tune and identify the localizer, then turn inbound", GREY); i += 1; }
+            i += 1;
         } elsif (d.type == "autorotation") {
             var cb = func(m) { foreach (var c; d.criteria) if (c.phase == "glide" and c.metric == m and c.kind == "band") return c; return nil; };
             var ib = cb("ias-kt"); var rb = cb("rotor-rpm-pct");

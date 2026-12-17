@@ -25,6 +25,10 @@
                 <binding><command>nasal</command><script>mgaLessons.startById("r22-autorotation");</script></binding>
             </item>
             <item>
+                <label>Warrior ILS RWY 5 at Macon (KMCN)</label>
+                <binding><command>nasal</command><script>mgaLessons.startById("warrior-ils-kmcn");</script></binding>
+            </item>
+            <item>
                 <label>Next lesson in the list</label>
                 <binding><command>nasal</command><script>mgaLessons.nextLesson();</script></binding>
             </item>

@@ -119,8 +119,8 @@ var bandCue = func(label, value, target, low, high, unit, trendPerMin) {
     if (d >= low and d <= high) return nil;
     var dir = d > 0 ? (unit == "ft" ? "high" : "fast") : (unit == "ft" ? "low" : "slow");
     var fix = "";
-    if (unit == "ft") fix = d > 0 ? "lower the nose slightly and trim" : "raise the nose slightly, add power if slow";
-    else fix = d > 0 ? "raise the nose slightly or reduce power" : "lower the nose slightly or add power";
+    if (unit == "ft") fix = d > 0 ? "Lower the nose slightly and trim" : "Raise the nose slightly, add power if slow";
+    else fix = d > 0 ? "Raise the nose slightly or reduce power" : "Lower the nose slightly or add power";
     var tr = "";
     if (trendPerMin != nil and math.abs(trendPerMin) >= (unit == "ft" ? 100 : 3) and trendPerMin * d > 0)
         tr = sprintf(" and still going %s", dir == "high" ? "up" : (dir == "low" ? "down" : (dir == "fast" ? "faster" : "slower")));
@@ -147,6 +147,24 @@ var courseCue = func(xtkNm) {
     return {key: xtkNm > 0 ? "course-right" : "course-left",
             text: sprintf("%.1f nm %s of course: turn %s about %d deg to rejoin, then correct for the wind",
                           math.abs(xtkNm), xtkNm > 0 ? "right" : "left", xtkNm > 0 ? "left" : "right", turn)};
+};
+
+# ILS needles, as FlightGear's nav radio sets them: heading-needle-deflection-norm is -1..1 of full
+# scale, + = needle right (fly right); gs-needle-deflection-norm is -1..1, + = needle up (you're
+# below the glideslope). Quiet within a quarter scale.
+var locCue = func(norm) {
+    if (norm == nil or math.abs(norm) < 0.25) return nil;
+    var turn = math.abs(norm) >= 0.75 ? 10 : 5;
+    return {key: norm > 0 ? "loc-right" : "loc-left",
+            text: sprintf("Localizer needle %s, %d%% of full scale: turn %s about %d deg, then hold the new heading",
+                          norm > 0 ? "right" : "left", math.abs(norm) * 100, norm > 0 ? "right" : "left", turn)};
+};
+
+var gsCue = func(norm) {
+    if (norm == nil or math.abs(norm) < 0.25) return nil;
+    return norm > 0 ?
+        {key: "gs-below", text: sprintf("Below the glideslope (needle up %d%%): ease the descent, about 100 fpm less", norm * 100)} :
+        {key: "gs-above", text: sprintf("Above the glideslope (needle down %d%%): descend a little more, about 100 fpm", -norm * 100)};
 };
 
 # --------------------------------------------------------------- JSON

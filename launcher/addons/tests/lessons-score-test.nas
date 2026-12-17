@@ -73,6 +73,7 @@ eq("all good", holdCue(30, 40, 3, 2, 1, 4) == nil ? "quiet" : "talk", "quiet");
 eq("band cue inside is quiet", bandCue("Downwind", 1320, 1300, -100, 100, "ft", 0) == nil ? "quiet" : "talk", "quiet");
 eq("band cue high", bandCue("Downwind", 1420, 1300, -100, 100, "ft", 200).key, "Downwind-high");
 eq("band cue slow", bandCue("Final", 63, 70, -5, 10, "kt", 0).key, "Final-slow");
+eq("band cue sentence", bandCue("Final", 63, 70, -5, 10, "kt", 0).text, "Final: 7 kt slow. Lower the nose slightly or add power");
 
 eq("path quiet", pathCue(0.2, 5000) == nil ? "quiet" : "talk", "quiet");
 eq("path high", pathCue(0.6, 4000).key, "path-high");
@@ -82,6 +83,14 @@ eq("course quiet", courseCue(0.6) == nil ? "quiet" : "talk", "quiet");
 eq("course right", courseCue(2.2).key, "course-right");
 eq("course right turns left", find("turn left about 22 deg", courseCue(2.2).text) >= 0 ? "yes" : "no", "yes");
 eq("course left capped", find("turn right about 30 deg", courseCue(-5).text) >= 0 ? "yes" : "no", "yes");
+
+eq("loc quiet", locCue(0.2) == nil ? "quiet" : "talk", "quiet");
+eq("loc right", locCue(0.5).key, "loc-right");
+eq("loc right turns right 5", find("turn right about 5 deg", locCue(0.5).text) >= 0 ? "yes" : "no", "yes");
+eq("loc left big turns 10", find("turn left about 10 deg", locCue(-0.8).text) >= 0 ? "yes" : "no", "yes");
+eq("gs quiet", gsCue(-0.1) == nil ? "quiet" : "talk", "quiet");
+eq("gs needle up is below", gsCue(0.4).key, "gs-below");
+eq("gs needle down is above", gsCue(-0.6).key, "gs-above");
 
 # JSON
 eq("json string kept", json({rwy: "02"}), '{"rwy":"02"}');
