@@ -4,6 +4,7 @@ _Last updated 2026-12-17._
 
 ## Known-good reference
 - `main` head before the 2026-12-17 launcher round: `20e08ae`. Last code checkpoint before docs: `603ec5f` (2026-12-13).
+- Avionics round (branch `avionics-round`, draft PR; not on `main` until it passes the board check): Seminole G1000 NXi variant with a two-engine strip, `mga-wxradar` (Ctrl-Y), `mga-efb` (Ctrl-E), Panel Studio 0.5.23.
 - Launcher: `fgfs-mga` 1.4.0 (sound-test). Latest binary release: `v2024.1.7-mga3` (2026-11-25); it predates the Demos page and Test sound patch.
 - Target: FlightGear 2024.1.7 on a ROCK 5B+ (aarch64), launched through the `fgfs-mga` launcher.
 - CI on `main`: 17 GitHub Actions workflows (bench checks, launcher, prep, FFB, AeonWave copy, FGData extraction/integrity, next-gen aero, panel studio catalog, weather training, wildlife models, world scenery, repo static integrity, engineering audio, build script).
@@ -17,6 +18,9 @@ _Last updated 2026-12-17._
 
 ## Open work
 - Cloud test bench: flies at PHNL (fgdata scenery) because TerraSync's servers were unreachable from the sandbox that built it; KEZM needs its TerraSync tile copied into the bench. Sentry and VR are off on the bench (no SDK/OpenXR); the AeonWave build is not on the bench.
+- Board check of the avionics round: install (`bash install.sh`, then copy `aircraft/fleet-round/built/SenecaII/*` into `~/.fgfs/Aircraft/SenecaII/` and `built/PA28/Models/Cosmic-G500/glass.nas` over the PA28 copy, because `cp -rn` keeps old files), `fgfs-mga seminole-nxi fast` for 2 minutes: engines start, MFD strip shows both; Ctrl-Y radar with Radar > practice cell; Ctrl-E flight bag. A user `ADDONS=` line in `~/.config/fgfs-mga/config` must also list `mga-wxradar mga-efb`.
+- Seminole flight model NaN on an in-air start, seen in the cloud with FG 2020.3 and the 2019 SenecaII; check on the board.
+- Panel Studio: show cockpit profiles and display styles in the window (backend and CLI only so far).
 - Board run of the 2026-12-17 launcher round: apply `flightgear-launcher-demos-sound-test.patch` in the board's FlightGear 2024.1.7 source tree, rebuild both builds, reinstall `fgfs-mga`, then open `fgfs-mga gui` and try Demos and Test sound (a 2-minute check).
 - Branch `panel-studio-v0.5.5` is now merged into `main`; deleting it needs the owner's OK.
 - Draft PR #15 (F-22 startup flip, Archer aileron response): not merged.

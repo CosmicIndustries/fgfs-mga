@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on menu bar items</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <menubar-items>
+        <menu>
+            <label>Radar</label>
+            <enabled type="bool">true</enabled>
+            <item>
+                <label>Show / hide weather radar (Ctrl-Y)</label>
+                <binding><command>nasal</command><script>mgaWxRadar.toggle();</script></binding>
+            </item>
+            <item>
+                <label>Put a practice storm cell 15 NM ahead</label>
+                <binding><command>nasal</command><script>mgaWxRadar.practiceCell();</script></binding>
+            </item>
+            <item>
+                <label>Clear all storm cells</label>
+                <binding><command>nasal</command><script>mgaWxRadar.clearCells();</script></binding>
+            </item>
+            <item>
+                <label>Range up</label>
+                <binding><command>nasal</command><script>mgaWxRadar.range(1);</script></binding>
+            </item>
+            <item>
+                <label>Range down</label>
+                <binding><command>nasal</command><script>mgaWxRadar.range(-1);</script></binding>
+            </item>
+            <item>
+                <label>Tilt up 1 degree</label>
+                <binding><command>nasal</command><script>mgaWxRadar.tilt(1);</script></binding>
+            </item>
+            <item>
+                <label>Tilt down 1 degree</label>
+                <binding><command>nasal</command><script>mgaWxRadar.tilt(-1);</script></binding>
+            </item>
+            <item>
+                <label>Mode: WX / STBY / OFF</label>
+                <binding><command>nasal</command><script>mgaWxRadar.mode();</script></binding>
+            </item>
+        </menu>
+    </menubar-items>
+</PropertyList>

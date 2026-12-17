@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- Piper PA-44-180 Seminole, G1000 NXi-style panel. Cosmic Industries, 2026-12-17.
+     Same airframe, flight model and sounds as PA44-180 (MGA's G500 Seminole); only the panel differs:
+     FG1000 PFD and MFD, the MFD with a two-engine strip (Models/Cosmic-TwinEIS). -->
+<PropertyList include="PA44-180-set.xml">
+	<sim>
+		<description>Piper PA-44-180 Seminole, G1000 NXi panel (rough)</description>
+		<long-description>MGA's rough Seminole flight model with the panel of Piper's current factory Seminole: a G1000 NXi-style PFD and MFD (FlightGear's FG1000). The MFD's left strip shows both engines side by side: RPM, manifold pressure, fuel flow, oil pressure and temperature, CHT, EGT, fuel per side, bus volts and each alternator's current, with the Lycoming O-360 limits in colour.</long-description>
+		<model>
+			<path>Aircraft/SenecaII/Models/PA44-180-nxi.xml</path>
+		</model>
+	</sim>
+	<cosmic>
+		<glass>
+			<mfd type="bool">true</mfd>
+			<eis type="string">twin</eis>
+			<eis-config type="string">CosmicTwinEISConfig-PA44.nas</eis-config>
+		</glass>
+	</cosmic>
+</PropertyList>

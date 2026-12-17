@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-wxradar: Ctrl-Y shows or hides the simulated weather radar. -->
+<PropertyList>
+    <input>
+        <keyboard>
+            <key n="25">
+                <name>Ctrl-Y</name>
+                <desc>Show or hide the simulated weather radar (mga-wxradar)</desc>
+                <binding>
+                    <command>nasal</command>
+                    <script>if (contains(globals, "mgaWxRadar")) mgaWxRadar.toggle();</script>
+                </binding>
+            </key>
+        </keyboard>
+    </input>
+</PropertyList>

@@ -6,6 +6,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 |---|---|---|
 | Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
 | Before the 2026-12-17 cloud test bench | `82f0353` | `main` before `tests/bench/` and `bench-checks.yml` |
+| Before the 2026-12-17 avionics round | `c7ea0cb` | `main` before the Seminole NXi, radar, flight bag and Panel Studio 0.5.23 (branch `avionics-round`) |
 | Before the 2026-12-17 launcher round | `20e08ae` | `main` before Panel Studio and the launcher sound test / Demos patch |
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
@@ -24,6 +25,11 @@ git revert <commit>   # #12 5b2ed52, #13 dbc44c9, #14 bc5e8eb
 
 ## Undo the 2026-12-17 cloud test bench
 One commit adds `tests/bench/`, `.github/workflows/bench-checks.yml` and these doc entries: `git revert <commit>`. Nothing on the board uses it. To remove a bench from a cloud machine, delete `~/fgbench` (or the `BENCH` folder); apt packages it installed stay.
+
+## Undo the 2026-12-17 avionics round
+- Not merged: close draft PR and leave `main` as it is. If merged: `git revert -m 1 <merge commit>`.
+- On the board: delete `~/.fgfs/Aircraft/SenecaII/PA44-180-nxi-set.xml`, `Models/PA44-180-nxi.xml`, `Models/Cosmic-G500/gdu2-seminole.xml` and `Models/Cosmic-TwinEIS/`; put back the older `glass.nas` copies if wanted (`git show c7ea0cb:aircraft/fleet-round/built/SenecaII/Models/Cosmic-G500/glass.nas`); remove `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wxradar` and `mga-efb`, or take them out of `ADDONS`; reinstall the launcher from `c7ea0cb` (`bash launcher/install-fgfs-mga.sh`).
+- Panel Studio: `git checkout c7ea0cb -- panel-studio` returns 0.5.22.
 
 ## Look at an older state without changing `main`
 ```

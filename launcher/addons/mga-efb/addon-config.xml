@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-efb: Ctrl-E shows or hides the flight bag. -->
+<PropertyList>
+    <input>
+        <keyboard>
+            <key n="5">
+                <name>Ctrl-E</name>
+                <desc>Show or hide the flight bag (mga-efb)</desc>
+                <binding>
+                    <command>nasal</command>
+                    <script>if (contains(globals, "mgaEfb")) mgaEfb.toggle();</script>
+                </binding>
+            </key>
+        </keyboard>
+    </input>
+</PropertyList>
