@@ -95,7 +95,7 @@ out="$("$FG" board mark 2 problem no strip on the MFD 2>&1)"; has "$out" "proble
 out="$("$FG" board checks 2>&1)"; has "$out" "(2 of 10 done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
 out="$("$FG" board report 2>&1)"; has "$out" "- Warrior pattern lesson: pass" "report: pass"
 has "$out" "- Seminole NXi: twin engine strip, radar, flight bag: problem (no strip on the MFD)" "report: problem and note"
-has "$out" "- Cabri G2 hover: not flown" "report: not flown"
+has "$out" "- Cabri G2 hover (you watch, no flying): not flown" "report: not flown"
 out="$("$FG" board fly 99 2>&1)"; has "$out" "no check '99'" "unknown check refused"
 "$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "(0 of 10 done)" "reset clears results"
 
@@ -106,7 +106,16 @@ c = json.load(open(sys.argv[1] + "/launcher/board-checks.json"))["checks"]
 assert len({x["id"] for x in c}) == len(c)
 for x in c:
     assert set(x) >= {"id", "rev", "title", "args", "look", "from"} and x["look"] and isinstance(x["rev"], int)
+    # FlightGear ignores a time of day it doesn't know (Dec 17: "night" left the sky in daylight)
+    for a in x["args"]:
+        if a.startswith("--timeofday="):
+            assert a.split("=", 1)[1] in {"real", "dawn", "morning", "noon", "afternoon", "dusk", "evening", "midnight"}, a
+    if "watch" in x:
+        import os
+        assert os.path.isfile(os.path.join(sys.argv[1], x["watch"][0])), x["watch"]
 PY
+out="$("$FG" board fly cabri -n 2>&1)"; has "$out" "hover_check.py 5502 1543 cw" "Cabri check runs its helper beside the sim"
+has "$out" "--telnet=5502" "Cabri check opens the helper's port"
 
 # --- window, if Qt for Python is here
 if python3 -c 'import PySide6' 2>/dev/null || python3 -c 'import PyQt5' 2>/dev/null; then

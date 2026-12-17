@@ -310,13 +310,32 @@ def fly_cmd(repo, c, dry):
     return [launcher(repo)] + a[:cut] + (["-n"] if dry else []) + a[cut:]
 
 
+def watch_cmd(repo, c):
+    """A check's helper script (repo-relative, Python) that runs beside the sim, so you watch instead of fly."""
+    w = c.get("watch")
+    if not w:
+        return None
+    script = os.path.realpath(os.path.join(repo, w[0]))
+    if not script.startswith(os.path.realpath(repo) + os.sep) or not os.path.isfile(script):
+        raise Stop("check %s: its helper %s isn't in the repo" % (c["id"], w[0]))
+    return [sys.executable, "-I", script] + [str(a) for a in w[1:]]
+
+
 def fly(key, dry):
     repo = find_repo()
     c = pick(load_checks(repo), key)
     say("%s: about 2 minutes. Look for:" % c["title"])
     for l in c["look"]:
         say("  - " + l)
+    helper = watch_cmd(repo, c)
+    hp = None
+    if helper:
+        say("  $ " + " ".join(shlex.quote(a) for a in helper) + "   (runs beside the sim)")
+        if not dry:
+            hp = subprocess.Popen(helper)
     rc = run(fly_cmd(repo, c, dry), False)
+    if hp is not None and hp.poll() is None:
+        hp.terminate()
     if dry or not sys.stdin.isatty():
         return rc
     a = input("How did it go? [p]assed, [x] problem, Enter = ask me later: ").strip().lower()
@@ -493,9 +512,23 @@ def window():
             self.flying = c
             cmd = fly_cmd(repo, c, False)
             self.start(cmd, self.landed)
+            helper = watch_cmd(repo, c)
+            if helper:
+                self.log.appendPlainText("(the check's helper runs beside the sim; its result shows here)")
+                hp = QtCore.QProcess(self)
+                hp.setProcessChannelMode(QtCore.QProcess.MergedChannels)
+                hp.readyReadStandardOutput.connect(
+                    lambda: self.log.appendPlainText(bytes(hp.readAllStandardOutput()).decode(errors="replace").rstrip("\n")))
+                self.helper = hp
+                hp.start(helper[0], helper[1:])
 
         def landed(self):
             c = self.flying
+            hp = getattr(self, "helper", None)
+            if hp is not None and hp.state() != QtCore.QProcess.NotRunning:
+                hp.kill()
+                hp.waitForFinished(2000)
+            self.helper = None
             self.finish()
             a = QtWidgets.QMessageBox.question(self, "How did it go?", "%s\n\nDid everything on the list work?" % c["title"],
                                                QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No | QtWidgets.QMessageBox.Cancel)
