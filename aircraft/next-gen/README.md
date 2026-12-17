@@ -87,19 +87,18 @@ Mach 0.95 (Blue Force design target), SR-72 Mach 6 (Lockheed Martin, 2013), X-59
 X-57 stall 58 kt (NASA). None found for the B-21, RQ-180, F/A-XX, YFQ-42A, Vectis or X-66A, or for any takeoff
 figure.
 
-Verdicts under these rules, re-derived from the Dec 13 hosted CI measurements (a full rerun of the new tests is
-recorded in `results/strict-criteria-2026-12-17.md`):
+Full-fleet rerun of the new tests, Dec 17 2026 (details in `results/strict-criteria-2026-12-17.md`):
 
-| Aircraft | Top speed measured (steady) | Verdict |
+| Aircraft | Result | Verdict |
 |---|---|---|
-| F-47 | Mach 2.319 | PASS against the published minimum (16 % over it; no maximum published) |
-| Fury | Mach 0.937 | PASS (published 0.95, band 0.931-0.969) |
-| SR-72 | scramjet run peak Mach 6.92 | FAIL expected: 0.42 above the 5.5-6.5 band (15 % over Mach 6) |
-| X-59 | top-speed trim fails | top-speed trim FAIL; NASA cruise check needs the rerun |
-| RQ-180, SR-72 (turbine) | trim fails | trim FAIL, speed BLOCKED |
-| B-21, F/A-XX, YFQ-42A, Vectis, X-57, X-66A | 0.883, 2.203, 0.943, 0.871, 0.271, 0.858 | BLOCKED (no published figure); these were PASS or FAIL before only against the models' own targets |
+| SR-72 | scramjet run: no steady speed, peak Mach 6.92 | FAIL (0.42 above the 5.5-6.5 band, 15 % over Mach 6) |
+| X-59 | NASA cruise check: trim does not converge at Mach 1.42, 55,000 ft | FAIL |
+| F-47 | steady Mach 2.319 | PASS against the published minimum (16 % over it; no maximum published) |
+| Fury | steady Mach 0.937 | PASS (published 0.95, band 0.931-0.969) |
+| RQ-180, SR-72 (turbines), X-59 | top-speed start trim does not converge | trim FAIL, speed BLOCKED |
+| B-21, F/A-XX, YFQ-42A, Vectis, X-57, X-66A | steady Mach 0.883, 2.203, 0.943, 0.871, 0.271, 0.858 | BLOCKED (no published figure) |
 
-Takeoff clearance passed for all eleven on Dec 13. These are model/test findings, not real-aircraft performance
+Takeoff clearance passed for all eleven; takeoff performance is BLOCKED for all eleven. These are model/test findings, not real-aircraft performance
 statements. Do not widen bands or drop trim requirements to get a green matrix.
 
 ## Refuelling and carrier gear

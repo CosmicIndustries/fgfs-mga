@@ -1,0 +1,23 @@
+== Boeing F/A-XX (Cosmic concept) ==
+
+
+     JSBSim Flight Dynamics Model v1.3.3 Oct 16 2026 00:34:01
+            [JSBSim-ML v2.0]
+
+JSBSim startup beginning ...
+
+parked, brakes on, idle            PASS    pitch 0.43 deg, moved 0.2 kt max, wheels on ground [0, 1, 2], nose wheel carries 4%
+brakes off, idle 60 s              PASS    rolls to 8.9 kt
+hands-off 3000 ft 189 kt gear down PASS    trimmed, 30 s hands-off: altitude +3 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 8 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
+hands-off 3000 ft 266 kt           PASS    trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 9 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
+hands-off 40000 ft M0.8            PASS    trimmed, 30 s hands-off: altitude +14 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 11 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
+takeoff clearance (full burner), rotate 140 kt PASS    airborne at 176 kt after 1429 ft at 8.6 deg pitch (max 8.6); 15 s later 1001 ft AGL; non-wheel contact no, liftoff before rotation speed no, climb PASS, attitude PASS
+takeoff performance vs published   BLOCKED UNCHARACTERIZED: no published liftoff speed or ground roll; liftoff 176 kt (+36 kt past the model's 140 kt rotation speed), ground roll 1429 ft
+cruise 40000 ft Mach 0.85          PASS    steady Mach 0.855 (target 0.850), altitude 40000 ft (target 40000), window 60 s, Mach span 0.0067, Mach drift -0.00067/min, altitude drift -1.1 ft/min, qbar span 1.58%; throttle 67.1%, fuel flow 4648 lb/h, 85% usable-fuel estimate 3.5 h / 1684 nm (no climb or reserve)
+top-speed start trim at 40000 ft   PASS    JSBSim trim completed
+top speed at 40000 ft (burner)     BLOCKED UNCHARACTERIZED: no published figure; measured steady Mach 2.203; model's own design target Mach 1.800 (+22.4%, not an acceptance criterion); window 60 s, Mach span 0.0003, altitude drift -0.0 ft/min, transient peak 2.204
+service ceiling (half fuel)        FAIL    measured 100 ft/min boundary 66446 ft; reported reference 50000 ft; acceptance band UNSPECIFIED (no sourced two-sided ceiling band); trim FAIL
+catapult subsystem, static deck (63000 lb) BLOCKED static-deck mechanism subset met its internal checks; C-13-1 model stroke 310 ft, launch bar down, shuttle 168300 lbf: off stroke at 154 kt after 318 ft in 2.5 s, peak 3.5 g; 25 s later +1955 ft, climb 9544 ft/min; structural contact: no. FULL CARRIER INTEGRATION BLOCKED.
+carrier wire capture               BLOCKED BLOCKED: standalone JSBSim has no carrier-wire collision geometry; never force-set arrestor-wire-engaged-hook. Validate actual hook/wire contact, relative deck speed, engagement speed, tension, payout, absorbed energy, run-out and bolter in integrated FlightGear.
+RESULT SUMMARY: 8 PASS, 1 FAIL, 4 BLOCKED
+NOT GREEN: required tests failed or are blocked
