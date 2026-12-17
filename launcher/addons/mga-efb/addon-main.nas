@@ -32,6 +32,10 @@ var text = func(g, x, y, size, str, c=nil, align="left-baseline", font=nil) {
 var line = func(g, y) { g.createChild("path").moveTo(16, y).lineTo(W - 16, y).setColor(0.3, 0.32, 0.36).setStrokeLineWidth(1); };
 
 # ---------------------------------------------------------------- pages
+# Nasal closures share their function's variables: a callback made in a loop saw only the loop's last value,
+# so every NEAREST row opened the farthest airport and every tab opened TIMER (fixed 2026-12-17).
+var aptCb = func(id) { return func { aptId = id; show(1); }; };
+var tabCb = func(i) { return func show(i); };
 var pageNearest = func(g) {
     var now = getprop("/sim/time/elapsed-sec") or 0;
     if (now - nearestT > 10 or !size(nearest)) {
@@ -61,7 +65,7 @@ var pageNearest = func(g) {
         text(g, 560, y, 15, sprintf("%.1f", n.dist), WHITE, "right-baseline", MONO);
         text(g, 620, y, 15, sprintf("%d", a.elevation * M2FT), WHITE, "right-baseline", MONO);
         var id = a.id;
-        t.addEventListener("click", func { aptId = id; show(1); });
+        t.addEventListener("click", aptCb(id));
         y += 26;
     }
     if (!size(nearest)) text(g, 16, 150, 15, "No airports within 50 NM in FlightGear's data.", AMBER);
@@ -248,8 +252,7 @@ var open = func {
     var x = 16;
     forindex (var i; PAGES) {
         var t = text(top, x, 40, 15, PAGES[i], GREY, "left-baseline", FONT_B);
-        var p = i;
-        t.addEventListener("click", func show(p));
+        t.addEventListener("click", tabCb(i));
         append(tabs, t);
         x += size(PAGES[i]) * 10 + 22;
     }

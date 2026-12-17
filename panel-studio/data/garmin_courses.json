@@ -377,6 +377,66 @@
           "answer": "An incorrect isolation state can prevent a crewmember from hearing radio or intercom information. Verify the actual panel mode and the aircraft procedure."
         }
       ]
+    },
+    {
+      "id": "g1000-nxi-features",
+      "device": "g1000-pfd",
+      "title": "G1000 NXi: HSI Map, Runway Remaining and COM Station Name",
+      "level": "Private Pilot · Avionics Familiarization (MGA Archer TX)",
+      "description": "The NXi features added to the sim's G1000 for the Archer TX and the Seminole NXi: the Map/HSI softkey with the map inside the HSI, runway distance remaining on the takeoff and landing roll, and the COM station name beside the frequencies.",
+      "objective": "Switch the PFD map between Map Off, Inset Map and HSI Map, read range and position on the HSI map without losing the course needle, and use the runway-remaining calls to judge an abort or a go-around.",
+      "prerequisites": [
+        "G1000 PFD scan",
+        "Takeoff and landing performance basics"
+      ],
+      "sim": {
+        "aircraft": "archer",
+        "notes": "In the sim: fgfs-mga archer. The features are independently written for FlightGear's FG1000; they are not Garmin software and the layout is not exact."
+      },
+      "lessons": [
+        {
+          "id": "nxi-hsi-map",
+          "title": "Map/HSI layout: inset map and HSI map",
+          "goal": "Move the moving map between the inset window and the HSI, and keep the course needle in the scan.",
+          "steps": [
+            "On the PFD press MAP/HSI, then LAYOUT.",
+            "Press INSET MAP: the map opens in the window left of the HSI.",
+            "Press HSI MAP: the inset closes and the map shows inside the compass rose, heading up, own ship in the middle.",
+            "Turn the range knob and watch the range in the lower right of the HSI (0.5 to 30 nm).",
+            "Press MAP OFF to go back to a plain HSI."
+          ],
+          "expected": "The learner can show the map in either place and says the inset and the HSI map are never on together.",
+          "check": "With HSI MAP on, what does the range number in the HSI tell you?",
+          "answer": "The distance from your airplane (the centre) to the inside of the compass ring. Anything at the ring is that far away."
+        },
+        {
+          "id": "nxi-runway-remaining",
+          "title": "Runway distance remaining",
+          "goal": "Use the runway-remaining calls on the roll to make the abort or go-around decision early.",
+          "steps": [
+            "Line up and start the takeoff roll.",
+            "Watch above the HSI for 3000, 2000, 1000 and 500 FT REMAINING.",
+            "Before takeoff, decide at which call you will abort if you are not at rotation speed.",
+            "On a landing roll, use the same calls to judge braking."
+          ],
+          "expected": "The learner states an abort point before the roll and names it when the call shows.",
+          "check": "When does the sim show the runway-remaining calls?",
+          "answer": "On the ground or below about 60 ft, faster than 20 kt, lined up within 30 degrees of a runway; the calls come at 3000, 2000, 1000 and 500 ft left."
+        },
+        {
+          "id": "nxi-com-station",
+          "title": "COM station name",
+          "goal": "Confirm the frequency you tuned is the station you meant before you call.",
+          "steps": [
+            "Tune the active COM1 frequency of a nearby tower or ground station.",
+            "Read the station name under the COM frequencies in the PFD's top bar.",
+            "If the name is blank or wrong, check the frequency before you transmit."
+          ],
+          "expected": "The learner checks the station name before the first call on a new frequency.",
+          "check": "The station name is blank after you tune a frequency. What do you do?",
+          "answer": "Check the frequency against the chart or the airport page. Blank means the sim has no station on that frequency in range."
+        }
+      ]
     }
   ]
 }
