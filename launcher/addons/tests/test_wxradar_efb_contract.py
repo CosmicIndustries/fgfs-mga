@@ -76,9 +76,20 @@ class Scenarios(unittest.TestCase):
         for js in sorted((ADDONS / "mga-wxradar/scenarios").glob("*.json")):
             with tempfile.TemporaryDirectory() as tmp:
                 out = pathlib.Path(tmp) / "x.xml"
-                subprocess.run([sys.executable, str(tool), str(js), str(out)], check=True, capture_output=True)
+                subprocess.run([sys.executable, str(tool), str(js), "x.xml"], check=True, capture_output=True, cwd=tmp)
                 self.assertEqual(out.read_text(), js.with_suffix(".xml").read_text(), js.name)
             self.assertEqual(json.loads(js.read_text())["source"], "synthetic")
+
+    def test_converter_writes_only_inside_the_current_folder(self):
+        tool = ADDONS / "mga-wxradar/tools/scenario_to_xml.py"
+        js = sorted((ADDONS / "mga-wxradar/scenarios").glob("*.json"))[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            inner = pathlib.Path(tmp) / "in"
+            inner.mkdir()
+            for name in ("../escape.xml", "x.txt"):
+                r = subprocess.run([sys.executable, str(tool), str(js), name], capture_output=True, cwd=inner)
+                self.assertNotEqual(r.returncode, 0, name)
+            self.assertFalse((pathlib.Path(tmp) / "escape.xml").exists())
 
 
 class Installed(unittest.TestCase):
