@@ -35,8 +35,8 @@ PASS, FAIL, BLOCKED = "PASS", "FAIL", "BLOCKED"
 
 
 def ref(kind, mach, resolution, source, url, wording, altitude_ft=None, note=""):
-    return dict(kind=kind, mach=mach, resolution=resolution, source=source, url=url,
-                wording=wording, altitude_ft=altitude_ft, note=note, read="2026-12-17")
+    return {"kind": kind, "mach": mach, "resolution": resolution, "source": source, "url": url,
+            "wording": wording, "altitude_ft": altitude_ft, "note": note, "read": "2026-12-17"}
 
 
 # Maximum (or minimum) speed figures that apply to the top-speed test.
@@ -73,10 +73,10 @@ CRUISE_SPEED = {
 
 # Takeoff figures. None of the eleven has a published liftoff speed or ground roll.
 TAKEOFF = {name: None for name in ("b21", "rq180", "f47", "sr72", "fury", "yfq42", "faxx", "x59", "vectis", "x66")}
-TAKEOFF["x57"] = dict(stall_kt=58.0, source="NASA X-57 lithograph (Mod IV)",
-                      url="https://www.nasa.gov/wp-content/uploads/2018/07/x-57-litho-print-v4.pdf",
-                      wording="Stall speed 58 knots (67 mph)", read="2026-12-17",
-                      liftoff_band_kt=None, ground_roll_max_ft=None)
+TAKEOFF["x57"] = {"stall_kt": 58.0, "source": "NASA X-57 lithograph (Mod IV)",
+                  "url": "https://www.nasa.gov/wp-content/uploads/2018/07/x-57-litho-print-v4.pdf",
+                  "wording": "Stall speed 58 knots (67 mph)", "read": "2026-12-17",
+                  "liftoff_band_kt": None, "ground_roll_max_ft": None}
 
 
 def band(reference: dict) -> tuple[float, float]:

@@ -162,7 +162,8 @@ def takeoff():
     f = new(); ground_ic(f); f.run_ic(); engines(f, 0)
     if NAME in ("x57", "x66"): f["fcs/flap-cmd-norm"] = 1.0
     for _ in range(240): f.run()
-    full = 1.0 if NAME in ("f47", "sr72", "faxx", "x59") else 0.98
+    burner = NAME in ("f47", "sr72", "faxx", "x59")
+    full = 1.0 if burner else 0.98
     throttle(f, full, scram=0.0)
     vr = SPEC["vr_kt"]; th = dict(b21=11, rq180=11, f47=12, sr72=10, fury=10, yfq42=10, faxx=12, x59=9, vectis=10, x57=8, x66=8)[NAME]
     t0 = f.get_sim_time(); lift = None; maxth = 0; strike = False; ap = AP()
@@ -193,7 +194,7 @@ def takeoff():
         attitude_ok = 0.0 <= lift[3] <= 25.0
         early_liftoff = lift[0] < vr
         clear_ok = not strike and climb_ok and attitude_ok and not early_liftoff
-        report("takeoff clearance (%s), rotate %d kt" % ("full burner" if full == 1.0 else "full dry power", vr), clear_ok,
+        report("takeoff clearance (%s), rotate %d kt" % ("full burner" if burner else "full dry power", vr), clear_ok,
                "airborne at %.0f kt after %.0f ft at %.1f deg pitch (max %.1f); 15 s later %.0f ft AGL; "
                "non-wheel contact %s, liftoff before rotation speed %s, climb %s, attitude %s" % (
                    lift[0], roll_ft, lift[3], lift[4], h_after_15s, "yes" if strike else "no",
