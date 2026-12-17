@@ -34,6 +34,19 @@
       "from": "PR #21"
     },
     {
+      "id": "archer-g1000",
+      "rev": 1,
+      "title": "Archer G1000 comes on",
+      "args": [
+        "archer-trainer"
+      ],
+      "look": [
+        "Both G1000 screens come on by themselves (no switch needed in this sim)",
+        "The left strip of the right-hand screen shows the engine, CHT included"
+      ],
+      "from": "PR #27"
+    },
+    {
       "id": "cabri",
       "rev": 2,
       "title": "Cabri G2 hover (you watch, no flying)",
