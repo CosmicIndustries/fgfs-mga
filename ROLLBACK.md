@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before checklists and student logbook | parent of the `checklists-logbook` merge (or close the draft PR) | Removes the seven written checklists, run-time tie pruning, `mga-logbook`, `--pilot` and `fgfs-mga logbook` |
 | Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
@@ -22,3 +23,11 @@ git switch -c rollback-check <commit>
 
 ## Return `main` to an older state
 Prefer `git revert <commit>..HEAD` over a reset. A reset plus force-push rewrites shared history and needs an explicit OK.
+
+## Undo the checklists and student logbook on the board
+After `bash install.sh` from the `checklists-logbook` branch:
+```
+bash install.sh --undo   # puts back the files that install replaced; files it created
+                         # (the mga-logbook add-on, the new checklists) move into the backup folder
+```
+Your Logbook data (`~/.fgfs/Export/Addons/org.flightgear.addons.logbook/logbook.sqlite`) is never written by these changes. Flights logged with `--pilot` keep that name in their Callsign column.

@@ -163,6 +163,9 @@ jobs:
 
       - name: Test checklist window timer cleanup
         run: python launcher/addons/tests/test_checklist_contract.py
+
+      - name: Test checklist files and the logbook setup add-on
+        run: python launcher/addons/tests/test_checklist_files.py
       - name: Test space-weather cache integrity
         run: python launcher/sky/tests/test_space_weather_cache.py
       - name: Test photo-snow cache precision and atomic output
