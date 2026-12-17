@@ -62,5 +62,8 @@ The lesson's home is KEZM, but it starts on whatever runway you roll down and no
 - 105 kt planned groundspeed is a planning value for the lesson, not a standard; students are told to copy the file and use their own flight log.
 - Checkpoint time is the closest point within 1 nm (or abeam, or landing at the destination), so a perfect flight isn't marked early.
 
-## 2026-12-17: Panel Trainer on its own, held back
-- A `--page trainer|garmin` option for Panel Studio and an `fgfs-mga trainer` command would open Panel Trainer by itself (the Dec 7 design package's "independently launchable module"). The Panel Studio part is written and its argument test passes, but opening the QML needs PySide6, which isn't installed in the cloud and is listed in Panel Studio's requirements, so installing it waits for the user's yes. Not pushed; the patch is saved in the task notes (`panel-trainer-start-page.patch`).
+## 2026-12-17: Panel Trainer on its own
+- A `--page` option for Panel Studio (`trainer`, `garmin` and the other pages) and an `fgfs-mga trainer [garmin]` command open Panel Trainer by itself (the Dec 7 design package's "independently launchable module"). It reuses Panel Studio's window and pages instead of a second app, so there is one Panel Trainer to keep up to date.
+- First held back because opening the QML needs PySide6. The user said yes (Dec 17) to installing PySide6 on the cloud computer only, nothing on the board; tested there with PySide6 6.8.3 (inside Panel Studio's `>=6.6,<6.9`).
+- `fgfs-mga trainer` only runs Panel Studio's own `run.sh`. If Panel Studio's `.venv` is missing it says to run `./install.sh` there and installs nothing, because installs on the board wait for the user.
+- Opening Panel Trainer first showed one QML error: the attitude-indicator canvas painted before layout with a negative size. Fixed in the canvas (size floored at 0, paint skipped at 0) rather than hidden; navigating to the page normally never showed it.

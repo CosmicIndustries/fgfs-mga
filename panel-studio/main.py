@@ -37,13 +37,40 @@ def default_aircraft_root() -> str:
     return str(Path.home() / ".fgfs" / "Aircraft")
 
 
+# Pages Panel Studio can open on (--page). "trainer" and "garmin" open Panel Trainer directly,
+# so it can be launched on its own (fgfs-mga trainer) without going through the Overview.
+START_PAGES = {
+    "overview": ("Overview", "lessons"),
+    "library": ("Aircraft Library", "lessons"),
+    "cockpit": ("Cockpit Studio", "lessons"),
+    "catalog": ("Instrument Catalog", "lessons"),
+    "trainer": ("Panel Trainer", "lessons"),
+    "garmin": ("Panel Trainer", "garmin"),
+    "systems": ("Systems Graph", "lessons"),
+    "live": ("Live Preview", "lessons"),
+    "livery": ("Livery Studio", "lessons"),
+}
+
+
+def resolve_start_page(name: str) -> tuple[str, str]:
+    """Return (page title, trainer mode) for a --page value; unknown names raise ValueError."""
+    key = (name or "overview").strip().lower()
+    if key not in START_PAGES:
+        raise ValueError(f"unknown page {name!r}; choose one of: {', '.join(START_PAGES)}")
+    return START_PAGES[key]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Panel Studio")
     parser.add_argument("--aircraft-root", default=default_aircraft_root(),
                         help="Directory containing FlightGear aircraft folders")
     parser.add_argument("--fg-root", default=default_fg_root(),
                         help="FlightGear data root (sets FG_ROOT for asset resolution)")
+    parser.add_argument("--page", default="overview", choices=sorted(START_PAGES),
+                        help="Page to open on: trainer (Panel Trainer courses) or garmin (Garmin "
+                             "avionics trainer) open Panel Trainer on its own")
     args = parser.parse_args()
+    start_page, start_trainer_mode = resolve_start_page(args.page)
     if args.fg_root:
         os.environ["FG_ROOT"] = str(Path(args.fg_root).expanduser().resolve())
 
@@ -61,6 +88,8 @@ def main() -> int:
     engine = QQmlApplicationEngine()
     root_context = engine.rootContext()
     root_context.setContextProperty("appBridge", bridge)
+    root_context.setContextProperty("startPage", start_page)
+    root_context.setContextProperty("startTrainerMode", start_trainer_mode)
     qml_file = Path(__file__).resolve().parent / "qml" / "Main.qml"
     engine.load(QUrl.fromLocalFile(str(qml_file)))
 
