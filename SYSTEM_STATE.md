@@ -23,5 +23,7 @@ _Last updated 2026-12-17._
 - Draft PR #16 (forest canopy LOD export): not merged.
 - Many feature branches remain on the remote (for example `ag-round4`, `f22-round`, `supersonic`, `cockpits-r5`); which are still needed is not recorded **(inferred: several are merged or superseded)**.
 
+- Sky round 2 (branch `sky-round2`, draft PR): satellites and the high-altitude globe tested on the cloud bench only; board check (2 minutes, through `fgfs-mga`, at night with live elements) still to do. Fly-through clouds and better wind from the same package are not started. Daylight stars need a SimGear patch.
+
 ## Board notes
 - The board clone at `~/builds/fgfs-mga-repo` may carry local commits that are not on `main`; push other work from a worktree based on `origin/main`.

@@ -25,6 +25,9 @@ git revert <commit>   # #12 5b2ed52, #13 dbc44c9, #14 bc5e8eb
 ## Undo the 2026-12-17 cloud test bench
 One commit adds `tests/bench/`, `.github/workflows/bench-checks.yml` and these doc entries: `git revert <commit>`. Nothing on the board uses it. To remove a bench from a cloud machine, delete `~/fgbench` (or the `BENCH` folder); apt packages it installed stay.
 
+## Undo the 2026-12-17 sky round 2
+One commit (branch `sky-round2`): `git revert <commit>`. On the board, without reverting: fly with `--no-satellites` (satellites) or `--no-sky` (whole overlay, globe included), or set `SATELLITES=""` in the config. Reinstalling the older launcher (`bash launcher/install-fgfs-mga.sh --undo`) and rerunning `make-sky-overlay.py` from the older checkout puts the overlay back as it was. Cached elements: `~/.cache/fgfs-mga/tle-*.txt`, `~/.fgfs/Export/mga-satellites.txt` (safe to delete).
+
 ## Look at an older state without changing `main`
 ```
 git switch -c rollback-check <commit>

@@ -91,7 +91,37 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   distance for the date from FlightGear's own ephemeris, so the moon goes 0.49 to 0.57 deg and the sun 0.524 to
   0.542 deg. Parallax was already right. This is in the FlightGear build, so --no-sky doesn't turn it off.
 - Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
-  100,000 ft), and above about 200,000 ft the ground past the scenery is black (FlightGear's own space colour).
+  100,000 ft). The black ground above about 200,000 ft is fixed in sky round 2 below.
+
+## Sky round 2 (Dec 17): satellites and the Earth from very high up
+
+- Satellites: real ones, from CelesTrak's public orbital elements (`launcher/sky/satellites.py`, about 150 of the
+  brightest plus the crewed stations; `SATELLITES="visual,stations,starlink"` adds thousands of Starlinks).
+  Fetched at most every 12 hours, the last copy used offline. `mga-satellites.nas` runs SGP4 (the model the
+  elements are made for) in the sim and draws each one as a white point, about 2 pixels, only when it would really
+  be seen: above your horizon, in sunlight while you are in the dark, and brighter than the faintest star
+  FlightGear draws for that sky. Brightness from range, phase angle and air mass (the ISS reaches about -3).
+  Checked against the reference SGP4 code to 0.1 m and, in the sim, an ISS pass to 0.0003 deg. Element sets are
+  good for days: more than 14 days from the sim date the log says so; past 30 days a satellite isn't drawn.
+  Deep-space orbits (GPS, geostationary) need SDP4 and are left out; none are naked-eye objects.
+  Brightness at 1,000 km (the standard magnitude) is known for the ISS (-1.3); everything else uses 4.0, a
+  typical value, so a given satellite can be a magnitude or two off. `--no-satellites` or `SATELLITES=""`
+  turns them off; `--no-live-sky` turns off both satellites and aurora.
+  Properties: `/environment/mga-satellites/visible[n]` lists what's up (name, magnitude, azimuth, elevation,
+  range), `size-px` sets the point size.
+- The Earth below you above 190,000 ft (`mga-globe.nas`): FlightGear's own Earthview globe (NASA Visible Earth,
+  August) placed so the horizon dip, disc size and coastlines are where they really are from your altitude (mean
+  Earth radius 6,371 km). It goes away below 180,000 ft. No weather setting is changed; the static cloud map and
+  its shadows are left out, so the globe shows no clouds. Up close the globe is soft (one texture per quarter of
+  the Earth) and its edge shows a few flat facets.
+- Daylight stars: not done. Which stars show is decided in SimGear's C++ (`simgear/scene/sky/stars.cxx`) from
+  the sun's height alone; the star positions reach the screen with no brightness, so the overlay can't bring
+  them back. It needs a SimGear patch and a rebuild.
+- Checked, not changed: the moon is already drawn where it is seen from your position (topocentric, SimGear
+  `MoonPos::updatePositionTopo`), and satellites follow your position (the line of sight is from the eye).
+  FlightGear's sky colour uses Rayleigh weights red 4.5, green 8.62, blue 17.3 (`Shaders/skydome-ALS.vert`),
+  ratio 0.52 : 1 : 2.01. Pure Rayleigh scattering at 680/550/440 nm is 0.43 : 1 : 2.44, so FlightGear's sky is
+  a little less blue than the physics (blue 18 % weak, red 21 % strong).
 
 ## 1.4.0 (Dec 17): sound test, Demos page and Test sound button
 

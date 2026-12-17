@@ -27,6 +27,18 @@ Flights start through `launcher/src/fgfs-mga` (never a hand-built `fgfs` command
 ## 2026-12-17: bench scenery is fgdata's
 TerraSync's servers and the FGAddon SVN host were not reachable from the sandbox. The bench flies at PHNL (fgdata ships Hawaii and Iceland) and takes the PA28 from SourceForge's snapshot of FGAddon trunk r21935. KEZM needs its tile copied in.
 
+## 2026-12-17: satellites run SGP4 in the sim, not precomputed
+Positions are computed in Nasal from the elements every frame for the points drawn, so any sim date or time warp near the element epoch works without the launcher knowing the flight's time. SGP4 is the model the TLEs are fitted with; a simpler Kepler orbit would drift kilometres in hours.
+
+## 2026-12-17: satellite points sit inside the visibility
+FlightGear left out models past about the visibility on the bench, so a point is placed on the true line of sight at 40 % of the visibility (1 to 30 km). The direction is exact; clouds closer than the point hide it, terrain or cloud beyond it does not.
+
+## 2026-12-17: the high-altitude Earth uses Earthview's globe, not a new one
+FlightGear already ships a textured Earth (Earthview). fgfs-mga places it the same way but uses the mean Earth radius for the scale and changes no weather; its own copy of the planet effect keeps Earthview unchanged when someone runs it.
+
+## 2026-12-17: daylight stars left for a SimGear patch
+SimGear's stars.cxx decides star brightness from the sun's height only and hands the GPU no magnitudes, so no overlay can show stars by day; it needs a C++ change, which this sky round does not make.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.
