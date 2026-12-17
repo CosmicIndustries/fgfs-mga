@@ -22,7 +22,7 @@ Checklists and student logbook (task "Add checklists for the 8 planes that lack 
   - New add-on `launcher/addons/mga-logbook` (installed to `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-logbook`, loaded before Logbook): pilot name in the Logbook's Callsign column, type tags for fleet aircraft that have none, home base property.
   - `launcher/src/fgfs-mga`: `--pilot NAME` / `PILOT=` (passes `--callsign=NAME`), `HOME_BASE=`, `fgfs-mga logbook` report (read-only SQLite), `mga-logbook` first in `ADDONS`. Installer regenerated.
   - `install.sh`: installs `mga-logbook`.
-  - Tests: `launcher/tests/test.sh` +19 checks (182 pass after merging main, shellcheck clean); new `launcher/addons/tests/test_checklist_files.py` (9 tests) run in repo-static-integrity; new `launcher/addons/tests/checklist-sim/run.sh` (headless FlightGear: sets each tied control and checks the line goes green).
+  - Tests: `launcher/tests/test.sh` +19 checks (182 pass after merging main, shellcheck clean; the read-only check hashes with SHA-256); new `launcher/addons/tests/test_checklist_files.py` (9 tests) run in repo-static-integrity; new `launcher/addons/tests/checklist-sim/run.sh` (headless FlightGear: sets each tied control and checks the line goes green).
   - Headless results (FlightGear 2020.3, FGMEMBERS copies of each aircraft): R22 14/14, 182RG 43/43, Zlin 26/26, 337 35/35, Dromader 20/20, Ag-Cat 15/15, Cub 17/18 (the old J3Cub's crash logic turns the key off in a test with no scenery). mga-logbook: Zlin and 182RG filed as ga-single instead of "others", 337 ga-multi, R22 heli; callsign recorded.
 
 ## 2026-12-16
