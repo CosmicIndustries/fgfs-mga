@@ -6,6 +6,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 |---|---|---|
 | Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
 | Before the 2026-12-17 cloud test bench | `82f0353` | `main` before `tests/bench/` and `bench-checks.yml` |
+| Before the training lessons | `c7ea0cb` | `main` before `mga-lessons` and fgfs-mga 1.5.0 |
 | Before the 2026-12-17 launcher round | `20e08ae` | `main` before Panel Studio and the launcher sound test / Demos patch |
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
@@ -24,6 +25,10 @@ git revert <commit>   # #12 5b2ed52, #13 dbc44c9, #14 bc5e8eb
 
 ## Undo the 2026-12-17 cloud test bench
 One commit adds `tests/bench/`, `.github/workflows/bench-checks.yml` and these doc entries: `git revert <commit>`. Nothing on the board uses it. To remove a bench from a cloud machine, delete `~/fgbench` (or the `BENCH` folder); apt packages it installed stay.
+
+## Undo the training lessons
+- Unmerged: close the draft PR; nothing on `main` changes.
+- Merged: `git revert <commit>` (or `-m 1 <merge commit>`). On the board, `bash launcher/install-fgfs-mga.sh --undo` puts the 1.4.0 launcher back, and `rm -r ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons` removes the add-on. A config with its own `ADDONS` line that names `mga-lessons` only gets a "skipping add-on" warning once it's gone. Lesson results in `~/.fgfs/Export/mga-lessons/` are yours and are left alone.
 
 ## Look at an older state without changing `main`
 ```

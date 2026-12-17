@@ -27,6 +27,18 @@ Flights start through `launcher/src/fgfs-mga` (never a hand-built `fgfs` command
 ## 2026-12-17: bench scenery is fgdata's
 TerraSync's servers and the FGAddon SVN host were not reachable from the sandbox. The bench flies at PHNL (fgdata ships Hawaii and Iceland) and takes the PA28 from SourceForge's snapshot of FGAddon trunk r21935. KEZM needs its tile copied in.
 
+## 2026-12-17: lessons are data files graded on published standards
+Each lesson is an XML file with its phases, targets and tolerances, and every graded number carries its source (FAA-S-ACS-6C, AIM 4-3-3, MGA's 2025 Warrior checklist). Where no source gives a number (side drift, centerline offset, sink rate, downwind speed) the value is shown but not graded, or the target is the pilot's own steady value; there is no hard-landing limit, the same rule as FDLAS. A sampled item passes at 90% of the time in tolerance: that share is our setting, so a brief excursion that is corrected at once doesn't fail the item. New lessons (autorotation, cross-country, approaches) are new files plus, where needed, a new lesson type in the engine.
+
+## 2026-12-17: one result schema for the debrief and career mode
+Lessons write `mga-lesson-result/1` JSON and a one-line-per-lesson `history.jsonl`. Career mode (pay per graded flight) reads `history.jsonl` or calls `lesson_report.py --json --history`; it never needs FlightGear running. Scores are 0-100 weighted by criterion; "meets-standard" needs every graded item to pass.
+
+## 2026-12-17: lessons read FDLAS's landing numbers instead of duplicating them
+When mga-fdlas is loaded, the lesson takes sink rate, bounces, peak g and the nose-first flag from `/sim/fdlas/last-landing` for the same touchdown (within 2 s). Touchdown position, centerline and drift are lesson-specific and measured by the lesson. The two add-ons don't depend on each other.
+
+## 2026-12-17: the pattern lesson follows the runway you take off from
+The lesson's home is KEZM, but it starts on whatever runway you roll down and notes it in the result when that isn't the lesson's airport, so a lesson flown elsewhere is still graded instead of refused.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.

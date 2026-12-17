@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-lessons: settings and the Ctrl-E key. Change a setting in the property browser
+     (Debug, Browse internal properties, /sim/mga-lessons). -->
+<PropertyList>
+    <sim>
+        <mga-lessons>
+            <autostart type="string"></autostart>      <!-- lesson id to start when the sim is ready (fgfs-mga lesson option) -->
+            <start type="string"></start>              <!-- set to a lesson id to start it -->
+            <popups type="bool">true</popups>          <!-- show coaching cues as pop-up tips too -->
+            <cue-interval-s type="double">10</cue-interval-s> <!-- at most one pop-up cue this often -->
+            <show-debrief type="bool">true</show-debrief>
+            <max-minutes type="double">45</max-minutes>  <!-- a lesson running longer than this is closed as timed out -->
+            <roll-start-kt type="double">15</roll-start-kt> <!-- the pattern lesson starts at this ground speed on a runway -->
+            <!-- /gear/gear[n] of the nose and main wheels (PA-28 and C172 use 0, 1, 2) -->
+            <nose-gear type="int">0</nose-gear>
+            <main-gear-a type="int">1</main-gear-a>
+            <main-gear-b type="int">2</main-gear-b>
+        </mga-lessons>
+    </sim>
+    <input>
+        <keyboard>
+            <key n="5">
+                <name>Ctrl-E</name>
+                <desc>Show or hide the lesson coach (mga-lessons)</desc>
+                <binding>
+                    <command>nasal</command>
+                    <script>if (contains(globals, "mgaLessons")) mgaLessons.toggle();</script>
+                </binding>
+            </key>
+        </keyboard>
+    </input>
+</PropertyList>
