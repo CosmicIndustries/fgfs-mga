@@ -149,7 +149,7 @@
         "--nav1=054:109.5"
       ],
       "look": [
-        "The lesson starts at Macon with NAV1 already on 109.5 and the course set to 054 (set for you)",
+        "The lesson starts with NAV1 already on 109.5 and the course set to 054 (set for you)",
         "No flying needed: quit once the coach shows"
       ],
       "from": "PR #24"
