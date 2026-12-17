@@ -29,8 +29,17 @@ call(func {
     if (getprop("/cosmic/glass/mfd") and !twin_eis) {
         var aircraft_dir = getprop("/sim/aircraft-dir");
         var pa28_eis_publisher = aircraft_dir ~ "/Models/Cosmic-G500/GenericEISPublisher-PA28.nas";
-        foreach (var interface; fg1000.GenericInterfaceController.INTERFACE_LIST) {
-            if (interface.id == "GenericEISPublisher") interface.path = pa28_eis_publisher;
+        # 2026-12-17: a board that got this glass.nas without the publisher file next to it lost both screens
+        # ("No such member: GenericEISPublisher"). Without the file, keep the stock publisher (no CHT on the
+        # strip) and say so in /cosmic/glass/eis-status, so the G1000 still comes on.
+        if (io.stat(pa28_eis_publisher) != nil) {
+            foreach (var interface; fg1000.GenericInterfaceController.INTERFACE_LIST) {
+                if (interface.id == "GenericEISPublisher") interface.path = pa28_eis_publisher;
+            }
+            setprop("/cosmic/glass/eis-status", "pa28");
+        } else {
+            setprop("/cosmic/glass/eis-status", "stock (GenericEISPublisher-PA28.nas missing: no CHT)");
+            print("Cosmic glass: ", pa28_eis_publisher, " missing; using the stock engine publisher");
         }
     }
     ic.start();
