@@ -59,7 +59,7 @@ class TakeoffVerdictTests(unittest.TestCase):
         self.assertEqual(r.takeoff_performance_verdict(r.TAKEOFF["x57"], 55.0, 1500.0, 58.0)[0], r.FAIL)
 
     def test_published_band_and_roll_decide(self):
-        ref = dict(stall_kt=None, liftoff_band_kt=(140.0, 150.0), ground_roll_max_ft=3000.0, source="test")
+        ref = {"stall_kt": None, "liftoff_band_kt": (140.0, 150.0), "ground_roll_max_ft": 3000.0, "source": "test"}
         self.assertEqual(r.takeoff_performance_verdict(ref, 145.0, 2900.0, 140.0)[0], r.PASS)
         self.assertEqual(r.takeoff_performance_verdict(ref, 160.0, 2900.0, 140.0)[0], r.FAIL)
         self.assertEqual(r.takeoff_performance_verdict(ref, 145.0, 3100.0, 140.0)[0], r.FAIL)
