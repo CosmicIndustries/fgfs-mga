@@ -18,6 +18,8 @@ fgfs-mga --telemetry --weather-in # UDP 5620 out / 5610 in (protocol XMLs must b
 fgfs-mga gui visual               # FlightGear's own launcher window (your fg-rock5b)
 fgfs-mga list                     # aircraft, builds, tools, what's installed
 fgfs-mga --dry-run                # print the full command, start nothing
+fgfs-mga --pilot "Austin"         # log this flight under that name (or PILOT="..." in the config)
+fgfs-mga logbook --pilot "Austin" # Logbook totals: by type and aircraft, day/night/instrument, home base
 ```
 
 Presets: fast, balanced, training (balanced + fixed calm noon VFR weather), high. Old names low, performance, medium, visual, quality also work.
@@ -49,6 +51,16 @@ Left alone: `/usr/local/bin/fgfs` and the three system FlightGear menu entries (
 
 Archived by `archive-downloads.sh`: the old `fgfs-mga-training` copy (KCON + R44), `fg_aeonwave_3124_compat_build.sh`, `fg_aeonwave_3124_zeroxml_fix.sh`, `fg_aeonwave_audio_triage.sh` (all aimed at a `build-aeonwave-3124` folder that's no longer on the board), `fg_aircraft_launcher_cleanup.py`, `fg_aircraft_search_path_dedup.py`, `fg_aircraft_sweeper.py`, and the `cosmicindustries.github.io-*.log`.
 Kept: the four `patch_launcher_*.py` (needed again if the FG source is reset), and `FG_INTEGRATION_README.md`, `fg_telemetry_out.xml`, `fg_weather_in.xml`.
+
+## Checklists and student logbook (Dec 17)
+- Ctrl-K checklists for seven more fleet aircraft that ship without one: R22, 182RG, PA-18 Super Cub,
+  Zlin 50LX, 337 Skymaster, Dromader and Ag-Cat (`addons/mga-checklist/README.md`). Ties to a control the
+  installed model doesn't have are dropped at run time and logged, so those lines tick by hand.
+- `mga-logbook` add-on (loaded before Logbook): `--pilot NAME` logs flights under that name (the callsign
+  the Logbook records; ATC add-ons say it too), the Logbook's Callsign column is shown, and fleet aircraft
+  without type tags get them so the Logbook files them as single, multi, helicopter or turboprop.
+- `fgfs-mga logbook [--pilot NAME | --all] [--home ICAO]`: totals from the Logbook database, read-only.
+- `fgfs-mga --help` now prints the whole option list (it stopped after `--telemetry`).
 
 ## Sky at altitude (Dec 10)
 FlightGear's ALS haze treats the air above the boundary layer as one uniform haze, so from a jet at 30,000 to
