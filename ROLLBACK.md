@@ -5,6 +5,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Point | Commit | What it is |
 |---|---|---|
 | Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
+| Before the 2026-12-17 launcher round | `20e08ae` | `main` before Panel Studio and the launcher sound test / Demos patch |
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
 | 2026-12-10 checkpoint | `e21dff0` | Carrier respawn fix |
@@ -14,6 +15,11 @@ The PRs were squash-merged, so each is one commit:
 ```
 git revert <commit>   # #12 5b2ed52, #13 dbc44c9, #14 bc5e8eb
 ```
+
+## Undo the 2026-12-17 launcher round
+- Launcher sound test and Demos patch (one commit): `git revert <commit>` (the commit after the Panel Studio merge).
+- Panel Studio merge: `git revert -m 1 <merge commit>` (keeps the branch history; `panel-studio/` is removed from `main`).
+- On the board: reinstall the older launcher with `bash launcher/install-fgfs-mga.sh --undo` (one undo step per install). If the FlightGear patch was applied, `patch -R -p1 < flightgear-2024.1.7/flightgear-launcher-demos-sound-test.patch` in the source tree and rebuild.
 
 ## Look at an older state without changing `main`
 ```

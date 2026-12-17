@@ -153,6 +153,11 @@ has "$out" "--lon" "separate longitude option is preserved"
 has "$out" "-82.8" "separate longitude value is preserved"
 hasnt "$out" "--airport=KEZM" "separate coordinates suppress the default airport"
 out="$(fgfs-mga demo catapult -n 2>&1)"; has "$out" "--parkpos=cat-1" "demo catapult starts on catapult 1"; has "$out" "--aircraft=faxx" "demo defaults to the F/A-XX"
+# The launcher window's Demos page dry-runs `fgfs-mga demo NAME JET --dry-run` and starts the demo only if it passes.
+fgfs-mga demo catapult faxx --dry-run >/dev/null 2>&1 && ok "Demos page check passes for an installed jet" || bad "Demos page check failed for the F/A-XX"
+out="$(fgfs-mga demo walker sr72 --dry-run 2>&1)"; rc=$?
+(( rc != 0 )) && ok "Demos page check fails for a jet that isn't installed" || bad "Demos page check passed without the SR-72"
+[[ -n "$(tail -n 1 <<<"$out")" ]] && ok "and its last line says why ($(tail -n 1 <<<"$out"))" || bad "no reason on the last line"
 SO="$HOME/.local/share/fgfs-mga/sky-overlay"; mkdir -p "$SO/Shaders"; : > "$SO/Shaders/skydome-ALS.frag"
 echo "2024.1.7" > "$R/version"; echo "2024.1.7" > "$SO/fgdata-version"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "--data=$SO" "sky overlay passed when made from this fgdata"
@@ -196,6 +201,31 @@ chmod +x "$B/pactl"
 out="$(fgfs-mga --aeonwave -n 2>&1)"; has "$out" "PULSE_SINK=alsa_output.platform-hdmi1-sound.pro-output-0" "virtual surround skipped for its real output"
 has "$out" "sound to alsa_output.platform-hdmi1" "sound output named in the summary"
 out="$(FAKE_DEFAULT=alsa_output.usb-dac fgfs-mga -n 2>&1)"; hasnt "$out" "PULSE_SINK=" "plain default sink left alone"
+# ---- sound test: the chime goes to the output a flight uses, and says what it played on ----
+cat > "$B/pactl" <<'PEOF'
+#!/bin/bash
+case "$*" in
+  get-default-sink) echo "${FAKE_DEFAULT:-effect_input.virtual-surround-kemar}" ;;
+  "list sink-inputs") printf 'Sink Input #35\n\tDriver: PipeWire\n\tSink: 68\n\tProperties:\n\t\tnode.name = "effect_output.virtual-surround-kemar"\n' ;;
+  "list short sinks") printf '34\teffect_input.virtual-surround-kemar\tPipeWire\n68\talsa_output.platform-hdmi1-sound.pro-output-0\tPipeWire\n' ;;
+  "list sinks") printf 'Sink #34\n\tState: SUSPENDED\n\tName: effect_input.virtual-surround-kemar\n\tDescription: Virtual Surround Sink\n\tMute: no\n\tVolume: front-left: 65536 / 100%% / 0.00 dB\nSink #68\n\tState: SUSPENDED\n\tName: alsa_output.platform-hdmi1-sound.pro-output-0\n\tDescription: HDMI 1 Output\n\tMute: %s\n\tVolume: front-left: 26214 /  %s%% / -12.04 dB\n' "${FAKE_MUTE:-no}" "${FAKE_VOL:-40}" ;;
+esac
+PEOF
+chmod +x "$B/pactl"
+printf '#!/bin/bash\necho "PWPLAY $*"; f="${*: -1}"; [[ -s "$f" ]] && echo "WAVBYTES $(stat -c %%s "$f")"\n' > "$B/pw-play"; chmod +x "$B/pw-play"
+before="$(snap)"; out="$(fgfs-mga sound-test -n 2>&1)"
+has "$out" "would play the test chime with pw-play on alsa_output.platform-hdmi1-sound.pro-output-0" "sound-test dry run names player and output"
+[[ "$before" == "$(snap)" ]] && ok "sound-test dry run writes nothing" || bad "sound-test dry run wrote files"
+out="$(fgfs-mga sound-test 2>&1)"
+has "$out" "PWPLAY --target=alsa_output.platform-hdmi1-sound.pro-output-0" "chime skips virtual surround, like a flight"
+has "$out" "WAVBYTES 288044" "chime is 1.5 s of 48 kHz stereo"
+has "$out" "on HDMI 1 Output." "sound-test names the output"; hasnt "$out" "muted" "unmuted output not called muted"
+out="$(FAKE_MUTE=yes FAKE_VOL=5 fgfs-mga sound-test 2>&1)"
+has "$out" "That output is muted" "sound-test warns about a muted output"; has "$out" "volume is at 5%" "sound-test warns about a low volume"
+out="$(FAKE_DEFAULT=alsa_output.usb-dac fgfs-mga test-sound 2>&1)"; has "$out" "PWPLAY --target=alsa_output.usb-dac" "plain default sink used as is"
+out="$(fgfs-mga sound-test --loud 2>&1)"; has "$out" "takes no options" "sound-test refuses unknown options"
+rm -f "$B/pw-play"
+out="$(fgfs-mga --help 2>&1)"; has "$out" "Settings live in ~/.config/fgfs-mga/config" "help shows the whole comment block"; has "$out" "fgfs-mga sound-test" "help lists sound-test"
 rm -f "$B/pactl"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "--disable-developer" "developer alerts off by default"
 out="$(fgfs-mga r44 --build system --telemetry --weather-in -n 2>&1)"
