@@ -60,13 +60,13 @@ build unfixed; build fixed
 export XML_PREFIX="$work/xprefix" CC=aarch64-linux-gnu-gcc RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu"
 status=0
 echo "== unfixed upstream (both tests must FAIL, proving they catch the bugs)"
-out="$(bash "$here/run-neondiff.sh" "$work/unfixed" "$work/unfixed/build-a64" 2>/dev/null || true)"
+out="$(bash "$here/run-test.sh" testneondiff "$work/unfixed" "$work/unfixed/build-a64" 2>/dev/null || true)"
 if [[ "$(tail -1 <<<"$out")" == FAILED:* ]]; then echo "neondiff: fails as expected"; else echo "neondiff did NOT catch the upstream bugs"; status=1; fi
-out="$(bash "$here/run-signaltest.sh" "$work/unfixed" "$work/unfixed/build-a64" 2>/dev/null || true)"
+out="$(bash "$here/run-test.sh" testsignal "$work/unfixed" "$work/unfixed/build-a64" 2>/dev/null || true)"
 if [[ "$(tail -1 <<<"$out")" == FAILED ]]; then echo "signaltest: fails as expected"; else echo "signaltest did NOT catch the upstream bug"; status=1; fi
 echo "== fixed build"
-bash "$here/run-neondiff.sh" "$work/fixed" "$work/fixed/build-a64" 2>/dev/null || status=1
-bash "$here/run-signaltest.sh" "$work/fixed" "$work/fixed/build-a64" 2>/dev/null || status=1
+bash "$here/run-test.sh" testneondiff "$work/fixed" "$work/fixed/build-a64" 2>/dev/null || status=1
+bash "$here/run-test.sh" testsignal "$work/fixed" "$work/fixed/build-a64" 2>/dev/null || status=1
 for t in testarch2d test3dmath testmatrix testc11threads; do
   if (cd "$work/fixed/build-a64/test" && timeout 600 $RUNNER "./$t" >"$work/$t.log" 2>&1); then echo "$t: ok"; else echo "$t: FAIL (see $work/$t.log)"; status=1; fi
 done

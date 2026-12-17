@@ -14,16 +14,8 @@ tests/testneondiff.c, which compares each NEON routine with AeonWave's plain C o
 None of these is the cause of FlightGear's silence; fmadd (aeonwave-fmadd-fix.py)
 was. Usage: aeonwave-neon64-fix.py TREE"""
 import os, sys
-
-def _inside(tree, rel):
-    """Resolve TREE/rel and refuse anything that resolves outside TREE."""
-    root = os.path.realpath(tree)
-    if not os.path.isdir(root):
-        sys.exit("not a directory: %s" % tree)
-    p = os.path.realpath(os.path.join(root, rel))
-    if os.path.commonpath([root, p]) != root or not os.path.isfile(p):
-        sys.exit("expected file missing in the tree: %s" % rel)
-    return p
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fixlib import inside as _inside  # noqa: E402
 
 
 if len(sys.argv) != 2:

@@ -1,7 +1,7 @@
 /* testneondiff.c: compares every AeonWave NEON/NEON64 routine that the ARM64
  * build switches on (src/software/arch_arm.c) with the plain C version, on the
  * same input. Prints one line per routine and exits 1 if any routine differs.
- * Build it inside an AeonWave tree's test/ folder (see run-neondiff.sh).
+ * Build it inside an AeonWave tree's test/ folder (see run-test.sh).
  * Written for CosmicIndustries/fgfs-mga, GPL-2.0 like AeonWave. */
 #include <stdio.h>
 #include <stdlib.h>
