@@ -98,6 +98,8 @@ def fmt_value(c: dict) -> str:
         return f"{(frac or 0) * 100:.0f}%{rng} (mean {v:.{d}f})"
     if c.get("metric") == "nose-wheel-first" or c.get("id") == "mains-first":
         return "nose wheel first" if v else "yes"
+    if isinstance(v, (int, float)) and str(c.get("unit", "")).startswith("of full scale"):
+        return f"{v * 100:.0f}% {c['unit']}"     # ILS needles: 1.0 = full scale
     if isinstance(v, (int, float)):
         digits = 2 if c.get("unit") == "g" else 0
         return f"{v:.{digits}f} {c.get('unit', '')}".rstrip()
@@ -112,6 +114,9 @@ def debrief(res: dict) -> str:
         where = f" from {apt.get('icao')} to {apt.get('destination')}"
     else:
         where = f" at {apt.get('icao')} runway {apt.get('runway')}" if apt else ""
+    nav = (res.get("target") or {}).get("navaid") if isinstance(res.get("target"), dict) else None
+    if nav:
+        where += f" ({nav} {res['target'].get('frequency_mhz')}, DA {res['target'].get('decision_altitude_ft'):.0f})"
     out = [f"{res['lesson']['title']}{where}: {g}, score {score} ({res['outcome']})",
            f"  {res['aircraft'].get('id', '?')}, {res['started_utc']}, {res['sim_seconds'] / 60:.1f} min"]
     for c in res["criteria"]:

@@ -62,6 +62,14 @@ The lesson's home is KEZM, but it starts on whatever runway you roll down and no
 - 105 kt planned groundspeed is a planning value for the lesson, not a standard; students are told to copy the file and use their own flight log.
 - Checkpoint time is the closest point within 1 nm (or abeam, or landing at the destination), so a perfect flight isn't marked early.
 
+## 2026-12-17: Instrument approach coaching as an ILS lesson
+- First approach lesson is the ILS RWY 5 at KMCN: the nearest towered airport to MGA with an ILS, and already the cross-country's destination. Every number is from the FAA chart (ILS or LOC RWY 5, Amdt 4A, 29 OCT 2026); FlightGear's nav data has the same localizer (IMCN 109.50, 3.00 deg).
+- Graded on FAA-S-ACS-8C IR.VI.B.S9 and S12, as written: worst needle deflection 3/4 scale (not a time share, because the ACS says "no more than"), altitude +/-100 where the glideslope is met, airspeed +/-10 kt. "Desired airspeed" is the pilot's own, so the target is the median of what they flew in that segment.
+- The lesson reads the nav radio and never tunes it: tuning and identifying is part of the task (S3), and the add-on stays read-only. The radio needs avionics power, as in the real aeroplane; the test driver turns the c172p's switches on.
+- Landing or going missed at the DA depends on what the pilot sees (S13), which the lesson can't judge, so it's reported, not graded.
+- Coach order: localizer, then glideslope, then speed, quiet within 1/4 scale.
+- Fixed while testing: the coach's correction sentences started with a lower-case letter after a full stop ("... high. lower the nose"); they're capitalized now in every lesson.
+
 ## 2026-12-17: Panel Trainer on its own
 - A `--page` option for Panel Studio (`trainer`, `garmin` and the other pages) and an `fgfs-mga trainer [garmin]` command open Panel Trainer by itself (the Dec 7 design package's "independently launchable module"). It reuses Panel Studio's window and pages instead of a second app, so there is one Panel Trainer to keep up to date.
 - First held back because opening the QML needs PySide6. The user said yes (Dec 17) to installing PySide6 on the cloud computer only, nothing on the board; tested there with PySide6 6.8.3 (inside Panel Studio's `>=6.6,<6.9`).

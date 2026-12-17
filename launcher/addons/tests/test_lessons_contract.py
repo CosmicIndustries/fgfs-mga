@@ -32,9 +32,12 @@ AUTO_METRICS = {"ias-kt", "rotor-rpm-pct", "rotor-rpm-lowest-pct", "rotor-rpm-hi
                 "entry-agl-ft", "flare-ias-kt", "level-groundspeed-kt", "termination-pitch-deg", "termination-drift-deg",
                 "termination-rotor-rpm-pct", "touchdown-sink-fpm"}
 XC_METRICS = {"xtk-nm", "alt-dev-ft", "trk-dev-deg", "checkpoint-eta-worst-min", "level-at-nm"}
-METRICS = {"pattern": PATTERN_METRICS, "hold": HOLD_METRICS, "autorotation": AUTO_METRICS, "crosscountry": XC_METRICS}
+AP_METRICS = {"ias-kt", "intermediate-loc-max", "gs-intercept-alt-dev-ft", "final-loc-max", "final-gs-max",
+              "final-mean-vs-fpm", "da-gs-norm", "went-missed", "lowest-below-da-ft", "touchdown-past-threshold-ft"}
+METRICS = {"pattern": PATTERN_METRICS, "hold": HOLD_METRICS, "autorotation": AUTO_METRICS, "crosscountry": XC_METRICS,
+           "approach": AP_METRICS}
 PHASES = {"pattern": {"climb", "downwind", "final"}, "hold": {"hold"}, "autorotation": {"glide"},
-          "crosscountry": {"enroute", "cruise"}}
+          "crosscountry": {"enroute", "cruise"}, "approach": {"intermediate", "final"}}
 
 
 def lessons():
@@ -99,7 +102,8 @@ class LessonFileTests(unittest.TestCase):
                     self.assertGreaterEqual(float(c.findtext("high")), 0, f"{p.name}:{cid}")
                 if kind == "event":
                     self.assertTrue(c.findtext("min") is not None or c.findtext("max") is not None, f"{p.name}:{cid}")
-        self.assertEqual(ids, {"warrior-pattern", "straight-and-level", "r22-autorotation", "warrior-xc-kezm-kmcn"})
+        self.assertEqual(ids, {"warrior-pattern", "straight-and-level", "r22-autorotation", "warrior-xc-kezm-kmcn",
+                               "warrior-ils-kmcn"})
 
     def test_engine_produces_every_metric_a_lesson_uses(self):
         eng = NASAL["engine.nas"]
@@ -113,6 +117,10 @@ class LessonFileTests(unittest.TestCase):
             self.assertIn(f'"{m}"', eng, m)
         for m in ("checkpoint-eta-worst-min", "level-at-nm"):
             self.assertIn(f'"{m}"', eng, m)
+        for m in AP_METRICS - {"ias-kt"}:
+            self.assertIn(f'"{m}"', eng, m)
+        for key in ("intermediate:ias-kt", "final:ias-kt"):
+            self.assertIn(f'"{key}"', eng, key)
 
     def test_warrior_numbers_match_their_sources(self):
         root = ET.parse(ADDON / "lessons/warrior-pattern-kezm.xml").getroot()
@@ -154,6 +162,36 @@ class CrossCountryNumberTests(unittest.TestCase):
         alt = float(root.findtext("crosscountry/cruise-altitude-ft"))
         self.assertEqual(alt % 2000, 500)   # westbound (magnetic course 180-359): even thousand + 500 (14 CFR 91.159)
         self.assertEqual([w.findtext("airport") for w in root.findall("crosscountry/waypoint")], ["KEZM", "48A", "KMCN"])
+
+
+class ApproachNumberTests(unittest.TestCase):
+    def test_ils_numbers_match_their_sources(self):
+        root = ET.parse(ADDON / "lessons/warrior-ils-kmcn.xml").getroot()
+        c = {x.findtext("id"): x for x in root.findall("criteria/criterion")}
+        for cid in ("intermediate-localizer", "final-localizer", "final-glideslope"):
+            self.assertEqual(float(c[cid].findtext("max")), 0.75)                   # ACS-8C IR.VI.B.S9, S12
+        self.assertEqual((float(c["intercept-altitude"].findtext("min")), float(c["intercept-altitude"].findtext("max"))),
+                         (-100, 100))                                                # IR.VI.B.S9
+        for cid in ("intermediate-airspeed", "final-airspeed"):
+            self.assertEqual((float(c[cid].findtext("low")), float(c[cid].findtext("high"))), (-10, 10))  # S9, S12
+            self.assertEqual(c[cid].findtext("target-from"), "median")              # "desired airspeed"
+        a = root.find("approach")
+        # FAA ILS or LOC RWY 5 at KMCN, Amdt 4A 29 OCT 2026
+        self.assertEqual(float(a.findtext("frequency-mhz")), 109.5)
+        self.assertEqual(a.findtext("ident"), "I-MCN")
+        self.assertEqual(float(a.findtext("course-deg")), 54)
+        self.assertEqual(float(a.findtext("glideslope-deg")), 3.0)
+        self.assertEqual(float(a.findtext("tdze-ft")), 345)
+        self.assertEqual(float(a.findtext("da-ft")), 545)
+        self.assertEqual(float(a.findtext("da-ft")) - float(a.findtext("tdze-ft")), 200)   # 200 HAT
+        self.assertEqual(float(a.findtext("faf-altitude-ft")), 2000)
+        self.assertEqual(a.findtext("runway"), "05")
+        self.assertEqual(root.findtext("airport"), "KMCN")
+
+    def test_lesson_never_tunes_the_radio(self):
+        eng = NASAL["engine.nas"]
+        self.assertIn('getprop(p ~ "frequencies/selected-mhz")', eng)    # reads the radio
+        self.assertNotRegex(eng, r'setprop\([^)]*(instrumentation|frequencies)')
 
 
 class KeyTests(unittest.TestCase):

@@ -2,7 +2,7 @@
 # shellcheck disable=SC2015,SC2012  # test helpers use a && b || c on purpose; result names are ours
 # End-to-end test of the mga-lessons add-on in a headless FlightGear (fgfs-mga, GPL-2.0-or-later).
 #
-#   bash launcher/addons/tests/lessons-headless-test.sh [good|sloppy|hold|auto|xc|unit|all]
+#   bash launcher/addons/tests/lessons-headless-test.sh [good|sloppy|hold|auto|xc|ils|unit|all]
 #
 # unit    builds nasal-run against libSimGearCore (SimGear's own Nasal interpreter), checks the
 #         syntax of every add-on file and runs the scoring unit tests (lessons-score-test.nas).
@@ -19,9 +19,15 @@
 #         "meets-standard") and one fast, with the rotor low, landing long (expects "not-yet"
 #         with exactly glide airspeed, glide rotor speed and landing point missed).
 # xc      plays two scripted cross-countries the same way (a test copy of the Warrior
-#         cross-country routed PHNL, Wheeler, Dillingham at 2,500 ft, sim time sped up 10x): one on
+#         cross-country routed Honolulu, a fix 4 nm west, Kalaeloa at 1,500 ft, real time): one on
 #         the line and on time (expects "meets-standard"), one slow, high and 4 nm off the second
 #         leg (expects exactly route, checkpoint ETA and cruise altitude missed).
+# ils     plays two scripted ILS approaches the same way (a test copy of the KMCN ILS lesson set
+#         up for PHNL ILS 04R; the driver tunes NAV1 and FlightGear's own nav radio moves the
+#         needles): one on the localizer and glideslope to a landing (expects "meets-standard"),
+#         one 250 ft high at the intercept, 0.4 nm right and 250 ft high mid-final at 75/100 kt,
+#         going missed at the DA (expects exactly intercept altitude, final localizer, final
+#         glideslope and final airspeed missed).
 # Needs fgfs 2020.3 or newer with its c172p, xvfb-run and dbus-run-session for the flights,
 # libsimgear-dev for unit. Flights run on a virtual X display with scenery drawing switched off
 # (the flight model and terrain elevation are unchanged), never on the board's screen. On the
@@ -192,6 +198,45 @@ w = met["checkpoint-eta-worst-min"]
 assert (w < 0.5) if m == "xc-good" else (5 < w < 8.5), w
 if m == "xc-bad": assert len(r["coaching"]) >= 1, r["coaching"]
 print(m, "checkpoints", [(c["name"], round(c["eta_error_min"], 1)) for c in cps], "coach spoke", len(r["coaching"]), "time(s)")
+PY
+    fi
+  done
+fi
+if [[ "$WHAT" == ils || "$WHAT" == all ]]; then
+  for m in ${ILS_MODES:-ils-good ils-bad}; do
+    mkdir -p "$work/home-$m/Export/mga-lessons/lessons"
+    # test copy: PHNL ILS 04R (IIUM 110.5, magnetic course 043), intercept 1,800 ft, DA 213
+    sed -e 's|>109.5</frequency-mhz>|>110.5</frequency-mhz>|' -e 's|>I-MCN</ident>|>IIUM</ident>|' \
+        -e 's|>54</course-deg>|>43</course-deg>|' -e 's|<runway type="string">05</runway>|<runway type="string">04R</runway>|' \
+        -e 's|>345</tdze-ft>|>13</tdze-ft>|' -e 's|>545</da-ft>|>213</da-ft>|' -e 's|>2000</faf-altitude-ft>|>1800</faf-altitude-ft>|' \
+        -e 's|<airport type="string">KMCN</airport>|<airport type="string">PHNL</airport>|' \
+        -e 's|>PA28-161</aircraft-match>|>c172p</aircraft-match>|' \
+        -e 's|<title type="string">Warrior ILS RWY 5 at KMCN</title>|<title type="string">ILS test copy</title>|' \
+        "$ADD/mga-lessons/lessons/warrior-ils-kmcn.xml" > "$work/home-$m/Export/mga-lessons/lessons/warrior-ils-kmcn.xml"
+    if DRIVER=lessons-auto-driver fly "$m" --fdm=null --airport=PHNL --runway=04R \
+         --prop:/sim/mga-lessons/autostart=warrior-ils-kmcn; then
+      home="$work/home-$m"
+      grep -o "lessons-test: trace.*" "$home/fgfs.log" | head -40
+      if [[ $m == ils-good ]]; then check_flight "$m" meets-standard
+      else check_flight "$m" not-yet intercept-altitude final-localizer final-glideslope final-airspeed; fi
+      python3 - "$home"/Export/mga-lessons/*-warrior-ils-kmcn.json "$m" <<'PY' && ok "$m: phases, needles and the DA" || bad "$m: phases/needles/DA"
+import json, sys
+r = json.load(open(sys.argv[1])); m = sys.argv[2]; met = r["metrics"]
+assert r["lesson"]["title"] == "ILS test copy"
+assert [p["phase"] for p in r["phases"]] == ["intermediate", "final", "decision"], r["phases"]
+assert r["airport"]["runway"] == "04R" and r["target"]["navaid"] == "IIUM", (r["airport"], r["target"])
+assert met["tuned-identified"] == 1 and r["outcome"] == "complete"
+if m == "ils-good":
+    assert met["final-loc-max"] < 0.25 and met["final-gs-max"] < 0.3, (met["final-loc-max"], met["final-gs-max"])
+    assert abs(met["gs-intercept-alt-dev-ft"]) < 60, met["gs-intercept-alt-dev-ft"]
+    assert met["went-missed"] == 0 and 0 < met["touchdown-past-threshold-ft"] < 3000, met
+    assert abs(met["final-mean-vs-fpm"] - met["glideslope-vs-fpm"]) < 60, (met["final-mean-vs-fpm"], met["glideslope-vs-fpm"])
+else:
+    assert met["final-loc-max"] > 0.75 and met["final-gs-max"] > 0.75, (met["final-loc-max"], met["final-gs-max"])
+    assert met["went-missed"] == 1 and met["lowest-below-da-ft"] < 60, met
+    assert len(r["coaching"]) >= 1 and any(c["cue"].startswith("loc-") for c in r["coaching"]), r["coaching"]
+print(m, "loc max", round(met["final-loc-max"], 2), "gs max", round(met["final-gs-max"], 2), "intercept", round(met["gs-intercept-alt-dev-ft"]),
+      "ft; coach spoke", len(r["coaching"]), "time(s):", [c["cue"] for c in r["coaching"]][:6])
 PY
     fi
   done

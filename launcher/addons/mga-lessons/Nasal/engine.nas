@@ -44,6 +44,7 @@ var readLesson = func(path) {
              hold: {duration: 600, alt: 0, hdg: 0, ias: 0},
              auto: {rpmProp: "/rotors/main/rpm", rpm100: 0, aim: 500, flare: 40, level: 8, powerOff: []},
              xc: {alt: 0, gs: 100, departNm: 2, descentNm: 10, passNm: 1, land: 1, wps: []},
+             ap: {nav: 0, freq: 0, ident: "", crs: 0, rwy: "", tdze: 0, da: 0, faf: 0, gsDeg: 3.0, missedClimb: 300},
              maxMin: n.getValue("max-minutes")};
     foreach (var m; n.getChildren("aircraft-match")) append(d.match, m.getValue());
     var p = n.getNode("pattern");
@@ -82,6 +83,19 @@ var readLesson = func(path) {
         foreach (var w; x.getChildren("waypoint"))
             append(d.xc.wps, {icao: w.getValue("airport") or "", name: w.getValue("name") or (w.getValue("airport") or "?"),
                               lat: w.getValue("lat"), lon: w.getValue("lon")});
+    }
+    var ap = n.getNode("approach");
+    if (ap != nil) {
+        d.ap.nav = ap.getValue("nav-index") or 0;
+        d.ap.freq = ap.getValue("frequency-mhz") or 0;
+        d.ap.ident = ap.getValue("ident") or "";
+        d.ap.crs = ap.getValue("course-deg") or 0;
+        d.ap.rwy = ap.getValue("runway") or "";
+        d.ap.tdze = ap.getValue("tdze-ft") or 0;
+        d.ap.da = ap.getValue("da-ft") or 0;
+        d.ap.faf = ap.getValue("faf-altitude-ft") or 0;
+        d.ap.missedClimb = ap.getValue("missed-climb-ft") or 300;
+        d.ap.gsDeg = ap.getValue("glideslope-deg") or 3.0;
     }
     var cs = n.getNode("criteria");
     if (cs != nil) foreach (var c; cs.getChildren("criterion")) {
@@ -236,6 +250,7 @@ var start = func(id) {
     if (d.type == "hold") holdStart();
     else say(d.title ~ ": " ~ d.brief, 8);
     if (d.type == "crosscountry") xcStart();
+    if (d.type == "approach") apStart();
     if (d.type == "autorotation") { st.entryT = nil; st.termT = nil; st.recovered = 0; st.rpmLow = nil; st.rpmHigh = nil;
                                     st.flareSaid = 0; st.levelSaid = 0; st.hoverSince = nil; st.aimPos = nil; }
     if (!timer.isRunning) timer.start();
@@ -270,6 +285,7 @@ var tick = func {
     if (st.def.type == "hold") holdTick(s, dt);
     elsif (st.def.type == "autorotation") autoTick(s, dt);
     elsif (st.def.type == "crosscountry") xcTick(s, dt);
+    elsif (st.def.type == "approach") apTick(s, dt);
     else patternTick(s, dt);
     if (st == nil) return;                 # the lesson finished in this tick
     st.lastS = s;
@@ -792,6 +808,154 @@ var xcTick = func(s, dt) {
     cue(c);
 };
 
+# --------------------------------------------------------------- ILS approach lesson
+#
+# Reads the nav radio the pilot tuned; the lesson never tunes it (tuning and identifying is part of
+# the task, FAA-S-ACS-8C IR.VI.B.S3). Phases:
+#   armed         until the localizer is tuned, identified and alive with you heading inbound
+#   intermediate  localizer flown before the glideslope (S9: CDI within 3/4 scale, airspeed)
+#   final         glideslope intercept (needle within 1/4 scale) to the DA (S12)
+#   decision      below the DA: continue to land (ends at the stop on the runway) or go missed
+#                 (ends after climbing missed-climb-ft above the lowest point)
+
+var apStart = func {
+    var a = st.def.ap;
+    st.apNav = "/instrumentation/nav[" ~ a.nav ~ "]/";
+    st.apRw = nil; st.apLow = nil; st.apLostT = nil; st.apLocMax = 0; st.apGsMax = 0; st.apIasV = [];
+    st.apLocMaxI = nil; st.apFinalT = nil; st.apMissed = 0; st.apTdT = nil; st.apVsSum = 0; st.apGsSum = 0; st.apDt = 0;
+    var apt = airportinfo(st.def.airport);
+    if (apt != nil and contains(apt.runways, a.rwy)) {
+        var r = apt.runways[a.rwy];
+        st.apRw = {icao: apt.id, name: apt.name, id: a.rwy, lat: r.lat, lon: r.lon, heading: r.heading,
+                   length: r.length, width: r.width, fieldFt: apt.elevation * M2FT,
+                   thr: geo.Coord.new().set_latlon(r.lat, r.lon)};
+        st.rw = st.apRw;
+    } else append(st.notes, "Runway " ~ a.rwy ~ " at " ~ st.def.airport ~ " was not found; the landing can't be measured.");
+    lessonsN.setValue("target/frequency-mhz", a.freq);
+    lessonsN.setValue("target/course-deg", a.crs);
+    lessonsN.setValue("target/da-ft", a.da);
+};
+
+var apRadio = func {
+    var p = st.apNav;
+    var f = getprop(p ~ "frequencies/selected-mhz") or 0;
+    var id = string.uc(getprop(p ~ "nav-id") or "");
+    var want = string.uc(st.def.ap.ident);
+    var clean = func(s) { var o = ""; for (var i = 0; i < size(s); i += 1) if (s[i] != `-`) o ~= chr(s[i]); return o; };
+    return {tuned: math.abs(f - st.def.ap.freq) < 0.01, ident: id, identOk: want == "" or clean(id) == clean(want),
+            inRange: getprop(p ~ "in-range") ? 1 : 0, gsInRange: getprop(p ~ "gs-in-range") ? 1 : 0,
+            loc: getprop(p ~ "heading-needle-deflection-norm") or 0,
+            gs: getprop(p ~ "gs-needle-deflection-norm") or 0, freq: f};
+};
+
+var apTick = func(s, dt) {
+    var a = st.def.ap;
+    var n = apRadio();
+    var inbound = math.abs(norm180(s.hdgMag - a.crs)) <= 45;
+    lessonsN.setValue("live/loc-norm", n.loc);
+    lessonsN.setValue("live/gs-norm", n.gs);
+    lessonsN.setValue("live/above-da-ft", s.altFt - a.da);
+    if (st.phase == "armed") {
+        if (!n.tuned) { cue({key: "tune", text: sprintf("Tune NAV%d to %.2f (%s) and set the course to %03d", a.nav + 1, a.freq, a.ident, a.crs)}); return; }
+        if (!n.inRange) { cue({key: "range", text: sprintf("%s tuned, no signal yet: fly toward the localizer", a.ident)}); return; }
+        if (!n.identOk) { cue({key: "ident", text: sprintf("NAV%d hears %s, not %s: check the frequency", a.nav + 1, n.ident, a.ident)}); return; }
+        if (!inbound or math.abs(n.loc) >= 1 or s.anyWow) { cue(nil); return; }
+        setMetric("tuned-identified", 1);
+        phaseTo("intermediate", sprintf("%s identified, localizer alive. Hold %d ft to the glideslope", a.ident, a.faf));
+        return;
+    }
+    # signal lost for 30 s ends the lesson
+    if (!n.inRange and st.phase != "decision") {
+        if (st.apLostT == nil) st.apLostT = s.t;
+        elsif (s.t - st.apLostT > 30) { stop("lost the localizer"); return; }
+        return;
+    }
+    st.apLostT = nil;
+    if (st.phase == "intermediate") {
+        # established once the needle is inside 3/4 scale; from then on it's graded
+        if (st.apLocMaxI == nil and math.abs(n.loc) <= 0.75) st.apLocMaxI = 0;
+        if (st.apLocMaxI != nil) {
+            if (math.abs(n.loc) > st.apLocMaxI) st.apLocMaxI = math.abs(n.loc);
+            setMetric("intermediate-loc-max", st.apLocMaxI);
+            addSample("intermediate:ias-kt", s.ias, dt);
+        }
+        if (n.gsInRange and math.abs(n.gs) <= 0.25 and st.apLocMaxI != nil) {
+            setMetric("gs-intercept-alt-dev-ft", s.altFt - a.faf);
+            st.apFinalT = s.t;
+            phaseTo("final", "On the glideslope: hold the needles and the speed to the DA");
+            return;
+        }
+        var c = locCue(n.loc);
+        if (c == nil and math.abs(s.altFt - a.faf) > 100)
+            c = bandCue("Intercept altitude", s.altFt, a.faf, -100, 100, "ft", s.vsFpm);
+        cue(c);
+        return;
+    }
+    if (st.phase == "final") {
+        if (math.abs(n.loc) > st.apLocMax) st.apLocMax = math.abs(n.loc);
+        if (math.abs(n.gs) > st.apGsMax) st.apGsMax = math.abs(n.gs);
+        setMetric("final-loc-max", st.apLocMax);
+        setMetric("final-gs-max", st.apGsMax);
+        addSample("final:ias-kt", s.ias, dt);
+        st.apVsSum += s.vsFpm * dt; st.apGsSum += s.gs * dt; st.apDt += dt;
+        append(st.apIasV, s.ias);
+        if (s.altFt <= a.da) {
+            setMetric("da-loc-norm", n.loc);
+            setMetric("da-gs-norm", n.gs);
+            setMetric("final-seconds", s.t - st.apFinalT);
+            if (st.apDt > 0) {
+                setMetric("final-mean-vs-fpm", st.apVsSum / st.apDt);
+                # descent the glideslope needs at your groundspeed: gs (kt) x 6076/60 x tan(glideslope)
+                setMetric("glideslope-vs-fpm", -st.apGsSum / st.apDt * NM2FT / 60 * math.tan(a.gsDeg * D2R));
+            }
+            st.apLow = s.altFt;
+            phaseTo("decision", "Minimums");
+            return;
+        }
+        var c = locCue(n.loc);
+        if (c == nil) c = gsCue(n.gs);
+        if (c == nil and size(st.apIasV) > 50) {
+            var med = median(st.apIasV);
+            c = bandCue("Approach speed", s.ias, med, -10, 10, "kt", nil);
+        }
+        cue(c);
+        return;
+    }
+    if (st.phase == "decision") {
+        if (st.apLow == nil or s.altFt < st.apLow) st.apLow = s.altFt;
+        setMetric("lowest-below-da-ft", a.da - st.apLow);
+        cue(nil);
+        if (!st.apMissed and !s.anyWow and s.altFt > st.apLow + 50 and s.vsFpm > 200) {
+            st.apMissed = 1;
+            setMetric("went-missed", 1);
+            say("Going missed", 3);
+        }
+        if (st.apMissed and s.altFt >= st.apLow + a.missedClimb) { stop("complete"); return; }
+        if (!st.apMissed and s.anyWow) {
+            if (st.apTdT == nil) {
+                st.apTdT = s.t;
+                setMetric("went-missed", 0);
+                if (st.apRw != nil) {
+                    var xy = rwyXY(st.apRw, s.pos);
+                    setMetric("touchdown-past-threshold-ft", xy[0] * M2FT);
+                    setMetric("touchdown-centerline-ft", xy[1] * M2FT);
+                    if (xy[0] < 0 or xy[0] > st.apRw.length or math.abs(xy[1]) > st.apRw.width / 2) {
+                        append(st.notes, "Touched down off the runway.");
+                        stop("off the runway"); return;
+                    }
+                }
+            }
+            if (s.gs < 30) { stop("complete"); return; }
+        }
+    }
+};
+
+var apTarget = func {
+    var a = st.def.ap;
+    return {navaid: a.ident, frequency_mhz: a.freq, course_deg: a.crs, decision_altitude_ft: a.da,
+            tdze_ft: a.tdze, glideslope_intercept_altitude_ft: a.faf};
+};
+
 # --------------------------------------------------------------- grading and the result file
 
 var xcTarget = func {
@@ -847,13 +1011,14 @@ var finish = func {
                    matches_lesson: jb(!st.aircraftWarn)},
         simulator: {name: "FlightGear", version: getprop("/sim/version/flightgear") or ""},
         airport: d.type == "crosscountry" ? (size(st.wps) ? {icao: st.wps[0].icao, destination: st.wps[size(st.wps) - 1].icao} : nil) :
-                 (rw == nil ? nil : (d.type == "autorotation" ?
+                 (rw == nil ? nil : (d.type == "approach" ? {icao: rw.icao, runway: rw.id, field_elevation_ft: rw.fieldFt} :
+                                    (d.type == "autorotation" ?
                                     {icao: rw.icao, runway: rw.id, field_elevation_ft: rw.fieldFt,
                                      landing_point_past_threshold_ft: d.auto.aim} :
                                     {icao: rw.icao, runway: rw.id, field_elevation_ft: rw.fieldFt,
-                                     pattern_altitude_msl_ft: st.tpaFt, direction: d.pattern.direction})),
+                                     pattern_altitude_msl_ft: st.tpaFt, direction: d.pattern.direction}))),
         target: d.type == "hold" ? {altitude_ft: st.target.alt, heading_deg: st.target.hdg, airspeed_kt: st.target.ias} :
-                (d.type == "crosscountry" ? xcTarget() : nil),
+                (d.type == "crosscountry" ? xcTarget() : (d.type == "approach" ? apTarget() : nil)),
         started_utc: st.startedUtc, finished_utc: utcStamp(),
         sim_seconds: (getprop("/sim/time/elapsed-sec") or 0) - st.t0,
         outcome: st.outcome, score: tot.score, grade: tot.grade, graded_count: tot.graded,

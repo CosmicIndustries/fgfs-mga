@@ -2,9 +2,10 @@
 
 Lessons for the fgfs-mga sim, starting with what MGA students fly first: a traffic pattern in the
 PA-28-161 Warrior at KEZM, a straight-and-level drill for slow altitude and heading drift, a
-short cross-country from KEZM to Macon, and a straight-in autorotation in the Robinson R22.
-Each lesson is graded against the FAA Private Pilot ACS (FAA-S-ACS-6C) and MGA's own Warrior
-checklist, coaches you while you fly, and writes a scored result for the debrief and for career
+short cross-country from KEZM to Macon, a straight-in autorotation in the Robinson R22, and the
+ILS RWY 5 at Macon for instrument students. Each lesson is graded against the FAA Airman
+Certification Standards (private pilot FAA-S-ACS-6C, helicopter ACS-15, instrument ACS-8C) and,
+for the Warrior, MGA's own checklist, coaches you while you fly, and writes a scored result for the debrief and for career
 mode.
 
 `install.sh` puts it in `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/` and `fgfs-mga` loads it
@@ -14,10 +15,10 @@ add `mga-lessons` there.
 ## Flying a lesson
 
 - **Lessons** menu, or **Ctrl-D** for the coach window. The menu starts the Warrior pattern, the
-  straight-and-level drill or the R22 autorotation directly; *Next lesson* and *Start selected* reach every lesson,
+  straight-and-level drill, the R22 autorotation or the Macon ILS directly; *Next lesson* and *Start selected* reach every lesson,
   including your own.
 - At launch: `fgfs-mga --lesson warrior-pattern` (or `straight-and-level`, or
-  `warrior-xc-kezm-kmcn`, or `fgfs-mga r22 --lesson r22-autorotation`).
+  `warrior-xc-kezm-kmcn`, or `warrior-ils-kmcn`, or `fgfs-mga r22 --lesson r22-autorotation`).
 - **Warrior pattern**: start anywhere on the field. The lesson begins when you roll down a runway
   and uses that runway: take off, climb at Vy, turn crosswind, fly downwind at 1,000 ft above the
   field, base, final at 70 KIAS, full-stop landing. A go-around ends the lesson without a landing
@@ -37,6 +38,14 @@ add `mga-lessons` there.
   flare at about 40 ft, level the skids at about 8 ft. It ends at touchdown, or at a stabilized
   hover if you bring the power back (power recovery). The coach watches rotor speed first, then
   airspeed, and calls the flare and the level-off.
+- **ILS RWY 5 at Macon (KMCN)**: start it on the way in, before the glideslope (for example near
+  BLSKY at 2,000 ft). Tune NAV1 to 109.5, identify I-MCN and set the course to 054 yourself; the
+  lesson only reads the radio and tells you until it hears the localizer, and the radio needs
+  avionics power like the real one. It begins when the localizer is alive and you're heading
+  inbound, grades the localizer before the glideslope, your altitude where you meet the glideslope
+  (2,000 ft), then both needles and your speed down to the DA (545 ft). Below the DA it records
+  whether you landed or went missed and ends on the runway or 300 ft into the climb. The coach
+  says which way the needles want you: localizer first, then glideslope, then speed.
 - On final the coach also watches your path: it tells you when you're more than 0.3 deg high or
   low of a 3-degree path to the aim point (the PAPI's angle at KEZM), in feet at that distance,
   once the airspeed is where it should be.
@@ -85,6 +94,23 @@ data). 105 kt is the lesson's planning number, not a standard: copy the file to 
 folder and put your flight log's groundspeed and altitude in it. The checkpoint times and how far
 from each one you passed are in the result under `metrics.checkpoints`.
 
+ILS RWY 5 at KMCN (`lessons/warrior-ils-kmcn.xml`), FAA-S-ACS-8C Area VI Task B, numbers from the
+FAA chart (ILS or LOC RWY 5, Amdt 4A, 29 Oct 2026: I-MCN 109.5, course 054, glideslope 3.00 deg,
+intercept 2,000 ft at ALLMN, TDZE 345, DA 545):
+
+| Item | Tolerance | Source |
+|---|---|---|
+| Localizer before the glideslope (from first inside 3/4 scale) | worst deflection 3/4 scale or less | IR.VI.B.S9 |
+| Altitude where you meet the glideslope | 2,000 ft +/-100 | IR.VI.B.S9 |
+| Airspeed before the glideslope | your own middle speed +/-10 kt | IR.VI.B.S9 |
+| Localizer and glideslope, glideslope intercept to the DA | worst deflection 3/4 scale or less, each | IR.VI.B.S12 |
+| Airspeed on the glideslope | your own middle speed +/-10 kt | IR.VI.B.S12 ("desired airspeed") |
+| Mean descent rate (with the rate the glideslope needs at your groundspeed), needles at the DA, landed or missed, lowest point below the DA, touchdown | shown, not graded | IR.VI.B.S11, S13, S14 |
+
+Full scale is FlightGear's nav radio's: 10 needle units for the localizer (its width comes from
+the runway) and 0.7 deg either side of the glideslope. Check the current chart before you use
+these numbers outside the sim.
+
 R22 autorotation (`lessons/r22-autorotation.xml`):
 
 | Item | Tolerance | Source |
@@ -112,26 +138,34 @@ This is a simulator and these are its readings. It doesn't replace your instruct
 
 Copy a file from `lessons/` to `~/.fgfs/Export/mga-lessons/lessons/`, change `<id>` (or keep it to
 replace the built-in one) and the numbers, then *Lessons > Reload lesson files*. A lesson has a
-`<type>` (`pattern`, `hold`, `autorotation` or `crosscountry`), the settings for that type, and `<criteria>`:
+`<type>` (`pattern`, `hold`, `autorotation`, `crosscountry` or `approach`), the settings for that type, and `<criteria>`:
 
 - `band`: a value sampled through a phase. `phase` is `climb`, `downwind`, `final` (pattern),
-  `hold`, `glide` (autorotation), or `enroute` and `cruise` (cross-country); `metric` is `ias-kt`,
+  `hold`, `glide` (autorotation), `enroute` and `cruise` (cross-country), or `intermediate` and
+  `final` (approach); `metric` is `ias-kt`,
   `alt-above-field-ft` (pattern), `alt-dev-ft`, `hdg-dev-deg`, `ias-dev-kt` (hold), `ias-kt`,
   `rotor-rpm-pct` (autorotation), `xtk-nm` (enroute), `alt-dev-ft` or `trk-dev-deg` (cruise). `target`, or `target-from` `tpa` (pattern altitude) or `median` (your own
   steady value); `low` and `high` around it; `pass-fraction`; `weight`.
 - `event`: one measured value with `min` and/or `max`: `crosswind-turn-below-tpa-ft`,
   `crosswind-turn-past-end-ft`, `touchdown-past-aim-ft`, `nose-wheel-first`, `touchdown-drift-deg`;
   autorotation: `rotor-rpm-lowest-pct`, `rotor-rpm-highest-pct`, `termination-from-point-ft`;
-  cross-country: `checkpoint-eta-worst-min`.
+  cross-country: `checkpoint-eta-worst-min`; approach: `intermediate-loc-max`, `final-loc-max`,
+  `final-gs-max` (fractions of full scale) and `gs-intercept-alt-dev-ft`.
 - `report`: shown and saved, not graded: `touchdown-centerline-ft`, `touchdown-sink-fpm`,
   `bounces`, `touchdown-peak-g`, `mean-vs-fpm`, `mean-turn-dpm`; autorotation: `entry-agl-ft`,
   `flare-ias-kt`, `level-groundspeed-kt`, `termination-pitch-deg`, `termination-drift-deg`,
-  `termination-rotor-rpm-pct`, `touchdown-sink-fpm`; cross-country: `level-at-nm`.
+  `termination-rotor-rpm-pct`, `touchdown-sink-fpm`; cross-country: `level-at-nm`; approach:
+  `final-mean-vs-fpm`, `glideslope-vs-fpm`, `da-loc-norm`, `da-gs-norm`, `went-missed`,
+  `lowest-below-da-ft`, `touchdown-past-threshold-ft`, `touchdown-centerline-ft`.
 - A cross-country lesson's `<crosscountry>` block has the cruise altitude, the planned
   groundspeed, where the clock starts (`departure-nm`), where cruise ends (`descent-nm`), how close
   counts as passing a checkpoint (`passage-nm`), whether to end with a landing (`land`), and the
   `waypoint`s, each an `airport` or a `lat`/`lon`, with a `name`. A lesson can set its own
   `max-minutes`.
+- An approach lesson's `<approach>` block has the `nav-index` to read (0 is NAV1), the
+  `frequency-mhz`, `ident`, magnetic `course-deg`, `runway`, `glideslope-deg`, `tdze-ft`, `da-ft`,
+  the glideslope intercept altitude (`faf-altitude-ft`) and how far to climb on a missed approach
+  before the lesson ends (`missed-climb-ft`). Take them from the current chart.
 - An autorotation lesson's `<autorotation>` block names the rotor speed property and its 100%
   RPM, one or more `power-off-when` property/value pairs, the landing point past the threshold
   and the flare and level-off heights. For another helicopter, take these from its flight manual
