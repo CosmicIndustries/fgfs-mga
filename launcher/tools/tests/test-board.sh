@@ -94,7 +94,7 @@ out="$("$FG" board fly 1 -n 2>&1)"; has "$out" "--lesson warrior-pattern -n" "fl
 out="$("$FG" board fly night-sky -n 2>&1)"; has "$out" "warrior -n -- --timeofday=evening" "-n goes before fgfs's own options"
 out="$("$FG" board mark 2 problem no strip on the MFD 2>&1)"; has "$out" "problem" "mark a problem with a note"
 "$FG" board mark warrior-lesson pass >/dev/null 2>&1
-out="$("$FG" board checks 2>&1)"; has "$out" "(2 of 10 done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
+out="$("$FG" board checks 2>&1)"; has "$out" "(2 of 11 done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
 out="$("$FG" board report 2>&1)"; has "$out" "- Warrior pattern lesson: pass" "report: pass"
 has "$out" "- Seminole NXi: twin engine strip, radar, flight bag: problem (no strip on the MFD)" "report: problem and note"
 has "$out" "- Cabri G2 hover (you watch, no flying): not flown" "report: not flown"
