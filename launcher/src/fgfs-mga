@@ -33,6 +33,7 @@
 #   fgfs-mga update [build]         rebuild FlightGear from source (was fgfs-mga-update)
 #   fgfs-mga scenery-audit          (was fgfs-mga-scenery-fleet-audit)
 #   fgfs-mga aeonwave-test          (was aeonwave-output-test)
+#   fgfs-mga sound-test [-n]        play a test chime (left, right, then both) on the output a flight uses
 #   fgfs-mga controls [gui|wizard|check|scan|test|show|defaults|bind JOB]  stick setup, sensitivity, curves
 #   fgfs-mga ffb [test|show]        force feedback bridge for the Evo Force (strengths: controls gui)
 #
@@ -72,7 +73,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.3.0"
+VERSION="1.4.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -149,7 +150,7 @@ FLEET_NAMES="warrior archer archer-trainer arrow seminole seneca cabri r22 r44 c
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'fgfs-mga: %s\n' "$*" >&2; }
 die()  { printf 'fgfs-mga: %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,63p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; }   # the whole comment block at the top
 
 # Short name -> "folder id". Same table the old fgfs-mga-fleet used.
 fleet_map() {
@@ -523,31 +524,99 @@ wake_output() {
 # The ROCK 5B+ headphone codec (ES8316) can come up muted, and PipeWire can start the fgfs
 # stream at 0 %. Once fgfs opens its stream, unmute both. Runs in the background, gives up
 # after two minutes or when fgfs exits. (From the old aeonwave launcher, for every build now.)
+codec_card() { awk '/es8316/ { print $1; exit }' /proc/asound/cards 2>/dev/null; }
+unmute_codec() {   # $1 = ES8316 card number (empty: nothing to do)
+  [[ -n "${1:-}" ]] && command -v amixer >/dev/null 2>&1 || return 0
+  local card="$1"
+  amixer -q -c "$card" sset 'Headphone Mixer' 100% 2>/dev/null
+  amixer -q -c "$card" sset 'Left DAC' on 2>/dev/null; amixer -q -c "$card" sset 'Right DAC' on 2>/dev/null
+  amixer -q -c "$card" cset "name='Headphone Switch'" on 2>/dev/null
+  amixer -q -c "$card" sset 'Headphone' 100% unmute 2>/dev/null
+  amixer -q -c "$card" sset 'Speaker' on 2>/dev/null; amixer -q -c "$card" cset "name='Speaker Switch'" on 2>/dev/null
+  amixer -q -c "$card" sset 'DAC' 100% 2>/dev/null
+  return 0
+}
 start_audio_fix() {
   (( AUDIO_FIX )) || return 0
   command -v pactl >/dev/null 2>&1 || return 0
   local card
-  card="$(awk '/es8316/ { print $1; exit }' /proc/asound/cards 2>/dev/null)"
+  card="$(codec_card)"
   (
     trap '' HUP
     for _ in $(seq 1 120); do
       kill -0 "$1" 2>/dev/null || exit 0
       id="$(pactl list sink-inputs 2>/dev/null | awk '/^Sink Input #/ { i = substr($3, 2) } /application.name = "fgfs"/ { print i; exit }')"
       if [[ -n "$id" ]]; then
-        if [[ -n "$card" ]] && command -v amixer >/dev/null 2>&1; then
-          amixer -q -c "$card" sset 'Headphone Mixer' 100% 2>/dev/null
-          amixer -q -c "$card" sset 'Left DAC' on 2>/dev/null; amixer -q -c "$card" sset 'Right DAC' on 2>/dev/null
-          amixer -q -c "$card" cset "name='Headphone Switch'" on 2>/dev/null
-          amixer -q -c "$card" sset 'Headphone' 100% unmute 2>/dev/null
-          amixer -q -c "$card" sset 'Speaker' on 2>/dev/null; amixer -q -c "$card" cset "name='Speaker Switch'" on 2>/dev/null
-          amixer -q -c "$card" sset 'DAC' 100% 2>/dev/null
-        fi
+        unmute_codec "$card"
         pactl set-sink-input-mute "$id" 0 2>/dev/null; pactl set-sink-input-volume "$id" 100% 2>/dev/null
         exit 0
       fi
       sleep 1
     done
   ) </dev/null >/dev/null 2>&1 &
+}
+
+# ---------- sound test ----------
+# fgfs-mga sound-test: a short chime (left, right, then both) on the output a flight would use, with the same
+# routing (past a virtual-surround sink), frozen-output reset and codec unmute. It checks the speakers and the
+# system's sound path, not FlightGear itself: if the chime plays and the sim is silent, the sim's sound build is
+# the place to look (fgfs-mga aeonwave-test). The launcher window's Test sound button runs this.
+sound_test_wav() {   # $1 = file to write (16-bit stereo, 48 kHz)
+  python3 - "$1" <<'PY'
+import math, struct, sys, wave
+rate = 48000
+def tone(freq, secs, left, right):
+    n = int(rate * secs)
+    out = bytearray()
+    for i in range(n):
+        env = min(1.0, i / 480.0, (n - i) / 2400.0)   # 10 ms in, 50 ms out: no clicks
+        v = int(0.35 * 32767 * env * math.sin(2 * math.pi * freq * i / rate))
+        out += struct.pack('<hh', v if left else 0, v if right else 0)
+    return bytes(out)
+gap = bytes(4 * int(rate * 0.15))
+data = tone(660, 0.35, 1, 0) + gap + tone(880, 0.35, 0, 1) + gap + tone(1320, 0.5, 1, 1)
+with wave.open(sys.argv[1], 'wb') as w:
+    w.setnchannels(2)
+    w.setsampwidth(2)
+    w.setframerate(rate)
+    w.writeframes(data)
+PY
+}
+do_sound_test() {
+  local dry=0 a player="" target="" wav info desc="" mute="" vol=""
+  for a in "$@"; do
+    case "$a" in -n|--dry-run) dry=1 ;; *) die "sound-test takes no options except --dry-run" ;; esac
+  done
+  for a in pw-play paplay aplay; do command -v "$a" >/dev/null 2>&1 && { player="$a"; break; }; done
+  [[ -n "$player" ]] || die "no sound player on this machine (pw-play, paplay or aplay)"
+  resolve_sink
+  target="${PULSE_SINK:-}"
+  if [[ -z "$target" ]] && command -v pactl >/dev/null 2>&1; then target="$(pactl get-default-sink 2>/dev/null)"; fi
+  if (( dry )); then say "would play the test chime with $player on ${target:-the default output}"; return 0; fi
+  wake_output
+  (( AUDIO_FIX )) && unmute_codec "$(codec_card)"
+  wav="${XDG_CACHE_HOME:-$HOME/.cache}/fgfs-mga/sound-test.wav"
+  mkdir -p "${wav%/*}" || die "couldn't make ${wav%/*}"
+  [[ -s "$wav" ]] || sound_test_wav "$wav" || die "couldn't make the test sound"
+  case "$player" in
+    pw-play) if [[ -n "$target" ]]; then pw-play --target="$target" "$wav"; else pw-play "$wav"; fi ;;
+    paplay)  if [[ -n "$target" ]]; then paplay --device="$target" "$wav"; else paplay "$wav"; fi ;;
+    aplay)   aplay -q "$wav" ;;
+  esac || die "the test chime didn't play ($player failed on ${target:-the default output})"
+  if [[ -n "$target" ]] && command -v pactl >/dev/null 2>&1; then
+    info="$(pactl list sinks 2>/dev/null | awk -v t="$target" '
+      /^Sink #/ { on = 0 } /^[[:space:]]*Name:/ { on = ($2 == t) }
+      on && /^[[:space:]]*Description:/ { sub(/^[[:space:]]*Description:[[:space:]]*/, ""); d = $0 }
+      on && /^[[:space:]]*Mute:/ { m = $2 }
+      on && /^[[:space:]]*Volume:/ && v == "" { if (match($0, /[0-9]+%/)) v = substr($0, RSTART, RLENGTH - 1) }
+      END { printf "%s|%s|%s", d, m, v }')"
+    IFS='|' read -r desc mute vol <<<"$info"
+  fi
+  say "Played the test chime (left, right, then both) on ${desc:-${target:-the default output}}."
+  [[ "$mute" == yes ]] && say "That output is muted, so you may have heard nothing. Unmute it in the desktop's sound settings."
+  [[ "$vol" =~ ^[0-9]+$ ]] && (( vol < 15 )) && say "That output's volume is at $vol%, which may be too low to hear."
+  say "Heard all three notes? The speakers are fine. If the sim stays silent anyway, run: fgfs-mga aeonwave-test"
+  return 0
 }
 
 # ---------- audit (read-only) ----------
@@ -742,6 +811,7 @@ case "${1:-}" in
   legacy)  shift; do_legacy "$@" ;;
   raw)     shift; MODE=raw ;;
   demo|demos) shift; do_demo "$@" ;;
+  sound-test|soundtest|test-sound) shift; do_sound_test "$@"; exit 0 ;;
   carrier) shift; do_carrier "$@" ;;
   gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test)
            DRY=0; t="$1"; shift

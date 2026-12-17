@@ -1,0 +1,452 @@
+fgfs-mga: launcher window Demos page and Test sound button.
+- Demos (sidebar, after Controls): the catapult, trap and walker demos with a button per jet. A click dry-runs
+  `fgfs-mga demo NAME JET --dry-run`; if that passes, the demo starts detached and the launcher closes, so the
+  board never runs two FlightGears. If it fails, fgfs-mga's own reason shows and nothing starts.
+- Test sound (Settings > Sound, and a Sound check panel on the Controls page): runs `fgfs-mga sound-test`, a
+  chime (left, right, then both) on the output a flight uses, and shows what it played on.
+Apply in the flightgear source tree after flightgear-mga-on-2024.1.7.patch: patch -p1 < this file.
+Tested Dec 17, 2026 in the cloud: fglauncher builds against FlightGear 2024.1.7 + the MGA patches (Qt 6.4),
+and tests/launcher_pages_harness.py loads and clicks both pages with no QML warnings. Board run still to do.
+
+diff --git a/src/GUI/LauncherController.cxx b/src/GUI/LauncherController.cxx
+index b5a79fd..132ee89 100644
+--- a/src/GUI/LauncherController.cxx
++++ b/src/GUI/LauncherController.cxx
+@@ -13,6 +13,7 @@
+ #include <QFileDialog>
+ #include <QFileInfo>
+ #include <QProcess>
++#include <QTimer>
+ #include <QProcessEnvironment>
+ #include <QSet>
+ #include <QDate>
+@@ -1569,6 +1570,106 @@ void LauncherController::runControlsTool(QString what)
+     p->start(exe, {QStringLiteral("controls"), what});
+ }
+ 
++// MGA: Demos page. The names are fgfs-mga's own (fgfs-mga demo lists them); nothing else is passed on.
++void LauncherController::startMgaDemo(QString name, QString jet)
++{
++    static const QStringList demos{QStringLiteral("catapult"), QStringLiteral("trap"), QStringLiteral("walker")};
++    static const QStringList carrierJets{QStringLiteral("faxx"), QStringLiteral("vectis"), QStringLiteral("yfq42"),
++                                         QStringLiteral("fury")};
++    static const QStringList walkerJets{QStringLiteral("faxx"), QStringLiteral("f47"), QStringLiteral("x59"),
++                                        QStringLiteral("sr72"), QStringLiteral("b21"), QStringLiteral("x66"),
++                                        QStringLiteral("x57")};
++    const bool known = demos.contains(name) &&
++        (name == QStringLiteral("walker") ? walkerJets.contains(jet) : carrierJets.contains(jet));
++    if (!known) {
++        emit mgaDemoFinished(false, tr("That demo isn't one fgfs-mga knows."));
++        return;
++    }
++    if (m_inAppMode) {
++        emit mgaDemoFinished(false, tr("A demo starts its own FlightGear. Close this flight first, then start the demo from the launcher."));
++        return;
++    }
++    if (m_mgaDemoStarting)
++        return;
++    const QString exe = mgaLauncherPath();
++    if (exe.isEmpty()) {
++        emit mgaDemoFinished(false, tr("fgfs-mga isn't installed in ~/.local/bin."));
++        return;
++    }
++    m_mgaDemoStarting = true;
++    const QStringList args{QStringLiteral("demo"), name, jet};
++    // a dry run first: it fails, with fgfs-mga's own reason, if the jet or the carrier add-on is missing
++    auto* check = new QProcess(this);
++    check->setProcessChannelMode(QProcess::MergedChannels);
++    check->setProcessEnvironment(mgaToolEnvironment());
++    check->setStandardInputFile(QProcess::nullDevice());
++    connect(check, &QProcess::errorOccurred, this, [this, check](QProcess::ProcessError err) {
++        if (err != QProcess::FailedToStart)
++            return;
++        m_mgaDemoStarting = false;
++        emit mgaDemoFinished(false, tr("Couldn't start fgfs-mga."));
++        check->deleteLater();
++    });
++    connect(check, &QProcess::finished, this, [this, check, exe, args](int code, QProcess::ExitStatus status) {
++        const QString text = QString::fromUtf8(check->readAll()).trimmed();
++        check->deleteLater();
++        if (status != QProcess::NormalExit || code != 0) {
++            m_mgaDemoStarting = false;
++            QString reason = text.section(QLatin1Char('\n'), -1).trimmed();   // fgfs-mga's last line says why
++            if (reason.isEmpty())
++                reason = tr("fgfs-mga demo stopped (exit %1).").arg(code);
++            emit mgaDemoFinished(false, reason);
++            return;
++        }
++        QProcess run;
++        run.setProgram(exe);
++        run.setArguments(args);
++        run.setProcessEnvironment(mgaToolEnvironment());
++        run.setStandardInputFile(QProcess::nullDevice());
++        if (!run.startDetached()) {
++            m_mgaDemoStarting = false;
++            emit mgaDemoFinished(false, tr("Couldn't start fgfs-mga demo."));
++            return;
++        }
++        emit mgaDemoFinished(true, tr("Starting the demo. This window closes now."));
++        // close after the message has been seen; the demo's FlightGear takes a few seconds to open anyway
++        QTimer::singleShot(1500, this, &LauncherController::quit);
++    });
++    check->start(exe, args + QStringList{QStringLiteral("--dry-run")});
++}
++
++// MGA: Test sound (Settings > Sound and the Controls page).
++void LauncherController::runSoundTest()
++{
++    if (m_soundTestRunning)
++        return;
++    const QString exe = mgaLauncherPath();
++    if (exe.isEmpty()) {
++        emit soundTestFinished(false, tr("fgfs-mga isn't installed in ~/.local/bin."));
++        return;
++    }
++    m_soundTestRunning = true;
++    auto* p = new QProcess(this);
++    p->setProcessChannelMode(QProcess::MergedChannels);
++    p->setProcessEnvironment(mgaToolEnvironment());
++    p->setStandardInputFile(QProcess::nullDevice());
++    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError err) {
++        if (err != QProcess::FailedToStart)
++            return;
++        m_soundTestRunning = false;
++        emit soundTestFinished(false, tr("Couldn't start fgfs-mga."));
++        p->deleteLater();
++    });
++    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus status) {
++        const QString text = QString::fromUtf8(p->readAll()).trimmed();
++        p->deleteLater();
++        m_soundTestRunning = false;
++        const bool ok = (status == QProcess::NormalExit) && (code == 0);
++        emit soundTestFinished(ok, text.isEmpty() ? tr("fgfs-mga sound-test stopped (exit %1).").arg(code) : text);
++    });
++    p->start(exe, {QStringLiteral("sound-test")});
++}
++
+ // ---------------------------------------------------------------------------------------------
+ // MGA: Location overlay (map tiles + field info).
+ 
+diff --git a/src/GUI/LauncherController.hxx b/src/GUI/LauncherController.hxx
+index 566a144..e0dabf0 100644
+--- a/src/GUI/LauncherController.hxx
++++ b/src/GUI/LauncherController.hxx
+@@ -104,6 +104,11 @@ public:
+     Q_INVOKABLE QString selectedAircraftId() const;
+     Q_INVOKABLE qint64 controlsSavedStamp() const;
+ 
++    // MGA: Demos page and Test sound. `fgfs-mga demo NAME JET` is dry-run first; if that passes the demo
++    // starts detached and the launcher closes, so only one FlightGear runs. `fgfs-mga sound-test` plays a chime.
++    Q_INVOKABLE void startMgaDemo(QString name, QString jet);
++    Q_INVOKABLE void runSoundTest();
++
+     // MGA: Location overlay. Field info for the selected airport, and map tiles
+     // (street / topo / satellite / sectional) fetched natively and cached on disk.
+     Q_INVOKABLE QVariantMap airportFieldInfo() const;
+@@ -258,6 +263,8 @@ signals:
+     void locationSatelliteUpdated(QString station, QString imageUrl, QString loopUrl, QString region, QString error);
+     void locationDiskSatelliteUpdated(QString station, QString satellite, QString imageUrl, QString error);
+     void controlsToolFinished(QString what, bool ok, QString text);
++    void mgaDemoFinished(bool ok, QString text);
++    void soundTestFinished(bool ok, QString text);
+     void mapTileReady(QString key, QUrl fileUrl, QString error);
+     void faaChartsReady(QString ident, QString url, QString error);
+ 
+@@ -363,6 +370,8 @@ private:
+     QTimer* m_subsystemIdleTimer = nullptr;
+ 
+ 	bool m_inAppMode = false;
++    bool m_mgaDemoStarting = false;
++    bool m_soundTestRunning = false;
+ 	bool m_keepRunningInAppMode = false;
+     bool m_appModeResult = true;
+     bool m_aircraftGridMode;
+diff --git a/src/GUI/qml/Controls.qml b/src/GUI/qml/Controls.qml
+index 300dd1d..f6a1550 100644
+--- a/src/GUI/qml/Controls.qml
++++ b/src/GUI/qml/Controls.qml
+@@ -112,6 +112,32 @@ FocusScope {
+                 text: root.openMessage
+             }
+ 
++            Rectangle {
++                width: parent.width
++                height: soundColumn.implicitHeight + Style.margin * 2
++                color: Style.panelBackground
++                radius: Style.roundRadius
++                border.width: 1
++                border.color: Style.minorFrameColor
++
++                Column {
++                    id: soundColumn
++                    x: Style.margin
++                    y: Style.margin
++                    width: parent.width - Style.margin * 2
++                    spacing: Style.margin / 2
++                    Text {
++                        text: qsTr("Sound check")
++                        color: Style.baseTextColor
++                        font.bold: true
++                        font.pixelSize: Style.subHeadingFontPixelSize
++                    }
++                    SoundTest {
++                        width: parent.width
++                    }
++                }
++            }
++
+             Rectangle {
+                 width: parent.width
+                 height: checkColumn.implicitHeight + Style.margin * 2
+diff --git a/src/GUI/qml/Demos.qml b/src/GUI/qml/Demos.qml
+new file mode 100644
+index 0000000..76782f6
+--- /dev/null
++++ b/src/GUI/qml/Demos.qml
+@@ -0,0 +1,144 @@
++// MGA: Demos page. Each demo is fgfs-mga's own (fgfs-mga demo NAME JET). Picking a jet checks the demo with a
++// dry run, then starts it and closes this window, so the board never runs two FlightGears at once.
++import QtQuick 2.4
++import QtQuick.Controls 2.2
++import FlightGear 1.0
++
++FocusScope {
++    id: root
++
++    property string statusText: ""
++    property bool statusOk: true
++    property bool busy: false
++
++    readonly property var carrierJets: [
++        { id: "faxx", name: "F/A-XX" }, { id: "vectis", name: "Vectis" },
++        { id: "yfq42", name: "YFQ-42A" }, { id: "fury", name: "YFQ-44A Fury" }
++    ]
++    readonly property var walkerJets: [
++        { id: "faxx", name: "F/A-XX" }, { id: "f47", name: "F-47" }, { id: "x59", name: "X-59" },
++        { id: "sr72", name: "SR-72" }, { id: "b21", name: "B-21" }, { id: "x66", name: "X-66A" }, { id: "x57", name: "X-57" }
++    ]
++    readonly property var demos: [
++        { id: "catapult", title: qsTr("Catapult launch"), jets: carrierJets,
++          text: qsTr("On the Nimitz's catapult 1: launch bar down, run-up on the holdback, the shot, then a climb-out " +
++                     "to 1,500 ft. The ship sits in its last reported area with 15 kt of wind down the angled deck.") },
++        { id: "trap", title: qsTr("Carrier landing (trap)"), jets: carrierJets,
++          text: qsTr("1.5 nm behind the Nimitz at the jet's approach speed with 30% fuel: an automatic approach down " +
++                     "the glide slope onto the wires.") },
++        { id: "walker", title: qsTr("Pilot walk-around at KEZM"), jets: walkerJets,
++          text: qsTr("At Eastman: the pilot climbs out in the Aquila jet helmet, with an orbit view.") }
++    ]
++
++    function start(demo, jet, label) {
++        if (root.busy) return
++        root.busy = true
++        root.statusOk = true
++        root.statusText = qsTr("Checking the %1 demo in the %2…").arg(demo.title.toLowerCase()).arg(label)
++        _launcher.startMgaDemo(demo.id, jet)
++    }
++
++    Connections {
++        target: _launcher
++        function onMgaDemoFinished(ok, text) {
++            root.statusOk = ok
++            root.statusText = text
++            if (!ok) root.busy = false
++        }
++    }
++
++    Rectangle {
++        anchors.fill: parent
++        color: Style.backgroundColor
++    }
++
++    Flickable {
++        id: pageFlick
++        anchors.fill: parent
++        clip: true
++        contentWidth: width
++        contentHeight: Math.max(height + 1, pageColumn.implicitHeight + Style.margin * 2)
++        flickableDirection: Flickable.VerticalFlick
++        boundsBehavior: Flickable.StopAtBounds
++        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; interactive: true }
++
++        Column {
++            id: pageColumn
++            x: Style.inset
++            y: Style.margin
++            width: pageFlick.width - Style.inset * 2
++            spacing: Style.margin * 2
++
++            Text {
++                text: qsTr("Demos")
++                color: Style.baseTextColor
++                font.pixelSize: Style.headingFontPixelSize
++                font.bold: true
++                width: parent.width
++            }
++
++            StyledText {
++                width: parent.width
++                wrapMode: Text.WordWrap
++                text: qsTr("Pick a jet to start its demo. This window closes and the demo starts in its own " +
++                           "FlightGear. The same demos run from a terminal with fgfs-mga demo, and in flight the " +
++                           "Cosmic menu has the two carrier demos.")
++            }
++
++            StyledText {
++                id: statusLine
++                visible: root.statusText !== ""
++                width: parent.width
++                wrapMode: Text.WordWrap
++                color: root.statusOk ? Style.themeContrastLinkColor : Style.destructiveActionColor
++                text: root.statusText
++            }
++
++            Repeater {
++                model: root.demos
++                delegate: Rectangle {
++                    id: card
++                    width: pageColumn.width
++                    height: cardColumn.implicitHeight + Style.margin * 2
++                    color: Style.panelBackground
++                    radius: Style.roundRadius
++                    border.width: 1
++                    border.color: Style.minorFrameColor
++                    property var demo: modelData
++
++                    Column {
++                        id: cardColumn
++                        x: Style.margin
++                        y: Style.margin
++                        width: parent.width - Style.margin * 2
++                        spacing: Style.margin
++
++                        Text {
++                            text: card.demo.title
++                            color: Style.baseTextColor
++                            font.bold: true
++                            font.pixelSize: Style.subHeadingFontPixelSize
++                        }
++                        StyledText {
++                            width: parent.width
++                            wrapMode: Text.WordWrap
++                            text: card.demo.text
++                        }
++                        Flow {
++                            width: parent.width
++                            spacing: Style.margin
++                            Repeater {
++                                model: card.demo.jets
++                                delegate: Button {
++                                    text: modelData.name
++                                    enabled: !root.busy
++                                    onClicked: root.start(card.demo, modelData.id, modelData.name)
++                                }
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/src/GUI/qml/Launcher.qml b/src/GUI/qml/Launcher.qml
+index 51fa543..4af43c7 100644
+--- a/src/GUI/qml/Launcher.qml
++++ b/src/GUI/qml/Launcher.qml
+@@ -26,6 +26,7 @@ Item {
+ 
+         ListElement { title: qsTr("Training"); pageSource: "qrc:/qt/qml/Training.qml"; iconPath: "image://colored-icon/toolbox-aircraft"; state:"loader" }
+         ListElement { title: qsTr("Controls"); pageSource: "qrc:/qt/qml/Controls.qml"; iconPath: "image://colored-icon/toolbox-settings"; state:"loader" }
++        ListElement { title: qsTr("Demos"); pageSource: "qrc:/qt/qml/Demos.qml"; iconPath: "image://colored-icon/toolbox-fly-alt"; state:"loader" }
+         ListElement { title: qsTr("Environment"); pageSource: ""; iconPath: "image://colored-icon/toolbox-environment"; state:"environment"  }
+         ListElement { title: qsTr("Settings"); pageSource: ""; iconPath: "image://colored-icon/toolbox-settings"; state:"settings" }
+ 
+diff --git a/src/GUI/qml/Settings.qml b/src/GUI/qml/Settings.qml
+index 5f45b39..1c9070f 100644
+--- a/src/GUI/qml/Settings.qml
++++ b/src/GUI/qml/Settings.qml
+@@ -808,6 +808,9 @@ Item {
+                 settingGroup: "mgaSound"
+ 
+                 contents: [
++                    SoundTest {
++                        id: mgaSoundTest
++                    },
+                     SettingsComboBox {
+                         id: mgaSoundOn
+                         label: qsTr("Sound")
+diff --git a/src/GUI/qml/SoundTest.qml b/src/GUI/qml/SoundTest.qml
+new file mode 100644
+index 0000000..90ffed0
+--- /dev/null
++++ b/src/GUI/qml/SoundTest.qml
+@@ -0,0 +1,57 @@
++// MGA: "Test sound" for the Settings page's Sound section and the Controls page. Runs `fgfs-mga sound-test`:
++// a short chime (left, right, then both) on the output a flight uses, and shows what it played on.
++import QtQuick 2.4
++import FlightGear 1.0
++
++SettingControl {
++    id: root
++    label: qsTr("Test sound")
++    description: qsTr("Plays a short chime (left, right, then both) on the output the sim uses.")
++    keywords: ["sound", "audio", "test", "speakers", "headphones"]
++
++    property bool running: false
++    property bool lastOk: true
++    property string resultText: ""
++
++    implicitHeight: testColumn.implicitHeight
++
++    Connections {
++        target: _launcher
++        function onSoundTestFinished(ok, text) {
++            root.running = false
++            root.lastOk = ok
++            root.resultText = text
++        }
++    }
++
++    Column {
++        id: testColumn
++        width: parent.width
++        spacing: Style.margin / 2
++
++        Row {
++            spacing: Style.margin
++            Button {
++                text: root.running ? qsTr("Playing…") : qsTr("Test sound")
++                enabled: !root.running
++                onClicked: {
++                    root.running = true
++                    root.resultText = ""
++                    _launcher.runSoundTest()
++                }
++            }
++            StyledText {
++                anchors.verticalCenter: parent.verticalCenter
++                text: root.description
++            }
++        }
++
++        StyledText {
++            visible: root.resultText !== ""
++            width: parent.width
++            wrapMode: Text.WordWrap
++            color: root.lastOk ? Style.baseTextColor : Style.destructiveActionColor
++            text: root.resultText
++        }
++    }
++}
+diff --git a/src/GUI/resources.qrc b/src/GUI/resources.qrc
+index 3c8fcfc..0710aad 100644
+--- a/src/GUI/resources.qrc
++++ b/src/GUI/resources.qrc
+@@ -129,6 +129,8 @@ SPDX-License-Identifier: GPL-2.0-or-later
+         <file>qml/Summary.qml</file>
+         <file>qml/Training.qml</file>
+         <file>qml/Controls.qml</file>
++        <file>qml/Demos.qml</file>
++        <file>qml/SoundTest.qml</file>
+         <file>qml/MgaPreflight.js</file>
+         <file>qml/TabButton.qml</file>
+         <file>qml/TimeEdit.qml</file>
