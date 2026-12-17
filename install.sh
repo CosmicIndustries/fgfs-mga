@@ -218,6 +218,7 @@ for addon in mga-wxradar mga-efb; do
   case $addon in
     mga-wxradar) say "== simulated weather radar add-on (Ctrl-Y in flight)" ;;
     mga-efb)     say "== flight bag add-on (Ctrl-E in flight)" ;;
+    *)           say "== $addon add-on" ;;
   esac
   while IFS= read -r f; do
     sub="${f#"$HERE"/launcher/addons/$addon/}"

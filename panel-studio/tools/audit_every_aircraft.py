@@ -67,6 +67,16 @@ def _json_out_path(name):
     return out
 
 
+def _write_json(name, rows):
+    out = _json_out_path(name)
+    if out is None:
+        print(f"not writing {name}: give a .json file inside the current folder", file=sys.stderr)
+        return False
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(rows, indent=2))
+    return True
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("roots", nargs="+")
@@ -94,13 +104,8 @@ def main(argv=None):
     with_3d = sum(1 for r in rows if r.get("cockpit3d") != "none")
     ok_3d = sum(1 for r in rows if r.get("cockpit3d") == "ok")
     print(f"\n{len(rows)} variants; 3D cockpit opens for {ok_3d} of {with_3d} that have one; {len(fails)} failures")
-    if args.json:
-        out = _json_out_path(args.json)
-        if out is None:
-            print(f"not writing {args.json}: give a .json file inside the current folder", file=sys.stderr)
-            return 2
-        with open(out, "w", encoding="utf-8") as fh:
-            fh.write(json.dumps(rows, indent=2))
+    if args.json and not _write_json(args.json, rows):
+        return 2
     return 1 if fails else 0
 
 
