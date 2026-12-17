@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-17
+Branch `fdlas-phase1` (off `20e08ae`), not merged; waiting on a 2-minute in-sim check on the board:
+- Added `launcher/addons/mga-fdlas/`: the FDLAS recorder and landing monitor add-on. It reads the property tree only and writes FDLAS v0.1 telemetry (JSON lines, Open-FOQA schema) to `~/.fgfs/Export/fdlas/`, with a `.meta.json` sidecar. Ctrl-L / FDLAS menu shows live g and rates and the last takeoff and landing. Aircraft profiles in `config/aircraft/` (`pa28.xml`, `generic.xml`).
+- `install.sh`: new step installs the add-on to `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-fdlas/`.
+- `launcher/src/fgfs-mga` and `launcher/src/install-body.sh`: `mga-fdlas` added to the default `ADDONS` list (and `mga-carrier-live` to the commented example, which had fallen behind); `launcher/install-fgfs-mga.sh` regenerated with `launcher/build.sh`.
+- Tests: `launcher/addons/tests/test_fdlas_contract.py` (10 source checks, added to the repo-static-integrity workflow), `launcher/addons/tests/fdlas-headless-test.sh` (flies a circuit in headless FlightGear with the test-only `launcher/addons/tests/fdlas-driver/` add-on), `launcher/addons/tests/nasal-check.c` (Nasal syntax check with SimGear's parser).
+
 ## 2026-12-16
 - Added CHANGELOG.md, SYSTEM_STATE.md, DECISIONS.md and ROLLBACK.md (documentation only, no code changed).
 
