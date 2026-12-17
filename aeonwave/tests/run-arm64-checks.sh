@@ -27,25 +27,27 @@ set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_CROSSCOMPILING_EMULATOR qemu-aarch64;-L;/usr/aarch64-linux-gnu)
 CM
 
-[ -d zeroxml ] || git clone -q https://github.com/adalinbv/zeroxml.git
-[ -z "$zx_commit" ] || git -C zeroxml checkout -q "$zx_commit"
+[[ -d zeroxml ]] || git clone -q https://github.com/adalinbv/zeroxml.git
+[[ -z "$zx_commit" ]] || git -C zeroxml checkout -q "$zx_commit"
 grep -q '^#include <stdint.h>' zeroxml/src/xml.c || sed -i '1i #include <stdint.h>' zeroxml/src/xml.c   # upstream misses it
-if [ ! -f xprefix/lib64/libzeroxml.a ]; then
+if [[ ! -f xprefix/lib64/libzeroxml.a ]]; then
   cmake -S zeroxml -B zeroxml/build-a64 -DCMAKE_TOOLCHAIN_FILE="$work/aarch64.cmake" -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$work/xprefix" >/dev/null
   cmake --build zeroxml/build-a64 -j"$(nproc)" >/dev/null && cmake --install zeroxml/build-a64 >/dev/null
 fi
 
-[ -d aax ] || git clone -q https://github.com/adalinbv/aax.git
+[[ -d aax ]] || git clone -q https://github.com/adalinbv/aax.git
 git -C aax checkout -q "$commit"
 
 build() {   # build TREE
-  cmake -S "$1" -B "$1/build-a64" -DCMAKE_TOOLCHAIN_FILE="$work/aarch64.cmake" -DCMAKE_BUILD_TYPE=Release \
+  local tree="$1"
+  cmake -S "$tree" -B "$tree/build-a64" -DCMAKE_TOOLCHAIN_FILE="$work/aarch64.cmake" -DCMAKE_BUILD_TYPE=Release \
         -DXML_INCLUDE_DIR="$work/xprefix/include" -DXML_LIBRARY="$work/xprefix/lib64/libzeroxml.a" >/dev/null
-  cmake --build "$1/build-a64" -j"$(nproc)" >"$1.build.log" 2>&1 || { tail -30 "$1.build.log"; exit 1; }
+  cmake --build "$tree/build-a64" -j"$(nproc)" >"$tree.build.log" 2>&1 || { tail -30 "$tree.build.log"; exit 1; }
 }
-fresh() {   # fresh DIR: clean copy of upstream at the pinned commit
-  rm -rf "$1"; mkdir "$1"; git -C aax archive "$commit" | tar -C "$1" -xf -
+fresh() {   # fresh DIR: clean copy of upstream at the pinned commit, inside WORKDIR
+  local dir="$1"
+  rm -rf "${work:?}/$dir"; mkdir "$work/$dir"; git -C aax archive "$commit" | tar -C "$work/$dir" -xf -
 }
 
 fresh unfixed
@@ -68,5 +70,5 @@ bash "$here/run-signaltest.sh" "$work/fixed" "$work/fixed/build-a64" 2>/dev/null
 for t in testarch2d test3dmath testmatrix testc11threads; do
   if (cd "$work/fixed/build-a64/test" && timeout 600 $RUNNER "./$t" >"$work/$t.log" 2>&1); then echo "$t: ok"; else echo "$t: FAIL (see $work/$t.log)"; status=1; fi
 done
-[ $status = 0 ] && echo "ALL ARM64 CHECKS PASSED" || echo "ARM64 CHECKS FAILED"
+[[ $status = 0 ]] && echo "ALL ARM64 CHECKS PASSED" || echo "ARM64 CHECKS FAILED"
 exit $status

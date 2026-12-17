@@ -14,10 +14,24 @@ tests/testneondiff.c, which compares each NEON routine with AeonWave's plain C o
 None of these is the cause of FlightGear's silence; fmadd (aeonwave-fmadd-fix.py)
 was. Usage: aeonwave-neon64-fix.py TREE"""
 import os, sys
+
+def _inside(tree, rel):
+    """Resolve TREE/rel and refuse anything that resolves outside TREE."""
+    root = os.path.realpath(tree)
+    if not os.path.isdir(root):
+        sys.exit("not a directory: %s" % tree)
+    p = os.path.realpath(os.path.join(root, rel))
+    if os.path.commonpath([root, p]) != root or not os.path.isfile(p):
+        sys.exit("expected file missing in the tree: %s" % rel)
+    return p
+
+
+if len(sys.argv) != 2:
+    sys.exit("usage: aeonwave-neon64-fix.py TREE")
 tree = sys.argv[1]
 
 def patch(rel, pairs):
-    p = os.path.join(tree, rel)
+    p = _inside(tree, rel)
     s = open(p).read()
     for old, new, what in pairs:
         assert s.count(old) == 1, f"{rel}: anchor for {what} found {s.count(old)} times"
@@ -40,7 +54,7 @@ patch("src/software/cpu/arch2d_neon_template.c", [
 # 1b. the vector atan helper used by batch_atanps had its range-reduction masks
 #     inverted (z = ~w & x is never true) and never added y; rewrite that part to
 #     match the C version.
-p = os.path.join(tree, "src/software/cpu/arch2d_neon_template.c")
+p = _inside(tree, "src/software/cpu/arch2d_neon_template.c")
 s = open(p).read()
 a = s.find('   // w = a > tan(PI / 8)\n   float32x4_t tan_pi_8 = vdupq_n_f32(GMATH_TAN_PI_8);\n   uint32x4_t w = vcgtq_f32(abs_a, tan_pi_8);\n')
 b = s.find('   // a = (~x & a) | w\n   float32x4_t adjusted_a = vbslq_f32(x, w_final, abs_a);\n')
