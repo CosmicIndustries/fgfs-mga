@@ -90,19 +90,19 @@ def island(a, seed, box):
     comp = best
     assert comp is not None and comp.sum() > 2000, ("no island found", box)
     fill = comp.copy()
-    for c in np.where(comp.any(0))[0]:
-        r = np.where(comp[:, c])[0]; fill[r.min():r.max() + 1, c] = True
+    for c in np.nonzero(comp.any(0))[0]:
+        r = np.nonzero(comp[:, c])[0]; fill[r.min():r.max() + 1, c] = True
     rowfill = comp.copy()
-    for r in np.where(comp.any(1))[0]:
-        c = np.where(comp[r, :])[0]; rowfill[r, c.min():c.max() + 1] = True
+    for r in np.nonzero(comp.any(1))[0]:
+        c = np.nonzero(comp[r, :])[0]; rowfill[r, c.min():c.max() + 1] = True
     # row and column fill together close the flame holes without reaching into a neighbouring island
     return fill & rowfill
 
 def hull_fill(mask):
     """Fill a boolean mask to the convex hull of its pixels (monotone chain on per-row extremes)."""
     pts = []
-    for r in np.where(mask.any(1))[0]:
-        c = np.where(mask[r])[0]; pts += [(int(c.min()), int(r)), (int(c.max()), int(r))]
+    for r in np.nonzero(mask.any(1))[0]:
+        c = np.nonzero(mask[r])[0]; pts += [(int(c.min()), int(r)), (int(c.max()), int(r))]
     pts = sorted(set(pts))
     if len(pts) < 3:
         return mask
@@ -133,9 +133,9 @@ def zlin(src, out):
         h, w = mask.shape
         yy, xx = np.mgrid[0:h, 0:w]
         paint = np.broadcast_to(WHITE, sub.shape).copy()
-        cols = np.where(mask.any(0))[0]
+        cols = np.nonzero(mask.any(0))[0]
         c0, c1 = cols.min(), cols.max(); span = c1 - c0
-        if name.startswith("wing") or name.startswith("stab"):
+        if name.startswith(("wing", "stab")):
             tip = (xx < c0 + 0.12 * span) | (xx > c1 - 0.12 * span)
             paint[tip] = PURPLE
             band = ((xx >= c0 + 0.12 * span) & (xx < c0 + 0.135 * span)) | ((xx <= c1 - 0.12 * span) & (xx > c1 - 0.135 * span))
@@ -149,7 +149,7 @@ def zlin(src, out):
             paint[(d >= 16) & (d < 52)] = DPURPLE                     # cheat line
             bot = np.full(w, -1)
             for c in cols:
-                bot[c] = np.where(mask[:, c])[0].max()
+                bot[c] = np.nonzero(mask[:, c])[0].max()
             belly = yy >= (bot[None, :] - 26)
             paint[belly & (bot[None, :] >= 0) & (d > 52)] = GRAY
         if name == "spats":

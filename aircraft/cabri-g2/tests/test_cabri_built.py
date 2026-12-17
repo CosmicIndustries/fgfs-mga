@@ -8,13 +8,18 @@ def rotor(name):
 
 def test_main_rotor_matches_tcds():
     m, root = rotor("main")
-    assert m.get("diameter") == "7.20" and m.get("numblades") == "3" and m.get("rpm") == "530"
+    assert m.get("diameter") == "7.20"
+    assert m.get("numblades") == "3"
+    assert m.get("rpm") == "530"
     assert m.get("ccw") == "0"                      # clockwise seen from above
     assert root.get("mass") == "945"                # Guimbal empty weight
 
 def test_fenestron_and_pedals():
     t, _ = rotor("tail")
-    assert t.get("diameter") == "0.60" and t.get("numblades") == "7" and t.get("ny") == "1" and t.get("y") == "0.0"
+    assert t.get("diameter") == "0.60"
+    assert t.get("numblades") == "7"
+    assert t.get("ny") == "1"
+    assert t.get("y") == "0.0"
     for ci in t.iter("control-input"):
         if "rudder" in ci.get("axis"):
             assert (ci.get("dst0"), ci.get("dst1")) == ("-1.0", "1.0")
@@ -23,8 +28,10 @@ def test_power_and_fuel():
     _, root = rotor("main")
     assert root.find("rotorgear").get("max-power-engine") == "145"
     tanks = root.findall("tank")
-    assert len(tanks) == 1 and tanks[0].get("capacity") == "269"
+    assert len(tanks) == 1
+    assert tanks[0].get("capacity") == "269"
 
 def test_set_file_includes_r22():
     s = open(os.path.join(B, "Cabri-G2-set.xml")).read()
-    assert 'include="R22-set.xml"' in s and "<aero>Cabri-G2</aero>" in s
+    assert 'include="R22-set.xml"' in s
+    assert "<aero>Cabri-G2</aero>" in s
