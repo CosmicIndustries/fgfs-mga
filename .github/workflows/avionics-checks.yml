@@ -1,6 +1,7 @@
 name: Avionics checks
 
-# Seminole two-engine strip, simulated weather radar, flight bag and Panel Studio cockpit profiles (2026-12-17).
+# Seminole two-engine strip, simulated weather radar, flight bag and Panel Studio cockpit profiles (2026-12-17),
+# G1000 NXi features, GTN-style nav/com and ag lightbar (avionics round 2, 2026-12-17).
 on:
   push:
     branches: [main]
@@ -37,7 +38,17 @@ jobs:
             aircraft/fleet-round/tools/round4/twin-eis/twin-eis-check/addon-main.nas \
             launcher/addons/mga-wxradar/addon-main.nas launcher/addons/mga-wxradar/Nasal/*.nas \
             launcher/addons/mga-efb/addon-main.nas \
-            launcher/addons/tests/wxradar-xcheck/addon-main.nas launcher/addons/tests/efb-check/addon-main.nas
+            launcher/addons/tests/wxradar-xcheck/addon-main.nas launcher/addons/tests/efb-check/addon-main.nas \
+            aircraft/fleet-round/tools/round5/nxi/CosmicNXi.nas \
+            launcher/addons/mga-gtn/addon-main.nas launcher/addons/mga-lightbar/addon-main.nas \
+            launcher/addons/tests/avionics2-check/addon-main.nas
+
+      - name: NXi copies match their source
+        run: |
+          cmp aircraft/fleet-round/tools/round5/nxi/CosmicNXi.nas aircraft/fleet-round/built/PA28/Models/Cosmic-G500/CosmicNXi.nas
+          cmp aircraft/fleet-round/tools/round5/nxi/CosmicNXi.nas aircraft/fleet-round/built/SenecaII/Models/Cosmic-G500/CosmicNXi.nas
+          cmp aircraft/fleet-round/tools/round3/g500/glass.nas aircraft/fleet-round/built/PA28/Models/Cosmic-G500/glass.nas
+          cmp aircraft/fleet-round/tools/round3/g500/glass.nas aircraft/fleet-round/built/SenecaII/Models/Cosmic-G500/glass.nas
 
       - name: Seminole two-engine strip static checks
         run: NASAL_CHECK=/tmp/nasal-check python3 aircraft/fleet-round/tools/round4/twin-eis/test_twin_eis.py

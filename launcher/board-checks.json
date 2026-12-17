@@ -199,6 +199,53 @@
         "Career > Call off the hunt ends it with no pay. Your career stays on; Career > Pause career turns it off"
       ],
       "from": "career mode"
+    },
+    {
+      "id": "archer-nxi",
+      "rev": 1,
+      "title": "Archer TX: G1000 NXi features",
+      "args": [
+        "archer",
+        "fast"
+      ],
+      "look": [
+        "PFD softkeys show MAP/HSI (not INSET); MAP/HSI > LAYOUT > HSI MAP puts the map inside the compass rose",
+        "The range knob changes the range shown in the lower right of the HSI",
+        "Takeoff roll: 3000 / 2000 / 1000 FT REMAINING shows above the HSI",
+        "Tune a tower on COM1: its name shows under the radio frequencies",
+        "Ctrl-E flight bag: each tab opens its own page; a NEAREST row opens that airport"
+      ],
+      "from": "avionics round 2 (G1000 NXi features, flight bag fix)"
+    },
+    {
+      "id": "arrow-gtn",
+      "rev": 1,
+      "title": "Arrow: GTN-style GPS nav/com",
+      "args": [
+        "arrow"
+      ],
+      "look": [
+        "GTN menu > Show / hide opens the nav/com window",
+        "Click the COM standby, type 120.00, ENTER, then swap: COM1 active is 120.00",
+        "DIRECT-TO KMCN, ACTIVATE: the map shows the route line and the HSI follows (CDI: GPS)",
+        "NEAREST lists airports; clicking one goes direct to it"
+      ],
+      "from": "avionics round 2 (mga-gtn)"
+    },
+    {
+      "id": "at502b-lightbar",
+      "rev": 1,
+      "title": "AT-502B: swath guidance lightbar",
+      "args": [
+        "at502b"
+      ],
+      "look": [
+        "The lightbar opens by itself at the top of the screen",
+        "In the air: click A/B on the lightbar to mark A, fly straight 30 s, click A/B again to mark B",
+        "Turn around: the bar shows SW 2 and leads you one swath width over (fly toward the lights)",
+        "Spray on: SPRAY ON shows green"
+      ],
+      "from": "avionics round 2 (mga-lightbar)"
     }
   ]
 }

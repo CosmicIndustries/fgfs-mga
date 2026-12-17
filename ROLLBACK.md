@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before avionics round 2 (fgfs-mga 1.7.0) | `aee06df` | `main` before the NXi features, `mga-gtn`, `mga-lightbar` and the flight bag fix |
 | Before career mode | `aee06df` | `main` before `mga-career`, `--career`/`--bigfoot` and the `career-bigfoot` check |
 | Before the board check fixes | `dba2c47` | `main` with the Board window, before the Cosmic-G500 folder copy, the G1000 publisher fallback, satellite tips and the reworked checks |
 | Before the scenery round (KEZM airport data) | `d120117` | `main` with the Board window and its fixes, before `world/airports` and `--ramp` |
@@ -25,6 +26,10 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
 | 2026-12-10 checkpoint | `e21dff0` | Carrier respawn fix |
 
+## Undo avionics round 2 (fgfs-mga 1.7.0)
+- In the repo: `git revert -m 1 <merge commit>` (or revert the branch's commits), then `bash launcher/build.sh`.
+- On the board: `bash install.sh --undo`; put back the `~/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-YYYYMMDD` folder the Board window made (or just delete `CosmicNXi.nas` there and put back that folder's `glass.nas`). Remove `mga-gtn mga-lightbar` from a user `ADDONS=` line. The Seminole: copy `glass.nas` back from `SenecaII.bak-YYYYMMDD`.
+- Turn off only the NXi features: set `<nxi type="bool">false</nxi>` under `cosmic/glass` in the aircraft's set file.
 ## Undo the scenery round (KEZM airport data)
 - In the repo: `git revert` the two commits "KEZM ground network, ramp starts and real tower/ground radios" and "Board check for the KEZM ramp start", then `bash launcher/build.sh`; or go back to `d120117`.
 - On the board: delete `~/.fgfs/fgfs-mga-scenery` (or `bash install.sh --undo`); fgfs-mga then leaves it out and FlightGear goes back to fgdata's KEZM (it rebuilds its navigation cache once).

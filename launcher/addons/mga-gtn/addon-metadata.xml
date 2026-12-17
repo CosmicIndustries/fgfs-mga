@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-gtn: touchscreen GPS nav/com that works like a GTN 650/750 (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-gtn</identifier>
+        <name type="string">MGA GPS nav/com (GTN-style)</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">A click-to-use GPS nav/com laid out like a GTN 650/750: radios, map, flight plan, Direct-To, nearest.</short-description>
+        <long-description type="string">MGA's Arrows fly with a Garmin GTN 650/750. FlightGear has no GTN, and Garmin's software and artwork cannot be used, so this is an independent design that does the same jobs with FlightGear's own radios, GPS and route manager: COM1/NAV1 active and standby with swap and typed tuning, a heading-up moving map, the flight plan legs, Direct-To by identifier, nearest airports, and the CDI source (GPS or VLOC). It is a training aid, not Garmin software.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">avionics</tag>
+            <tag type="string">training</tag>
+        </tags>
+    </addon>
+</PropertyList>

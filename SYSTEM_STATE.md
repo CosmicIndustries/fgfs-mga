@@ -1,6 +1,6 @@
 # System state
 
-_Last updated 2026-12-18 (career mode and the Bigfoot hunt, add-on `mga-career`)._
+_Last updated 2026-12-18 (fgfs-mga 1.7.0, avionics round 2 on branch `avionics-round2`, draft PR)._
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `c7ea0cb` (cloud test bench). Earlier: `82f0353` (launcher round), `20e08ae` (docs files), `603ec5f` (2026-12-13).
@@ -17,6 +17,7 @@ _Last updated 2026-12-18 (career mode and the Bigfoot hunt, add-on `mga-career`)
 - `aircraft/` fleet aircraft and add-ons (`aircraft/liveries/` MGA paint for FGAddon stand-ins, `aircraft/cabri-g2/` Cabri G2 on the R22); `world/` scenery planning tools; `engen/` engine sound tools; `ffb-driver/`, `aeonwave/`, `audio-fix/`, `simgear/`, `flightgear-2024.1.7/` build and patch material; `tests/`.
 
 ## Open work
+- Avionics round 2 (branch `avionics-round2`, draft PR): board steps after merge: Board window > Update from GitHub (copies the Cosmic-G500 folder, CosmicNXi.nas included), then the 2-minute checks `archer-nxi`, `arrow-gtn`, `at502b-lightbar`. Not built yet: approaches/procedures on the GTN and NXi, NXi VSD terrain profile, SurfaceWatch, the GTN as a 3D screen in the Arrow panel (it is a window), lightbar coverage map. Arrow does not load on the cloud bench (FGAddon PA28 r21935 lacks `pa28-engine-180`); check the board's PA28 has it.
 - Career mode (2026-12-18): `mga-career` 0.1.0 (ledger, Hobbs rental, hangar and house, Bigfoot photo hunt). Board step: Update in the Board window, then the `career-bigfoot` check. Next in package 8: dogfights (biplanes, everyone parachutes) and competitions.
 - Scenery round (2026-12-17): KEZM ground network, ramp spots and tower/ground frequencies in `world/airports`, installed to `~/.fgfs/fgfs-mga-scenery`; `fgfs-mga --ramp`. Board step: Update in the Board window, then the `kezm-ramp` check. Forest canopy tools on draft PR #16 (bench loads them; not yet seen drawn). World streaming beyond FlightGear's own tiles not started.
 - Board checks of 2026-12-17 (first results, `dba2c47`): 6 pass (Warrior lesson, Seminole NXi, Zlin, 182S, Arrow horn, 4x AA frame rate). Reworked after the user's results: Cabri hover (helper flies it), night sky (evening, tips), R22 lesson (opens only), Macon ILS (radios set); fly those four again after the next Board update. The Archer G1000 went dark after the 1.6.0 Board update (missing `GenericEISPublisher-PA28.nas`); the next Board update copies the folder.
