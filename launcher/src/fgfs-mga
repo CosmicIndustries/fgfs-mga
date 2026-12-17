@@ -34,6 +34,9 @@
 #   fgfs-mga scenery-audit          (was fgfs-mga-scenery-fleet-audit)
 #   fgfs-mga aeonwave-test          (was aeonwave-output-test)
 #   fgfs-mga sound-test [-n]        play a test chime (left, right, then both) on the output a flight uses
+#   fgfs-mga trainer [garmin] [-n]  open Panel Studio's Panel Trainer on its own (instrument courses, or
+#                                   the Garmin avionics trainer); finds Panel Studio in PANEL_STUDIO,
+#                                   ~/builds/fgfs-mga-repo/panel-studio, next to this launcher, or ~/Downloads
 #   fgfs-mga controls [gui|wizard|check|scan|test|show|defaults|bind JOB]  stick setup, sensitivity, curves
 #   fgfs-mga ffb [test|show]        force feedback bridge for the Evo Force (strengths: controls gui)
 #
@@ -585,6 +588,36 @@ with wave.open(sys.argv[1], 'wb') as w:
     w.writeframes(data)
 PY
 }
+# fgfs-mga trainer: Panel Studio straight into Panel Trainer (Panel Studio's --page). It only starts
+# Panel Studio's own run.sh; when Panel Studio's .venv is missing it says how to make it and installs nothing.
+find_panel_studio() {
+  local d here
+  here="$(cd "$(dirname "$(readlink -f "$0")")" 2>/dev/null && pwd)"
+  for d in "${PANEL_STUDIO:-}" "$HOME/builds/fgfs-mga-repo/panel-studio" "$here/../../panel-studio" \
+           "$HOME/Downloads/panel-studio" "$HOME"/Downloads/panel-studio-*; do
+    [[ -n "$d" && -f "$d/main.py" && -f "$d/run.sh" ]] && grep -q -- '--page' "$d/main.py" && { (cd "$d" && pwd); return 0; }
+  done
+  return 1
+}
+do_trainer() {
+  local dry=0 page=trainer a dir
+  for a in "$@"; do
+    case "$a" in
+      -n|--dry-run) dry=1 ;;
+      garmin|g1000|avionics) page=garmin ;;
+      instruments|lessons|courses) page=trainer ;;
+      *) die "trainer takes garmin, instruments or --dry-run" ;;
+    esac
+  done
+  dir="$(find_panel_studio)" || die "Panel Studio with Panel Trainer (--page) not found; set PANEL_STUDIO to its folder"
+  if [[ ! -x "$dir/.venv/bin/python" ]]; then
+    die "Panel Studio's .venv is missing in $dir: run ./install.sh there once, then fgfs-mga trainer"
+  fi
+  if (( dry )); then say "would open Panel Trainer ($page) with $dir/run.sh --page $page"; return 0; fi
+  say "opening Panel Trainer ($page) from $dir"
+  exec bash "$dir/run.sh" --page "$page"
+}
+
 do_sound_test() {
   local dry=0 a player="" target="" wav info desc="" mute="" vol=""
   for a in "$@"; do
@@ -815,6 +848,7 @@ case "${1:-}" in
   raw)     shift; MODE=raw ;;
   demo|demos) shift; do_demo "$@" ;;
   sound-test|soundtest|test-sound) shift; do_sound_test "$@"; exit 0 ;;
+  trainer|panel-trainer) shift; do_trainer "$@"; exit 0 ;;
   carrier) shift; do_carrier "$@" ;;
   gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test)
            DRY=0; t="$1"; shift

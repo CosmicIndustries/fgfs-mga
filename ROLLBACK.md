@@ -7,6 +7,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
 | Before the 2026-12-17 cloud test bench | `82f0353` | `main` before `tests/bench/` and `bench-checks.yml` |
 | Before the training lessons | `c7ea0cb` | `main` before `mga-lessons` and fgfs-mga 1.5.0 |
+| Before Panel Trainer on its own | `0d46bf8` | `training-lessons` before `--page` and `fgfs-mga trainer`; revert that one commit to drop only this |
 | Before the 2026-12-17 launcher round | `20e08ae` | `main` before Panel Studio and the launcher sound test / Demos patch |
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |

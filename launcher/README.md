@@ -101,6 +101,7 @@ See `addons/mga-lessons/README.md`.
 ## 1.4.0 (Dec 17): sound test, Demos page and Test sound button
 
 - `fgfs-mga sound-test` plays a short chime (left, right, then both) on the output a flight uses, with the same routing past a virtual-surround sink, frozen-output reset and codec unmute, then says which output it played on and whether that output is muted or very quiet. `-n` shows what it would do. If the chime plays and the sim is silent, try `fgfs-mga aeonwave-test`.
+- `fgfs-mga trainer` opens Panel Studio straight into Panel Trainer, by itself; `fgfs-mga trainer garmin` opens its Garmin trainer. It looks for Panel Studio in `PANEL_STUDIO`, `~/builds/fgfs-mga-repo/panel-studio`, next to the launcher, then `~/Downloads/panel-studio*`. Run Panel Studio's `./install.sh` once first; `trainer` never installs anything. `-n` shows what it would do.
 - `fgfs-mga --help` shows every option again (it stopped partway through the list).
 - Launcher window (`flightgear-2024.1.7/flightgear-launcher-demos-sound-test.patch`, rebuild `fgfs` to get it):
   - **Demos** page: catapult, trap and walker, one button per jet. A click checks the demo with a dry run, then starts it and closes the launcher so only one FlightGear runs. If the check fails, the reason shows and nothing starts.
