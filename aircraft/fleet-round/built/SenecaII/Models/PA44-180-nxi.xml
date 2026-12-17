@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!-- Piper PA-44-180 Seminole with a Garmin G1000 NXi-style panel. Cosmic Industries, 2026-12-17.
+     Piper's current factory Seminole has a G1000 NXi: PFD in front of the pilot, MFD in the middle of the panel,
+     engine indication on the MFD, radios inside the G1000. This is the MGA Seminole model (PA44-180.xml) with:
+     - the FG1000 MFD (GDU 1040, device 2) in the centre stack, where the Seneca's radios were;
+     - the Seneca's separate radio heads hidden (COM/NAV are tuned on the FG1000 now);
+     - the Seneca's steam engine gauges hidden, because the MFD's two-engine strip shows them.
+     The copilot's attitude indicator and altimeter stay as standbys. FlightGear has no real G1000 NXi; this is the
+     FG1000 with an original two-engine strip (Models/Cosmic-TwinEIS), not Garmin's software. -->
+<PropertyList include="PA44-180.xml">
+
+	<!-- radio stack: GMA 340, two KX 165, KR 87, GPS 155, GTX 330, KA 51B slaving meter, DME, panel registration -->
+	<model n="11"><condition><false/></condition></model>
+	<model n="12"><condition><false/></condition></model>
+	<model n="13"><condition><false/></condition></model>
+	<model n="14"><condition><false/></condition></model>
+	<model n="15"><condition><false/></condition></model>
+	<model n="16"><condition><false/></condition></model>
+	<model n="17"><condition><false/></condition></model>
+	<model n="18"><condition><false/></condition></model>
+	<model n="26"><condition><false/></condition></model>
+
+	<!-- engine gauges: fuel/oil/amps L and R, EGT L and R, vacuum, manifold pressure, RPM L and R, fuel flow -->
+	<model n="5"><condition><false/></condition></model>
+	<model n="6"><condition><false/></condition></model>
+	<model n="7"><condition><false/></condition></model>
+	<model n="8"><condition><false/></condition></model>
+	<model n="9"><condition><false/></condition></model>
+	<model n="43"><condition><false/></condition></model>
+	<model n="44"><condition><false/></condition></model>
+	<model n="45"><condition><false/></condition></model>
+	<model n="46"><condition><false/></condition></model>
+
+	<model n="62">
+		<name>CosmicG1000MFD</name>
+		<path>Aircraft/SenecaII/Models/Cosmic-G500/gdu2-seminole.xml</path>
+		<offsets><x-m>-1.898</x-m><y-m>0.035</y-m><z-m>1.505</z-m></offsets>
+	</model>
+
+</PropertyList>

@@ -7,6 +7,7 @@ They are sized from published specs and tuned to book numbers, not detailed repl
 |---|---|---|---|
 | `arrow` | Piper Arrow (PA-28R-201) | `PA28/PA28R-201` | JSBSim, PA28 FDM + IO-360 200 hp, constant-speed prop, retractable gear |
 | `seminole` | Piper Seminole (PA-44-180) | `SenecaII/PA44-180` | JSBSim, Seneca FDM resized + O-360 180 hp x2, T-tail overlay |
+| `seminole-nxi` | Seminole with a G1000 NXi-style panel and two-engine strip (2026-12-17) | `SenecaII/PA44-180-nxi` | as `seminole` |
 | `decathlon` | American Champion 8KCAB Decathlon | `Cosmic-Decathlon/decathlon` | YASim, 180 hp, constant-speed |
 | `citabria` | American Champion 7ECA Citabria (MGA N701HG) | `Cosmic-Citabria/citabria` | YASim, 115 hp, fixed pitch |
 | `archer` | Piper Archer TX (PA-28-181), MGA G1000 panel | `PA28/PA28-181-MGA` | JSBSim, PA28 package 180 hp FDM |
@@ -271,3 +272,32 @@ Build and install: `tools/round4/make_round4.py OUT` writes ag.nas, spray-fx.xml
 ## Project migration radar
 
 See [MIGRATION-RADAR.md](docs/MIGRATION-RADAR.md) for the cross-workstream status of the FlightGear/SimGear audit, fleet FDMs, avionics, weather, board safety, audio/FFB and wildlife engineering.
+
+## Seminole G1000 NXi variant and two-engine strip (2026-12-17)
+
+`seminole-nxi` (`SenecaII/PA44-180-nxi`) is MGA's Seminole airframe and flight model with the panel of Piper's
+current factory Seminole: FG1000 PFD in front of the pilot and MFD in the centre stack (77%), the Seneca's radio
+heads and steam engine gauges hidden. MGA's own `seminole` (G500 stand-in, PFD only) is unchanged: its PFD fills
+the old six-pack hole, so there is no room for an engine strip beside it.
+
+The MFD's left strip shows both engines side by side (`src/twin-eis/`, built copy in
+`built/SenecaII/Models/Cosmic-TwinEIS/`): RPM, manifold pressure, fuel flow, oil pressure and temperature, CHT, EGT,
+fuel per wing tank, bus volts and each alternator's current. Each line has a scale with the left engine's pointer
+above and the right engine's below, and both readings in figures; a reading turns yellow or red in a caution or red
+band. Limits are the Lycoming O-360 ones (2700 RPM, oil 25/60-90/100 psi, oil 245 F, CHT 500 F); manifold
+pressure, EGT and volts get no band because none is published. Original layout drawn with the Canvas API.
+
+- `CosmicTwinEISPublisher.nas` replaces the stock one-engine publisher (it is stopped) and sends one record per
+  engine, read from the same properties the Seneca's own gauges read. Fuel is each tank's level (the airplane has
+  senders), not a totalizer. The Seneca electrical model gives charging current as negative; it is turned round.
+- `glass.nas` (`tools/round3/g500/`, copied to both packages) starts it when `/cosmic/glass/eis` is `twin`.
+  The SenecaII copy was older than the source (no mipmapped screens); it now matches.
+- Cloud test (FlightGear 2020.3.18, FGAddon SenecaII of 2019, Xvfb): both engines read on their own; with the
+  right mixture cut the right column shows 0 RPM, 0.0 gph, 0 psi in red, ambient manifold pressure and a
+  discharging alternator while the left runs on. `tools/round4/twin-eis/run-cloud-test.sh`, static checks in
+  `test_twin_eis.py` (CI). Not yet on the ROCK 5B+.
+- Found while testing, not changed: in the cloud setup the Seminole's flight model (both `seminole` and
+  `seminole-nxi`) goes to NaN about 14 s after an in-air start at 4,000 ft and 120 kt. Ground starts are fine.
+  Worth checking on the board with 2024.1.7 and the board's SenecaII package.
+- Board install: copy `built/SenecaII/*` over `~/.fgfs/Aircraft/SenecaII/` and `built/PA28/Models/Cosmic-G500/glass.nas`
+  over the PA28 copy (`cp -rn` keeps the old `glass.nas`), then `fgfs-mga seminole-nxi fast`.

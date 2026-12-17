@@ -42,6 +42,8 @@ S = {
               "rudder": {"deadzone": 0.06, "sensitivity": 1.0, "split": True},
               "throttle": {"smooth": 0.18}},
 }
+# 2026-12-17: the Seminole G1000 NXi variant flies the same airframe, so it gets the same scheme.
+S["PA44-180-nxi"] = S["PA44-180"]
 mp = m.load_map()
 for ac, jobs in S.items():
     mp.setdefault("shapes", {})[ac] = jobs

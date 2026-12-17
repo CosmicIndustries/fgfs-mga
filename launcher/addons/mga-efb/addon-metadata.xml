@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-efb: electronic flight bag in the sim (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-efb</identifier>
+        <name type="string">MGA flight bag</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">Tablet window with nearest airports, airport details, nav log, weather, fuel and a flight timer.</short-description>
+        <long-description type="string">Ctrl-E opens a flight bag like the tablet a pilot carries: nearest airports, runways and frequencies, the nav log of the route in the Route Manager, the weather the sim is flying in, fuel per tank and the flight model's weight, and a flight timer with lift-off and landing times. It reads FlightGear's own data and changes nothing.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">efb</tag>
+            <tag type="string">training</tag>
+        </tags>
+    </addon>
+</PropertyList>

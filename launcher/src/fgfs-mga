@@ -41,8 +41,8 @@
 #
 # Words can come in any order:  fgfs-mga seminole fast   =   fgfs-mga fast seminole
 #
-# Aircraft: warrior archer archer-trainer arrow seminole seneca cabri r22 r44 citabria decathlon zlin
-#           c182 c182rg pa18 c337 dromader agcat at502b at802 an2   (or any aircraft id, e.g. c172p)
+# Aircraft: warrior archer archer-trainer arrow seminole seminole-nxi seneca cabri r22 r44 citabria decathlon
+#           zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2   (or any aircraft id, e.g. c172p)
 # Presets:  fast balanced training high   (default: balanced)
 #           also accepted: low performance medium visual quality ultra lesson
 #
@@ -107,7 +107,7 @@ ADDON_ROOT=""                       # old setting; if set, the only add-on folde
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
 # mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
-ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas"
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -153,7 +153,7 @@ if [[ -z "$FG_SCENERY_DIRS" ]]; then
 fi
 
 PRESETS="fast balanced training high"
-FLEET_NAMES="warrior archer archer-trainer arrow seminole seneca cabri r22 r44 citabria decathlon zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2"
+FLEET_NAMES="warrior archer archer-trainer arrow seminole seminole-nxi seneca cabri r22 r44 citabria decathlon zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2"
 
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'fgfs-mga: %s\n' "$*" >&2; }
@@ -168,6 +168,7 @@ fleet_map() {
     archer-trainer|archertrainer|trainer) echo "PA28 PA28-181-MGA-trainer" ;;
     arrow|pa28r)             echo "PA28 PA28R-201" ;;
     seminole|pa44)           echo "SenecaII PA44-180" ;;
+    seminole-nxi|pa44-nxi)   echo "SenecaII PA44-180-nxi" ;;
     seneca)                  echo "SenecaII SenecaII" ;;
     cabri|r22)               echo "R22 R22" ;;
     r44)                     echo "R44 raven" ;;

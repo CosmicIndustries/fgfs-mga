@@ -40,6 +40,20 @@ The board's Desktop Commander budget is spent and every NEON bug so far showed u
 
 ## 2026-12-17: Arrow gear horn uses a synthesised tone at the POH beep rate
 No free recording of the Piper gear horn was found. The 90 beeps a minute comes from the Piper POH; the 2.9 kHz tone is an assumption (a typical panel piezo horn) and can be swapped for a recording later. The horn follows the FDM's existing `systems/gear/warning-horn`, so the trigger logic stays in one place.
+## 2026-12-17: the two-engine strip goes on a new Seminole NXi variant, not on MGA's G500 Seminole
+MGA's Seminole G500 stand-in fills the old six-pack hole; there is no room for an engine strip beside it without changing the panel the students actually fly. Piper's current factory Seminole has a G1000 NXi with the engine strip on the MFD, so `seminole-nxi` uses FlightGear's FG1000 PFD and MFD the way that airplane does, and `seminole` stays as it was.
+
+## 2026-12-17: the twin strip takes the stock publisher's place and drops its fuel totalizer
+The stock FG1000 publisher sends one engine and its fuel page subtracts engine 0's flow from every tank. The twin publisher sends one record per engine and reads each wing tank's own level, which is what the airplane's senders show. Only one engine feed runs at a time (the stock one is stopped), and the page ignores any one-engine record.
+
+## 2026-12-17: no colour band without a published limit
+The strip colours only limits from the engine's published numbers (Lycoming O-360). Manifold pressure, EGT and bus volts have no band, rather than an invented one.
+
+## 2026-12-17: the in-sim radar uses the Python reference's maths and only instructor cells
+`mga-wxradar` ports `aircraft/weather/radar.py` line by line and is checked against it gate by gate, so the cockpit picture and the training reference agree. It never turns FlightGear's clouds or `rain-norm` into echoes (same rule as the reference), says SIMULATED on every screen, and is a window, because most MGA trainers have no onboard radar.
+
+## 2026-12-17: Garmin families are layout and capability profiles, not copied screens
+G3000-, G2000- and AXIS-style entries in Panel Studio describe what each family does, with the public pages they come from, so a cockpit can be checked (for example AXIS has no onboard radar). No Garmin software, artwork or trade dress is copied, and the FG1000 is not called a real G1000 NXi.
 
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
