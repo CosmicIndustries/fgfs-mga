@@ -39,7 +39,7 @@ _Last updated 2026-12-17._
 - Fleet aircraft still without a checklist of their own: Cosmic Citabria, Decathlon, AT-502B, AT-802; R44 not checked. The MGA Archer and Arrow use the PA28 package's Warrior list, the PA44-180 the Seneca II's.
 - Many feature branches remain on the remote (for example `ag-round4`, `f22-round`, `supersonic`, `cockpits-r5`); which are still needed is not recorded **(inferred: several are merged or superseded)**.
 
-- Sky round 2 (branch `sky-round2`, draft PR): satellites and the high-altitude globe tested on the cloud bench only; board check (2 minutes, through `fgfs-mga`, at night with live elements) still to do. Fly-through clouds and better wind from the same package are not started. Daylight stars need a SimGear patch.
+- Sky round 2 (branch `sky-round2`, draft PR): satellites and the high-altitude globe tested on the cloud bench only; board check (2 minutes, through `fgfs-mga`, at night with live elements) still to do. NOAA winds aloft added on the same branch, tested on the cloud bench with saved made-up bulletins only (aviationweather.gov is not reachable from the sandbox); the live fetch is first tried on the board. Fly-through clouds from the same package are not started. Daylight stars need a SimGear patch.
 
 ## Board notes
 - The board clone at `~/builds/fgfs-mga-repo` may carry local commits that are not on `main`; push other work from a worktree based on `origin/main`.
