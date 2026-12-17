@@ -1,0 +1,86 @@
+# Rollback
+
+Pick the point to return to, then either revert (keeps history, safe on a shared `main`) or check out a branch at that point.
+
+| Point | Commit | What it is |
+|---|---|---|
+| Before the Board window (fgfs-mga 1.6.0) | `9538290` | `main` after the 2026-12-17 merge, before `fgfs-mga board` |
+| Before the 2026-12-17 merge of PRs #17 to #24 | `c7ea0cb` | `main` with the cloud test bench, before FDLAS, sound fixes, strict jet tests, checklists and logbook, avionics, fleet round 4, sky round 2 and training lessons |
+| Before the FDLAS add-on (branch `fdlas-phase1`) | `20e08ae` | Docs-files commit on `main` |
+| Before the strict jet criteria | `82f0353` | `main` before PR #19 (`test/strict-jet-criteria`); reverting PR #19's merge restores the old jet checks |
+| Before checklists and student logbook | parent of the `checklists-logbook` merge (or close the draft PR) | Removes the seven written checklists, run-time tie pruning, `mga-logbook`, `--pilot` and `fgfs-mga logbook` |
+| Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
+| Before fleet round 4 | `c7ea0cb` | `main` after the cloud test bench, before liveries, Cabri G2 and launcher 1.4.1 |
+| Before the 2026-12-17 cloud test bench | `82f0353` | `main` before `tests/bench/` and `bench-checks.yml` |
+| Before the 2026-12-17 sound round | `82f0353` | `main` with Launcher 1.4.0, before the AeonWave NEON/signal fixes and the Arrow horn |
+| Before the 2026-12-17 avionics round | `c7ea0cb` | `main` before the Seminole NXi, radar, flight bag and Panel Studio 0.5.23 (branch `avionics-round`) |
+| Before the training lessons | `c7ea0cb` | `main` before `mga-lessons` and fgfs-mga 1.5.0 |
+| Before Panel Trainer on its own | `0d46bf8` | `training-lessons` before `--page` and `fgfs-mga trainer`; revert that one commit to drop only this |
+| Before the ILS lesson | `285fa80` | `training-lessons` before `warrior-ils-kmcn` and the approach lesson type; revert that one commit to drop only this |
+| Before the 2026-12-17 launcher round | `20e08ae` | `main` before Panel Studio and the launcher sound test / Demos patch |
+| End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
+| Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
+| 2026-12-10 checkpoint | `e21dff0` | Carrier respawn fix |
+
+## Undo the Board window (fgfs-mga 1.6.0)
+- In the repo: `git revert <commit>` (the commit "fgfs-mga 1.6.0: Board window"), then `bash launcher/build.sh`.
+- On the board: `bash install.sh --undo` puts back the launcher and tools the last install replaced; the menu entry's backup is in that install's `desktop/` folder. What an Update did: `git -C ~/builds/fgfs-mga-repo switch -c before-update <undo point it printed>`, the `.bak-YYYYMMDD` copies next to `SenecaII`, `glass.nas` and the config, and each aircraft installer's `--undo`. Check results: `fgfs-mga board reset` (keeps a `.bak` of the results).
+
+## Undo the 2026-12-17 merge of PRs #17 to #24
+- One PR only: `git revert -m 1 <merge commit>` (find it with `git log --merges --oneline c7ea0cb..main`; each is named "Merge branch '<branch>' into main"), then `bash launcher/build.sh` if it touched `launcher/`, commit, and on the board pull and rerun `bash install.sh`. Reverting #20 or #21/#22 also needs the merge fix `98e7a65` reverted, or the checklist test fails.
+- All of it: `git revert -m 1 <newest merge>` and so on back to the first, or `git revert --no-commit c7ea0cb..main` then one commit. A reset to `c7ea0cb` and force-push rewrites shared history and needs the owner's explicit OK.
+- On the board: `bash install.sh --undo` puts back what the last install replaced; `bash aircraft/cabri-g2/install-cabri.sh --undo`, `bash aircraft/liveries/install-mga-liveries.sh --undo` and `bash aircraft/real-sounds/install.sh --undo` undo those installers.
+
+## Undo a single merged PR
+The PRs were squash-merged, so each is one commit:
+```
+git revert <commit>   # #12 5b2ed52, #13 dbc44c9, #14 bc5e8eb
+```
+
+## Undo the 2026-12-17 launcher round
+- Launcher sound test and Demos patch (one commit): `git revert <commit>` (the commit after the Panel Studio merge).
+- Panel Studio merge: `git revert -m 1 <merge commit>` (keeps the branch history; `panel-studio/` is removed from `main`).
+- On the board: reinstall the older launcher with `bash launcher/install-fgfs-mga.sh --undo` (one undo step per install). If the FlightGear patch was applied, `patch -R -p1 < flightgear-2024.1.7/flightgear-launcher-demos-sound-test.patch` in the source tree and rebuild.
+
+## Undo the 2026-12-17 cloud test bench
+One commit adds `tests/bench/`, `.github/workflows/bench-checks.yml` and these doc entries: `git revert <commit>`. Nothing on the board uses it. To remove a bench from a cloud machine, delete `~/fgbench` (or the `BENCH` folder); apt packages it installed stay.
+## Undo the 2026-12-17 sound round
+- In the repo: `git revert <commit>` of the sound-round commit (one commit).
+- Board libaax: `aeonwave-fixed-build.sh` now saves the library it replaces as `libaax.so.4.0.0.before-<time>` in `~/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu/`; copy that back over `libaax.so.4.0.0` to undo. The previous build tree is kept as `~/builds/aeonwave-fixed.backup.*/original`. Plain `fgfs-mga` (OpenAL build) does not use libaax at all.
+- Arrow horn: `bash aircraft/real-sounds/install.sh --undo` restores the Arrow's previous sound setup.
+
+## Undo the 2026-12-17 avionics round
+- Not merged: close draft PR and leave `main` as it is. If merged: `git revert -m 1 <merge commit>`.
+- On the board: delete `~/.fgfs/Aircraft/SenecaII/PA44-180-nxi-set.xml`, `Models/PA44-180-nxi.xml`, `Models/Cosmic-G500/gdu2-seminole.xml` and `Models/Cosmic-TwinEIS/`; put back the older `glass.nas` copies if wanted (`git show c7ea0cb:aircraft/fleet-round/built/SenecaII/Models/Cosmic-G500/glass.nas`); remove `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wxradar` and `mga-efb`, or take them out of `ADDONS`; reinstall the launcher from `c7ea0cb` (`bash launcher/install-fgfs-mga.sh`).
+- Panel Studio: `git checkout c7ea0cb -- panel-studio` returns 0.5.22.
+
+## Undo fleet round 4
+- In git: `git revert <merge or squash commit of the fleet-round4 PR>` (or don't merge the PR).
+- On the board: `bash aircraft/cabri-g2/install-cabri.sh --undo` and `bash aircraft/liveries/install-mga-liveries.sh --undo` (each restores its last backup or removes its own files; stock aircraft files were never touched). Launcher: `bash launcher/install-fgfs-mga.sh --undo`. For one flight without the new graphics: `fgfs-mga --aa 0 --no-shadows --no-trees`.
+
+## Undo the 2026-12-17 sky round 2
+One commit (branch `sky-round2`): `git revert <commit>`. On the board, without reverting: fly with `--no-satellites` (satellites) or `--no-sky` (whole overlay, globe included), or set `SATELLITES=""` in the config. Reinstalling the older launcher (`bash launcher/install-fgfs-mga.sh --undo`) and rerunning `make-sky-overlay.py` from the older checkout puts the overlay back as it was. Cached elements: `~/.cache/fgfs-mga/tle-*.txt`, `~/.fgfs/Export/mga-satellites.txt` (safe to delete).
+NOAA winds aloft (same branch, own commit): `git revert <commit>`, or without reverting fly with `--no-winds-aloft` or set `WINDS_ALOFT=""`; in a flight, setting `/environment/mga-winds/enabled` to false puts FlightGear's own aloft table back. Cached bulletins: `~/.cache/fgfs-mga/windtemp-*.txt`, `~/.fgfs/Export/mga-winds-aloft.txt` (safe to delete).
+
+## Undo the training lessons
+- Unmerged: close the draft PR; nothing on `main` changes.
+- Merged: `git revert <commit>` (or `-m 1 <merge commit>`). On the board, `bash launcher/install-fgfs-mga.sh --undo` puts the 1.4.0 launcher back, and `rm -r ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons` removes the add-on. A config with its own `ADDONS` line that names `mga-lessons` only gets a "skipping add-on" warning once it's gone. Lesson results in `~/.fgfs/Export/mga-lessons/` are yours and are left alone.
+
+## Look at an older state without changing `main`
+```
+git switch -c rollback-check <commit>
+```
+
+## Return `main` to an older state
+Prefer `git revert <commit>..HEAD` over a reset. A reset plus force-push rewrites shared history and needs an explicit OK.
+
+## FDLAS add-on (branch `fdlas-phase1`)
+Before merge: delete the branch. After a merge: `git revert <merge commit>`, then `bash launcher/build.sh`.
+On the board, without reverting: drop `mga-fdlas` from `ADDONS` in `~/.config/fgfs-mga/config` (or run `fgfs-mga --addons "..."` without it), or remove `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-fdlas/`; `bash install.sh --undo` also removes the files the last install created. Recordings in `~/.fgfs/Export/fdlas/` are left alone.
+## Undo the checklists and student logbook on the board
+After `bash install.sh` from the `checklists-logbook` branch:
+```
+bash install.sh --undo   # puts back the files that install replaced; files it created
+                         # (the mga-logbook add-on, the new checklists) move into the backup folder
+```
+Your Logbook data (`~/.fgfs/Export/Addons/org.flightgear.addons.logbook/logbook.sqlite`) is never written by these changes. Flights logged with `--pilot` keep that name in their Callsign column.

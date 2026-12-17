@@ -197,6 +197,7 @@ fi
 # ---------------- 2. tools, launcher add-on, profiles ----------------
 say "== tools (in $TOOLS)"
 for f in "$HERE"/launcher/tools/*; do
+  [[ -d "$f" ]] && continue          # tests/ and caches are not tools
   case "$f" in *.c) continue ;; esac
   place_or_die "$f" "$TOOLS/${f##*/}" 755
 done
@@ -213,6 +214,35 @@ while IFS= read -r f; do
   sub="${f#"$HERE"/launcher/addons/mga-checklist/}"
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-checklist/$sub"
 done < <(find "$HERE/launcher/addons/mga-checklist" -type f ! -path '*/tools/*' ! -name '*.pyc' | sort)
+
+say "== FDLAS recorder and landing monitor add-on (Ctrl-L in flight)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/launcher/addons/mga-fdlas/}"
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-fdlas/$sub"
+done < <(find "$HERE/launcher/addons/mga-fdlas" -type f ! -name '*.pyc' | sort)
+
+say "== logbook setup add-on (student pilot name and aircraft type for the Logbook)"
+for f in "$HERE"/launcher/addons/mga-logbook/*; do
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-logbook/${f##*/}"
+done
+
+for addon in mga-wxradar mga-efb; do
+  case $addon in
+    mga-wxradar) say "== simulated weather radar add-on (Ctrl-Y in flight)" ;;
+    mga-efb)     say "== flight bag add-on (Ctrl-E in flight)" ;;
+    *)           say "== $addon add-on" ;;
+  esac
+  while IFS= read -r f; do
+    sub="${f#"$HERE"/launcher/addons/$addon/}"
+    place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$addon/$sub"
+  done < <(find "$HERE/launcher/addons/$addon" -type f ! -path '*/tools/*' ! -name '*.pyc' | sort)
+done
+
+say "== training lessons add-on (Lessons menu, Ctrl-D coach)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/launcher/addons/mga-lessons/}"
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/$sub"
+done < <(find "$HERE/launcher/addons/mga-lessons" -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
 
 say "== ROCK 5B performance profiles (yours are kept if you have them)"
 for f in "$HERE"/launcher/config/flightgear-rock5b/*; do

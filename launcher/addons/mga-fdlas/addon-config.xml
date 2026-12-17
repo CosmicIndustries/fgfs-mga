@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-fdlas: settings and the Ctrl-L key. Change a setting in the property browser
+     (Debug, Browse internal properties, /sim/fdlas). -->
+<PropertyList>
+    <sim>
+        <fdlas>
+            <recording type="bool">true</recording>   <!-- write the .jsonl telemetry -->
+            <rate-hz type="double">50</rate-hz>       <!-- most samples per second; FlightGear frames set the real rate -->
+            <profile type="string"></profile>         <!-- force a profile (pa28, generic); empty = match /sim/aircraft -->
+        </fdlas>
+    </sim>
+    <input>
+        <keyboard>
+            <key n="12">
+                <name>Ctrl-L</name>
+                <desc>Show or hide the FDLAS landing monitor (mga-fdlas)</desc>
+                <binding>
+                    <command>nasal</command>
+                    <script>if (contains(globals, "mgaFdlas")) mgaFdlas.toggle();</script>
+                </binding>
+            </key>
+        </keyboard>
+    </input>
+</PropertyList>

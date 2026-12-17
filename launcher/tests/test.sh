@@ -25,7 +25,7 @@ R="$HOME/.fgfs/fgdata_2024_1"; mkdir -p "$R/Scenery" "$R/Protocol" "$HOME/.fgfs/
 touch "$R/Protocol/fg_telemetry_out.xml"
 for a in ATCChatter SpokenATC SpokenGCA PAR Logbook; do mkdir -p "$R/Addons/$a"; printf '<identifier type="string"> org.fg.%s</identifier>\n' "$a" > "$R/Addons/$a/addon-metadata.xml"; done
 mkdir -p "$HOME/.fgfs/Addons/Logbook-v2.1.0"; echo '<identifier>org.fg.Logbook</identifier>' > "$HOME/.fgfs/Addons/Logbook-v2.1.0/addon-metadata.xml"
-for a in landing_rate which-runway; do mkdir -p "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a"; echo "<identifier>org.fg.$a</identifier>" > "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a/addon-metadata.xml"; done
+for a in landing_rate which-runway mga-logbook mga-lessons; do mkdir -p "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a"; echo "<identifier>org.fg.$a</identifier>" > "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a/addon-metadata.xml"; done
 mkdir -p "$HOME/.fgfs/FlightGear" "$HOME/.fgfs/Scenery-Addons/Orthophotos"
 printf '[General]\nx=1\n\n[addon-modules]\n1\\enable=true\n1\\path=%s\n2\\enable=false\n2\\path=%s\nsize=2\n' "$HOME/.fgfs/Addons/Logbook-v2.1.0" "$R/Addons/PAR" > "$HOME/.fgfs/FlightGear/FlightGear_2024.1.ini"
 mkdir -p "$R/Addons/RedGriffinATC/trunk"; touch "$R/Addons/RedGriffinATC/trunk/addon-metadata.xml"
@@ -110,8 +110,47 @@ has "$out" "--airport=KEZM" "airport KEZM"
 has "$out" "RedGriffinATC/trunk" "nested add-on found"
 has "$out" "Addons/Logbook-v2.1.0" "newer Logbook picked"; hasnt "$out" "fgdata_2024_1/Addons/Logbook" "only one Logbook"
 has "$out" "Addons-MGA/which-runway" "MGA add-on loaded"
+has "$out" "Addons-MGA/mga-lessons" "lessons add-on loaded by default"; hasnt "$out" "mga-lessons/autostart" "no lesson unless asked"
 has "$out" "no-event-input=false" "event input on"; has "$out" "photoscenery/enabled=true" "photoscenery on"
 has "$out" "fg-scenery=$HOME/.fgfs/Scenery-Addons:" "photoscenery path first"; hasnt "$out" "sound/device-name=" "no empty device option (fgfs stops at --prop:x=)"
+# student pilot for the Logbook: callsign + property, mga-logbook loads before Logbook
+out="$(fgfs-mga -n 2>&1)"
+hasnt "$out" "--callsign=" "no pilot set: callsign left alone"
+has "$out" "/sim/mga-logbook/home-base=KEZM" "home base passed for the logbook"
+lb="$(grep -n 'Addons-MGA/mga-logbook' <<<"$out" | head -n1 | cut -d: -f1)"; lg="$(grep -n 'Addons/Logbook-v2.1.0' <<<"$out" | head -n1 | cut -d: -f1)"
+[[ -n "$lb" && -n "$lg" && "$lb" -lt "$lg" ]] && ok "mga-logbook loads before Logbook" || bad "mga-logbook order ($lb vs $lg)"
+out="$(fgfs-mga --pilot "Austin U" -n 2>&1)"
+has "$out" "--callsign=Austin\\ U" "--pilot sets the callsign the Logbook records"
+has "$out" "/sim/mga-logbook/pilot=Austin\\ U" "--pilot passed to mga-logbook"
+out="$(fgfs-mga --pilot=Austin --callsign=N123MG -n 2>&1)"
+hasnt "$out" "--callsign=Austin" "a --callsign given by hand wins"; has "$out" "--callsign=N123MG" "hand callsign passed"
+out="$(fgfs-mga --help 2>&1)"; has "$out" "Settings live in" "help prints to the end of the header"; has "$out" "--pilot NAME" "help lists --pilot"
+LBDB="$T/logbook.sqlite"
+python3 - "$LBDB" <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+c.execute('CREATE TABLE logbooks (id INTEGER PRIMARY KEY, date TEXT, time TEXT, aircraft TEXT, variant TEXT, aircraft_type TEXT, callsign TEXT, "from" TEXT, "to" TEXT, landing INTEGER, crash INTEGER, day REAL, night REAL, instrument REAL, multiplayer REAL, swift REAL, duration REAL, distance REAL, fuel REAL, max_alt REAL, note TEXT)')
+rows = [("PA28", "PA28-161-160", "ga-single", "Austin", "KEZM", "KEZM", 1, None, 1.0, 0.5, 0.0, 1.5),
+        ("SenecaII", "PA44-180", "ga-multi", "Austin", "KEZM", "KMCN", 1, None, 0.8, 0.0, 0.3, 0.8),
+        ("R22", "R22", "heli", "Austin", "KMCN", "KEZM", 1, None, 0.4, 0.0, 0.0, 0.4),
+        ("PA28", "PA28-161-160", "ga-single", "Dana", "KEZM", "", None, 1, 0.2, 0.0, 0.0, 0.2)]
+for a, v, t, cs, f, to, ld, cr, d, n, i, dur in rows:
+    c.execute('INSERT INTO logbooks (aircraft, variant, aircraft_type, callsign, "from", "to", landing, crash, day, night, instrument, duration) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (a, v, t, cs, f, to, ld, cr, d, n, i, dur))
+c.commit()
+PY
+out="$(fgfs-mga logbook --db "$LBDB" --pilot Austin 2>&1)"
+has "$out" "Logbook, pilot Austin: 3 flights, 2.7 h (day 2.2, night 0.5, instrument 0.3), 3 landings" "logbook totals for one pilot"
+has "$out" "Home base KEZM: 2 flights from it, 2.3 h, 2 landings at it" "logbook home-base totals"
+has "$out" "ga-single" "logbook by aircraft type"; has "$out" "PA44-180" "logbook by aircraft"
+out="$(fgfs-mga logbook --db "$LBDB" --all --home kmcn 2>&1)"
+has "$out" "all pilots: 4 flights, 2.9 h" "logbook totals for everyone"; has "$out" ", 1 crashed" "crash counted"
+has "$out" "Home base KMCN: 1 flights from it, 0.4 h, 1 landings at it" "--home picks another base"
+out="$(fgfs-mga logbook --db "$LBDB" --pilot Nobody 2>&1)"; has "$out" "pilots in this logbook: Austin, Dana" "unknown pilot lists who is logged"
+out="$(fgfs-mga logbook --db "$T/none.sqlite" 2>&1)"; has "$out" "no Logbook database yet" "missing logbook explained"
+before_lb="$(sha256sum < "$LBDB")"; fgfs-mga logbook --db "$LBDB" >/dev/null 2>&1; [[ "$before_lb" == "$(sha256sum < "$LBDB")" ]] && ok "logbook report is read-only" || bad "logbook report changed the database"
+out="$(fgfs-mga --lesson warrior-pattern -n 2>&1)"; has "$out" "--prop:/sim/mga-lessons/autostart=warrior-pattern" "--lesson starts a lesson"
+out="$(fgfs-mga --lesson=straight-and-level seminole -n 2>&1)"; has "$out" "--prop:/sim/mga-lessons/autostart=straight-and-level" "--lesson=ID form"
+out="$(fgfs-mga --lesson 2>&1)"; has "$out" "--lesson needs a value" "--lesson without an id"
 out="$(OPENAL_DEVICE_TEST=1 fgfs-mga --prop:/sim/foo= -n 2>&1)"; has "$out" "left out --prop:/sim/foo" "empty --prop is dropped with a warning"; hasnt "$out" "/sim/foo= " "and not passed"; hasnt "$out" "/sim/foo= \\" "and not passed (line form)"
 out="$(fgfs-mga --launcher -n 2>&1)"
 hasnt "$out" "Logbook" "launcher window's add-on not doubled"; has "$out" "Addons/PAR" "disabled launcher add-on still passed"
@@ -153,10 +192,28 @@ has "$out" "--lon" "separate longitude option is preserved"
 has "$out" "-82.8" "separate longitude value is preserved"
 hasnt "$out" "--airport=KEZM" "separate coordinates suppress the default airport"
 out="$(fgfs-mga demo catapult -n 2>&1)"; has "$out" "--parkpos=cat-1" "demo catapult starts on catapult 1"; has "$out" "--aircraft=faxx" "demo defaults to the F/A-XX"
+# The launcher window's Demos page dry-runs `fgfs-mga demo NAME JET --dry-run` and starts the demo only if it passes.
+fgfs-mga demo catapult faxx --dry-run >/dev/null 2>&1 && ok "Demos page check passes for an installed jet" || bad "Demos page check failed for the F/A-XX"
+out="$(fgfs-mga demo walker sr72 --dry-run 2>&1)"; rc=$?
+(( rc != 0 )) && ok "Demos page check fails for a jet that isn't installed" || bad "Demos page check passed without the SR-72"
+[[ -n "$(tail -n 1 <<<"$out")" ]] && ok "and its last line says why ($(tail -n 1 <<<"$out"))" || bad "no reason on the last line"
 SO="$HOME/.local/share/fgfs-mga/sky-overlay"; mkdir -p "$SO/Shaders"; : > "$SO/Shaders/skydome-ALS.frag"
 echo "2024.1.7" > "$R/version"; echo "2024.1.7" > "$SO/fgdata-version"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "--data=$SO" "sky overlay passed when made from this fgdata"
 out="$(fgfs-mga --no-sky -n 2>&1)"; hasnt "$out" "--data=" "--no-sky leaves the sky overlay out"
+: > "$SO/mga-satellites.nas"; : > "$SO/satellites.py"; : > "$SO/mga-globe.nas"
+out="$(fgfs-mga --no-live-sky -n 2>&1)"; has "$out" "/nasal/mgaglobe/file=$SO/mga-globe.nas" "Earth globe module passed with the sky overlay (live data or not)"
+out="$(fgfs-mga -n 2>&1)"; has "$out" "/nasal/mgasats/file=$SO/mga-satellites.nas" "satellites module passed with the sky overlay"
+has "$out" "/environment/mga-satellites/file=$HOME/.fgfs/Export/mga-satellites.txt" "and the element file under FG_HOME (Nasal may read there)"
+out="$(fgfs-mga --no-satellites -n 2>&1)"; hasnt "$out" "mgasats" "--no-satellites leaves the satellites out"
+out="$(fgfs-mga --no-live-sky -n 2>&1)"; hasnt "$out" "mgasats" "--no-live-sky leaves the satellites out too"
+: > "$SO/mga-winds.nas"; : > "$SO/winds-aloft.py"
+out="$(fgfs-mga -n 2>&1)"; has "$out" "/nasal/mgawinds/file=$SO/mga-winds.nas" "NOAA winds aloft module passed with the sky overlay"
+has "$out" "/environment/mga-winds/file=$HOME/.fgfs/Export/mga-winds-aloft.txt" "and the winds file under FG_HOME"
+out="$(fgfs-mga --no-winds-aloft -n 2>&1)"; hasnt "$out" "mgawinds" "--no-winds-aloft leaves NOAA winds out"
+out="$(fgfs-mga --no-live-sky -n 2>&1)"; has "$out" "mgawinds" "--no-live-sky keeps the winds (weather, not sky data)"
+out="$(fgfs-mga --no-sky -n 2>&1)"; hasnt "$out" "mgawinds" "--no-sky leaves them out with the overlay"
+rm -f "$SO/mga-satellites.nas" "$SO/satellites.py" "$SO/mga-globe.nas" "$SO/mga-winds.nas" "$SO/winds-aloft.py"
 echo "2024.1.6" > "$SO/fgdata-version"
 out="$(fgfs-mga -n 2>&1)"; hasnt "$out" "--data=" "sky overlay from another fgdata version left out"; has "$out" "sky overlay left out" "and says so"
 rm -rf "$SO" "$R/version"
@@ -180,6 +237,22 @@ before="$(snap)"; fgfs-mga -n >/dev/null 2>&1; [[ "$before" == "$(snap)" ]] && o
 hasnt "$out" "--fg-home" "no --fg-home flag"
 out="$(fgfs-mga fast seminole --runway 20 --fps --prop:/foo=1 -n 2>&1)"
 has "$out" "--aircraft=SenecaII" "fleet name"; has "$out" "--fog-fastest" "preset fast"; has "$out" "--prop:/foo=1" "pass-through flag"
+# fleet round 4: graphics flags, Cabri G2, MGA livery on the stand-ins
+out="$(fgfs-mga balanced -n 2>&1)"; has "$out" "--prop:/sim/rendering/multi-samples=4" "balanced has 4x anti-aliasing"; has "$out" "--prop:/sim/rendering/shadows/enabled=false" "balanced keeps shadows off"
+out="$(fgfs-mga fast -n 2>&1)"; hasnt "$out" "multi-samples=4" "fast has no anti-aliasing"
+out="$(fgfs-mga high -n 2>&1)"; has "$out" "--prop:/sim/rendering/shadows/enabled=true" "high has shadows"; has "$out" "--enable-random-vegetation" "high has trees"
+out="$(fgfs-mga balanced --aa 0 --shadows --trees -n 2>&1)"
+has "$out" "--prop:/sim/rendering/multi-samples=0" "--aa 0 turns anti-aliasing off"; has "$out" "--prop:/sim/rendering/shadows/enabled=true" "--shadows"; has "$out" "--enable-random-vegetation" "--trees"
+out="$(fgfs-mga high --aa 8 --no-shadows --no-trees -n 2>&1)"
+has "$out" "--prop:/sim/rendering/multi-samples=8" "--aa 8"; [[ "$(grep -n -- 'shadows/enabled=false' <<<"$out" | tail -1 | cut -d: -f1)" -gt "$(grep -n -- 'shadows/enabled=true' <<<"$out" | tail -1 | cut -d: -f1)" ]] && ok "--no-shadows comes after the preset" || bad "--no-shadows order"
+out="$(fgfs-mga --aa 3 -n 2>&1)"; has "$out" "--aa takes 0, 2, 4 or 8" "--aa rejects 3"
+out="$(fgfs-mga cabri -n 2>&1)"; has "$out" "--aircraft=R22" "cabri falls back to the R22 when the Cabri G2 isn't installed"
+touch "$A/R22/Cabri-G2-set.xml"; out="$(fgfs-mga cabri -n 2>&1)"; has "$out" "--aircraft=Cabri-G2" "cabri picks the Cabri G2"
+out="$(fgfs-mga r22 -n 2>&1)"; has "$out" "--aircraft=R22" "r22 stays the R22"; rm -f "$A/R22/Cabri-G2-set.xml"
+mkdir -p "$A/R22/Models/Liveries"; touch "$A/R22/Models/Liveries/MGA-N0MGA.xml"
+out="$(fgfs-mga r22 -n 2>&1)"; has "$out" "--prop:/sim/model/livery/name=MGA\\ Aviation\\ N0MGA" "MGA livery picked when installed"
+out="$(fgfs-mga r22 -n -- --prop:/sim/model/livery/name=Red 2>&1)"; hasnt "$out" "livery/name=MGA\\ Aviation" "own livery wins"; has "$out" "livery/name=Red" "own livery passed"
+rm -rf "$A/R22/Models"
 out="$(fgfs-mga-training-aeonwave performance -n 2>&1)"
 has "$out" "flightgear-2024.1.7/build-aeonwave/src/Main/fgfs" "aeonwave picks the 2024.1.7 build first"
 has "$out" "flightgear-aeonwave-prefix/lib" "aeonwave library path"; has "$out" "LD_LIBRARY_PATH=$HOME/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu" "aeonwave uses the NEON-fixed library first"; hasnt "$out" "AAX_NO_SIMD_SUPPORT" "aeonwave keeps NEON on"; has "$out" "--sound-device=PulseAudio" "aeonwave sound device"; has "$out" "PIPEWIRE_LATENCY=1024" "aeonwave latency"; has "$out" "PULSE_PROP=node.force-quantum=1024" "stream quantum 1024"; has "$out" "preset performance" "old preset name performance"
@@ -196,6 +269,48 @@ chmod +x "$B/pactl"
 out="$(fgfs-mga --aeonwave -n 2>&1)"; has "$out" "PULSE_SINK=alsa_output.platform-hdmi1-sound.pro-output-0" "virtual surround skipped for its real output"
 has "$out" "sound to alsa_output.platform-hdmi1" "sound output named in the summary"
 out="$(FAKE_DEFAULT=alsa_output.usb-dac fgfs-mga -n 2>&1)"; hasnt "$out" "PULSE_SINK=" "plain default sink left alone"
+# ---- sound test: the chime goes to the output a flight uses, and says what it played on ----
+cat > "$B/pactl" <<'PEOF'
+#!/bin/bash
+case "$*" in
+  get-default-sink) echo "${FAKE_DEFAULT:-effect_input.virtual-surround-kemar}" ;;
+  "list sink-inputs") printf 'Sink Input #35\n\tDriver: PipeWire\n\tSink: 68\n\tProperties:\n\t\tnode.name = "effect_output.virtual-surround-kemar"\n' ;;
+  "list short sinks") printf '34\teffect_input.virtual-surround-kemar\tPipeWire\n68\talsa_output.platform-hdmi1-sound.pro-output-0\tPipeWire\n' ;;
+  "list sinks") printf 'Sink #34\n\tState: SUSPENDED\n\tName: effect_input.virtual-surround-kemar\n\tDescription: Virtual Surround Sink\n\tMute: no\n\tVolume: front-left: 65536 / 100%% / 0.00 dB\nSink #68\n\tState: SUSPENDED\n\tName: alsa_output.platform-hdmi1-sound.pro-output-0\n\tDescription: HDMI 1 Output\n\tMute: %s\n\tVolume: front-left: 26214 /  %s%% / -12.04 dB\n' "${FAKE_MUTE:-no}" "${FAKE_VOL:-40}" ;;
+esac
+PEOF
+chmod +x "$B/pactl"
+printf '#!/bin/bash\necho "PWPLAY $*"; f="${*: -1}"; [[ -s "$f" ]] && echo "WAVBYTES $(stat -c %%s "$f")"\n' > "$B/pw-play"; chmod +x "$B/pw-play"
+before="$(snap)"; out="$(fgfs-mga sound-test -n 2>&1)"
+has "$out" "would play the test chime with pw-play on alsa_output.platform-hdmi1-sound.pro-output-0" "sound-test dry run names player and output"
+[[ "$before" == "$(snap)" ]] && ok "sound-test dry run writes nothing" || bad "sound-test dry run wrote files"
+out="$(fgfs-mga sound-test 2>&1)"
+has "$out" "PWPLAY --target=alsa_output.platform-hdmi1-sound.pro-output-0" "chime skips virtual surround, like a flight"
+has "$out" "WAVBYTES 288044" "chime is 1.5 s of 48 kHz stereo"
+has "$out" "on HDMI 1 Output." "sound-test names the output"; hasnt "$out" "muted" "unmuted output not called muted"
+out="$(FAKE_MUTE=yes FAKE_VOL=5 fgfs-mga sound-test 2>&1)"
+has "$out" "That output is muted" "sound-test warns about a muted output"; has "$out" "volume is at 5%" "sound-test warns about a low volume"
+out="$(FAKE_DEFAULT=alsa_output.usb-dac fgfs-mga test-sound 2>&1)"; has "$out" "PWPLAY --target=alsa_output.usb-dac" "plain default sink used as is"
+out="$(fgfs-mga sound-test --loud 2>&1)"; has "$out" "takes no options" "sound-test refuses unknown options"
+rm -f "$B/pw-play"
+out="$(fgfs-mga --help 2>&1)"; has "$out" "Settings live in ~/.config/fgfs-mga/config" "help shows the whole comment block"; has "$out" "fgfs-mga sound-test" "help lists sound-test"
+
+# ---- Panel Trainer on its own (fgfs-mga trainer) ----
+PS="$T/ps-mock"; mkdir -p "$PS"
+printf 'import argparse\np=argparse.ArgumentParser(); p.add_argument("--page")\n' >"$PS/main.py"
+printf '#!/usr/bin/env bash\necho "PS-RUN $*"\n' >"$PS/run.sh"
+out="$(PANEL_STUDIO="$PS" fgfs-mga trainer 2>&1)"; has "$out" ".venv is missing" "trainer says how to make Panel Studio's .venv"; has "$out" "./install.sh" "trainer names install.sh"
+[[ ! -e "$PS/.venv" ]] && ok "trainer installs nothing" || bad "trainer made a .venv"
+mkdir -p "$PS/.venv/bin"; printf '#!/bin/sh\n' >"$PS/.venv/bin/python"; chmod +x "$PS/.venv/bin/python"
+before="$(snap)"; out="$(PANEL_STUDIO="$PS" fgfs-mga trainer -n 2>&1)"
+has "$out" "would open Panel Trainer (trainer) with $PS/run.sh --page trainer" "trainer dry run names the page"
+[[ "$before" == "$(snap)" ]] && ok "trainer dry run writes nothing" || bad "trainer dry run wrote files"
+out="$(PANEL_STUDIO="$PS" fgfs-mga trainer 2>&1)"; has "$out" "PS-RUN --page trainer" "trainer starts Panel Studio on the Panel Trainer page"
+out="$(PANEL_STUDIO="$PS" fgfs-mga trainer garmin 2>&1)"; has "$out" "PS-RUN --page garmin" "trainer garmin opens the avionics trainer"
+out="$(PANEL_STUDIO="$PS" fgfs-mga trainer --fly 2>&1)"; has "$out" "trainer takes garmin" "trainer refuses unknown options"
+OLD="$T/ps-old"; mkdir -p "$OLD"; echo 'print(1)' >"$OLD/main.py"; cp "$PS/run.sh" "$OLD/"
+out="$(PANEL_STUDIO="$OLD" fgfs-mga trainer -n 2>&1)"; has "$out" "not found" "trainer skips a Panel Studio without --page"
+out="$(fgfs-mga --help 2>&1)"; has "$out" "fgfs-mga trainer [garmin]" "help lists trainer"
 rm -f "$B/pactl"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "--disable-developer" "developer alerts off by default"
 out="$(fgfs-mga r44 --build system --telemetry --weather-in -n 2>&1)"
@@ -225,8 +340,9 @@ out="$(fgfs-mga legacy 2>&1)"; has "$out" "ORIGINAL TRAINING" "legacy training"
 # ---- re-run, tidy, undo ----
 sed -i '/^Actions=/d; /^\[Desktop Action controls\]/,$d' "$AP/fgfs-mga.desktop"   # an entry from before Controls existed
 out="$(bash install-fgfs-mga.sh 2>&1)"; has "$out" "Already a shim: fgfs-mga-training" "re-run safe"; has "$out" "Kept your existing config" "config kept"
-has "$out" "added a Controls action" "re-run adds Controls to an older menu entry"
-grep -q '^Exec=.*fgfs-mga --launcher$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=controls;' "$AP/fgfs-mga.desktop" && [[ $(grep -c 'Desktop Action controls' "$AP/fgfs-mga.desktop") == 1 ]] && ok "older entry keeps --launcher, gets one action" || bad "older entry upgrade"
+has "$out" "added a 'Controls (sticks, sensitivity, curves)' action" "re-run adds Controls to an older menu entry"
+has "$out" "added a 'Board update and 2-minute checks' action" "re-run adds Board to an older menu entry"
+grep -q '^Exec=.*fgfs-mga --launcher$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=controls;' "$AP/fgfs-mga.desktop" && [[ $(grep -c 'Desktop Action controls' "$AP/fgfs-mga.desktop") == 1 && $(grep -c 'Desktop Action board' "$AP/fgfs-mga.desktop") == 1 ]] && grep -q '^Actions=controls;board;$' "$AP/fgfs-mga.desktop" && ok "older entry keeps --launcher, gets one action" || bad "older entry upgrade"
 
 out="$(bash install-fgfs-mga.sh --tidy 2>&1)"
 has "$out" "now runs: fgfs-mga openal" "tidy points .desktop at fgfs-mga"

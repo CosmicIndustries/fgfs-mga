@@ -1,0 +1,47 @@
+name: Training lessons checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "launcher/addons/mga-lessons/**"
+      - "launcher/addons/tests/test_lessons_contract.py"
+      - "launcher/addons/tests/lessons-*"
+      - "launcher/addons/tests/nasal-*"
+      - ".github/workflows/lessons-checks.yml"
+  pull_request:
+    paths:
+      - "launcher/addons/mga-lessons/**"
+      - "launcher/addons/tests/test_lessons_contract.py"
+      - "launcher/addons/tests/lessons-*"
+      - "launcher/addons/tests/nasal-*"
+      - ".github/workflows/lessons-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lessons:
+    name: mga-lessons contract, Nasal syntax and scoring unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Lesson add-on contract (read-only, lesson files, report tool)
+        run: python launcher/addons/tests/test_lessons_contract.py
+
+      - name: Install SimGear (its Nasal interpreter) and xmllint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsimgear-dev libxml2-utils
+
+      - name: Nasal syntax and scoring unit tests
+        run: REQUIRE_NASAL=1 bash launcher/addons/tests/lessons-headless-test.sh unit

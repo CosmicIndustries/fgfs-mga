@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-lessons: scored training lessons for FlightGear (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-lessons</identifier>
+        <name type="string">MGA training lessons</name>
+        <version type="string">0.1.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">Scored lessons with a live coach: a Warrior traffic pattern graded on the Private Pilot ACS, and a straight-and-level drill.</short-description>
+        <long-description type="string">Each lesson is a file: phases, targets, tolerances and where each number comes from (FAA ACS, AIM, MGA's Warrior checklist). The add-on follows your flight through the lesson, coaches you live (Ctrl-D) and writes a scored result to $FG_HOME/Export/mga-lessons for the debrief and for career mode. It only reads the aircraft's properties. Simulated flight, not a substitute for a flight instructor.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">training</tag>
+            <tag type="string">lessons</tag>
+        </tags>
+    </addon>
+</PropertyList>

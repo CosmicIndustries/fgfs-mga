@@ -122,6 +122,54 @@ var condProps = func(n) {
     return size(out) ? out : nil;
 };
 
+# Every <property> path inside a node (a condition), repeats included.
+var allProps = func(n) {
+    var out = [];
+    var walk = func(m) {
+        foreach (var c; m.getChildren()) {
+            if (c.getName() == "property") {
+                var p = c.getValue();
+                if (p != nil and p != "") append(out, p);
+            } else {
+                walk(c);
+            }
+        }
+    };
+    if (n != nil) walk(n);
+    return out;
+};
+
+# Once the aircraft is loaded: a tied line whose property this aircraft doesn't have can
+# never go green honestly (a missing switch reads as OFF), so its tie is dropped and the line
+# ticks by hand. Written checklists name controls from one version of a model; a newer or
+# older copy of the aircraft may wire a switch elsewhere. Logged, and counted in
+# /sim/mga-checklist/untied.
+var pruned = 0;
+var prune = func {
+    if (pruned or !getprop("/sim/signals/fdm-initialized")) return;
+    pruned = 1;
+    var gone = {};
+    var dropped = 0;
+    foreach (var L; lists) {
+        foreach (var it; L.items) {
+            if (it.cond == nil) continue;
+            var miss = 0;
+            foreach (var p; allProps(it.cond)) {
+                if (props.globals.getNode(p) == nil) { gone[p] = 1; miss = 1; }
+            }
+            if (!miss) continue;
+            it.cond.remove();
+            it.cond = nil;
+            it.auto = nil;
+            dropped += 1;
+        }
+    }
+    stateN.setIntValue("untied", dropped);
+    if (dropped)
+        logprint(LOG_WARN, "mga-checklist: ", dropped, " tied lines tick by hand; this aircraft has no ",
+                 string.join(", ", sort(keys(gone), cmp)));
+};
+
 var oneValue = func(n, path) {
     var v = getprop(path);
     if (v == nil) return nil;
@@ -287,6 +335,7 @@ var show = func {
         gui.popupTip("This aircraft has no checklist.", 3);
         return;
     }
+    prune();
     if (win == nil) {
         var err = [];
         call(build, [], nil, nil, err);
@@ -319,6 +368,13 @@ var main = func(addon) {
     globals["mgaChecklist"] = {toggle: toggle, show: show, hide: hide, step: step, clearTicks: clearTicks};
     # Writing these from outside (instructor panel, httpd) works like the menu.
     setlistener(stateN.getNode("toggle", 1), func toggle(), 0, 1);
+    # Drop ties to controls this aircraft lacks once its own scripts have set up (10 s after load).
+    setlistener("/sim/signals/fdm-initialized", func(n) {
+        if (!n.getBoolValue()) return;
+        var t = maketimer(10, prune);
+        t.singleShot = 1;
+        t.start();
+    }, 1, 0);
     setlistener(stateN.getNode("step", 1), func(n) { var d = n.getValue(); if (d) step(d > 0 ? 1 : -1); }, 0, 1);
     note(sprintf("%d checklists from the %s file; Ctrl-K shows them", size(lists), source));
 };

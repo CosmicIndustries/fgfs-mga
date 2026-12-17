@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bench-pattern: test-only add-on for the cloud test bench (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.bench-pattern</identifier>
+        <name type="string">Bench pattern driver</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">Test only: flies one left-hand traffic pattern and records it.</short-description>
+        <long-description type="string">Used by the headless test bench. Starts the engine, takes off, flies crosswind, downwind, base and final at pattern altitude, lands, stops and quits FlightGear. Records a CSV of the flight. Never installed by install.sh.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">test</tag>
+        </tags>
+    </addon>
+</PropertyList>

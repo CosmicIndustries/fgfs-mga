@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on menu bar items</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <menubar-items>
+        <menu>
+            <label>Flight bag</label>
+            <enabled type="bool">true</enabled>
+            <item>
+                <label>Show / hide (Ctrl-E)</label>
+                <binding><command>nasal</command><script>mgaEfb.toggle();</script></binding>
+            </item>
+            <item>
+                <label>Next page</label>
+                <binding><command>nasal</command><script>mgaEfb.next(1);</script></binding>
+            </item>
+            <item>
+                <label>Previous page</label>
+                <binding><command>nasal</command><script>mgaEfb.next(-1);</script></binding>
+            </item>
+        </menu>
+    </menubar-items>
+</PropertyList>

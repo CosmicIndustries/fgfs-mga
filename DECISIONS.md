@@ -1,0 +1,151 @@
+# Decisions
+
+## 2026-12-17: board steps live in their own window, not in FlightGear's launcher
+The user wanted the board update and the 2-minute checks inside the launcher so there is nothing to remember. FlightGear's own launcher window only changes with a FlightGear rebuild on the board (the Demos/Test sound patch is still waiting for one), so the steps went into a separate `fgfs-mga board` window, opened from the menu entry's right-click action or `fgfs-mga board`. The update refuses to touch a board copy with its own changes or commits, and backs up everything it replaces; the check list is a data file so each new package adds its checks there.
+
+## 2026-12-17: merge the round through one integration branch, with merge commits
+The eight PRs were built side by side off three different `main` heads and touch the same lists (add-ons, docs, installer). They were merged together on `integrate-2026-12-17`, tested there (CI on draft PR #25 and the cloud bench), and `main` moved only after that. Merge commits, not squash, so GitHub marks each PR merged and each can be undone alone with `git revert -m 1`. Launcher version is 1.5.0, the highest of the merged branches. The board flights were not done first: the user asked for the merge, and the board steps stay listed in SYSTEM_STATE.md.
+
+## 2026-12-17: next-gen jet tests judge against published figures only
+The second-pass audit found top-speed and takeoff tests that passed against each model's own target. From now on a speed or takeoff test passes or fails only against a figure published by the maker, operator or a named reporter quoting them (kept in `aircraft/next-gen/tools/references.py`); otherwise it is BLOCKED (UNCHARACTERIZED). Band width is half the figure's last published digit or +/-2 %, whichever is larger, fixed before rerunning. Failing aircraft are reported, not changed, in this round (other work packages fix the planes). Alternatives rejected: keeping a fixed +/-0.05 Mach band (too wide for slow aircraft, about +/-22 % for the X-57) and inventing takeoff bands from each model's rotation speed (not source-backed).
+
+## 2026-12-13: land the audit work through pull requests
+PRs #12, #13 and #14 were reviewed on audit branches and merged together, rather than committing directly to `main`. PR #14 describes merge as gated on static analysis and hardware/runtime verification.
+
+## 2026-12-13: keep experimental world-scenery work off `main`
+Elevation-fusion and resource-scaling documents were reverted from `main` on the same day they landed, so that `main` holds only tested world-scenery code **(inferred from the revert commit messages)**.
+
+## 2026-12-13: fix aircraft with aircraft-specific configuration
+PR #15 targets the F-22 startup flip and Archer roll response with per-aircraft configuration (for example disabling automatic startup trim on the F-22) instead of global control gains.
+
+## 2026-12-17: write checklists from the type's handbook, and fail safe on wiring
+Seven fleet aircraft ship no checklist, so theirs are written from the operating handbook named in each file (R22 POH Section 4; R182 POH via a club checklist; PA-18-150 Information Manual; Lycoming IO-540 operator's manual for the Zlin). For the 337, Dromader and Ag-Cat no flight manual was available: those files say so and give green-arc wording instead of numbers that couldn't be sourced. Ties name the properties of one version of each model; the board's copies may be newer, so a tie to a missing property is dropped at run time and logged instead of leaving a line stuck amber, or green because a missing switch reads as off.
+
+## 2026-12-17: the student's name goes in the Logbook's callsign field
+The Logbook (v2.1.0) records `/sim/multiplay/callsign` with each flight and offers it as a column and a filter; it has no separate pilot field. `fgfs-mga --pilot NAME` sets the callsign rather than patching the Logbook. Trade-off: ATC add-ons say that name and multiplayer shows its first 7 characters; a `--callsign` given by hand still wins.
+
+## 2026-12-17: Demos page closes the launcher before the demo flies
+The launcher window is itself an `fgfs` process. Starting a demo beside it would run two FlightGears on the ROCK 5B+, which has frozen the board before, so the Demos page starts `fgfs-mga demo` detached and then quits the launcher. A dry run (`--dry-run`) goes first so a missing jet or carrier add-on is reported in the window instead of failing after it has closed. Inside a running flight (in-app launcher) the page refuses rather than start a second sim.
+
+## 2026-12-17: the sound test checks the system path, not the sim's audio build
+`fgfs-mga sound-test` plays a chime through PipeWire/PulseAudio on the output a flight uses, with the flight's routing and codec unmute. It tells apart "speakers or output broken" from "the sim's sound build is silent"; for the second it points to `fgfs-mga aeonwave-test`. It reports a muted or quiet output but does not change the desktop's volume.
+
+## 2026-12-17: launcher additions as a stand-alone patch
+The Demos page and Test sound button ship as `flightgear-launcher-demos-sound-test.patch` on top of the big MGA patch, like the carrier-search patch, so the board's already-patched source tree can take them with `patch -p1` and an incremental rebuild.
+
+## 2026-12-17: the cloud test bench matches the board, not main
+The bench applies exactly the patches the board runs. A patch that is in the repo but not yet built on the board (today the Demos/Test sound patch) is applied only when `EXTRA_PATCHES` names it, so a green bench run means "works on what the board has", and a package testing a new patch says so.
+
+## 2026-12-17: bench flies through fgfs-mga, the scene is not drawn
+Flights start through `launcher/src/fgfs-mga` (never a hand-built `fgfs` command), with a bench config that turns off sound, stick input, sky overlay and TerraSync. The scene is not drawn (`/sim/rendering/draw-mask/*` false), which takes software rendering from about 3 to about 100 frames a second; this is rendering only, scenery still loads and the FDM sits on the same ground. The pattern add-on flies with the aircraft's own controls and starts the engine the normal way; it never sets FDM state or changes the aircraft.
+
+## 2026-12-17: bench scenery is fgdata's
+TerraSync's servers and the FGAddon SVN host were not reachable from the sandbox. The bench flies at PHNL (fgdata ships Hawaii and Iceland) and takes the PA28 from SourceForge's snapshot of FGAddon trunk r21935. KEZM needs its tile copied in.
+## 2026-12-17: test AeonWave's NEON code against its own C code, on an emulated ARM64
+The board's Desktop Commander budget is spent and every NEON bug so far showed up as silence on the board. Each NEON routine the ARM64 build uses is now compared with AeonWave's plain C version on the same input, in a cross build run under qemu; the unfixed upstream build must fail the same test so the test is known to catch the bugs. Fixes stay as patch scripts on a copy of the tree, like the earlier ones, so upstream stays untouched.
+
+## 2026-12-17: Arrow gear horn uses a synthesised tone at the POH beep rate
+No free recording of the Piper gear horn was found. The 90 beeps a minute comes from the Piper POH; the 2.9 kHz tone is an assumption (a typical panel piezo horn) and can be swapped for a recording later. The horn follows the FDM's existing `systems/gear/warning-horn`, so the trigger logic stays in one place.
+## 2026-12-17: the two-engine strip goes on a new Seminole NXi variant, not on MGA's G500 Seminole
+MGA's Seminole G500 stand-in fills the old six-pack hole; there is no room for an engine strip beside it without changing the panel the students actually fly. Piper's current factory Seminole has a G1000 NXi with the engine strip on the MFD, so `seminole-nxi` uses FlightGear's FG1000 PFD and MFD the way that airplane does, and `seminole` stays as it was.
+
+## 2026-12-17: the twin strip takes the stock publisher's place and drops its fuel totalizer
+The stock FG1000 publisher sends one engine and its fuel page subtracts engine 0's flow from every tank. The twin publisher sends one record per engine and reads each wing tank's own level, which is what the airplane's senders show. Only one engine feed runs at a time (the stock one is stopped), and the page ignores any one-engine record.
+
+## 2026-12-17: no colour band without a published limit
+The strip colours only limits from the engine's published numbers (Lycoming O-360). Manifold pressure, EGT and bus volts have no band, rather than an invented one.
+
+## 2026-12-17: the in-sim radar uses the Python reference's maths and only instructor cells
+`mga-wxradar` ports `aircraft/weather/radar.py` line by line and is checked against it gate by gate, so the cockpit picture and the training reference agree. It never turns FlightGear's clouds or `rain-norm` into echoes (same rule as the reference), says SIMULATED on every screen, and is a window, because most MGA trainers have no onboard radar.
+
+## 2026-12-17: Garmin families are layout and capability profiles, not copied screens
+G3000-, G2000- and AXIS-style entries in Panel Studio describe what each family does, with the public pages they come from, so a cockpit can be checked (for example AXIS has no onboard radar). No Garmin software, artwork or trade dress is copied, and the FG1000 is not called a real G1000 NXi.
+
+## 2026-12-17: Citabria flight model left as it is
+The 115 hp 7ECA model flies within 5 % of AOPA's 7ECA climb, cruise and stall figures on both the board and the cloud bench. A 1997 airframe is not expected to beat a new airplane's book, so no tuning toward the book ("don't make it Disney World").
+
+## 2026-12-17: Cabri G2 as a flight-model overlay on the R22
+No Cabri 3D model exists for FlightGear. The R22 airframe with Cabri numbers (rotor, direction of rotation, fenestron, weights, power, fuel) is closer to MGA's helicopter than the plain R22, and keeps the real right-pedal-in-the-hover difference. A real Cabri exterior waits for the scan pipeline. The installer builds from the R22 on the machine instead of shipping a copied R22 file, and writes only two new files.
+
+## 2026-12-17: registration left to each aircraft's own system
+The Zlin and the c182s draw their registration from their own menus, so the MGA liveries paint none; a painted N0MGA beside the Zlin's yellow registration model looked like two registrations.
+
+## 2026-12-17: 4x anti-aliasing on by default, property locking left on
+Board measurement (2026-11-26, noon): 4x MSAA costs about 1 fps; random trees draw nothing over KEZM's photoscenery. The owner's rule is realism first, then frame rate, so 4x MSAA goes into balanced/training/high, trees and shadows into high only, and all three get switches. `SG_PROPERTY_LOCKING=0` measured about 2 % (2026-11-23) and risks crashes from threads sharing the property tree; not adopted.
+
+## 2026-12-17: satellites run SGP4 in the sim, not precomputed
+Positions are computed in Nasal from the elements every frame for the points drawn, so any sim date or time warp near the element epoch works without the launcher knowing the flight's time. SGP4 is the model the TLEs are fitted with; a simpler Kepler orbit would drift kilometres in hours.
+
+## 2026-12-17: satellite points sit inside the visibility
+FlightGear left out models past about the visibility on the bench, so a point is placed on the true line of sight at 40 % of the visibility (1 to 30 km). The direction is exact; clouds closer than the point hide it, terrain or cloud beyond it does not.
+
+## 2026-12-17: the high-altitude Earth uses Earthview's globe, not a new one
+FlightGear already ships a textured Earth (Earthview). fgfs-mga places it the same way but uses the mean Earth radius for the scale and changes no weather; its own copy of the planet effect keeps Earthview unchanged when someone runs it.
+
+## 2026-12-17: daylight stars left for a SimGear patch
+SimGear's stars.cxx decides star brightness from the sun's height only and hands the GPU no magnitudes, so no overlay can show stars by day; it needs a C++ change, which this sky round does not make.
+
+## 2026-12-17: lessons are data files graded on published standards
+Each lesson is an XML file with its phases, targets and tolerances, and every graded number carries its source (FAA-S-ACS-6C, AIM 4-3-3, MGA's 2025 Warrior checklist). Where no source gives a number (side drift, centerline offset, sink rate, downwind speed) the value is shown but not graded, or the target is the pilot's own steady value; there is no hard-landing limit, the same rule as FDLAS. A sampled item passes at 90% of the time in tolerance: that share is our setting, so a brief excursion that is corrected at once doesn't fail the item. New lessons (autorotation, cross-country, approaches) are new files plus, where needed, a new lesson type in the engine.
+
+## 2026-12-17: one result schema for the debrief and career mode
+Lessons write `mga-lesson-result/1` JSON and a one-line-per-lesson `history.jsonl`. Career mode (pay per graded flight) reads `history.jsonl` or calls `lesson_report.py --json --history`; it never needs FlightGear running. Scores are 0-100 weighted by criterion; "meets-standard" needs every graded item to pass.
+
+## 2026-12-17: lessons read FDLAS's landing numbers instead of duplicating them
+When mga-fdlas is loaded, the lesson takes sink rate, bounces, peak g and the nose-first flag from `/sim/fdlas/last-landing` for the same touchdown (within 2 s). Touchdown position, centerline and drift are lesson-specific and measured by the lesson. The two add-ons don't depend on each other.
+
+## 2026-12-17: the pattern lesson follows the runway you take off from
+The lesson's home is KEZM, but it starts on whatever runway you roll down and notes it in the result when that isn't the lesson's airport, so a lesson flown elsewhere is still graded instead of refused.
+## 2026-12-17: NOAA winds aloft in place of FlightGear's guess (user said yes)
+With live weather FlightGear makes the upper winds by turning and scaling the METAR surface wind by fixed amounts per layer. The user said yes (thumbs-up, Dec 17) to replacing that with the National Weather Service winds aloft forecast, although it changes FlightGear's weather rather than an aircraft. Only the aloft winds change, only with live weather on and inside the forecast's own valid window, and a launcher "Winds aloft" choice is left alone; `--no-winds-aloft` gives FlightGear's guess back.
+
+## 2026-12-17: winds aloft fill FlightGear's five aloft entries around the aircraft
+FlightGear reads its aloft table once at start, so the number of entries can't grow afterwards. The five entries hold the five forecast levels around the aircraft's altitude and move as it climbs or descends; between two forecast levels FlightGear interpolates linearly, which is how the forecast is read anyway. Stations: the nearest three within 250 nm, inverse distance squared on the wind vector. FlightGear's own rate limit on wind changes (0.5 ft/s per second per component, `Environment/interpolator.xml`) still smooths what the aircraft feels.
+
+## Standing rules for this repo
+- Test before pushing; never push untested work.
+- Fix the aircraft, not FlightGear's world; keep real quirks.
+- The generated installer must match its source (`launcher/build.sh`).
+
+## 2026-12-17: FDLAS add-on here, analysis in Open-FOQA
+The FlightGear recorder for FDLAS is an add-on in this repo (it runs in FlightGear and installs with `fgfs-mga`). The analysis is the `fdlas` Python package in CosmicIndustries/Open-FOQA. The add-on writes that package's v0.1 telemetry records and keeps only a small live detector for the cockpit monitor.
+
+## 2026-12-17: the FDLAS add-on is read-only and has no hard-landing limit
+It never writes aircraft properties (a contract test checks this). Landings are shown as numbers and compared only with the pilot's own landings that session.
+
+## 2026-12-17: Ctrl-L for the landing monitor
+Ctrl-K is the checklist; Ctrl-L was free in FlightGear 2020.3's keyboard.xml **(2024.1.7 not checked yet)**.
+
+## 2026-12-17: load mga-fdlas by default
+Added to the launcher's default add-on list so every flight is recorded. A `~/.config/fgfs-mga/config` with its own `ADDONS` line overrides the default and needs `mga-fdlas` added by hand.
+## 2026-12-17: lesson coach moved from Ctrl-E to Ctrl-D
+- Why: the avionics round's flight bag (mga-efb, PR #21) also binds Ctrl-E. Ctrl-D is free in FlightGear 2024.1's keyboard.xml, the generic glider hitch keys (Ctrl-O), and every fgfs-mga add-on on open branches (E flight bag, F mothership, K checklist, L FDLAS, Y weather radar).
+- Guard: `test_lessons_contract.py` lists the taken Ctrl keys and fails if another add-on in the tree binds Ctrl-D.
+- Rollback: restore `<key n="5">`/Ctrl-E in `launcher/addons/mga-lessons/addon-config.xml` (and the text), or revert the commit.
+
+## 2026-12-17: R22 autorotation lesson
+- Numbers come from the R22 POH (Sec. 3, 11 May 2020: 65 KIAS, rotor 97-110%, flare about 40 ft, level about 8 ft; Sec. 2: power-off rotor 90-110%, 459-561 RPM, so 100% = 510 RPM) and FAA-S-ACS-15 (Nov 2023) PH.VI.B: airspeed +/-10 kt, rotor within limits, end within 200 ft of the point. The ACS's 200 ft is applied to the touchdown or the hover.
+- The add-on still only reads the aircraft. The pilot takes the power off (key, magnetos or clutch); the lesson sees it through `/engines/engine/clutch-engaged`, the property that couples FlightGear's R22 engine to its rotor.
+- Touchdown sink and attitude are shown, not graded (no hard-landing limits, same rule as FDLAS).
+- Not done: an R44 lesson. FlightGear's R44 (FGAddon r21935, YASim) uses a 495 RPM rotor where the real R44's 100% is 400 RPM, and its tachometer maps RPM to needle angle, not percent, so its percent scale can't be set without flying it. Its POH numbers are known (70 KIAS, rotor 97-108%).
+- The real R22 model can't be flown in the cloud from an in-air start (rotor stopped); its check is the board's 2-minute flight.
+
+## 2026-12-17: Warrior cross-country lesson
+- Route KEZM, Cochran (48A), KMCN: MGA's home field to the nearest towered airport over a landmark airport, 39 nm. Cruise 4,500 ft because the course is northwest (91.159, even thousand + 500 above 3,000 AGL).
+- ACS PA.VI.A gives the numbers (3 nm, 5 min, 200 ft, 15 deg). The 15 deg is applied to track, not heading, because the lesson doesn't know the wind; the README and the file say so.
+- 105 kt planned groundspeed is a planning value for the lesson, not a standard; students are told to copy the file and use their own flight log.
+- Checkpoint time is the closest point within 1 nm (or abeam, or landing at the destination), so a perfect flight isn't marked early.
+
+## 2026-12-17: Instrument approach coaching as an ILS lesson
+- First approach lesson is the ILS RWY 5 at KMCN: the nearest towered airport to MGA with an ILS, and already the cross-country's destination. Every number is from the FAA chart (ILS or LOC RWY 5, Amdt 4A, 29 OCT 2026); FlightGear's nav data has the same localizer (IMCN 109.50, 3.00 deg).
+- Graded on FAA-S-ACS-8C IR.VI.B.S9 and S12, as written: worst needle deflection 3/4 scale (not a time share, because the ACS says "no more than"), altitude +/-100 where the glideslope is met, airspeed +/-10 kt. "Desired airspeed" is the pilot's own, so the target is the median of what they flew in that segment.
+- The lesson reads the nav radio and never tunes it: tuning and identifying is part of the task (S3), and the add-on stays read-only. The radio needs avionics power, as in the real aeroplane; the test driver turns the c172p's switches on.
+- Landing or going missed at the DA depends on what the pilot sees (S13), which the lesson can't judge, so it's reported, not graded.
+- Coach order: localizer, then glideslope, then speed, quiet within 1/4 scale.
+- Fixed while testing: the coach's correction sentences started with a lower-case letter after a full stop ("... high. lower the nose"); they're capitalized now in every lesson.
+
+## 2026-12-17: Panel Trainer on its own
+- A `--page` option for Panel Studio (`trainer`, `garmin` and the other pages) and an `fgfs-mga trainer [garmin]` command open Panel Trainer by itself (the Dec 7 design package's "independently launchable module"). It reuses Panel Studio's window and pages instead of a second app, so there is one Panel Trainer to keep up to date.
+- First held back because opening the QML needs PySide6. The user said yes (Dec 17) to installing PySide6 on the cloud computer only, nothing on the board; tested there with PySide6 6.8.3 (inside Panel Studio's `>=6.6,<6.9`).
+- `fgfs-mga trainer` only runs Panel Studio's own `run.sh`. If Panel Studio's `.venv` is missing it says to run `./install.sh` there and installs nothing, because installs on the board wait for the user.
+- Opening Panel Trainer first showed one QML error: the attitude-indicator canvas painted before layout with a negative size. Fixed in the canvas (size floored at 0, paint skipped at 0) rather than hidden; navigating to the page normally never showed it.
