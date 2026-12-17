@@ -20,6 +20,8 @@ anything without a source is an estimate, not manufacturer data.
 | X-66A | `Cosmic-X66/x66` | 46.80 x 52.00 x 10.35 | 9 of 9 pass | aft fuselage at 9.4 deg |
 | F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 14 of 15 pass; 3,000 ft / M1.15 post-trim start fails trim convergence | elevator at 16.3 deg |
 
+The flight-test column above predates the Dec 17 2026 strict criteria; see "Strict top-speed and takeoff criteria" below.
+
 Each tests run trims the aircraft, flies 30 s hands-off, takes a 1 s aileron-and-rudder kick, and checks the
 takeoff (rotation, runway used, nothing but wheels touching), cruise, top speed and service ceiling.
 
@@ -61,17 +63,43 @@ boom and Nasal) into it, backing up what it replaces. Fly it as `f22-cosmic`.
 - The hook and launch-bar animations, the carrier keys and air refuelling are not checked inside FlightGear yet.
 
 
-## Latest JSBSim acceptance matrix (Dec 13 2026)
+## Strict top-speed and takeoff criteria (Dec 17 2026)
 
-The current branch-head hosted JSBSim matrix does **not** pass all eleven aircraft. Six pass every enabled test (B-21, Fury, YFQ-42A, Vectis, X-57 and X-66A); five retain visible failures:
+`tools/references.py` holds every published figure the tests compare against, with its source, exact wording and
+the date it was read. The rules (from the second-pass audit and the strict flight-test standard):
 
-- F-47: takeoff liftoff at 187 kt exceeds the current 1.25× rotation-speed upper bound (181 kt).
-- F/A-XX: liftoff at 176 kt is 1 kt above the current 175 kt bound; service-ceiling trim does not complete.
-- RQ-180: top-speed-case trim does not complete.
-- SR-72: high-speed top-speed trim does not complete; the model still reaches Mach 6.92 in its hypersonic run.
-- X-59: top-speed and service-ceiling trim do not complete, although the recorded run reaches Mach 1.53 and exceeds its ceiling target.
+- A speed or takeoff test can only PASS or FAIL against a published figure. With no published figure it is
+  BLOCKED (UNCHARACTERIZED) and reports the measured value and its difference from the model's own target. The
+  model's own target is never an acceptance criterion; the old fixed +/-0.05 Mach band around it is gone.
+- Band: half the figure's last published digit, or +/-2 %, whichever is larger (Mach 6 -> 5.5-6.5; Mach 1.4 ->
+  1.35-1.45; Mach 0.95 -> 0.931-0.969). A figure published only as a minimum ("over Mach 2") is checked one-sided
+  and the result says the upper end is uncharacterized.
+- Speeds are stabilized 60 s window means, never transient peaks. The X-59 design cruise and the SR-72 scramjet
+  run now use the same steady-window rule.
+- A failed start trim is its own FAIL; the speed it would have measured is BLOCKED, not counted as a second fail.
+- Takeoff is split: **takeoff clearance** (no non-wheel contact, no liftoff before rotation speed, 0-25 deg
+  attitude, 100 ft climb in 15 s) can PASS or FAIL; **takeoff performance vs published** is BLOCKED for all eleven
+  because no liftoff speed or ground roll has been published. The X-57 fails if it lifts off below NASA's published
+  58 kt stall speed.
 
-These are model/test findings, not real-aircraft performance statements. Do not widen acceptance limits or remove trim requirements merely to obtain a green matrix. The test harness also has a second-pass review pending for top-speed peak-vs-steady-state semantics and carrier trap capture assumptions; see the PR #14 second-pass realism audit.
+Published figures found (searched Dec 17 2026): F-47 over Mach 2 (US Air Force graphic), Fury up to around
+Mach 0.95 (Blue Force design target), SR-72 Mach 6 (Lockheed Martin, 2013), X-59 cruise Mach 1.4 at 55,000 ft and
+X-57 stall 58 kt (NASA). None found for the B-21, RQ-180, F/A-XX, YFQ-42A, Vectis or X-66A, or for any takeoff
+figure.
+
+Full-fleet rerun of the new tests, Dec 17 2026 (details in `results/strict-criteria-2026-12-17.md`):
+
+| Aircraft | Result | Verdict |
+|---|---|---|
+| SR-72 | scramjet run: no steady speed, peak Mach 6.92 | FAIL (0.42 above the 5.5-6.5 band, 15 % over Mach 6) |
+| X-59 | NASA cruise check: trim does not converge at Mach 1.42, 55,000 ft | FAIL |
+| F-47 | steady Mach 2.319 | PASS against the published minimum (16 % over it; no maximum published) |
+| Fury | steady Mach 0.937 | PASS (published 0.95, band 0.931-0.969) |
+| RQ-180, SR-72 (turbines), X-59 | top-speed start trim does not converge | trim FAIL, speed BLOCKED |
+| B-21, F/A-XX, YFQ-42A, Vectis, X-57, X-66A | steady Mach 0.883, 2.203, 0.943, 0.871, 0.271, 0.858 | BLOCKED (no published figure) |
+
+Takeoff clearance passed for all eleven; takeoff performance is BLOCKED for all eleven. These are model/test findings, not real-aircraft performance
+statements. Do not widen bands or drop trim requirements to get a green matrix.
 
 ## Refuelling and carrier gear
 
@@ -293,3 +321,12 @@ Service ceiling is a boundary measurement, not simply an altitude minimum. A tes
 Cruise now uses the same continuous 60-second steady-state window analyzer as top-speed acceptance. A cruise test must show continuous one-second simulator samples, bounded Mach span and drift, bounded altitude span and drift, and bounded dynamic-pressure variation. The mean stabilized Mach and altitude are compared with the declared reference bands; a single final sample no longer qualifies.
 
 The X-57 may report a stable cruise point and an engineering shaft-power estimate, but its cruise/endurance acceptance is **BLOCKED** until the aircraft has a valid battery state-of-charge/depletion model, thermal limits and reserve calculation. Its current 47 kWh nominal arithmetic is not a validated energy model.
+
+## F-22 dark rendering (fleet round 4, 2026-12-17)
+
+The F-22 was reported "near-black" in board shots. On the cloud bench (FlightGear 2024.1.7, software graphics, PHNL)
+it renders its normal gray at noon and at dusk (`f22/results/fg-check-bench-noon.jpg`). `f22/board/f22test.sh` sets
+no time of day, so its shots take the real local time at KEZM, and the dark ones were most likely flown at night.
+Next board check: run it with `F22TEST_EXTRA=--timeofday=noon`. The bench can't fly the F-22 itself yet: every in-air
+start there (main and PR #15, 3,000 ft Mach 1.2 and 10,000 ft Mach 0.6) breaks up in the first seconds while the
+Citabria flies fine, so the F-22's flying still rests on the board runs above.

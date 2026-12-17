@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "courses": [
+    {
+      "id": "primary-flight-instruments",
+      "title": "Primary Flight Instruments",
+      "level": "Private Pilot \u00b7 Fundamentals",
+      "description": "Build a working mental model of the six primary flight instruments, their indications, and their limitations.",
+      "objective": "Identify what each instrument measures, the source or reference it uses, and how to cross-check it.",
+      "lesson_ids": [
+        "airspeed",
+        "attitude",
+        "altimeter",
+        "heading",
+        "turn",
+        "vertical-speed"
+      ]
+    },
+    {
+      "id": "pitot-static-and-altimetry",
+      "title": "Pitot-Static & Altimetry",
+      "level": "Private Pilot \u00b7 Aircraft Systems",
+      "description": "Understand airspeed, altitude, and vertical-speed indications as a connected pressure system.",
+      "objective": "Explain pitot and static pressure inputs, common indication errors, and why pressure instruments must be cross-checked.",
+      "lesson_ids": [
+        "airspeed",
+        "altimeter",
+        "vertical-speed"
+      ]
+    },
+    {
+      "id": "gyroscopic-instruments",
+      "title": "Gyroscopic Instruments",
+      "level": "Private Pilot \u00b7 Flight Instruments",
+      "description": "Study attitude, heading, and rate-of-turn references without confusing their different jobs.",
+      "objective": "Interpret pitch, bank, heading, turn rate, and coordination while accounting for instrument limitations.",
+      "lesson_ids": [
+        "attitude",
+        "heading",
+        "turn"
+      ]
+    },
+    {
+      "id": "instrument-scan-and-crosscheck",
+      "title": "Instrument Scan & Cross-Check",
+      "level": "Private Pilot \u00b7 Flight Skills",
+      "description": "Integrate the primary instruments into a disciplined scan for straight-and-level flight, climbs, descents, and turns.",
+      "objective": "Use attitude as the control reference and supporting instruments to verify performance rather than chasing needles.",
+      "lesson_ids": [
+        "attitude",
+        "airspeed",
+        "altimeter",
+        "heading",
+        "turn",
+        "vertical-speed"
+      ]
+    }
+  ]
+}

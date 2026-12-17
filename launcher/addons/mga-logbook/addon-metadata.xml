@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-logbook: sets up the Logbook add-on for MGA student tracking (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-logbook</identifier>
+        <name type="string">MGA logbook setup</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">Logs each flight under the student pilot's name, with the right aircraft type.</short-description>
+        <long-description type="string">Works with the FlightGear Logbook add-on (PlayeRom). When fgfs-mga is given a pilot name, the Logbook's Callsign column is shown and holds it. Fleet aircraft that carry no type tags get them, so the Logbook files each flight as single-engine, multi-engine, helicopter or turboprop instead of "others". fgfs-mga logbook prints a student's totals by type and aircraft, and at the home base.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">logbook</tag>
+            <tag type="string">training</tag>
+        </tags>
+    </addon>
+</PropertyList>

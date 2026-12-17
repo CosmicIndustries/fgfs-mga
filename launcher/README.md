@@ -18,6 +18,8 @@ fgfs-mga --telemetry --weather-in # UDP 5620 out / 5610 in (protocol XMLs must b
 fgfs-mga gui visual               # FlightGear's own launcher window (your fg-rock5b)
 fgfs-mga list                     # aircraft, builds, tools, what's installed
 fgfs-mga --dry-run                # print the full command, start nothing
+fgfs-mga --pilot "Austin"         # log this flight under that name (or PILOT="..." in the config)
+fgfs-mga logbook --pilot "Austin" # Logbook totals: by type and aircraft, day/night/instrument, home base
 ```
 
 Presets: fast, balanced, training (balanced + fixed calm noon VFR weather), high. Old names low, performance, medium, visual, quality also work.
@@ -49,6 +51,15 @@ Left alone: `/usr/local/bin/fgfs` and the three system FlightGear menu entries (
 
 Archived by `archive-downloads.sh`: the old `fgfs-mga-training` copy (KCON + R44), `fg_aeonwave_3124_compat_build.sh`, `fg_aeonwave_3124_zeroxml_fix.sh`, `fg_aeonwave_audio_triage.sh` (all aimed at a `build-aeonwave-3124` folder that's no longer on the board), `fg_aircraft_launcher_cleanup.py`, `fg_aircraft_search_path_dedup.py`, `fg_aircraft_sweeper.py`, and the `cosmicindustries.github.io-*.log`.
 Kept: the four `patch_launcher_*.py` (needed again if the FG source is reset), and `FG_INTEGRATION_README.md`, `fg_telemetry_out.xml`, `fg_weather_in.xml`.
+
+## Checklists and student logbook (Dec 17)
+- Ctrl-K checklists for seven more fleet aircraft that ship without one: R22, 182RG, PA-18 Super Cub,
+  Zlin 50LX, 337 Skymaster, Dromader and Ag-Cat (`addons/mga-checklist/README.md`). Ties to a control the
+  installed model doesn't have are dropped at run time and logged, so those lines tick by hand.
+- `mga-logbook` add-on (loaded before Logbook): `--pilot NAME` logs flights under that name (the callsign
+  the Logbook records; ATC add-ons say it too), the Logbook's Callsign column is shown, and fleet aircraft
+  without type tags get them so the Logbook files them as single, multi, helicopter or turboprop.
+- `fgfs-mga logbook [--pilot NAME | --all] [--home ICAO]`: totals from the Logbook database, read-only.
 
 ## Sky at altitude (Dec 10)
 FlightGear's ALS haze treats the air above the boundary layer as one uniform haze, so from a jet at 30,000 to
@@ -91,7 +102,66 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   distance for the date from FlightGear's own ephemeris, so the moon goes 0.49 to 0.57 deg and the sun 0.524 to
   0.542 deg. Parallax was already right. This is in the FlightGear build, so --no-sky doesn't turn it off.
 - Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
-  100,000 ft), and above about 200,000 ft the ground past the scenery is black (FlightGear's own space colour).
+  100,000 ft). The black ground above about 200,000 ft is fixed in sky round 2 below.
+
+## Sky round 2 (Dec 17): satellites, the Earth from very high up, winds aloft
+
+- Satellites: real ones, from CelesTrak's public orbital elements (`launcher/sky/satellites.py`, about 150 of the
+  brightest plus the crewed stations; `SATELLITES="visual,stations,starlink"` adds thousands of Starlinks).
+  Fetched at most every 12 hours, the last copy used offline. `mga-satellites.nas` runs SGP4 (the model the
+  elements are made for) in the sim and draws each one as a white point, about 2 pixels, only when it would really
+  be seen: above your horizon, in sunlight while you are in the dark, and brighter than the faintest star
+  FlightGear draws for that sky. Brightness from range, phase angle and air mass (the ISS reaches about -3).
+  Checked against the reference SGP4 code to 0.1 m and, in the sim, an ISS pass to 0.0003 deg. Element sets are
+  good for days: more than 14 days from the sim date the log says so; past 30 days a satellite isn't drawn.
+  Deep-space orbits (GPS, geostationary) need SDP4 and are left out; none are naked-eye objects.
+  Brightness at 1,000 km (the standard magnitude) is known for the ISS (-1.3); everything else uses 4.0, a
+  typical value, so a given satellite can be a magnitude or two off. `--no-satellites` or `SATELLITES=""`
+  turns them off; `--no-live-sky` turns off both satellites and aurora.
+  Properties: `/environment/mga-satellites/visible[n]` lists what's up (name, magnitude, azimuth, elevation,
+  range), `size-px` sets the point size.
+- The Earth below you above 190,000 ft (`mga-globe.nas`): FlightGear's own Earthview globe (NASA Visible Earth,
+  August) placed so the horizon dip, disc size and coastlines are where they really are from your altitude (mean
+  Earth radius 6,371 km). It goes away below 180,000 ft. No weather setting is changed; the static cloud map and
+  its shadows are left out, so the globe shows no clouds. Up close the globe is soft (one texture per quarter of
+  the Earth) and its edge shows a few flat facets.
+- Winds aloft from NOAA (`launcher/sky/winds-aloft.py`, `mga-winds.nas`): with live weather on, the winds above
+  the ground layer come from the National Weather Service winds aloft forecast (3,000 to 39,000 ft, about 170
+  US stations, the 6, 12 and 24 hour forecasts from aviationweather.gov) instead of FlightGear's guess, which
+  turns and scales the surface wind by fixed amounts. The nearest three stations within 250 nm are blended by
+  distance; FlightGear's five aloft levels hold the five forecast levels around you and move as you climb.
+  Used only inside the forecast's own valid window, so old data is never flown as current. Outside the US, at
+  sea far from a station, with live weather off or with the launcher's own "Winds aloft" choice, nothing
+  changes. Fetched at most hourly; offline, the last copy. `--no-winds-aloft` or `WINDS_ALOFT=""` turns it off.
+  Properties: `/environment/mga-winds/status`, `stations`, `level[n]/{ft,dir,kt}`, `enabled`.
+- Daylight stars: not done. Which stars show is decided in SimGear's C++ (`simgear/scene/sky/stars.cxx`) from
+  the sun's height alone; the star positions reach the screen with no brightness, so the overlay can't bring
+  them back. It needs a SimGear patch and a rebuild.
+- Checked, not changed: the moon is already drawn where it is seen from your position (topocentric, SimGear
+  `MoonPos::updatePositionTopo`), and satellites follow your position (the line of sight is from the eye).
+  FlightGear's sky colour uses Rayleigh weights red 4.5, green 8.62, blue 17.3 (`Shaders/skydome-ALS.vert`),
+  ratio 0.52 : 1 : 2.01. Pure Rayleigh scattering at 680/550/440 nm is 0.43 : 1 : 2.44, so FlightGear's sky is
+  a little less blue than the physics (blue 18 % weak, red 21 % strong).
+
+## 1.6.0 (Dec 17): the Board window
+`fgfs-mga board` (or right-click the FlightGear MGA menu entry, **Board update and 2-minute checks**):
+- **Update from GitHub** pulls fgfs-mga `main` into `~/builds/fgfs-mga-repo` and installs everything in it: the launcher and add-ons, the Seminole files, the PA28 glass script, real sounds, the Cabri G2 and the MGA liveries, and adds new default add-ons to your own `ADDONS=` line. It stops without changing anything if the board copy has changes or commits of its own, and backs up what it replaces (`.bak-YYYYMMDD`).
+- **2-minute checks**: the list in `launcher/board-checks.json`. Fly starts the check through `fgfs-mga`; afterwards say Passed or Problem (with a note). **Copy results for Claude** puts the list on the clipboard.
+- Without a screen or Qt it's a text menu; `fgfs-mga board update|checks|fly N|report` do the same from a terminal.
+
+## 1.5.0 (Dec 17): lessons
+`fgfs-mga --lesson ID` starts a scored lesson from the `mga-lessons` add-on when the sim is ready
+(`warrior-pattern`, `straight-and-level`, or your own). `mga-lessons` is in the default add-on list.
+See `addons/mga-lessons/README.md`.
+
+## 1.4.0 (Dec 17): sound test, Demos page and Test sound button
+
+- `fgfs-mga sound-test` plays a short chime (left, right, then both) on the output a flight uses, with the same routing past a virtual-surround sink, frozen-output reset and codec unmute, then says which output it played on and whether that output is muted or very quiet. `-n` shows what it would do. If the chime plays and the sim is silent, try `fgfs-mga aeonwave-test`.
+- `fgfs-mga trainer` opens Panel Studio straight into Panel Trainer, by itself; `fgfs-mga trainer garmin` opens its Garmin trainer. It looks for Panel Studio in `PANEL_STUDIO`, `~/builds/fgfs-mga-repo/panel-studio`, next to the launcher, then `~/Downloads/panel-studio*`. Run Panel Studio's `./install.sh` once first; `trainer` never installs anything. `-n` shows what it would do.
+- `fgfs-mga --help` shows every option again (it stopped partway through the list).
+- Launcher window (`flightgear-2024.1.7/flightgear-launcher-demos-sound-test.patch`, rebuild `fgfs` to get it):
+  - **Demos** page: catapult, trap and walker, one button per jet. A click checks the demo with a dry run, then starts it and closes the launcher so only one FlightGear runs. If the check fails, the reason shows and nothing starts.
+  - **Test sound** button in Settings > Sound and in a Sound check panel on the Controls page.
 
 ## 1.3.0 (Nov 24): FlightGear launcher pages
 

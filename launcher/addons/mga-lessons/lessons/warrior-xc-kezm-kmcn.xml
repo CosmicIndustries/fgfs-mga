@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-lessons: a short VFR cross-country in the PA-28-161 Warrior, Heart of Georgia Regional
+     (KEZM, Eastman) to Middle Georgia Regional (KMCN, Macon) over Cochran Airport (48A):
+     13.3 nm to Cochran, 25.9 nm on to Macon, 39.2 nm in all (great-circle, FlightGear's
+     airport data).
+
+     Graded against FAA-S-ACS-6C Area VI Task A (pilotage and dead reckoning): position within
+     3 nm of the planned route (PA.VI.A.S5), checkpoints within 5 minutes of the ETA (S6),
+     altitude +/-200 ft and heading +/-15 deg (S7). The lesson can't know your wind-corrected
+     heading, so it checks your track against the course with the same 15 deg.
+
+     Cruise 4,500 ft: the course is northwest (magnetic course 180-359 deg), so above 3,000 ft
+     AGL 14 CFR 91.159 asks for an even thousand plus 500 ft. 105 kt is this lesson's planning
+     groundspeed (Warrior cruise, no wind); put your own flight log's numbers in a copy of this
+     file. The ETAs count from 2 nm out on course. Simulated flight, not a substitute for a
+     flight instructor. GPL-2.0-or-later. -->
+<PropertyList>
+    <id type="string">warrior-xc-kezm-kmcn</id>
+    <version type="int">1</version>
+    <title type="string">Warrior cross-country KEZM to KMCN via Cochran</title>
+    <type type="string">crosscountry</type>
+    <aircraft-match type="string">PA28-161</aircraft-match>
+    <airport type="string">KEZM</airport>
+    <max-minutes type="double">90</max-minutes>
+    <brief type="string">Take off from Eastman (KEZM) and fly to Macon (KMCN) over Cochran Airport. Cruise at 4,500 ft. Planned groundspeed 105 kt; the ETAs start 2 nm out on course. Stay within 3 nm of the course line, reach each checkpoint within 5 minutes of its ETA, and land at Macon.</brief>
+    <crosscountry>
+        <cruise-altitude-ft type="double">4500</cruise-altitude-ft>
+        <groundspeed-kt type="double">105</groundspeed-kt>
+        <departure-nm type="double">2</departure-nm>
+        <descent-nm type="double">12</descent-nm>
+        <passage-nm type="double">1</passage-nm>
+        <land type="bool">true</land>
+        <waypoint><airport type="string">KEZM</airport><name type="string">Eastman (KEZM)</name></waypoint>
+        <waypoint><airport type="string">48A</airport><name type="string">Cochran (48A)</name></waypoint>
+        <waypoint><airport type="string">KMCN</airport><name type="string">Macon (KMCN)</name></waypoint>
+    </crosscountry>
+    <criteria>
+        <criterion>
+            <id type="string">on-route</id>
+            <label type="string">Within 3 nm of the route</label>
+            <kind type="string">band</kind>
+            <phase type="string">enroute</phase>
+            <metric type="string">xtk-nm</metric>
+            <unit type="string">nm</unit>
+            <target type="double">0</target>
+            <low type="double">-3</low>
+            <high type="double">3</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">30</weight>
+            <source type="string">FAA-S-ACS-6C PA.VI.A.S5: verify position within three nautical miles of the flight-planned route.</source>
+        </criterion>
+        <criterion>
+            <id type="string">checkpoint-eta</id>
+            <label type="string">Checkpoints against their ETA (worst)</label>
+            <kind type="string">event</kind>
+            <metric type="string">checkpoint-eta-worst-min</metric>
+            <unit type="string">min</unit>
+            <max type="double">5</max>
+            <weight type="double">25</weight>
+            <source type="string">FAA-S-ACS-6C PA.VI.A.S6: arrive at the en route checkpoints within five minutes of the initial or revised ETA.</source>
+        </criterion>
+        <criterion>
+            <id type="string">cruise-altitude</id>
+            <label type="string">Cruise altitude</label>
+            <kind type="string">band</kind>
+            <phase type="string">cruise</phase>
+            <metric type="string">alt-dev-ft</metric>
+            <unit type="string">ft</unit>
+            <target type="double">0</target>
+            <low type="double">-200</low>
+            <high type="double">200</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">25</weight>
+            <source type="string">FAA-S-ACS-6C PA.VI.A.S7: maintain the selected altitude +/-200 ft (from first reaching it to the descent).</source>
+        </criterion>
+        <criterion>
+            <id type="string">course-held</id>
+            <label type="string">Track against the course</label>
+            <kind type="string">band</kind>
+            <phase type="string">cruise</phase>
+            <metric type="string">trk-dev-deg</metric>
+            <unit type="string">deg</unit>
+            <target type="double">0</target>
+            <low type="double">-15</low>
+            <high type="double">15</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">20</weight>
+            <source type="string">FAA-S-ACS-6C PA.VI.A.S7: heading +/-15 deg; applied to the track against the course because the lesson can't know your wind correction.</source>
+        </criterion>
+        <criterion>
+            <id type="string">level-off</id>
+            <label type="string">Reached cruise altitude</label>
+            <kind type="string">report</kind>
+            <metric type="string">level-at-nm</metric>
+            <unit type="string">nm from Eastman</unit>
+            <source type="string">Shown for the debrief.</source>
+        </criterion>
+    </criteria>
+</PropertyList>

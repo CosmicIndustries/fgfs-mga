@@ -1,0 +1,568 @@
+#!/usr/bin/env python3
+"""fgfs-mga board: bring this board up to date from GitHub, then fly the 2-minute checks.
+
+  fgfs-mga board                 the Board window (update button and the check list); text menu without a screen
+  fgfs-mga board update [-n]     pull fgfs-mga main into the board copy and install everything it holds
+  fgfs-mga board checks          the 2-minute checks and how each went
+  fgfs-mga board fly ID [-n]     fly one check through fgfs-mga, then say how it went
+  fgfs-mga board mark ID pass|problem [NOTE]
+  fgfs-mga board report          the results as text to paste
+  fgfs-mga board reset           forget the results
+
+The board copy is FGFS_MGA_REPO, else REPO_DIR in ~/.config/fgfs-mga/config, else ~/builds/fgfs-mga-repo.
+`update` never deletes anything: it stops if the board copy has changes of its own, and backs up every file
+it replaces. The checks come from the board copy's launcher/board-checks.json.
+"""
+import datetime
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+SHARE = os.environ.get("FGFS_MGA_SHARE", os.path.join(HOME, ".local/share/fgfs-mga"))
+CONF = os.environ.get("FGFS_MGA_CONF", os.path.join(HOME, ".config/fgfs-mga/config"))
+STATE = os.path.join(SHARE, "board-checks-state.json")
+AIRCRAFT = os.path.join(HOME, ".fgfs/Aircraft")
+STAMP = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+DAY = STAMP[:8]
+
+
+class Stop(Exception):
+    """A step that must not go on; the message says why and what to do."""
+
+
+def say(*a):
+    print(*a, flush=True)
+
+
+# ---------------------------------------------------------------- where things are
+def conf_value(key):
+    try:
+        for line in open(CONF, encoding="utf-8"):
+            m = re.match(r'\s*%s=("?)(.*)\1\s*(#.*)?$' % re.escape(key), line)
+            if m:
+                return os.path.expanduser(m.group(2).replace("$HOME", HOME))
+    except OSError:
+        pass
+    return ""
+
+
+def find_repo():
+    for d in (os.environ.get("FGFS_MGA_REPO", ""), conf_value("REPO_DIR"), os.path.join(HOME, "builds/fgfs-mga-repo")):
+        if d and os.path.isfile(os.path.join(d, "launcher/src/fgfs-mga")) and os.path.exists(os.path.join(d, ".git")):
+            return os.path.abspath(d)
+    raise Stop("I can't find the board copy of fgfs-mga (looked in ~/builds/fgfs-mga-repo). "
+               "Set REPO_DIR in ~/.config/fgfs-mga/config to where it is.")
+
+
+def launcher(repo):
+    for f in (os.environ.get("FGFS_MGA", ""), shutil.which("fgfs-mga") or "", os.path.join(HOME, ".local/bin/fgfs-mga"),
+              os.path.join(repo, "launcher/src/fgfs-mga")):
+        if f and os.path.isfile(f):
+            return f
+    raise Stop("fgfs-mga isn't installed yet: run Update first.")
+
+
+def load_checks(repo):
+    with open(os.path.join(repo, "launcher/board-checks.json"), encoding="utf-8") as f:
+        checks = json.load(f)["checks"]
+    ids = [c["id"] for c in checks]
+    assert len(ids) == len(set(ids)), "check ids must be unique"
+    return checks
+
+
+def load_state():
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(st):
+    os.makedirs(SHARE, exist_ok=True)
+    tmp = STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(st, f, indent=1, sort_keys=True)
+    os.replace(tmp, STATE)
+
+
+def result(st, check):
+    """The result for this check at its current rev, or None."""
+    r = st.get(check["id"])
+    return r if r and r.get("rev") == check["rev"] else None
+
+
+# ---------------------------------------------------------------- update
+def git(repo, *args, check=True):
+    p = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+    if check and p.returncode:
+        raise Stop("git %s failed: %s" % (" ".join(args), (p.stderr or p.stdout).strip()))
+    return p.stdout.strip()
+
+
+def pull(repo, dry):
+    url = git(repo, "remote", "get-url", "origin", check=False)
+    if "fgfs-mga" not in url:
+        raise Stop("the board copy's origin is %r, not CosmicIndustries/fgfs-mga; I stopped." % url)
+    changed = git(repo, "status", "--porcelain", "--untracked-files=no")
+    if changed:
+        raise Stop("the board copy has changes of its own, so I stopped before touching anything:\n  "
+                   + changed.replace("\n", "\n  ")
+                   + "\nThey stay as they are. Send this list to Claude and it will sort them out with you.")
+    before = git(repo, "rev-parse", "--short", "HEAD")
+    branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    say("== 1. GitHub: fetch fgfs-mga main")
+    git(repo, "fetch", "origin", "main")
+    if branch != "main":
+        say("  the board copy was on branch %s; switching to main (%s stays as it is)" % (branch, branch))
+        if not dry:
+            git(repo, "switch", "main")
+    ahead = git(repo, "rev-list", "--count", "origin/main..main", check=False) or "0"
+    if ahead != "0":
+        raise Stop("the board copy's main has %s commit(s) that aren't on GitHub, so I didn't pull. "
+                   "Nothing was changed. Send this to Claude." % ahead)
+    behind = git(repo, "rev-list", "--count", "main..origin/main")
+    if behind == "0":
+        say("  already up to date (%s)" % before)
+    elif dry:
+        say("  [dry-run] would pull %s new commit(s) onto %s" % (behind, before))
+    else:
+        git(repo, "merge", "--ff-only", "origin/main")
+        say("  pulled %s new commit(s): %s -> %s" % (behind, before, git(repo, "rev-parse", "--short", "HEAD")))
+    say("  undo point: %s (git -C %s switch -c before-update %s)" % (before, shlex.quote(repo), before))
+
+
+def run(cmd, dry, cwd=None):
+    say("  $ " + " ".join(shlex.quote(c) for c in cmd))
+    if dry:
+        return 0
+    return subprocess.run(cmd, cwd=cwd).returncode
+
+
+def backup_once(path):
+    """Copy path to path.bak-YYYYMMDD once a day; return the backup's name."""
+    bk = "%s.bak-%s" % (path, DAY)
+    if not os.path.exists(bk):
+        if os.path.isdir(path):
+            shutil.copytree(path, bk, symlinks=True)
+        else:
+            shutil.copy2(path, bk)
+    return bk
+
+
+def fix_addons(repo, dry):
+    """If the user's config sets ADDONS, add the launcher's new default add-ons to it."""
+    m = re.search(r'^ADDONS="([^"]*)"', open(os.path.join(repo, "launcher/src/fgfs-mga"), encoding="utf-8").read(), re.M)
+    want = m.group(1).split() if m else []
+    try:
+        lines = open(CONF, encoding="utf-8").read().split("\n")
+    except OSError:
+        return "no config file yet; the default add-on list is used"
+    for i, line in enumerate(lines):
+        m = re.match(r'(\s*ADDONS=)"([^"]*)"(.*)$', line)
+        if not m:
+            continue
+        have = m.group(2).split()
+        missing = [a for a in want if a not in have]
+        if not missing:
+            return "your ADDONS line already has every default add-on"
+        new = ([a for a in missing if a == "mga-logbook"] + have + [a for a in missing if a != "mga-logbook"])
+        if dry:
+            return "[dry-run] would add to your ADDONS line: " + " ".join(missing)
+        bk = backup_once(CONF)
+        lines[i] = '%s"%s"%s' % (m.group(1), " ".join(new), m.group(3))
+        with open(CONF, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines))
+        return "added to your ADDONS line: %s (old config in %s)" % (" ".join(missing), bk)
+    return "your config uses the default add-on list"
+
+
+def install(repo, dry):
+    """Everything the board copy holds, in an order where later steps don't undo earlier ones."""
+    problems = []
+
+    def step(title, fn):
+        say("\n== " + title)
+        try:
+            out = fn()
+            if out:
+                say("  " + out)
+        except Stop as e:
+            say("  NOTE: %s" % e)
+            problems.append("%s: %s" % (title, e))
+        except Exception as e:  # keep going; report at the end
+            say("  PROBLEM: %s" % e)
+            problems.append("%s: %s" % (title, e))
+
+    def sh(*cmd):
+        rc = run(list(cmd), dry, cwd=repo)
+        if rc:
+            raise Stop("exited with %d (see above)" % rc)
+
+    def seneca():
+        src = os.path.join(repo, "aircraft/fleet-round/built/SenecaII")
+        dst = os.path.join(AIRCRAFT, "SenecaII")
+        if not os.path.isdir(dst):
+            raise Stop("SenecaII isn't installed in ~/.fgfs/Aircraft; install it from the launcher's Aircraft page, then update again")
+        if dry:
+            return "[dry-run] would back up SenecaII and copy the MGA Seminole files over it"
+        bk = backup_once(dst)
+        shutil.copytree(src, dst, dirs_exist_ok=True, symlinks=True)
+        return "copied the MGA Seminole files (backup: %s)" % bk
+
+    def glass():
+        dst = os.path.join(AIRCRAFT, "PA28/Models/Cosmic-G500/glass.nas")
+        if not os.path.isdir(os.path.dirname(dst)):
+            raise Stop("the MGA PA28 glass panel isn't installed; skipped")
+        if dry:
+            return "[dry-run] would back up and replace " + dst
+        bk = backup_once(dst) if os.path.exists(dst) else "none"
+        shutil.copy2(os.path.join(repo, "aircraft/fleet-round/built/PA28/Models/Cosmic-G500/glass.nas"), dst)
+        return "replaced glass.nas (backup: %s)" % bk
+
+    step("2. launcher, tools and add-ons (install.sh)", lambda: sh("bash", "install.sh", *(["--dry-run"] if dry else [])))
+    step("3. Seminole: MGA files and the two-engine strip", seneca)
+    step("4. PA28 glass panel script", glass)
+    if not dry:
+        step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
+        step("6. Cabri G2 on the R22", lambda: sh("bash", "aircraft/cabri-g2/install-cabri.sh"))
+        step("7. MGA paint for the Zlin and 182S", lambda: sh("bash", "aircraft/liveries/install-mga-liveries.sh"))
+    else:
+        say("\n== 5-7. [dry-run] would run the real-sounds, Cabri G2 and livery installers")
+    step("8. add-on list in your config", lambda: fix_addons(repo, dry))
+    say("\n== Not done by this button (each needs a FlightGear rebuild; ask Claude when you want it):")
+    say("  - the launcher window's Demos page and Test sound button")
+    say("  - the AeonWave sound library fixes (aeonwave/aeonwave-fixed-build.sh)")
+    say("\n== Done." if not problems else "\n== Done, with %d note(s):\n  - %s" % (len(problems), "\n  - ".join(problems)))
+    say("Next: the 2-minute checks (the Board window's list, or: fgfs-mga board checks).")
+    say("To undo: bash install.sh --undo in the board copy, each aircraft installer with --undo, "
+        "and the .bak-%s copies next to the files they replaced." % DAY)
+    return 0 if not problems else 1
+
+
+def update(dry, after_pull=False):
+    repo = find_repo()
+    os.makedirs(SHARE, exist_ok=True)
+    if not after_pull:
+        pull(repo, dry)
+        # carry on with the copy that was just pulled, so new steps always apply
+        me = os.path.join(repo, "launcher/tools/fgfs-mga-board")
+        args = [sys.executable, me, "update", "--after-pull"] + (["-n"] if dry else [])
+        return subprocess.run(args).returncode
+    return install(repo, dry)
+
+
+# ---------------------------------------------------------------- checks
+def describe(st, c, n):
+    r = result(st, c)
+    mark = {"pass": "PASS", "problem": "PROBLEM"}.get(r["result"], "?") if r else "to do"
+    s = "%2d. [%s] %s   (%s)\n      fly: fgfs-mga %s" % (n, mark, c["title"], c["id"], " ".join(shlex.quote(a) for a in c["args"]))
+    for l in c["look"]:
+        s += "\n      - " + l
+    if r and r.get("note"):
+        s += "\n      note: " + r["note"]
+    return s
+
+
+def list_checks():
+    repo = find_repo()
+    st = load_state()
+    checks = load_checks(repo)
+    done = sum(1 for c in checks if result(st, c))
+    say("2-minute checks (%d of %d done). Fly one with: fgfs-mga board fly NUMBER\n" % (done, len(checks)))
+    for n, c in enumerate(checks, 1):
+        say(describe(st, c, n) + "\n")
+    return 0
+
+
+def pick(checks, key):
+    if key.isdigit() and 1 <= int(key) <= len(checks):
+        return checks[int(key) - 1]
+    for c in checks:
+        if c["id"] == key:
+            return c
+    raise Stop("no check %r (see fgfs-mga board checks)" % key)
+
+
+def mark(key, res, note=""):
+    repo = find_repo()
+    c = pick(load_checks(repo), key)
+    if res not in ("pass", "problem"):
+        raise Stop("say pass or problem")
+    st = load_state()
+    st[c["id"]] = {"rev": c["rev"], "result": res, "note": note.strip(),
+                   "at": datetime.datetime.now().isoformat(timespec="minutes"),
+                   "commit": git(repo, "rev-parse", "--short", "HEAD", check=False)}
+    save_state(st)
+    say("%s: %s" % (c["title"], res))
+    return 0
+
+
+def fly_cmd(repo, c, dry):
+    """fgfs-mga with the check's words; -n (dry run) goes before any -- (fgfs's own options)."""
+    a = list(c["args"])
+    cut = a.index("--") if "--" in a else len(a)
+    return [launcher(repo)] + a[:cut] + (["-n"] if dry else []) + a[cut:]
+
+
+def fly(key, dry):
+    repo = find_repo()
+    c = pick(load_checks(repo), key)
+    say("%s: about 2 minutes. Look for:" % c["title"])
+    for l in c["look"]:
+        say("  - " + l)
+    rc = run(fly_cmd(repo, c, dry), False)
+    if dry or not sys.stdin.isatty():
+        return rc
+    a = input("How did it go? [p]assed, [x] problem, Enter = ask me later: ").strip().lower()
+    if a.startswith("p"):
+        return mark(c["id"], "pass")
+    if a.startswith("x") or a.startswith("n"):
+        return mark(c["id"], "problem", input("What happened (one line): "))
+    return 0
+
+
+def report():
+    repo = find_repo()
+    st = load_state()
+    lines = ["fgfs-mga board checks at %s" % git(repo, "rev-parse", "--short", "HEAD", check=False)]
+    for c in load_checks(repo):
+        r = result(st, c)
+        lines.append("- %s: %s%s" % (c["title"], r["result"] if r else "not flown", (" (%s)" % r["note"]) if r and r.get("note") else ""))
+    text = "\n".join(lines)
+    say(text)
+    return text
+
+
+def reset():
+    if os.path.exists(STATE):
+        shutil.copy2(STATE, STATE + ".bak-" + STAMP)
+        os.remove(STATE)
+    say("results cleared")
+    return 0
+
+
+def text_menu():
+    while True:
+        list_checks()
+        a = input("u = update from GitHub, a number = fly that check, r = report, q = quit: ").strip().lower()
+        if a == "q" or a == "":
+            return 0
+        try:
+            if a == "u":
+                update(False)
+            elif a == "r":
+                report()
+            else:
+                fly(a, False)
+        except Stop as e:
+            say("STOP: %s" % e)
+
+
+# ---------------------------------------------------------------- window
+def window():
+    QT = None
+    for name in ("PySide6", "PyQt5", "PySide2"):
+        try:
+            if name == "PySide6":
+                from PySide6 import QtCore, QtGui, QtWidgets
+            elif name == "PyQt5":
+                from PyQt5 import QtCore, QtGui, QtWidgets
+            else:
+                from PySide2 import QtCore, QtGui, QtWidgets
+            QT = name
+            break
+        except ImportError:
+            continue
+    if QT is None:
+        raise ImportError("no Qt for Python")
+
+    repo = find_repo()
+    me = os.path.abspath(__file__)
+
+    class Board(QtWidgets.QWidget):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("FlightGear MGA: board update and 2-minute checks")
+            self.resize(900, 760)
+            self.setStyleSheet("QWidget{background:#12151a;color:#e6e9ee;font-size:14px}"
+                               "QPushButton{background:#2a313c;border:1px solid #343c48;padding:6px 12px;border-radius:4px}"
+                               "QPushButton:hover{background:#343c48}QPushButton:disabled{color:#6b7380}"
+                               "QPlainTextEdit{background:#1b2027;font-family:monospace;font-size:12px}"
+                               "QFrame#card{background:#1b2027;border:1px solid #343c48;border-radius:6px}")
+            v = QtWidgets.QVBoxLayout(self)
+            h = QtWidgets.QLabel("<b>1. Update the board</b>  pulls fgfs-mga main from GitHub and installs it "
+                                 "(backups first, never deletes)")
+            h.setWordWrap(True)
+            v.addWidget(h)
+            row = QtWidgets.QHBoxLayout()
+            self.up = QtWidgets.QPushButton("Update from GitHub")
+            self.up.clicked.connect(self.update_board)
+            row.addWidget(self.up)
+            self.status = QtWidgets.QLabel("Board copy: %s at %s" % (repo, git(repo, "rev-parse", "--short", "HEAD", check=False)))
+            row.addWidget(self.status, 1)
+            v.addLayout(row)
+            self.log = QtWidgets.QPlainTextEdit()
+            self.log.setReadOnly(True)
+            self.log.setMaximumHeight(200)
+            v.addWidget(self.log)
+            self.head = QtWidgets.QLabel()
+            v.addWidget(self.head)
+            sc = QtWidgets.QScrollArea()
+            sc.setWidgetResizable(True)
+            self.box = QtWidgets.QWidget()
+            self.rows = QtWidgets.QVBoxLayout(self.box)
+            sc.setWidget(self.box)
+            v.addWidget(sc, 1)
+            foot = QtWidgets.QHBoxLayout()
+            cp = QtWidgets.QPushButton("Copy results for Claude")
+            cp.clicked.connect(self.copy_report)
+            foot.addWidget(cp)
+            foot.addStretch(1)
+            v.addLayout(foot)
+            self.proc = None
+            self.flying = None
+            self.build()
+
+        def build(self):
+            while self.rows.count():
+                w = self.rows.takeAt(0).widget()
+                if w:
+                    w.deleteLater()
+            st = load_state()
+            checks = load_checks(repo)
+            done = sum(1 for c in checks if result(st, c))
+            self.head.setText("<b>2. Fly the 2-minute checks</b>  (%d of %d done)" % (done, len(checks)))
+            for n, c in enumerate(checks, 1):
+                r = result(st, c)
+                f = QtWidgets.QFrame()
+                f.setObjectName("card")
+                g = QtWidgets.QGridLayout(f)
+                tag = {"pass": "<span style='color:#5fd38d'>PASSED</span>",
+                       "problem": "<span style='color:#ff8a65'>PROBLEM</span>"}.get(r["result"]) if r else "<span style='color:#9aa3af'>to do</span>"
+                t = QtWidgets.QLabel("<b>%d. %s</b> &nbsp; %s" % (n, c["title"], tag))
+                g.addWidget(t, 0, 0)
+                look = "<br>".join("&bull; " + l for l in c["look"])
+                if r and r.get("note"):
+                    look += "<br><i>note: %s</i>" % r["note"]
+                lk = QtWidgets.QLabel(look)
+                lk.setWordWrap(True)
+                g.addWidget(lk, 1, 0)
+                b = QtWidgets.QVBoxLayout()
+                fl = QtWidgets.QPushButton("Fly (2 min)")
+                fl.clicked.connect(lambda _=False, c=c: self.fly(c))
+                fl.setEnabled(self.proc is None)
+                ok = QtWidgets.QPushButton("Passed")
+                ok.clicked.connect(lambda _=False, c=c: self.mark(c, "pass"))
+                bad = QtWidgets.QPushButton("Problem")
+                bad.clicked.connect(lambda _=False, c=c: self.mark(c, "problem"))
+                for w in (fl, ok, bad):
+                    b.addWidget(w)
+                g.addLayout(b, 0, 1, 2, 1)
+                g.setColumnStretch(0, 1)
+                self.rows.addWidget(f)
+            self.rows.addStretch(1)
+
+        def start(self, args, done):
+            self.proc = QtCore.QProcess(self)
+            self.proc.setProcessChannelMode(QtCore.QProcess.MergedChannels)
+            self.proc.readyReadStandardOutput.connect(
+                lambda: self.log.appendPlainText(bytes(self.proc.readAllStandardOutput()).decode(errors="replace").rstrip("\n")))
+            self.proc.finished.connect(lambda *a: done())
+            self.up.setEnabled(False)
+            self.build()
+            self.proc.start(args[0], args[1:])
+
+        def finish(self):
+            self.proc = None
+            self.up.setEnabled(True)
+            self.status.setText("Board copy: %s at %s" % (repo, git(repo, "rev-parse", "--short", "HEAD", check=False)))
+            self.build()
+
+        def update_board(self):
+            self.log.clear()
+            self.start([sys.executable, me, "update"], self.finish)
+
+        def fly(self, c):
+            self.log.appendPlainText("\n== %s: about 2 minutes" % c["title"])
+            self.flying = c
+            cmd = fly_cmd(repo, c, False)
+            self.start(cmd, self.landed)
+
+        def landed(self):
+            c = self.flying
+            self.finish()
+            a = QtWidgets.QMessageBox.question(self, "How did it go?", "%s\n\nDid everything on the list work?" % c["title"],
+                                               QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No | QtWidgets.QMessageBox.Cancel)
+            if a == QtWidgets.QMessageBox.Yes:
+                self.mark(c, "pass")
+            elif a == QtWidgets.QMessageBox.No:
+                self.mark(c, "problem")
+
+        def mark(self, c, res):
+            note = ""
+            if res == "problem":
+                note, ok = QtWidgets.QInputDialog.getText(self, "What happened?", "One line for Claude:")
+                if not ok:
+                    return
+            mark(c["id"], res, note)
+            self.build()
+
+        def copy_report(self):
+            QtWidgets.QApplication.clipboard().setText(report())
+            self.log.appendPlainText("Results copied. Paste them into your chat with Claude.")
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
+    w = Board()
+    w.show()
+    test = os.environ.get("FGFS_MGA_BOARD_TEST", "")
+    if test == "object":                          # tests drive the window themselves
+        return app, w, QtWidgets, QtCore
+    if test:                                      # offscreen test: build, then quit
+        QtCore.QTimer.singleShot(0, app.quit)
+    return app.exec() if hasattr(app, "exec") else app.exec_()
+
+
+# ---------------------------------------------------------------- main
+def main(argv):
+    dry = "-n" in argv or "--dry-run" in argv
+    argv = [a for a in argv if a not in ("-n", "--dry-run")]
+    cmd = argv[0] if argv else ""
+    try:
+        if cmd in ("update", "sync"):
+            return update(dry, after_pull="--after-pull" in argv)
+        if cmd in ("checks", "list"):
+            return list_checks()
+        if cmd == "fly" and len(argv) > 1:
+            return fly(argv[1], dry)
+        if cmd == "mark" and len(argv) > 2:
+            return mark(argv[1], argv[2], " ".join(argv[3:]))
+        if cmd == "report":
+            report()
+            return 0
+        if cmd == "reset":
+            return reset()
+        if cmd in ("-h", "--help", "help"):
+            say(__doc__.strip())
+            return 0
+        if cmd in ("", "gui", "window"):
+            if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") or os.environ.get("QT_QPA_PLATFORM"):
+                try:
+                    return window()
+                except ImportError:
+                    say("No Qt for Python here (python3-pyqt5); using the text menu.")
+            return text_menu()
+        say(__doc__.strip())
+        return 2
+    except Stop as e:
+        say("STOP: %s" % e)
+        return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

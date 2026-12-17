@@ -200,7 +200,7 @@ DEFAULT_BUILD="source"                       # source | aeonwave | system
 #FGFS_BIN_SYSTEM="/usr/local/bin/fgfs"
 #FG_ROOT_DIR="\$HOME/.fgfs/fgdata_2024_1"
 #AIRCRAFT_DIRS="\$HOME/.fgfs/Aircraft"
-#ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons"
+#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons"
 #TERRASYNC=1
 #INPUT_MODE="event"                         # event | joystick | both | off
 #AUDIO_FIX=1                                # unmute the ES8316 codec and fgfs stream at start
@@ -248,21 +248,25 @@ done < <(find "$BIN" -maxdepth 1 -type f \( -name '*fgfs*' -o -name '*flightgear
 # ---------------- menu entry ----------------
 if [[ -f "$APPS/fgfs-mga.desktop" ]]; then
   say "Kept your menu entry: $APPS/fgfs-mga.desktop ($(grep -m1 '^Exec=' "$APPS/fgfs-mga.desktop"))"
-  if ! grep -q '^\[Desktop Action controls\]' "$APPS/fgfs-mga.desktop"; then
-    if (( DRY )); then say "  [dry-run] would add a Controls action to it"
-    else
+  # right-click actions added by later versions: id|name|fgfs-mga words
+  for act_line in "controls|Controls (sticks, sensitivity, curves)|controls gui" \
+                  "board|Board update and 2-minute checks|board"; do
+    IFS='|' read -r aid aname awords <<< "$act_line"
+    grep -q "^\[Desktop Action $aid\]" "$APPS/fgfs-mga.desktop" && continue
+    if (( DRY )); then say "  [dry-run] would add a '$aname' action to it"; continue; fi
+    if [[ ! -f "$BK/desktop/menu.desktop" ]]; then
       mkdir -p "$BK/desktop"; cp -p -- "$APPS/fgfs-mga.desktop" "$BK/desktop/menu.desktop"
       printf '%s\n' "$APPS/fgfs-mga.desktop" > "$BK/desktop/menu.path"   # so --undo puts it back
-      if grep -q '^Actions=' "$APPS/fgfs-mga.desktop"; then
-        sed -i -E 's/^Actions=(.*)$/Actions=\1;controls;/; s/;;+/;/g' "$APPS/fgfs-mga.desktop"
-      else
-        sed -i '0,/^\[Desktop Entry\]/{/^\[Desktop Entry\]/a Actions=controls;
-}' "$APPS/fgfs-mga.desktop"
-      fi
-      printf '\n[Desktop Action controls]\nName=Controls (sticks, sensitivity, curves)\nExec=%s controls gui\n' "$NEW" >> "$APPS/fgfs-mga.desktop"
-      say "  added a Controls action (right-click the menu entry); backup in $BK/desktop"
     fi
-  fi
+    if grep -q '^Actions=' "$APPS/fgfs-mga.desktop"; then
+      sed -i -E "s/^Actions=(.*)\$/Actions=\1;$aid;/; s/;;+/;/g" "$APPS/fgfs-mga.desktop"
+    else
+      sed -i "0,/^\[Desktop Entry\]/{/^\[Desktop Entry\]/a Actions=$aid;
+}" "$APPS/fgfs-mga.desktop"
+    fi
+    printf '\n[Desktop Action %s]\nName=%s\nExec=%s %s\n' "$aid" "$aname" "$NEW" "$awords" >> "$APPS/fgfs-mga.desktop"
+    say "  added a '$aname' action (right-click the menu entry); backup in $BK/desktop"
+  done
 elif (( DRY )); then
   say "  [dry-run] would write $APPS/fgfs-mga.desktop"
 else
@@ -274,11 +278,15 @@ Comment=FlightGear at KEZM with the MGA fleet (fgfs-mga)
 Exec=$NEW --launcher
 Terminal=false
 Categories=Game;Simulation;
-Actions=controls;
+Actions=controls;board;
 
 [Desktop Action controls]
 Name=Controls (sticks, sensitivity, curves)
 Exec=$NEW controls gui
+
+[Desktop Action board]
+Name=Board update and 2-minute checks
+Exec=$NEW board
 EOF
   say "Menu entry: $APPS/fgfs-mga.desktop"
 fi

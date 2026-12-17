@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic weather-radar training scenario for mga-wxradar. Not real weather. -->
+<PropertyList>
+  <schema-version type="int">1</schema-version>
+  <source type="string">synthetic</source>
+  <scenario-id type="string">phnl-test-east</scenario-id>
+  <description type="string">Cloud test scenario near Honolulu (PHNL, the airport in FlightGear's base scenery): a strong cell ahead of runway 08L with a weaker one behind it.</description>
+  <cell n="0">
+    <cell-id type="string">east-core</cell-id>
+    <latitude-deg type="double">21.33</latitude-deg>
+    <longitude-deg type="double">-157.62</longitude-deg>
+    <radius-m type="double">4000.0</radius-m>
+    <base-altitude-m type="double">0.0</base-altitude-m>
+    <top-altitude-m type="double">10000.0</top-altitude-m>
+    <reflectivity-dbz type="double">50.0</reflectivity-dbz>
+    <attenuation-db-per-km type="double">3.0</attenuation-db-per-km>
+    <hydrometeor type="string">rain</hydrometeor>
+  </cell>
+  <cell n="1">
+    <cell-id type="string">east-behind</cell-id>
+    <latitude-deg type="double">21.35</latitude-deg>
+    <longitude-deg type="double">-157.45</longitude-deg>
+    <radius-m type="double">5000.0</radius-m>
+    <base-altitude-m type="double">0.0</base-altitude-m>
+    <top-altitude-m type="double">9000.0</top-altitude-m>
+    <reflectivity-dbz type="double">42.0</reflectivity-dbz>
+    <attenuation-db-per-km type="double">1.0</attenuation-db-per-km>
+    <hydrometeor type="string">rain</hydrometeor>
+  </cell>
+  <cell n="2">
+    <cell-id type="string">north-light</cell-id>
+    <latitude-deg type="double">21.55</latitude-deg>
+    <longitude-deg type="double">-157.75</longitude-deg>
+    <radius-m type="double">3000.0</radius-m>
+    <base-altitude-m type="double">0.0</base-altitude-m>
+    <top-altitude-m type="double">6000.0</top-altitude-m>
+    <reflectivity-dbz type="double">28.0</reflectivity-dbz>
+    <attenuation-db-per-km type="double">0.5</attenuation-db-per-km>
+    <hydrometeor type="string">rain</hydrometeor>
+  </cell>
+</PropertyList>

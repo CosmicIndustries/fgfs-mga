@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test-only add-on for tests/fdlas-headless-test.sh; never installed. GPL-2.0-or-later. -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.fdlas-test-driver</identifier>
+        <name type="string">FDLAS test driver</name>
+        <version type="string">0.1.0</version>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+    </addon>
+</PropertyList>

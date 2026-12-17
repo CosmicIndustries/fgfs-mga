@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FDLAS aircraft profile: Piper PA-28 (Warrior / Archer / Cherokee), tricycle gear.
+     Read by the FlightGear recorder (Nasal) and by the Python analyzer, so both use the same
+     gear mapping and detection settings. GPL-2.0-or-later.
+
+     Nothing here is a structural or certified limit. The detection settings below only decide
+     where an event starts and ends; they do not say whether a landing was hard. Severity is
+     reported as raw numbers and compared with your own earlier landings. -->
+<PropertyList>
+    <name type="string">Piper PA-28</name>
+    <!-- /sim/aircraft ids this profile is used for (prefix match, case-insensitive) -->
+    <match type="string">pa28</match>
+    <match type="string">PA28</match>
+    <match type="string">pa-28</match>
+    <match type="string">Cherokee</match>
+    <match type="string">Warrior</match>
+    <match type="string">Archer</match>
+
+    <!-- /gear/gear[n] index of each wheel; role is nose, main or tail -->
+    <gear><index type="int">0</index><role type="string">nose</role><column type="string">wow_nose</column></gear>
+    <gear><index type="int">1</index><role type="string">main</role><column type="string">wow_left</column></gear>
+    <gear><index type="int">2</index><role type="string">main</role><column type="string">wow_right</column></gear>
+
+    <detect>
+        <!-- an airborne stretch this long (s) is a flight; shorter ones after a touchdown are bounces -->
+        <min-airborne-s type="double">5.0</min-airborne-s>
+        <!-- how long after touchdown a lift-off still counts as a bounce (s) -->
+        <bounce-window-s type="double">6.0</bounce-window-s>
+        <!-- the takeoff roll starts where ground speed and throttle were last below these -->
+        <roll-start-gs-kt type="double">3.0</roll-start-gs-kt>
+        <takeoff-throttle type="double">0.6</takeoff-throttle>
+        <!-- the landing rollout ends here (kt) -->
+        <rollout-end-gs-kt type="double">10.0</rollout-end-gs-kt>
+        <!-- taxi segments are on-ground stretches between these speeds (kt) -->
+        <taxi-min-gs-kt type="double">2.0</taxi-min-gs-kt>
+        <taxi-max-gs-kt type="double">30.0</taxi-max-gs-kt>
+        <!-- pitch / roll rate swings above these count as an oscillation (deg/s) -->
+        <oscillation-q-dps type="double">3.0</oscillation-q-dps>
+        <oscillation-p-dps type="double">5.0</oscillation-p-dps>
+    </detect>
+
+    <!-- Reference values from the aircraft's POH go here once they are checked against the
+         actual book, each with its source. None are filled in, so the analyzer only compares
+         you with yourself. -->
+    <reference/>
+</PropertyList>

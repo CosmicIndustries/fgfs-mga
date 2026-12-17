@@ -154,6 +154,8 @@ else
 #       Same as: fgfs-mga JET --carrier   or   fgfs-mga JET --carrier-deck. The carrier jets (faxx vectis
 #       yfq42 fury) start on catapult 1 anyway; --airport ICAO (or --land for KEZM) starts them on land.
 #       The launcher window's Location page lists the same ship as USS Nimitz.
+#   fgfs-mga logbook [--pilot NAME] [--home ICAO] [--db FILE]  your Logbook totals: by aircraft type and
+#       aircraft, day/night/instrument hours, landings, and flights from and landings at the home base
 #   fgfs-mga legacy [aeonwave] ... run your original training launcher from the backup
 # Tools (your own scripts, kept as they were):
 #   fgfs-mga gui [low|balanced|visual]  FlightGear's own launcher window (was fg-rock5b)
@@ -162,15 +164,22 @@ else
 #   fgfs-mga joystick-test          (was fgfs-mga-joystick-test)
 #   fgfs-mga event-input            (was fgfs-mga-training-event-input)
 #   fgfs-mga update [build]         rebuild FlightGear from source (was fgfs-mga-update)
+#   fgfs-mga board [update|checks|fly N|report]  the Board window: update this board from GitHub (pull and
+#                                   install everything, backups first), then fly the 2-minute checks as a
+#                                   list you tick off (also in the menu entry's right-click actions)
 #   fgfs-mga scenery-audit          (was fgfs-mga-scenery-fleet-audit)
 #   fgfs-mga aeonwave-test          (was aeonwave-output-test)
+#   fgfs-mga sound-test [-n]        play a test chime (left, right, then both) on the output a flight uses
+#   fgfs-mga trainer [garmin] [-n]  open Panel Studio's Panel Trainer on its own (instrument courses, or
+#                                   the Garmin avionics trainer); finds Panel Studio in PANEL_STUDIO,
+#                                   ~/builds/fgfs-mga-repo/panel-studio, next to this launcher, or ~/Downloads
 #   fgfs-mga controls [gui|wizard|check|scan|test|show|defaults|bind JOB]  stick setup, sensitivity, curves
 #   fgfs-mga ffb [test|show]        force feedback bridge for the Evo Force (strengths: controls gui)
 #
 # Words can come in any order:  fgfs-mga seminole fast   =   fgfs-mga fast seminole
 #
-# Aircraft: warrior archer archer-trainer arrow seminole seneca cabri r22 r44 citabria decathlon zlin
-#           c182 c182rg pa18 c337 dromader agcat at502b at802 an2   (or any aircraft id, e.g. c172p)
+# Aircraft: warrior archer archer-trainer arrow seminole seminole-nxi seneca cabri r22 r44 citabria decathlon
+#           zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2   (or any aircraft id, e.g. c172p)
 # Presets:  fast balanced training high   (default: balanced)
 #           also accepted: low performance medium visual quality ultra lesson
 #
@@ -179,6 +188,7 @@ else
 #   -p, --preset NAME       same as the PRESET word
 #       --airport ICAO      start airport (default KEZM, Heart of Georgia Regional, Eastman)
 #       --runway RWY        start runway, e.g. 20
+#       --pilot NAME        log this flight under NAME (default: PILOT setting)
 #       --build NAME        source (default) | aeonwave | system (/usr/local/bin/fgfs)
 #       --aeonwave          same as --build aeonwave
 #       --no-tune           leave the radios where the aircraft starts them (default: COM_TUNE setting)
@@ -189,13 +199,23 @@ else
 #       --input MODE        event (default: Saitek sticks on this kernel) | joystick | both | off
 #       --no-photoscenery   don't turn on the photoscenery overlay
 #       --no-sky            FlightGear's own sky and haze (leave out the fgfs-mga sky overlay)
-#       --no-live-sky       no live space weather (aurora from NOAA's Kp index)
+#       --no-live-sky       no live space weather (aurora from NOAA's Kp index) and no satellites
+#       --no-satellites     no satellites in the night sky (SATELLITES setting)
+#       --no-winds-aloft    FlightGear's own upper winds, not NOAA's forecast (WINDS_ALOFT setting)
 #       --no-terrasync      don't download scenery
+#       --lesson ID         start a scored lesson when the sim is ready: warrior-pattern,
+#                           straight-and-level, warrior-xc-kezm-kmcn, warrior-ils-kmcn,
+#                           r22-autorotation, or your
+#                           own (mga-lessons add-on; Ctrl-D coach)
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
 #       --fullscreen        start full screen
 #       --window WxH        window size, e.g. 1920x1080
 #       --fps               show the frame-rate counter
+#       --aa N              anti-aliasing: 0 (off), 2, 4 or 8 samples (default: the preset's; balanced/training/high 4)
+#       --shadows / --no-shadows  cockpit and aircraft shadows on/off (default: the preset's; only high has them on)
+#       --trees / --no-trees      random trees on/off (default: the preset's; only high has them on. Over the
+#                           photoscenery at KEZM they draw nothing, measured Nov 26)
 #       --ffb / --no-ffb    force feedback on the Evo Force on/off for this flight (default: FFB setting)
 #   -n, --dry-run           print the command and stop
 #   -h, --help              this help
@@ -203,7 +223,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.3.0"
+VERSION="1.6.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -233,7 +253,8 @@ OPENAL_DEVICE=""                    # source/system builds: sound device, empty 
 ADDON_ROOT=""                       # old setting; if set, the only add-on folder searched
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
-ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live"
+# mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -244,6 +265,13 @@ SKY=1                               # fgfs-mga sky overlay: above 20,000 ft the 
 SKY_OVERLAY=""                      # empty = ~/.local/share/fgfs-mga/sky-overlay (a FlightGear --data folder)
 LIVE_SKY=1                          # with the sky overlay: aurora from the live NOAA Kp index (needs the network;
                                     #   offline: cache under 6 h old, else no aurora). 0 = off
+SATELLITES="visual,stations"        # with the sky overlay and LIVE_SKY: real satellites in the night sky, from
+                                    #   CelesTrak's public orbital elements (these groups; add ",starlink" for
+                                    #   thousands more). Fetched at most every 12 h; offline: the last copy. "" = off
+WINDS_ALOFT="all,alaska,hawaii"     # with the sky overlay and live weather: the winds above the ground layer from
+                                    #   NOAA's winds aloft forecast (aviationweather.gov regions) for the nearest US
+                                    #   stations, in place of FlightGear's turned-and-scaled surface wind. Fetched at
+                                    #   most hourly; used only inside the forecast's valid window. "" = off
 DEVELOPER=0                         # 1 = FlightGear developer mode (shows developer alerts, e.g. one
                                     #     "texture size not a power-of-two" line per GUI image)
 FFB="auto"                          # force feedback bridge: auto = on when the Evo Force has its force-feedback
@@ -259,6 +287,10 @@ MEM_PROTECT="4G"                    # run fgfs in a user scope with MemoryLow= t
 DEFAULT_AIRCRAFT="warrior"
 DEFAULT_PRESET="balanced"
 DEFAULT_AIRPORT="KEZM"
+PILOT=""                            # student pilot's name for the Logbook (passed as the callsign, which the
+                                    #   Logbook records with each flight, and ATC add-ons also say). "" = leave
+                                    #   the callsign as it is. Per flight: --pilot NAME
+HOME_BASE=""                        # home base for fgfs-mga logbook's report; "" = DEFAULT_AIRPORT
 DEFAULT_BUILD="source"
 TERRASYNC=1
 TRAINING_METAR="KEZM 011200Z 00000KT 10SM CLR 20/10 A3000"
@@ -275,12 +307,12 @@ if [[ -z "$FG_SCENERY_DIRS" ]]; then
 fi
 
 PRESETS="fast balanced training high"
-FLEET_NAMES="warrior archer archer-trainer arrow seminole seneca cabri r22 r44 citabria decathlon zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2"
+FLEET_NAMES="warrior archer archer-trainer arrow seminole seminole-nxi seneca cabri r22 r44 citabria decathlon zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2"
 
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'fgfs-mga: %s\n' "$*" >&2; }
 die()  { printf 'fgfs-mga: %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,63p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; }   # the whole comment block at the top
 
 # Short name -> "folder id". Same table the old fgfs-mga-fleet used.
 fleet_map() {
@@ -290,8 +322,10 @@ fleet_map() {
     archer-trainer|archertrainer|trainer) echo "PA28 PA28-181-MGA-trainer" ;;
     arrow|pa28r)             echo "PA28 PA28R-201" ;;
     seminole|pa44)           echo "SenecaII PA44-180" ;;
+    seminole-nxi|pa44-nxi)   echo "SenecaII PA44-180-nxi" ;;
     seneca)                  echo "SenecaII SenecaII" ;;
-    cabri|r22)               echo "R22 R22" ;;
+    cabri)                   echo "R22 Cabri-G2" ;;   # Cabri G2 flight model on the R22 airframe (aircraft/cabri-g2); plain R22 if not installed
+    r22)                     echo "R22 R22" ;;
     r44)                     echo "R44 raven" ;;
     citabria)                echo "Cosmic-Citabria citabria" ;;
     decathlon)               echo "Cosmic-Decathlon decathlon" ;;
@@ -450,7 +484,7 @@ pick_binary() {
 }
 
 # Your own FlightGear tools: subcommand -> original file name.
-TOOL_NAMES="gui openal controller controls ffb joystick-test event-input update scenery-audit aeonwave-test"
+TOOL_NAMES="gui openal controller controls ffb joystick-test event-input update scenery-audit aeonwave-test board"
 tool_file() {
   case "$1" in
     gui)           echo fg-rock5b ;;
@@ -463,6 +497,7 @@ tool_file() {
     update)        echo fgfs-mga-update ;;
     scenery-audit) echo fgfs-mga-scenery-fleet-audit ;;
     aeonwave-test) echo aeonwave-output-test ;;
+    board)         echo fgfs-mga-board ;;
     *) return 1 ;;
   esac
 }
@@ -520,6 +555,8 @@ preset_args() {
         --prop:/sim/rendering/clouds3d-density=0.6
         --prop:/environment/fog-structure=3 --prop:/environment/air-pollution-norm=0.2
         --prop:/sim/rendering/shadows/enabled=false
+        # fleet round 4: 4x anti-aliasing (board, noon, Nov 26: about 1 fps; realism first, then frame rate)
+        --prop:/sim/rendering/multi-sample-buffers=true --prop:/sim/rendering/multi-samples=4
         --enable-random-objects --disable-random-vegetation --disable-random-buildings
         --disable-ai-traffic --fog-fastest --visibility=20000) ;;
     training)
@@ -532,6 +569,9 @@ preset_args() {
         --prop:/sim/rendering/clouds3d-vis-range=20000 --prop:/sim/rendering/clouds3d-detail-range=20000
         --prop:/sim/rendering/clouds3d-density=0.6
         --prop:/environment/fog-structure=3 --prop:/environment/air-pollution-norm=0.2
+        # fleet round 4: 4x anti-aliasing and shadows (cockpit and aircraft; trees cast none, costs 2-3 fps est.)
+        --prop:/sim/rendering/multi-sample-buffers=true --prop:/sim/rendering/multi-samples=4
+        --prop:/sim/rendering/shadows/enabled=true --prop:/sim/rendering/random-vegetation-shadows=false
         --enable-random-objects --enable-random-vegetation --enable-random-buildings
         --enable-ai-traffic --fog-nicest --visibility=40000) ;;
     *) die "unknown preset '$1' (use: $PRESETS)" ;;
@@ -654,31 +694,129 @@ wake_output() {
 # The ROCK 5B+ headphone codec (ES8316) can come up muted, and PipeWire can start the fgfs
 # stream at 0 %. Once fgfs opens its stream, unmute both. Runs in the background, gives up
 # after two minutes or when fgfs exits. (From the old aeonwave launcher, for every build now.)
+codec_card() { awk '/es8316/ { print $1; exit }' /proc/asound/cards 2>/dev/null; }
+unmute_codec() {   # $1 = ES8316 card number (empty: nothing to do)
+  [[ -n "${1:-}" ]] && command -v amixer >/dev/null 2>&1 || return 0
+  local card="$1"
+  amixer -q -c "$card" sset 'Headphone Mixer' 100% 2>/dev/null
+  amixer -q -c "$card" sset 'Left DAC' on 2>/dev/null; amixer -q -c "$card" sset 'Right DAC' on 2>/dev/null
+  amixer -q -c "$card" cset "name='Headphone Switch'" on 2>/dev/null
+  amixer -q -c "$card" sset 'Headphone' 100% unmute 2>/dev/null
+  amixer -q -c "$card" sset 'Speaker' on 2>/dev/null; amixer -q -c "$card" cset "name='Speaker Switch'" on 2>/dev/null
+  amixer -q -c "$card" sset 'DAC' 100% 2>/dev/null
+  return 0
+}
 start_audio_fix() {
   (( AUDIO_FIX )) || return 0
   command -v pactl >/dev/null 2>&1 || return 0
   local card
-  card="$(awk '/es8316/ { print $1; exit }' /proc/asound/cards 2>/dev/null)"
+  card="$(codec_card)"
   (
     trap '' HUP
     for _ in $(seq 1 120); do
       kill -0 "$1" 2>/dev/null || exit 0
       id="$(pactl list sink-inputs 2>/dev/null | awk '/^Sink Input #/ { i = substr($3, 2) } /application.name = "fgfs"/ { print i; exit }')"
       if [[ -n "$id" ]]; then
-        if [[ -n "$card" ]] && command -v amixer >/dev/null 2>&1; then
-          amixer -q -c "$card" sset 'Headphone Mixer' 100% 2>/dev/null
-          amixer -q -c "$card" sset 'Left DAC' on 2>/dev/null; amixer -q -c "$card" sset 'Right DAC' on 2>/dev/null
-          amixer -q -c "$card" cset "name='Headphone Switch'" on 2>/dev/null
-          amixer -q -c "$card" sset 'Headphone' 100% unmute 2>/dev/null
-          amixer -q -c "$card" sset 'Speaker' on 2>/dev/null; amixer -q -c "$card" cset "name='Speaker Switch'" on 2>/dev/null
-          amixer -q -c "$card" sset 'DAC' 100% 2>/dev/null
-        fi
+        unmute_codec "$card"
         pactl set-sink-input-mute "$id" 0 2>/dev/null; pactl set-sink-input-volume "$id" 100% 2>/dev/null
         exit 0
       fi
       sleep 1
     done
   ) </dev/null >/dev/null 2>&1 &
+}
+
+# ---------- sound test ----------
+# fgfs-mga sound-test: a short chime (left, right, then both) on the output a flight would use, with the same
+# routing (past a virtual-surround sink), frozen-output reset and codec unmute. It checks the speakers and the
+# system's sound path, not FlightGear itself: if the chime plays and the sim is silent, the sim's sound build is
+# the place to look (fgfs-mga aeonwave-test). The launcher window's Test sound button runs this.
+sound_test_wav() {   # $1 = file to write (16-bit stereo, 48 kHz)
+  python3 - "$1" <<'PY'
+import math, struct, sys, wave
+rate = 48000
+def tone(freq, secs, left, right):
+    n = int(rate * secs)
+    out = bytearray()
+    for i in range(n):
+        env = min(1.0, i / 480.0, (n - i) / 2400.0)   # 10 ms in, 50 ms out: no clicks
+        v = int(0.35 * 32767 * env * math.sin(2 * math.pi * freq * i / rate))
+        out += struct.pack('<hh', v if left else 0, v if right else 0)
+    return bytes(out)
+gap = bytes(4 * int(rate * 0.15))
+data = tone(660, 0.35, 1, 0) + gap + tone(880, 0.35, 0, 1) + gap + tone(1320, 0.5, 1, 1)
+with wave.open(sys.argv[1], 'wb') as w:
+    w.setnchannels(2)
+    w.setsampwidth(2)
+    w.setframerate(rate)
+    w.writeframes(data)
+PY
+}
+# fgfs-mga trainer: Panel Studio straight into Panel Trainer (Panel Studio's --page). It only starts
+# Panel Studio's own run.sh; when Panel Studio's .venv is missing it says how to make it and installs nothing.
+find_panel_studio() {
+  local d here
+  here="$(cd "$(dirname "$(readlink -f "$0")")" 2>/dev/null && pwd)"
+  for d in "${PANEL_STUDIO:-}" "$HOME/builds/fgfs-mga-repo/panel-studio" "$here/../../panel-studio" \
+           "$HOME/Downloads/panel-studio" "$HOME"/Downloads/panel-studio-*; do
+    [[ -n "$d" && -f "$d/main.py" && -f "$d/run.sh" ]] && grep -q -- '--page' "$d/main.py" && { (cd "$d" && pwd); return 0; }
+  done
+  return 1
+}
+do_trainer() {
+  local dry=0 page=trainer a dir
+  for a in "$@"; do
+    case "$a" in
+      -n|--dry-run) dry=1 ;;
+      garmin|g1000|avionics) page=garmin ;;
+      instruments|lessons|courses) page=trainer ;;
+      *) die "trainer takes garmin, instruments or --dry-run" ;;
+    esac
+  done
+  dir="$(find_panel_studio)" || die "Panel Studio with Panel Trainer (--page) not found; set PANEL_STUDIO to its folder"
+  if [[ ! -x "$dir/.venv/bin/python" ]]; then
+    die "Panel Studio's .venv is missing in $dir: run ./install.sh there once, then fgfs-mga trainer"
+  fi
+  if (( dry )); then say "would open Panel Trainer ($page) with $dir/run.sh --page $page"; return 0; fi
+  say "opening Panel Trainer ($page) from $dir"
+  exec bash "$dir/run.sh" --page "$page"
+}
+
+do_sound_test() {
+  local dry=0 a player="" target="" wav info desc="" mute="" vol=""
+  for a in "$@"; do
+    case "$a" in -n|--dry-run) dry=1 ;; *) die "sound-test takes no options except --dry-run" ;; esac
+  done
+  for a in pw-play paplay aplay; do command -v "$a" >/dev/null 2>&1 && { player="$a"; break; }; done
+  [[ -n "$player" ]] || die "no sound player on this machine (pw-play, paplay or aplay)"
+  resolve_sink
+  target="${PULSE_SINK:-}"
+  if [[ -z "$target" ]] && command -v pactl >/dev/null 2>&1; then target="$(pactl get-default-sink 2>/dev/null)"; fi
+  if (( dry )); then say "would play the test chime with $player on ${target:-the default output}"; return 0; fi
+  wake_output
+  (( AUDIO_FIX )) && unmute_codec "$(codec_card)"
+  wav="${XDG_CACHE_HOME:-$HOME/.cache}/fgfs-mga/sound-test.wav"
+  mkdir -p "${wav%/*}" || die "couldn't make ${wav%/*}"
+  [[ -s "$wav" ]] || sound_test_wav "$wav" || die "couldn't make the test sound"
+  case "$player" in
+    pw-play) if [[ -n "$target" ]]; then pw-play --target="$target" "$wav"; else pw-play "$wav"; fi ;;
+    paplay)  if [[ -n "$target" ]]; then paplay --device="$target" "$wav"; else paplay "$wav"; fi ;;
+    aplay)   aplay -q "$wav" ;;
+  esac || die "the test chime didn't play ($player failed on ${target:-the default output})"
+  if [[ -n "$target" ]] && command -v pactl >/dev/null 2>&1; then
+    info="$(pactl list sinks 2>/dev/null | awk -v t="$target" '
+      /^Sink #/ { on = 0 } /^[[:space:]]*Name:/ { on = ($2 == t) }
+      on && /^[[:space:]]*Description:/ { sub(/^[[:space:]]*Description:[[:space:]]*/, ""); d = $0 }
+      on && /^[[:space:]]*Mute:/ { m = $2 }
+      on && /^[[:space:]]*Volume:/ && v == "" { if (match($0, /[0-9]+%/)) v = substr($0, RSTART, RLENGTH - 1) }
+      END { printf "%s|%s|%s", d, m, v }')"
+    IFS='|' read -r desc mute vol <<<"$info"
+  fi
+  say "Played the test chime (left, right, then both) on ${desc:-${target:-the default output}}."
+  [[ "$mute" == yes ]] && say "That output is muted, so you may have heard nothing. Unmute it in the desktop's sound settings."
+  [[ "$vol" =~ ^[0-9]+$ ]] && (( vol < 15 )) && say "That output's volume is at $vol%, which may be too low to hear."
+  say "Heard all three notes? The speakers are fine. If the sim stays silent anyway, run: fgfs-mga aeonwave-test"
+  return 0
 }
 
 # ---------- audit (read-only) ----------
@@ -864,6 +1002,82 @@ do_demo() {
   esac
 }
 
+# ---------- logbook report ----------
+# Totals from the Logbook add-on's database (read-only). By default all flights; --pilot keeps the
+# ones logged under that callsign (fgfs-mga --pilot NAME), --home picks the home base.
+do_logbook() {
+  local pilot="$PILOT" home="${HOME_BASE:-$DEFAULT_AIRPORT}" db=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --pilot) need_v "$@"; pilot="$2"; shift ;;
+      --pilot=*) pilot="${1#*=}" ;;
+      --all) pilot="" ;;
+      --home) need_v "$@"; home="$2"; shift ;;
+      --home=*) home="${1#*=}" ;;
+      --db) need_v "$@"; db="$2"; shift ;;
+      --db=*) db="${1#*=}" ;;
+      -h|--help) say "fgfs-mga logbook [--pilot NAME | --all] [--home ICAO] [--db FILE]"; return 0 ;;
+      *) die "logbook: don't know '$1' (fgfs-mga logbook --help)" ;;
+    esac
+    shift
+  done
+  if [[ -z "$db" ]]; then
+    db="$FG_HOME_DIR/Export/Addons/org.flightgear.addons.logbook/logbook.sqlite"
+    if [[ ! -f "$db" ]]; then
+      local f; f="$(find "$FG_HOME_DIR/Export" -name logbook.sqlite 2>/dev/null | head -n 1)"
+      [[ -n "$f" ]] && db="$f"
+    fi
+  fi
+  [[ -f "$db" ]] || die "no Logbook database yet ($db). Fly one take-off and landing with the Logbook add-on loaded."
+  command -v python3 >/dev/null || die "fgfs-mga logbook needs python3"
+  python3 - "$db" "$pilot" "${home^^}" <<'PY'
+import sqlite3, sys
+db, pilot, home = sys.argv[1], sys.argv[2], sys.argv[3]
+con = sqlite3.connect("file:" + db + "?mode=ro", uri=True)
+con.row_factory = sqlite3.Row
+cols = {r[1] for r in con.execute("PRAGMA table_info(logbooks)")}
+if not {"aircraft", "variant", "aircraft_type", "callsign", "from", "to", "landing", "duration"} <= cols:
+    sys.exit("fgfs-mga: this logbook.sqlite has no Logbook 2.x flight table")
+where, args = "", []
+if pilot:
+    where, args = "WHERE callsign = ?", [pilot]
+rows = con.execute(f"SELECT * FROM logbooks {where}", args).fetchall()
+def num(r, k):
+    try:
+        return float(r[k] or 0) if k in r.keys() else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+def tot(rs):
+    return (len(rs), sum(num(r, "duration") for r in rs), sum(num(r, "day") for r in rs),
+            sum(num(r, "night") for r in rs), sum(num(r, "instrument") for r in rs),
+            sum(1 for r in rs if num(r, "landing") >= 1), sum(1 for r in rs if num(r, "crash") >= 1))
+who = f"pilot {pilot}" if pilot else "all pilots"
+n, h, d, nt, ins, ld, cr = tot(rows)
+print(f"Logbook, {who}: {n} flights, {h:.1f} h (day {d:.1f}, night {nt:.1f}, instrument {ins:.1f}), {ld} landings"
+      + (f", {cr} crashed" if cr else ""))
+if not rows:
+    others = [r[0] for r in con.execute("SELECT DISTINCT callsign FROM logbooks WHERE callsign <> ''")]
+    if pilot and others:
+        print("  pilots in this logbook: " + ", ".join(sorted(others)))
+    sys.exit(0)
+fr = [r for r in rows if (r["from"] or "").upper() == home]
+at = sum(1 for r in rows if (r["to"] or "").upper() == home and num(r, "landing") >= 1)
+fn, fh = len(fr), sum(num(r, "duration") for r in fr)
+print(f"Home base {home}: {fn} flights from it, {fh:.1f} h, {at} landings at it")
+def table(title, key):
+    groups = {}
+    for r in rows:
+        groups.setdefault(r[key] or "?", []).append(r)
+    print(title)
+    for k, rs in sorted(groups.items(), key=lambda kv: -tot(kv[1])[1]):
+        c, hh, _, _, _, l, _ = tot(rs)
+        print(f"  {k:<24} {c:>4} flights {hh:>7.1f} h {l:>4} landings")
+table("By aircraft type:", "aircraft_type")
+table("By aircraft:", "variant")
+PY
+}
+need_v() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
+
 # ---------- argument parsing ----------
 DRY=0
 MODE=run
@@ -873,8 +1087,11 @@ case "${1:-}" in
   legacy)  shift; do_legacy "$@" ;;
   raw)     shift; MODE=raw ;;
   demo|demos) shift; do_demo "$@" ;;
+  sound-test|soundtest|test-sound) shift; do_sound_test "$@"; exit 0 ;;
+  trainer|panel-trainer) shift; do_trainer "$@"; exit 0 ;;
   carrier) shift; do_carrier "$@" ;;
-  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test)
+  logbook) shift; do_logbook "$@"; exit $? ;;
+  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test|board)
            DRY=0; t="$1"; shift
            [[ "${1:-}" == -n || "${1:-}" == --dry-run ]] && { DRY=1; shift; }
            # the launcher window's Location page lists USS Nimitz: move it to the latest reported area first
@@ -905,7 +1122,7 @@ if [[ "$MODE" == raw ]]; then
   done
 fi
 
-AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0
+AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""
 INPUT="$INPUT_MODE"
 TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
@@ -919,6 +1136,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;
     --runway)      need "$@"; RUNWAY="$2"; shift ;;
     --runway=*)    RUNWAY="${1#*=}" ;;
+    --pilot)       need "$@"; PILOT="$2"; shift ;;
+    --pilot=*)     PILOT="${1#*=}" ;;
     --lat|--lon)    need "$@"; PASS+=("$1" "$2"); PLACE_GIVEN=1; shift ;;
     --lat=*|--lon=*) PASS+=("$1"); PLACE_GIVEN=1 ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
@@ -929,6 +1148,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-carrier|--land) PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;   # a carrier jet at the airport instead of on the ship
     --telemetry)   TELEMETRY=1 ;;
     --weather-in)  WEATHER_IN=1 ;;
+    --lesson)      need "$@"; PASS+=("--prop:/sim/mga-lessons/autostart=$2"); shift ;;
+    --lesson=*)    PASS+=("--prop:/sim/mga-lessons/autostart=${1#*=}") ;;
     --aeonwave)    AUDIO=aeonwave ;;
     --new|--fg2024) NEW_BUILD=1 ;;
     --old)         NEW_BUILD=0 ;;
@@ -942,9 +1163,16 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-photoscenery) PHOTOSCENERY=0 ;;
     --no-sky)      SKY=0 ;;
     --no-live-sky) LIVE_SKY=0 ;;
+    --no-satellites) SATELLITES="" ;;
+    --no-winds-aloft) WINDS_ALOFT="" ;;
     --fullscreen)  FULLSCREEN=1 ;;
     --window)      need "$@"; WINDOW="$2"; shift ;;
     --fps)         FPS=1 ;;
+    --aa)          need "$@"; AA="$2"; [[ "$AA" =~ ^(0|2|4|8)$ ]] || die "--aa takes 0, 2, 4 or 8"; shift ;;
+    --shadows)     SHADOWS=1 ;;
+    --no-shadows)  SHADOWS=0 ;;
+    --trees)       TREES=1 ;;
+    --no-trees)    TREES=0 ;;
     --ffb)         FFB_RUN=1 ;;
     --no-ffb)      FFB_RUN=0 ;;
     -n|--dry-run)  DRY=1 ;;
@@ -1028,6 +1256,19 @@ if [[ -z "$CARRIER_START" ]] && (( AIRPORT_GIVEN || (! LAUNCHER && ! PLACE_GIVEN
 fi
 if (( TERRASYNC )); then ARGS+=(--enable-terrasync); else ARGS+=(--disable-terrasync); fi
 ARGS+=("${PRESET_ARGS[@]}")
+# Graphics overrides come after the preset, so they win.
+if [[ "$AA" == 0 ]]; then ARGS+=(--prop:/sim/rendering/multi-sample-buffers=false --prop:/sim/rendering/multi-samples=0)
+elif [[ -n "$AA" ]]; then ARGS+=(--prop:/sim/rendering/multi-sample-buffers=true "--prop:/sim/rendering/multi-samples=$AA"); fi
+[[ "$SHADOWS" == 1 ]] && ARGS+=(--prop:/sim/rendering/shadows/enabled=true)
+[[ "$SHADOWS" == 0 ]] && ARGS+=(--prop:/sim/rendering/shadows/enabled=false)
+[[ "$TREES" == 1 ]] && ARGS+=(--enable-random-vegetation)
+[[ "$TREES" == 0 ]] && ARGS+=(--disable-random-vegetation)
+# MGA paint on the FGAddon stand-ins (aircraft/liveries) when it's installed and no livery was given.
+if [[ -n "$AC_DIR" && -f "$AC_DIR/Models/Liveries/MGA-N0MGA.xml" ]]; then
+  livery_given=0
+  for a in "${PASS[@]}"; do case "$a" in --livery=*|--prop:*/sim/model/livery/*) livery_given=1 ;; esac; done
+  (( livery_given )) || ARGS+=("--prop:/sim/model/livery/name=MGA Aviation N0MGA")
+fi
 if [[ -n "$CARRIER_START" ]]; then
   # Live carrier start: the Nimitz in the area USNI News last reported, the real weather there, the real time
   # of day, and no demo automation. The ship turns into the real wind itself (carrier-start.nas in the jet).
@@ -1064,6 +1305,14 @@ car_pass=0; for a in "${PASS[@]}"; do [[ "$a" == --carrier=* ]] && car_pass=1; d
 if [[ -n "$CARRIER_START" ]] || (( LAUNCHER || car_pass )); then
   ARGS+=(--ai-scenario=cosmic-carrier-live)
 fi
+# Student pilot for the Logbook: the callsign is what it records with each flight (mga-logbook shows
+# that column). A --callsign given by hand wins.
+if [[ -n "$PILOT" ]]; then
+  has_cs=0; for a in "${PASS[@]}"; do [[ "$a" == --callsign=* ]] && has_cs=1; done
+  (( has_cs )) || ARGS+=("--callsign=$PILOT")
+  ARGS+=("--prop:string:/sim/mga-logbook/pilot=$PILOT")
+fi
+ARGS+=("--prop:string:/sim/mga-logbook/home-base=${HOME_BASE:-$DEFAULT_AIRPORT}")
 (( FULLSCREEN )) && ARGS+=(--enable-fullscreen)
 [[ -n "$WINDOW" ]] && ARGS+=("--geometry=$WINDOW")
 (( FPS )) && ARGS+=(--prop:/sim/rendering/fps-display=true)
@@ -1112,6 +1361,8 @@ fi
 if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
   if [[ "$(cat "$SKY_OVERLAY/fgdata-version" 2>/dev/null)" == "$(cat "$FG_ROOT_DIR/version" 2>/dev/null)" ]]; then
     ARGS+=("--data=$SKY_OVERLAY"); PHOTO="$PHOTO, sky"
+    # Above 190,000 ft the whole Earth shows below (FlightGear's Earthview globe; no weather change).
+    [[ -f "$SKY_OVERLAY/mga-globe.nas" ]] && ARGS+=("--prop:/nasal/mgaglobe/file=$SKY_OVERLAY/mga-globe.nas")
     # Aurora where and when it would really show, from the latest observed planetary Kp (NOAA SWPC), and
     # the sun with today's sunspots (NASA SDO; shown only by a FlightGear built with the fgfs-mga sun patch).
     if (( LIVE_SKY )) && [[ -f "$SKY_OVERLAY/mga-aurora.nas" && -f "$SKY_OVERLAY/space-weather.py" ]]; then
@@ -1121,6 +1372,33 @@ if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
               "$FG_ROOT_DIR/Textures/Sky/sun.png" "$SKY_OVERLAY/Textures/Sky/sun.png" 2>/dev/null)" || sw=""
         for a in $sw; do ARGS+=("$a"); done
         [[ "$sw" == *kp=* ]] && PHOTO="$PHOTO, live Kp ${sw#*kp=}" && PHOTO="${PHOTO%% --prop*}"
+      fi
+    fi
+    # Satellites from public orbital elements (CelesTrak), propagated with SGP4 in the sim. The element
+    # file goes under FG_HOME, where FlightGear's Nasal may read.
+    if (( LIVE_SKY )) && [[ -n "$SATELLITES" && -f "$SKY_OVERLAY/mga-satellites.nas" && -f "$SKY_OVERLAY/satellites.py" ]]; then
+      SAT_FILE="$FG_HOME_DIR/Export/mga-satellites.txt"
+      if (( DRY )); then sat="--prop:/environment/mga-satellites/file=$SAT_FILE"
+      else sat="$(timeout 25 python3 "$SKY_OVERLAY/satellites.py" "$HOME/.cache/fgfs-mga" "$SAT_FILE" "$SATELLITES" 2>/dev/null)" || sat=""
+      fi
+      if [[ -n "$sat" ]]; then
+        ARGS+=("--prop:/nasal/mgasats/file=$SKY_OVERLAY/mga-satellites.nas")
+        for a in $sat; do ARGS+=("$a"); done
+        [[ "$sat" == *count=* ]] && { n="${sat#*count=}"; PHOTO="$PHOTO, ${n%% *} satellites"; }
+      fi
+    fi
+    # Winds aloft from NOAA's forecast (the FB bulletins) in place of FlightGear's guess from the surface
+    # wind. mga-winds.nas does nothing unless live weather is on and the sim time is inside the forecast's
+    # valid window, and leaves a launcher "Winds aloft" choice alone.
+    if [[ -n "$WINDS_ALOFT" && -f "$SKY_OVERLAY/mga-winds.nas" && -f "$SKY_OVERLAY/winds-aloft.py" ]]; then
+      WIND_FILE="$FG_HOME_DIR/Export/mga-winds-aloft.txt"
+      if (( DRY )); then wa="--prop:/environment/mga-winds/file=$WIND_FILE"
+      else wa="$(timeout 25 python3 "$SKY_OVERLAY/winds-aloft.py" "$HOME/.cache/fgfs-mga" "$WIND_FILE" "$WINDS_ALOFT" 2>/dev/null)" || wa=""
+      fi
+      if [[ -n "$wa" ]]; then
+        ARGS+=("--prop:/nasal/mgawinds/file=$SKY_OVERLAY/mga-winds.nas")
+        for a in $wa; do ARGS+=("$a"); done
+        [[ "$wa" == *station-count=* ]] && PHOTO="$PHOTO, NOAA winds aloft"
       fi
     fi
   else
@@ -4629,7 +4907,7 @@ DEFAULT_BUILD="source"                       # source | aeonwave | system
 #FGFS_BIN_SYSTEM="/usr/local/bin/fgfs"
 #FG_ROOT_DIR="\$HOME/.fgfs/fgdata_2024_1"
 #AIRCRAFT_DIRS="\$HOME/.fgfs/Aircraft"
-#ADDONS="Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons"
+#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons"
 #TERRASYNC=1
 #INPUT_MODE="event"                         # event | joystick | both | off
 #AUDIO_FIX=1                                # unmute the ES8316 codec and fgfs stream at start
@@ -4677,21 +4955,25 @@ done < <(find "$BIN" -maxdepth 1 -type f \( -name '*fgfs*' -o -name '*flightgear
 # ---------------- menu entry ----------------
 if [[ -f "$APPS/fgfs-mga.desktop" ]]; then
   say "Kept your menu entry: $APPS/fgfs-mga.desktop ($(grep -m1 '^Exec=' "$APPS/fgfs-mga.desktop"))"
-  if ! grep -q '^\[Desktop Action controls\]' "$APPS/fgfs-mga.desktop"; then
-    if (( DRY )); then say "  [dry-run] would add a Controls action to it"
-    else
+  # right-click actions added by later versions: id|name|fgfs-mga words
+  for act_line in "controls|Controls (sticks, sensitivity, curves)|controls gui" \
+                  "board|Board update and 2-minute checks|board"; do
+    IFS='|' read -r aid aname awords <<< "$act_line"
+    grep -q "^\[Desktop Action $aid\]" "$APPS/fgfs-mga.desktop" && continue
+    if (( DRY )); then say "  [dry-run] would add a '$aname' action to it"; continue; fi
+    if [[ ! -f "$BK/desktop/menu.desktop" ]]; then
       mkdir -p "$BK/desktop"; cp -p -- "$APPS/fgfs-mga.desktop" "$BK/desktop/menu.desktop"
       printf '%s\n' "$APPS/fgfs-mga.desktop" > "$BK/desktop/menu.path"   # so --undo puts it back
-      if grep -q '^Actions=' "$APPS/fgfs-mga.desktop"; then
-        sed -i -E 's/^Actions=(.*)$/Actions=\1;controls;/; s/;;+/;/g' "$APPS/fgfs-mga.desktop"
-      else
-        sed -i '0,/^\[Desktop Entry\]/{/^\[Desktop Entry\]/a Actions=controls;
-}' "$APPS/fgfs-mga.desktop"
-      fi
-      printf '\n[Desktop Action controls]\nName=Controls (sticks, sensitivity, curves)\nExec=%s controls gui\n' "$NEW" >> "$APPS/fgfs-mga.desktop"
-      say "  added a Controls action (right-click the menu entry); backup in $BK/desktop"
     fi
-  fi
+    if grep -q '^Actions=' "$APPS/fgfs-mga.desktop"; then
+      sed -i -E "s/^Actions=(.*)\$/Actions=\1;$aid;/; s/;;+/;/g" "$APPS/fgfs-mga.desktop"
+    else
+      sed -i "0,/^\[Desktop Entry\]/{/^\[Desktop Entry\]/a Actions=$aid;
+}" "$APPS/fgfs-mga.desktop"
+    fi
+    printf '\n[Desktop Action %s]\nName=%s\nExec=%s %s\n' "$aid" "$aname" "$NEW" "$awords" >> "$APPS/fgfs-mga.desktop"
+    say "  added a '$aname' action (right-click the menu entry); backup in $BK/desktop"
+  done
 elif (( DRY )); then
   say "  [dry-run] would write $APPS/fgfs-mga.desktop"
 else
@@ -4703,11 +4985,15 @@ Comment=FlightGear at KEZM with the MGA fleet (fgfs-mga)
 Exec=$NEW --launcher
 Terminal=false
 Categories=Game;Simulation;
-Actions=controls;
+Actions=controls;board;
 
 [Desktop Action controls]
 Name=Controls (sticks, sensitivity, curves)
 Exec=$NEW controls gui
+
+[Desktop Action board]
+Name=Board update and 2-minute checks
+Exec=$NEW board
 EOF
   say "Menu entry: $APPS/fgfs-mga.desktop"
 fi
