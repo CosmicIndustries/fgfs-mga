@@ -200,6 +200,10 @@ else
 #       --fullscreen        start full screen
 #       --window WxH        window size, e.g. 1920x1080
 #       --fps               show the frame-rate counter
+#       --aa N              anti-aliasing: 0 (off), 2, 4 or 8 samples (default: the preset's; balanced/training/high 4)
+#       --shadows / --no-shadows  cockpit and aircraft shadows on/off (default: the preset's; only high has them on)
+#       --trees / --no-trees      random trees on/off (default: the preset's; only high has them on. Over the
+#                           photoscenery at KEZM they draw nothing, measured Nov 26)
 #       --ffb / --no-ffb    force feedback on the Evo Force on/off for this flight (default: FFB setting)
 #   -n, --dry-run           print the command and stop
 #   -h, --help              this help
@@ -207,7 +211,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.4.0"
+VERSION="1.4.1"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -301,7 +305,8 @@ fleet_map() {
     seminole|pa44)           echo "SenecaII PA44-180" ;;
     seminole-nxi|pa44-nxi)   echo "SenecaII PA44-180-nxi" ;;
     seneca)                  echo "SenecaII SenecaII" ;;
-    cabri|r22)               echo "R22 R22" ;;
+    cabri)                   echo "R22 Cabri-G2" ;;   # Cabri G2 flight model on the R22 airframe (aircraft/cabri-g2); plain R22 if not installed
+    r22)                     echo "R22 R22" ;;
     r44)                     echo "R44 raven" ;;
     citabria)                echo "Cosmic-Citabria citabria" ;;
     decathlon)               echo "Cosmic-Decathlon decathlon" ;;
@@ -530,6 +535,8 @@ preset_args() {
         --prop:/sim/rendering/clouds3d-density=0.6
         --prop:/environment/fog-structure=3 --prop:/environment/air-pollution-norm=0.2
         --prop:/sim/rendering/shadows/enabled=false
+        # fleet round 4: 4x anti-aliasing (board, noon, Nov 26: about 1 fps; realism first, then frame rate)
+        --prop:/sim/rendering/multi-sample-buffers=true --prop:/sim/rendering/multi-samples=4
         --enable-random-objects --disable-random-vegetation --disable-random-buildings
         --disable-ai-traffic --fog-fastest --visibility=20000) ;;
     training)
@@ -542,6 +549,9 @@ preset_args() {
         --prop:/sim/rendering/clouds3d-vis-range=20000 --prop:/sim/rendering/clouds3d-detail-range=20000
         --prop:/sim/rendering/clouds3d-density=0.6
         --prop:/environment/fog-structure=3 --prop:/environment/air-pollution-norm=0.2
+        # fleet round 4: 4x anti-aliasing and shadows (cockpit and aircraft; trees cast none, costs 2-3 fps est.)
+        --prop:/sim/rendering/multi-sample-buffers=true --prop:/sim/rendering/multi-samples=4
+        --prop:/sim/rendering/shadows/enabled=true --prop:/sim/rendering/random-vegetation-shadows=false
         --enable-random-objects --enable-random-vegetation --enable-random-buildings
         --enable-ai-traffic --fog-nicest --visibility=40000) ;;
     *) die "unknown preset '$1' (use: $PRESETS)" ;;
@@ -1061,7 +1071,7 @@ if [[ "$MODE" == raw ]]; then
   done
 fi
 
-AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0
+AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""
 INPUT="$INPUT_MODE"
 TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
@@ -1103,6 +1113,11 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --fullscreen)  FULLSCREEN=1 ;;
     --window)      need "$@"; WINDOW="$2"; shift ;;
     --fps)         FPS=1 ;;
+    --aa)          need "$@"; AA="$2"; [[ "$AA" =~ ^(0|2|4|8)$ ]] || die "--aa takes 0, 2, 4 or 8"; shift ;;
+    --shadows)     SHADOWS=1 ;;
+    --no-shadows)  SHADOWS=0 ;;
+    --trees)       TREES=1 ;;
+    --no-trees)    TREES=0 ;;
     --ffb)         FFB_RUN=1 ;;
     --no-ffb)      FFB_RUN=0 ;;
     -n|--dry-run)  DRY=1 ;;
@@ -1186,6 +1201,19 @@ if [[ -z "$CARRIER_START" ]] && (( AIRPORT_GIVEN || (! LAUNCHER && ! PLACE_GIVEN
 fi
 if (( TERRASYNC )); then ARGS+=(--enable-terrasync); else ARGS+=(--disable-terrasync); fi
 ARGS+=("${PRESET_ARGS[@]}")
+# Graphics overrides come after the preset, so they win.
+if [[ "$AA" == 0 ]]; then ARGS+=(--prop:/sim/rendering/multi-sample-buffers=false --prop:/sim/rendering/multi-samples=0)
+elif [[ -n "$AA" ]]; then ARGS+=(--prop:/sim/rendering/multi-sample-buffers=true "--prop:/sim/rendering/multi-samples=$AA"); fi
+[[ "$SHADOWS" == 1 ]] && ARGS+=(--prop:/sim/rendering/shadows/enabled=true)
+[[ "$SHADOWS" == 0 ]] && ARGS+=(--prop:/sim/rendering/shadows/enabled=false)
+[[ "$TREES" == 1 ]] && ARGS+=(--enable-random-vegetation)
+[[ "$TREES" == 0 ]] && ARGS+=(--disable-random-vegetation)
+# MGA paint on the FGAddon stand-ins (aircraft/liveries) when it's installed and no livery was given.
+if [[ -n "$AC_DIR" && -f "$AC_DIR/Models/Liveries/MGA-N0MGA.xml" ]]; then
+  livery_given=0
+  for a in "${PASS[@]}"; do case "$a" in --livery=*|--prop:*/sim/model/livery/*) livery_given=1 ;; esac; done
+  (( livery_given )) || ARGS+=("--prop:/sim/model/livery/name=MGA Aviation N0MGA")
+fi
 if [[ -n "$CARRIER_START" ]]; then
   # Live carrier start: the Nimitz in the area USNI News last reported, the real weather there, the real time
   # of day, and no demo automation. The ship turns into the real wind itself (carrier-start.nas in the jet).

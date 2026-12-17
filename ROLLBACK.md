@@ -8,6 +8,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the strict jet criteria | `82f0353` | `main` before PR #19 (`test/strict-jet-criteria`); reverting PR #19's merge restores the old jet checks |
 | Before checklists and student logbook | parent of the `checklists-logbook` merge (or close the draft PR) | Removes the seven written checklists, run-time tie pruning, `mga-logbook`, `--pilot` and `fgfs-mga logbook` |
 | Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
+| Before fleet round 4 | `c7ea0cb` | `main` after the cloud test bench, before liveries, Cabri G2 and launcher 1.4.1 |
 | Before the 2026-12-17 cloud test bench | `82f0353` | `main` before `tests/bench/` and `bench-checks.yml` |
 | Before the 2026-12-17 sound round | `82f0353` | `main` with Launcher 1.4.0, before the AeonWave NEON/signal fixes and the Arrow horn |
 | Before the 2026-12-17 avionics round | `c7ea0cb` | `main` before the Seminole NXi, radar, flight bag and Panel Studio 0.5.23 (branch `avionics-round`) |
@@ -38,6 +39,10 @@ One commit adds `tests/bench/`, `.github/workflows/bench-checks.yml` and these d
 - Not merged: close draft PR and leave `main` as it is. If merged: `git revert -m 1 <merge commit>`.
 - On the board: delete `~/.fgfs/Aircraft/SenecaII/PA44-180-nxi-set.xml`, `Models/PA44-180-nxi.xml`, `Models/Cosmic-G500/gdu2-seminole.xml` and `Models/Cosmic-TwinEIS/`; put back the older `glass.nas` copies if wanted (`git show c7ea0cb:aircraft/fleet-round/built/SenecaII/Models/Cosmic-G500/glass.nas`); remove `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wxradar` and `mga-efb`, or take them out of `ADDONS`; reinstall the launcher from `c7ea0cb` (`bash launcher/install-fgfs-mga.sh`).
 - Panel Studio: `git checkout c7ea0cb -- panel-studio` returns 0.5.22.
+
+## Undo fleet round 4
+- In git: `git revert <merge or squash commit of the fleet-round4 PR>` (or don't merge the PR).
+- On the board: `bash aircraft/cabri-g2/install-cabri.sh --undo` and `bash aircraft/liveries/install-mga-liveries.sh --undo` (each restores its last backup or removes its own files; stock aircraft files were never touched). Launcher: `bash launcher/install-fgfs-mga.sh --undo`. For one flight without the new graphics: `fgfs-mga --aa 0 --no-shadows --no-trees`.
 
 ## Look at an older state without changing `main`
 ```
