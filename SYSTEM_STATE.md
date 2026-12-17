@@ -1,10 +1,10 @@
 # System state
 
-_Last updated 2026-12-17 (merge of PRs #17 to #24)._
+_Last updated 2026-12-17 (fgfs-mga 1.6.0, Board window)._
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `c7ea0cb` (cloud test bench). Earlier: `82f0353` (launcher round), `20e08ae` (docs files), `603ec5f` (2026-12-13).
-- Launcher: `fgfs-mga` 1.5.0 on `main` (sound-test, `--pilot` and `logbook`, Cabri and graphics switches, satellites and NOAA winds aloft, `--lesson` and `trainer`). Default `ADDONS`: `mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons`. Latest binary release: `v2024.1.7-mga3` (2026-11-25); it predates the Demos page and Test sound patch.
+- Launcher: `fgfs-mga` 1.6.0 on `main` (`board`: the Board window with Update from GitHub and the 2-minute checks; sound-test, `--pilot` and `logbook`, Cabri and graphics switches, satellites and NOAA winds aloft, `--lesson` and `trainer`). Default `ADDONS`: `mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons`. Latest binary release: `v2024.1.7-mga3` (2026-11-25); it predates the Demos page and Test sound patch.
 - None of the merged work has had its 2-minute board flight yet; the board steps are listed under Open work.
 - Target: FlightGear 2024.1.7 on a ROCK 5B+ (aarch64), launched through the `fgfs-mga` launcher.
 - CI on `main`: the workflows in `.github/workflows/`. Known reds on `main` before and after this merge: the F-22 standalone dynamics check (fixed on held PR #15), SonarCloud, the syntax sweep (cancelled), and the strict next-gen jet checks (BLOCKED results fail the job by design, see DECISIONS.md).
@@ -40,7 +40,7 @@ _Last updated 2026-12-17 (merge of PRs #17 to #24)._
 
 - Sky round 2 (PR #23, merged 2026-12-17, with NOAA winds aloft): satellites and the high-altitude globe tested on the cloud bench only; board check (2 minutes, through `fgfs-mga`, at night with live elements) still to do. NOAA winds aloft added on the same branch, tested on the cloud bench with saved made-up bulletins only (aviationweather.gov is not reachable from the sandbox); the live fetch is first tried on the board. Fly-through clouds from the same package are not started. Daylight stars need a SimGear patch.
 
-- Board steps after the 2026-12-17 merge (2 minutes each, always through `fgfs-mga`): pull `main` in `~/builds/fgfs-mga-repo` and run `bash install.sh`, then the per-package checks above (FDLAS Ctrl-L, checklists Ctrl-K and `--pilot`, Seminole NXi with Ctrl-Y and Ctrl-E, Cabri and liveries after their installers, night sky, `--lesson warrior-pattern`). Rebuilds still to do on the board: the launcher Demos/Test sound patch (FlightGear rebuild) and libaax from `aeonwave/aeonwave-fixed-build.sh`.
+- Board steps after the 2026-12-17 merge: once, `cd ~/builds/fgfs-mga-repo && git pull --ff-only && bash install.sh` to get `fgfs-mga board`; from then on the Board window (menu entry right-click, or `fgfs-mga board`) does the update and lists the 2-minute checks (`launcher/board-checks.json`), the per-package checks above (FDLAS Ctrl-L, checklists Ctrl-K and `--pilot`, Seminole NXi with Ctrl-Y and Ctrl-E, Cabri and liveries after their installers, night sky, `--lesson warrior-pattern`). Rebuilds still to do on the board: the launcher Demos/Test sound patch (FlightGear rebuild) and libaax from `aeonwave/aeonwave-fixed-build.sh`.
 
 ## Board notes
 - The board clone at `~/builds/fgfs-mga-repo` may carry local commits that are not on `main`; push other work from a worktree based on `origin/main`.

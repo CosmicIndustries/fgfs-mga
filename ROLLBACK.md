@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the Board window (fgfs-mga 1.6.0) | `9538290` | `main` after the 2026-12-17 merge, before `fgfs-mga board` |
 | Before the 2026-12-17 merge of PRs #17 to #24 | `c7ea0cb` | `main` with the cloud test bench, before FDLAS, sound fixes, strict jet tests, checklists and logbook, avionics, fleet round 4, sky round 2 and training lessons |
 | Before the FDLAS add-on (branch `fdlas-phase1`) | `20e08ae` | Docs-files commit on `main` |
 | Before the strict jet criteria | `82f0353` | `main` before PR #19 (`test/strict-jet-criteria`); reverting PR #19's merge restores the old jet checks |
@@ -20,6 +21,10 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
 | 2026-12-10 checkpoint | `e21dff0` | Carrier respawn fix |
+
+## Undo the Board window (fgfs-mga 1.6.0)
+- In the repo: `git revert <commit>` (the commit "fgfs-mga 1.6.0: Board window"), then `bash launcher/build.sh`.
+- On the board: `bash install.sh --undo` puts back the launcher and tools the last install replaced; the menu entry's backup is in that install's `desktop/` folder. What an Update did: `git -C ~/builds/fgfs-mga-repo switch -c before-update <undo point it printed>`, the `.bak-YYYYMMDD` copies next to `SenecaII`, `glass.nas` and the config, and each aircraft installer's `--undo`. Check results: `fgfs-mga board reset` (keeps a `.bak` of the results).
 
 ## Undo the 2026-12-17 merge of PRs #17 to #24
 - One PR only: `git revert -m 1 <merge commit>` (find it with `git log --merges --oneline c7ea0cb..main`; each is named "Merge branch '<branch>' into main"), then `bash launcher/build.sh` if it touched `launcher/`, commit, and on the board pull and rerun `bash install.sh`. Reverting #20 or #21/#22 also needs the merge fix `98e7a65` reverted, or the checklist test fails.

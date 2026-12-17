@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-17: board steps live in their own window, not in FlightGear's launcher
+The user wanted the board update and the 2-minute checks inside the launcher so there is nothing to remember. FlightGear's own launcher window only changes with a FlightGear rebuild on the board (the Demos/Test sound patch is still waiting for one), so the steps went into a separate `fgfs-mga board` window, opened from the menu entry's right-click action or `fgfs-mga board`. The update refuses to touch a board copy with its own changes or commits, and backs up everything it replaces; the check list is a data file so each new package adds its checks there.
+
 ## 2026-12-17: merge the round through one integration branch, with merge commits
 The eight PRs were built side by side off three different `main` heads and touch the same lists (add-ons, docs, installer). They were merged together on `integrate-2026-12-17`, tested there (CI on draft PR #25 and the cloud bench), and `main` moved only after that. Merge commits, not squash, so GitHub marks each PR merged and each can be undone alone with `git revert -m 1`. Launcher version is 1.5.0, the highest of the merged branches. The board flights were not done first: the user asked for the merge, and the board steps stay listed in SYSTEM_STATE.md.
 

@@ -33,6 +33,9 @@
 #   fgfs-mga joystick-test          (was fgfs-mga-joystick-test)
 #   fgfs-mga event-input            (was fgfs-mga-training-event-input)
 #   fgfs-mga update [build]         rebuild FlightGear from source (was fgfs-mga-update)
+#   fgfs-mga board [update|checks|fly N|report]  the Board window: update this board from GitHub (pull and
+#                                   install everything, backups first), then fly the 2-minute checks as a
+#                                   list you tick off (also in the menu entry's right-click actions)
 #   fgfs-mga scenery-audit          (was fgfs-mga-scenery-fleet-audit)
 #   fgfs-mga aeonwave-test          (was aeonwave-output-test)
 #   fgfs-mga sound-test [-n]        play a test chime (left, right, then both) on the output a flight uses
@@ -89,7 +92,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.5.0"
+VERSION="1.6.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -350,7 +353,7 @@ pick_binary() {
 }
 
 # Your own FlightGear tools: subcommand -> original file name.
-TOOL_NAMES="gui openal controller controls ffb joystick-test event-input update scenery-audit aeonwave-test"
+TOOL_NAMES="gui openal controller controls ffb joystick-test event-input update scenery-audit aeonwave-test board"
 tool_file() {
   case "$1" in
     gui)           echo fg-rock5b ;;
@@ -363,6 +366,7 @@ tool_file() {
     update)        echo fgfs-mga-update ;;
     scenery-audit) echo fgfs-mga-scenery-fleet-audit ;;
     aeonwave-test) echo aeonwave-output-test ;;
+    board)         echo fgfs-mga-board ;;
     *) return 1 ;;
   esac
 }
@@ -956,7 +960,7 @@ case "${1:-}" in
   trainer|panel-trainer) shift; do_trainer "$@"; exit 0 ;;
   carrier) shift; do_carrier "$@" ;;
   logbook) shift; do_logbook "$@"; exit $? ;;
-  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test)
+  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test|board)
            DRY=0; t="$1"; shift
            [[ "${1:-}" == -n || "${1:-}" == --dry-run ]] && { DRY=1; shift; }
            # the launcher window's Location page lists USS Nimitz: move it to the latest reported area first
