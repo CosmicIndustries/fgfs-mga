@@ -143,6 +143,12 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   ratio 0.52 : 1 : 2.01. Pure Rayleigh scattering at 680/550/440 nm is 0.43 : 1 : 2.44, so FlightGear's sky is
   a little less blue than the physics (blue 18 % weak, red 21 % strong).
 
+## 1.6.0 (Dec 17): the Board window
+`fgfs-mga board` (or right-click the FlightGear MGA menu entry, **Board update and 2-minute checks**):
+- **Update from GitHub** pulls fgfs-mga `main` into `~/builds/fgfs-mga-repo` and installs everything in it: the launcher and add-ons, the Seminole files, the PA28 glass script, real sounds, the Cabri G2 and the MGA liveries, and adds new default add-ons to your own `ADDONS=` line. It stops without changing anything if the board copy has changes or commits of its own, and backs up what it replaces (`.bak-YYYYMMDD`).
+- **2-minute checks**: the list in `launcher/board-checks.json`. Fly starts the check through `fgfs-mga`; afterwards say Passed or Problem (with a note). **Copy results for Claude** puts the list on the clipboard.
+- Without a screen or Qt it's a text menu; `fgfs-mga board update|checks|fly N|report` do the same from a terminal.
+
 ## 1.5.0 (Dec 17): lessons
 `fgfs-mga --lesson ID` starts a scored lesson from the `mga-lessons` add-on when the sim is ready
 (`warrior-pattern`, `straight-and-level`, or your own). `mga-lessons` is in the default add-on list.

@@ -340,8 +340,9 @@ out="$(fgfs-mga legacy 2>&1)"; has "$out" "ORIGINAL TRAINING" "legacy training"
 # ---- re-run, tidy, undo ----
 sed -i '/^Actions=/d; /^\[Desktop Action controls\]/,$d' "$AP/fgfs-mga.desktop"   # an entry from before Controls existed
 out="$(bash install-fgfs-mga.sh 2>&1)"; has "$out" "Already a shim: fgfs-mga-training" "re-run safe"; has "$out" "Kept your existing config" "config kept"
-has "$out" "added a Controls action" "re-run adds Controls to an older menu entry"
-grep -q '^Exec=.*fgfs-mga --launcher$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=controls;' "$AP/fgfs-mga.desktop" && [[ $(grep -c 'Desktop Action controls' "$AP/fgfs-mga.desktop") == 1 ]] && ok "older entry keeps --launcher, gets one action" || bad "older entry upgrade"
+has "$out" "added a 'Controls (sticks, sensitivity, curves)' action" "re-run adds Controls to an older menu entry"
+has "$out" "added a 'Board update and 2-minute checks' action" "re-run adds Board to an older menu entry"
+grep -q '^Exec=.*fgfs-mga --launcher$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=controls;' "$AP/fgfs-mga.desktop" && [[ $(grep -c 'Desktop Action controls' "$AP/fgfs-mga.desktop") == 1 && $(grep -c 'Desktop Action board' "$AP/fgfs-mga.desktop") == 1 ]] && grep -q '^Actions=controls;board;$' "$AP/fgfs-mga.desktop" && ok "older entry keeps --launcher, gets one action" || bad "older entry upgrade"
 
 out="$(bash install-fgfs-mga.sh --tidy 2>&1)"
 has "$out" "now runs: fgfs-mga openal" "tidy points .desktop at fgfs-mga"

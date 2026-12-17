@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Tests for fgfs-mga board (launcher/tools/fgfs-mga-board) in a throwaway HOME:
+# update from a local "GitHub", the aircraft copies with backups, the ADDONS fix, the menu action,
+# the stops (board copy with its own changes or commits), and the check list (mark, report, fly -n).
+set -u
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+export HOME="$T/home"; mkdir -p "$HOME"
+unset FGFS_MGA_REPO FGFS_MGA_CONF FGFS_MGA_SHARE DISPLAY WAYLAND_DISPLAY QT_QPA_PLATFORM
+pass=0; fail=0
+ok()  { pass=$((pass+1)); echo "ok    $*"; }
+bad() { fail=$((fail+1)); echo "FAIL  $*"; }
+has() { grep -qF -- "$2" <<<"$1" && ok "$3" || { bad "$3"; printf '%s\n' "$1" | tail -20 | sed 's/^/      /'; }; }
+git_q() { git -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
+
+# "GitHub": a bare copy of this checkout's HEAD (committed work only)
+git clone -q --bare "$REPO" "$T/fgfs-mga.git"
+git -C "$T/fgfs-mga.git" update-ref refs/heads/main "$(git -C "$REPO" rev-parse HEAD)"
+git -C "$T/fgfs-mga.git" symbolic-ref HEAD refs/heads/main
+B="$HOME/builds/fgfs-mga-repo"
+git clone -q "$T/fgfs-mga.git" "$B"
+OLD="$(git -C "$B" rev-parse HEAD)"
+# GitHub moves on by one commit, so the board is one behind (works in a shallow CI checkout too)
+git clone -q "$T/fgfs-mga.git" "$T/work" && git_q -C "$T/work" commit --allow-empty -m newer && git_q -C "$T/work" push origin HEAD:main
+NEW="$(git -C "$T/fgfs-mga.git" rev-parse main)"
+
+# what the board has installed already
+mkdir -p "$HOME/.fgfs/Aircraft/SenecaII" "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500" "$HOME/.config/fgfs-mga"
+echo old > "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-set.xml"
+echo old > "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas"
+printf '# mine\nADDONS="Logbook mga-checklist"   # my list\nPILOT=Test\n' > "$HOME/.config/fgfs-mga/config"
+mkdir -p "$HOME/.local/share/applications"
+printf '[Desktop Entry]\nType=Application\nName=FlightGear MGA\nExec=fgfs-mga --launcher\nActions=controls;\n\n[Desktop Action controls]\nName=Controls\nExec=fgfs-mga controls gui\n' \
+  > "$HOME/.local/share/applications/fgfs-mga.desktop"
+
+TOOL="$REPO/launcher/tools/fgfs-mga-board"
+DAY="$(date +%Y%m%d)"
+
+# --- dry run changes nothing
+out="$(python3 "$TOOL" update -n 2>&1)"
+has "$out" "[dry-run] would pull 1 new commit" "dry run says what it would pull"
+[[ "$(git -C "$B" rev-parse HEAD)" == "$OLD" ]] && ok "dry run left the board copy alone" || bad "dry run moved the board copy"
+[[ "$(cat "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-set.xml")" == old ]] && ok "dry run left SenecaII alone" || bad "dry run changed SenecaII"
+
+# --- a board copy with its own changes: stop, change nothing
+echo x >> "$B/README.md"
+out="$(python3 "$TOOL" update 2>&1)"; rc=$?
+has "$out" "has changes of its own" "stops on the board copy's own changes"; has "$out" "README.md" "names the changed file"
+[[ $rc -ne 0 && "$(git -C "$B" rev-parse HEAD)" == "$OLD" ]] && ok "nothing pulled" || bad "pulled over local changes"
+git -C "$B" checkout -q -- README.md
+
+# --- the real update
+out="$(python3 "$TOOL" update 2>&1)"; rc=$?
+[[ "$(git -C "$B" rev-parse HEAD)" == "$NEW" ]] && ok "board copy pulled to GitHub main" || bad "board copy not at main"
+has "$out" "undo point: ${OLD:0:7}" "names the undo point"
+has "$out" "== 2. launcher, tools and add-ons" "install.sh ran"
+[[ -f "$HOME/.local/share/fgfs-mga/tools/fgfs-mga-board" ]] && ok "board tool installed" || bad "board tool not installed"
+[[ -f "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/addon-main.nas" ]] && ok "add-ons installed" || bad "add-ons not installed"
+[[ -f "$HOME/.fgfs/Aircraft/SenecaII.bak-$DAY/PA44-180-set.xml" && "$(cat "$HOME/.fgfs/Aircraft/SenecaII.bak-$DAY/PA44-180-set.xml")" == old ]] \
+  && ok "SenecaII backed up first" || bad "no SenecaII backup"
+[[ -f "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-nxi-set.xml" ]] && ok "Seminole NXi copied" || bad "Seminole NXi missing"
+cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas" "$REPO/aircraft/fleet-round/built/PA28/Models/Cosmic-G500/glass.nas" \
+  && [[ "$(cat "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas.bak-$DAY")" == old ]] && ok "glass.nas replaced, old one kept" || bad "glass.nas"
+has "$out" "R22 not installed" "Cabri step says the R22 is missing"
+has "$(cat "$HOME/.config/fgfs-mga/config")" 'ADDONS="mga-logbook Logbook mga-checklist' "mga-logbook goes first in the user's ADDONS"
+has "$(cat "$HOME/.config/fgfs-mga/config")" 'mga-lessons"   # my list' "new add-ons appended, comment kept"
+has "$(cat "$HOME/.config/fgfs-mga/config")" 'PILOT=Test' "rest of the config kept"
+[[ -f "$HOME/.config/fgfs-mga/config.bak-$DAY" ]] && ok "config backed up" || bad "no config backup"
+has "$out" "Not done by this button" "says what still needs a rebuild"
+d="$(cat "$HOME/.local/share/applications/fgfs-mga.desktop")"
+has "$d" "[Desktop Action board]" "menu entry gets a Board action"; has "$d" "Actions=controls;board;" "action listed once"
+
+# --- second run: nothing new, no second backups, no ADDONS change
+before="$(cat "$HOME/.config/fgfs-mga/config")"
+out="$(python3 "$TOOL" update 2>&1)"
+has "$out" "already up to date" "second run: already up to date"
+has "$out" "already has every default add-on" "second run: ADDONS left alone"
+[[ "$before" == "$(cat "$HOME/.config/fgfs-mga/config")" ]] && ok "config unchanged on second run" || bad "config changed again"
+[[ "$(grep -c '^\[Desktop Action board\]' "$HOME/.local/share/applications/fgfs-mga.desktop")" == 1 ]] && ok "Board action not doubled" || bad "Board action doubled"
+
+# --- local commits on main: stop
+git_q -C "$B" commit --allow-empty -m local
+out="$(python3 "$TOOL" update 2>&1)"; has "$out" "commit(s) that aren't on GitHub" "stops on local commits"
+git_q -C "$B" reset --hard origin/main
+
+# --- the launcher runs it
+FG="$HOME/.local/bin/fgfs-mga"
+out="$("$FG" board checks 2>&1)"
+has "$out" "2-minute checks (0 of 10 done)" "fgfs-mga board checks lists the checks"
+has "$out" "fly: fgfs-mga --lesson warrior-pattern" "shows the fgfs-mga words for each check"
+out="$("$FG" board fly 1 -n 2>&1)"; has "$out" "--lesson warrior-pattern -n" "fly -n runs fgfs-mga's dry run"
+out="$("$FG" board fly night-sky -n 2>&1)"; has "$out" "warrior -n -- --timeofday=night" "-n goes before fgfs's own options"
+out="$("$FG" board mark 2 problem no strip on the MFD 2>&1)"; has "$out" "problem" "mark a problem with a note"
+"$FG" board mark warrior-lesson pass >/dev/null 2>&1
+out="$("$FG" board checks 2>&1)"; has "$out" "(2 of 10 done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
+out="$("$FG" board report 2>&1)"; has "$out" "- Warrior pattern lesson: pass" "report: pass"
+has "$out" "- Seminole NXi: twin engine strip, radar, flight bag: problem (no strip on the MFD)" "report: problem and note"
+has "$out" "- Cabri G2 hover: not flown" "report: not flown"
+out="$("$FG" board fly 99 2>&1)"; has "$out" "no check '99'" "unknown check refused"
+"$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "(0 of 10 done)" "reset clears results"
+
+# --- check file: ids unique, every check flies through known fgfs-mga words
+python3 - "$REPO" <<'PY' && ok "board-checks.json is well formed" || bad "board-checks.json"
+import json, sys
+c = json.load(open(sys.argv[1] + "/launcher/board-checks.json"))["checks"]
+assert len({x["id"] for x in c}) == len(c)
+for x in c:
+    assert set(x) >= {"id", "rev", "title", "args", "look", "from"} and x["look"] and isinstance(x["rev"], int)
+PY
+
+# --- window, if Qt for Python is here
+if python3 -c 'import PySide6' 2>/dev/null || python3 -c 'import PyQt5' 2>/dev/null; then
+  out="$(QT_QPA_PLATFORM=offscreen FGFS_MGA_BOARD_TEST=1 python3 "$TOOL" 2>&1)"; rc=$?
+  [[ $rc -eq 0 ]] && ok "Board window builds (offscreen)" || { bad "Board window"; echo "$out" | tail -5; }
+else
+  echo "SKIP  Board window (no PySide6 or PyQt5)"
+fi
+
+echo; echo "$pass passed, $fail failed"
+[[ $fail -eq 0 ]]

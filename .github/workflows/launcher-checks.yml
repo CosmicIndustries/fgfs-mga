@@ -42,6 +42,8 @@ jobs:
           bash -n launcher/src/install-body.sh
           bash -n launcher/tests/test.sh
           bash -n launcher/tests/test-root-installer.sh
+          bash -n launcher/tools/tests/test-board.sh
+          python3 -m py_compile launcher/tools/fgfs-mga-board
 
       - name: Check all fleet tool shell syntax
         run: |
@@ -58,6 +60,12 @@ jobs:
 
       - name: Check fleet board-lock safety
         run: python3 aircraft/fleet-round/tools/test_board_lock.py
+
+      - name: Test fgfs-mga board (board update and the 2-minute checks window)
+        run: |
+          git config --global user.name ci; git config --global user.email ci@example.invalid
+          bash launcher/tools/tests/test-board.sh
+          QT_QPA_PLATFORM=offscreen python3 launcher/tools/tests/test_board_window.py
 
       - name: Test wildlife game-theory payoff primitives
         working-directory: aircraft/wildlife
