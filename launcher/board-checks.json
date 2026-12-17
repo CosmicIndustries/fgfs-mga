@@ -166,6 +166,22 @@
         "No flying needed: quit once the coach shows"
       ],
       "from": "PR #24"
+    },
+    {
+      "id": "kezm-ramp",
+      "rev": 1,
+      "title": "KEZM ramp start, taxiways and tower radio",
+      "args": [
+        "warrior",
+        "--ramp"
+      ],
+      "look": [
+        "You start parked on the ramp near the terminal (New Ramp Start 97), not on the runway",
+        "COM1 shows 124.55 (KEZM tower/CTAF), COM2 124.20",
+        "The launcher window's Location page lists GA1, GA2, GA3 and New Ramp Start 94 to 99 as KEZM parking",
+        "The first start after the update may sit on loading navigation data for a minute or two, once"
+      ],
+      "from": "scenery round"
     }
   ]
 }

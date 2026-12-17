@@ -3,6 +3,8 @@
 # $FG_HOME/Export/bench/<run>-airport.xml, then quits: the start position and heading, the parking
 # spots FlightGear loaded from the ground network, and the radio stations. It changes nothing.
 var main = func(addon) {
+    # add-ons must use maketimer(), not settimer()
+    var later = func(sec, fn) { var t = maketimer(sec, fn); t.singleShot = 1; t.start(); return t; };
     var B = props.globals.getNode("/sim/bench", 1);
     var R = B.getNode("airport", 1);
     var done = 0;
@@ -44,7 +46,7 @@ var main = func(addon) {
         fgcommand("exit");
     };
     setlistener("/sim/signals/fdm-initialized", func(v) {
-        if (v.getBoolValue()) settimer(check, 3);
+        if (v.getBoolValue()) later(3, check);
     }, 1, 0);
-    settimer(func { if (!done) { R.setValue("error", "sim never got ready"); check(); } }, 600);
+    later(600, func { if (!done) { R.setValue("error", "sim never got ready"); check(); } });
 }
