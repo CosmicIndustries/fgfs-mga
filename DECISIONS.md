@@ -27,6 +27,18 @@ Flights start through `launcher/src/fgfs-mga` (never a hand-built `fgfs` command
 ## 2026-12-17: bench scenery is fgdata's
 TerraSync's servers and the FGAddon SVN host were not reachable from the sandbox. The bench flies at PHNL (fgdata ships Hawaii and Iceland) and takes the PA28 from SourceForge's snapshot of FGAddon trunk r21935. KEZM needs its tile copied in.
 
+## 2026-12-17: Citabria flight model left as it is
+The 115 hp 7ECA model flies within 5 % of AOPA's 7ECA climb, cruise and stall figures on both the board and the cloud bench. A 1997 airframe is not expected to beat a new airplane's book, so no tuning toward the book ("don't make it Disney World").
+
+## 2026-12-17: Cabri G2 as a flight-model overlay on the R22
+No Cabri 3D model exists for FlightGear. The R22 airframe with Cabri numbers (rotor, direction of rotation, fenestron, weights, power, fuel) is closer to MGA's helicopter than the plain R22, and keeps the real right-pedal-in-the-hover difference. A real Cabri exterior waits for the scan pipeline. The installer builds from the R22 on the machine instead of shipping a copied R22 file, and writes only two new files.
+
+## 2026-12-17: registration left to each aircraft's own system
+The Zlin and the c182s draw their registration from their own menus, so the MGA liveries paint none; a painted N0MGA beside the Zlin's yellow registration model looked like two registrations.
+
+## 2026-12-17: 4x anti-aliasing on by default, property locking left on
+Board measurement (2026-11-26, noon): 4x MSAA costs about 1 fps; random trees draw nothing over KEZM's photoscenery. The owner's rule is realism first, then frame rate, so 4x MSAA goes into balanced/training/high, trees and shadows into high only, and all three get switches. `SG_PROPERTY_LOCKING=0` measured about 2 % (2026-11-23) and risks crashes from threads sharing the property tree; not adopted.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.
