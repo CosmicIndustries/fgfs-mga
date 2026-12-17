@@ -1,0 +1,43 @@
+name: Cloud test bench checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/bench/**"
+      - ".github/workflows/bench-checks.yml"
+  pull_request:
+    paths:
+      - "tests/bench/**"
+      - ".github/workflows/bench-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Bench scripts and add-on (static; the flight itself needs a 15-minute build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax and shellcheck
+        run: |
+          bash -n tests/bench/setup-fg-bench.sh
+          bash -n tests/bench/fly-pattern.sh
+          shellcheck -S warning tests/bench/setup-fg-bench.sh tests/bench/fly-pattern.sh
+      - name: Python compiles
+        run: python3 -m py_compile tests/bench/plot-pattern.py
+      - name: Add-on metadata is well-formed XML
+        run: python3 -c 'import xml.etree.ElementTree as E; E.parse("tests/bench/addons/bench-pattern/addon-metadata.xml")'
+      - name: Patch list in the setup script matches the repo
+        run: |
+          for p in simgear-mga-on-2024.1.7.patch simgear-sky-sun-color.patch flightgear-mga-on-2024.1.7.patch \
+                   flightgear-new-files.tgz flightgear-sky-sun-moon-distance.patch flightgear-sky-texture-path.patch \
+                   flightgear-launcher-carrier-search.patch; do
+            test -f "flightgear-2024.1.7/$p" || { echo "missing $p"; exit 1; }
+            grep -q "$p" tests/bench/setup-fg-bench.sh || { echo "setup-fg-bench.sh does not apply $p"; exit 1; }
+          done
+          grep -q c903a7b790473f14e196fbec91d5ecd828f7d386 flightgear-2024.1.7/UPSTREAM.txt
+          grep -q 7241807173248abd838e2ab11337fbc5b2ae20b0 flightgear-2024.1.7/UPSTREAM.txt
