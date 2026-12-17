@@ -12,6 +12,15 @@ Elevation-fusion and resource-scaling documents were reverted from `main` on the
 ## 2026-12-13: fix aircraft with aircraft-specific configuration
 PR #15 targets the F-22 startup flip and Archer roll response with per-aircraft configuration (for example disabling automatic startup trim on the F-22) instead of global control gains.
 
+## 2026-12-17: Demos page closes the launcher before the demo flies
+The launcher window is itself an `fgfs` process. Starting a demo beside it would run two FlightGears on the ROCK 5B+, which has frozen the board before, so the Demos page starts `fgfs-mga demo` detached and then quits the launcher. A dry run (`--dry-run`) goes first so a missing jet or carrier add-on is reported in the window instead of failing after it has closed. Inside a running flight (in-app launcher) the page refuses rather than start a second sim.
+
+## 2026-12-17: the sound test checks the system path, not the sim's audio build
+`fgfs-mga sound-test` plays a chime through PipeWire/PulseAudio on the output a flight uses, with the flight's routing and codec unmute. It tells apart "speakers or output broken" from "the sim's sound build is silent"; for the second it points to `fgfs-mga aeonwave-test`. It reports a muted or quiet output but does not change the desktop's volume.
+
+## 2026-12-17: launcher additions as a stand-alone patch
+The Demos page and Test sound button ship as `flightgear-launcher-demos-sound-test.patch` on top of the big MGA patch, like the carrier-search patch, so the board's already-patched source tree can take them with `patch -p1` and an incremental rebuild.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.

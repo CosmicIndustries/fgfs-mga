@@ -3,15 +3,20 @@
 _Last updated 2026-12-17._
 
 ## Known-good reference
-- `main` head: `603ec5f` (2026-12-13).
+- `main` head before the 2026-12-17 launcher round: `20e08ae`. Last code checkpoint before docs: `603ec5f` (2026-12-13).
+- Launcher: `fgfs-mga` 1.4.0 (sound-test). Latest binary release: `v2024.1.7-mga3` (2026-11-25); it predates the Demos page and Test sound patch.
 - Target: FlightGear 2024.1.7 on a ROCK 5B+ (aarch64), launched through the `fgfs-mga` launcher.
 - CI on `main`: 16 GitHub Actions workflows (launcher, prep, FFB, AeonWave copy, FGData extraction/integrity, next-gen aero, panel studio catalog, weather training, wildlife models, world scenery, repo static integrity, engineering audio, build script).
 
 ## Layout
+- `panel-studio/` Panel Studio 0.5.22 cockpit engineering app (PySide6/QML; `./install.sh`, `./run.sh`; tests in `panel-studio/tests`). Merged from `panel-studio-v0.5.5` on 2026-12-17.
+- `flightgear-2024.1.7/` FlightGear patches, applied in this order: `flightgear-mga-on-2024.1.7.patch` (with `flightgear-new-files.tgz`), then the stand-alone `flightgear-launcher-carrier-search.patch`, `flightgear-sky-*.patch` and `flightgear-launcher-demos-sound-test.patch` (`patch -p1`).
 - `launcher/` launcher source and generated installer (`launcher/build.sh` regenerates `install-fgfs-mga.sh`; CI fails if the generated file is stale).
 - `aircraft/` fleet aircraft and add-ons; `world/` scenery planning tools; `engen/` engine sound tools; `ffb-driver/`, `aeonwave/`, `audio-fix/`, `simgear/`, `flightgear-2024.1.7/` build and patch material; `tests/`.
 
 ## Open work
+- Board run of the 2026-12-17 launcher round: apply `flightgear-launcher-demos-sound-test.patch` in the board's FlightGear 2024.1.7 source tree, rebuild both builds, reinstall `fgfs-mga`, then open `fgfs-mga gui` and try Demos and Test sound (a 2-minute check).
+- Branch `panel-studio-v0.5.5` is now merged into `main`; deleting it needs the owner's OK.
 - Branch `test/strict-jet-criteria` (2026-12-17): stricter next-gen jet tests. Under the new rules no aircraft is all-green; most speed and every takeoff-performance result is BLOCKED for lack of published figures. Full-fleet rerun passed as a test run (all eleven completed); verdicts in `aircraft/next-gen/results/strict-criteria-2026-12-17.md`. Merging is the user's call.
 - Draft PR #15 (F-22 startup flip, Archer aileron response): not merged.
 - Draft PR #16 (forest canopy LOD export): not merged.
