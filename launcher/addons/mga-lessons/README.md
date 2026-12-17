@@ -12,7 +12,7 @@ add `mga-lessons` there.
 
 ## Flying a lesson
 
-- **Lessons** menu, or **Ctrl-E** for the coach window. The menu starts the Warrior pattern or the
+- **Lessons** menu, or **Ctrl-D** for the coach window. The menu starts the Warrior pattern or the
   straight-and-level drill directly; *Next lesson* and *Start selected* reach every lesson,
   including your own.
 - At launch: `fgfs-mga --lesson warrior-pattern` (or `straight-and-level`).

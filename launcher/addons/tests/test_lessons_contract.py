@@ -116,14 +116,20 @@ class LessonFileTests(unittest.TestCase):
 
 
 class KeyTests(unittest.TestCase):
-    def test_ctrl_e_is_free_among_fgfs_mga_addons(self):
+    # Ctrl keys already taken: FlightGear 2024.1 keyboard.xml (A B C G H I J M N P R S T U V W X Z),
+    # Generic/hitch-keyboard.xml (O, gliders), and fgfs-mga add-ons on open branches:
+    # E mga-efb (PR #21), F mothership formations, K mga-checklist, L mga-fdlas (PR #17), Y mga-wxradar (PR #21).
+    TAKEN = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26}
+
+    def test_coach_key_is_ctrl_d_and_free(self):
         mine = ET.parse(ADDON / "addon-config.xml").getroot().find("input/keyboard/key")
-        self.assertEqual(mine.get("n"), "5")
+        self.assertEqual((mine.get("n"), mine.findtext("name")), ("4", "Ctrl-D"))
+        self.assertNotIn(4, self.TAKEN)
         for cfg in ADDONS.glob("*/addon-config.xml"):
             if cfg.parent == ADDON:
                 continue
             for k in ET.parse(cfg).getroot().iterfind("input/keyboard/key"):
-                self.assertNotEqual(k.get("n"), "5", f"{cfg} also binds Ctrl-E")
+                self.assertNotEqual(k.get("n"), "4", f"{cfg} also binds Ctrl-D")
 
 
 def sample_result():

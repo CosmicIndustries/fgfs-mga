@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- mga-lessons: settings and the Ctrl-E key. Change a setting in the property browser
+<!-- mga-lessons: settings and the Ctrl-D key. Change a setting in the property browser
      (Debug, Browse internal properties, /sim/mga-lessons). -->
 <PropertyList>
     <sim>
@@ -19,8 +19,8 @@
     </sim>
     <input>
         <keyboard>
-            <key n="5">
-                <name>Ctrl-E</name>
+            <key n="4">
+                <name>Ctrl-D</name>
                 <desc>Show or hide the lesson coach (mga-lessons)</desc>
                 <binding>
                     <command>nasal</command>

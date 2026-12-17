@@ -67,6 +67,7 @@ check_flight() {
   local home="$work/home-$mode" log="$work/home-$mode/fgfs.log"
   grep -q "mga-lessons: .* lessons (" "$log" && ok "$mode: add-on loaded" || bad "$mode: add-on not loaded"
   if grep -E "mga-lessons: (stopped|could not)|lessons-test: driver error" "$log"; then bad "$mode: errors in fgfs.log"; else ok "$mode: no add-on errors"; fi
+  grep -q "lessons-test: key4 name=Ctrl-D .*mgaLessons.toggle" "$log" && ok "$mode: Ctrl-D bound to the lesson coach" || bad "$mode: Ctrl-D not bound to the coach ($(grep -o 'lessons-test: key4.*' "$log" | head -1))"
   grep -q "lessons-test: phase done" "$log" && ok "$mode: driver finished" || bad "$mode: driver did not finish (phase $(grep -o 'lessons-test: phase [a-z]*' "$log" | tail -1))"
   local res; res="$(ls "$home"/Export/mga-lessons/*.json 2>/dev/null | head -1)"
   [[ -n "$res" ]] || { bad "$mode: no result file"; return; }

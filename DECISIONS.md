@@ -43,3 +43,8 @@ The lesson's home is KEZM, but it starts on whatever runway you roll down and no
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.
 - The generated installer must match its source (`launcher/build.sh`).
+
+## 2026-12-17: lesson coach moved from Ctrl-E to Ctrl-D
+- Why: the avionics round's flight bag (mga-efb, PR #21) also binds Ctrl-E. Ctrl-D is free in FlightGear 2024.1's keyboard.xml, the generic glider hitch keys (Ctrl-O), and every fgfs-mga add-on on open branches (E flight bag, F mothership, K checklist, L FDLAS, Y weather radar).
+- Guard: `test_lessons_contract.py` lists the taken Ctrl keys and fails if another add-on in the tree binds Ctrl-D.
+- Rollback: restore `<key n="5">`/Ctrl-E in `launcher/addons/mga-lessons/addon-config.xml` (and the text), or revert the commit.

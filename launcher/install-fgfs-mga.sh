@@ -193,7 +193,7 @@ else
 #       --no-live-sky       no live space weather (aurora from NOAA's Kp index)
 #       --no-terrasync      don't download scenery
 #       --lesson ID         start a scored lesson when the sim is ready: warrior-pattern,
-#                           straight-and-level, or your own (mga-lessons add-on; Ctrl-E coach)
+#                           straight-and-level, or your own (mga-lessons add-on; Ctrl-D coach)
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
 #       --fullscreen        start full screen

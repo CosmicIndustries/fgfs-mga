@@ -214,7 +214,7 @@ while IFS= read -r f; do
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-checklist/$sub"
 done < <(find "$HERE/launcher/addons/mga-checklist" -type f ! -path '*/tools/*' ! -name '*.pyc' | sort)
 
-say "== training lessons add-on (Lessons menu, Ctrl-E coach)"
+say "== training lessons add-on (Lessons menu, Ctrl-D coach)"
 while IFS= read -r f; do
   sub="${f#"$HERE"/launcher/addons/mga-lessons/}"
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/$sub"
