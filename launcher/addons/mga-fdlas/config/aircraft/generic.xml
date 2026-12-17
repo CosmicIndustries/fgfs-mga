@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FDLAS aircraft profile used when no other profile matches /sim/aircraft.
+     Every one of the first three gear units counts as a wheel on the ground, so nose-first
+     touchdowns are not judged. GPL-2.0-or-later. -->
+<PropertyList>
+    <name type="string">Generic aircraft</name>
+    <gear><index type="int">0</index><role type="string">main</role><column type="string">wow_0</column></gear>
+    <gear><index type="int">1</index><role type="string">main</role><column type="string">wow_1</column></gear>
+    <gear><index type="int">2</index><role type="string">main</role><column type="string">wow_2</column></gear>
+    <detect>
+        <min-airborne-s type="double">5.0</min-airborne-s>
+        <bounce-window-s type="double">6.0</bounce-window-s>
+        <roll-start-gs-kt type="double">3.0</roll-start-gs-kt>
+        <takeoff-throttle type="double">0.6</takeoff-throttle>
+        <rollout-end-gs-kt type="double">10.0</rollout-end-gs-kt>
+        <taxi-min-gs-kt type="double">2.0</taxi-min-gs-kt>
+        <taxi-max-gs-kt type="double">30.0</taxi-max-gs-kt>
+        <oscillation-q-dps type="double">3.0</oscillation-q-dps>
+        <oscillation-p-dps type="double">5.0</oscillation-p-dps>
+    </detect>
+    <reference/>
+</PropertyList>

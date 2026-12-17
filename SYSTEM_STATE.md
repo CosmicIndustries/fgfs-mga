@@ -19,6 +19,7 @@ _Last updated 2026-12-17._
 - Cloud test bench: flies at PHNL (fgdata scenery) because TerraSync's servers were unreachable from the sandbox that built it; KEZM needs its TerraSync tile copied into the bench. Sentry and VR are off on the bench (no SDK/OpenXR); the AeonWave build is not on the bench.
 - Board run of the 2026-12-17 launcher round: apply `flightgear-launcher-demos-sound-test.patch` in the board's FlightGear 2024.1.7 source tree, rebuild both builds, reinstall `fgfs-mga`, then open `fgfs-mga gui` and try Demos and Test sound (a 2-minute check).
 - Branch `panel-studio-v0.5.5` is now merged into `main`; deleting it needs the owner's OK.
+- Branch `fdlas-phase1`: FDLAS recorder and landing monitor add-on (`launcher/addons/mga-fdlas`). Tested in headless FlightGear 2020.3 (c172p); not yet run in FlightGear 2024.1.7 on the board with the PA-28-161. On the board it records to `~/.fgfs/Export/fdlas/`.
 - Draft PR #15 (F-22 startup flip, Archer aileron response): not merged.
 - Draft PR #16 (forest canopy LOD export): not merged.
 - Many feature branches remain on the remote (for example `ag-round4`, `f22-round`, `supersonic`, `cockpits-r5`); which are still needed is not recorded **(inferred: several are merged or superseded)**.
