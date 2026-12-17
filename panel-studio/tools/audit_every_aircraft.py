@@ -10,6 +10,7 @@ variant with a 3D model fails to build, so it can gate a board install.
 """
 import argparse
 import json
+import os
 import sys
 import traceback
 from pathlib import Path
@@ -57,6 +58,15 @@ def audit_folder(folder: Path, fg_root, styles):
     return rows
 
 
+def _json_out_path(name):
+    """The report goes only to a .json file inside the folder the tool was started from."""
+    base = os.path.realpath(os.getcwd())
+    out = os.path.realpath(os.path.join(base, name))
+    if not out.startswith(base + os.sep) or not out.endswith(".json"):
+        return None
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("roots", nargs="+")
@@ -85,7 +95,12 @@ def main(argv=None):
     ok_3d = sum(1 for r in rows if r.get("cockpit3d") == "ok")
     print(f"\n{len(rows)} variants; 3D cockpit opens for {ok_3d} of {with_3d} that have one; {len(fails)} failures")
     if args.json:
-        Path(args.json).write_text(json.dumps(rows, indent=2), encoding="utf-8")
+        out = _json_out_path(args.json)
+        if out is None:
+            print(f"not writing {args.json}: give a .json file inside the current folder", file=sys.stderr)
+            return 2
+        with open(out, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(rows, indent=2))
     return 1 if fails else 0
 
 
