@@ -89,7 +89,7 @@ out="$("$FG" board checks 2>&1)"
 has "$out" "2-minute checks (0 of 10 done)" "fgfs-mga board checks lists the checks"
 has "$out" "fly: fgfs-mga --lesson warrior-pattern" "shows the fgfs-mga words for each check"
 out="$("$FG" board fly 1 -n 2>&1)"; has "$out" "--lesson warrior-pattern -n" "fly -n runs fgfs-mga's dry run"
-out="$("$FG" board fly night-sky -n 2>&1)"; has "$out" "warrior -n -- --timeofday=night" "-n goes before fgfs's own options"
+out="$("$FG" board fly night-sky -n 2>&1)"; has "$out" "warrior -n -- --timeofday=evening" "-n goes before fgfs's own options"
 out="$("$FG" board mark 2 problem no strip on the MFD 2>&1)"; has "$out" "problem" "mark a problem with a note"
 "$FG" board mark warrior-lesson pass >/dev/null 2>&1
 out="$("$FG" board checks 2>&1)"; has "$out" "(2 of 10 done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
