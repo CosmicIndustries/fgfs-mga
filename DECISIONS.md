@@ -18,6 +18,15 @@ The launcher window is itself an `fgfs` process. Starting a demo beside it would
 ## 2026-12-17: launcher additions as a stand-alone patch
 The Demos page and Test sound button ship as `flightgear-launcher-demos-sound-test.patch` on top of the big MGA patch, like the carrier-search patch, so the board's already-patched source tree can take them with `patch -p1` and an incremental rebuild.
 
+## 2026-12-17: the cloud test bench matches the board, not main
+The bench applies exactly the patches the board runs. A patch that is in the repo but not yet built on the board (today the Demos/Test sound patch) is applied only when `EXTRA_PATCHES` names it, so a green bench run means "works on what the board has", and a package testing a new patch says so.
+
+## 2026-12-17: bench flies through fgfs-mga, the scene is not drawn
+Flights start through `launcher/src/fgfs-mga` (never a hand-built `fgfs` command), with a bench config that turns off sound, stick input, sky overlay and TerraSync. The scene is not drawn (`/sim/rendering/draw-mask/*` false), which takes software rendering from about 3 to about 100 frames a second; this is rendering only, scenery still loads and the FDM sits on the same ground. The pattern add-on flies with the aircraft's own controls and starts the engine the normal way; it never sets FDM state or changes the aircraft.
+
+## 2026-12-17: bench scenery is fgdata's
+TerraSync's servers and the FGAddon SVN host were not reachable from the sandbox. The bench flies at PHNL (fgdata ships Hawaii and Iceland) and takes the PA28 from SourceForge's snapshot of FGAddon trunk r21935. KEZM needs its tile copied in.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.
