@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the 2026-12-17 merge of PRs #17 to #24 | `c7ea0cb` | `main` with the cloud test bench, before FDLAS, sound fixes, strict jet tests, checklists and logbook, avionics, fleet round 4, sky round 2 and training lessons |
 | Before the FDLAS add-on (branch `fdlas-phase1`) | `20e08ae` | Docs-files commit on `main` |
 | Before the strict jet criteria | `82f0353` | `main` before PR #19 (`test/strict-jet-criteria`); reverting PR #19's merge restores the old jet checks |
 | Before checklists and student logbook | parent of the `checklists-logbook` merge (or close the draft PR) | Removes the seven written checklists, run-time tie pruning, `mga-logbook`, `--pilot` and `fgfs-mga logbook` |
@@ -19,6 +20,11 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
 | 2026-12-10 checkpoint | `e21dff0` | Carrier respawn fix |
+
+## Undo the 2026-12-17 merge of PRs #17 to #24
+- One PR only: `git revert -m 1 <merge commit>` (find it with `git log --merges --oneline c7ea0cb..main`; each is named "Merge branch '<branch>' into main"), then `bash launcher/build.sh` if it touched `launcher/`, commit, and on the board pull and rerun `bash install.sh`. Reverting #20 or #21/#22 also needs the merge fix `98e7a65` reverted, or the checklist test fails.
+- All of it: `git revert -m 1 <newest merge>` and so on back to the first, or `git revert --no-commit c7ea0cb..main` then one commit. A reset to `c7ea0cb` and force-push rewrites shared history and needs the owner's explicit OK.
+- On the board: `bash install.sh --undo` puts back what the last install replaced; `bash aircraft/cabri-g2/install-cabri.sh --undo`, `bash aircraft/liveries/install-mga-liveries.sh --undo` and `bash aircraft/real-sounds/install.sh --undo` undo those installers.
 
 ## Undo a single merged PR
 The PRs were squash-merged, so each is one commit:

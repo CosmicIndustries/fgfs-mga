@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-17: merge the round through one integration branch, with merge commits
+The eight PRs were built side by side off three different `main` heads and touch the same lists (add-ons, docs, installer). They were merged together on `integrate-2026-12-17`, tested there (CI on draft PR #25 and the cloud bench), and `main` moved only after that. Merge commits, not squash, so GitHub marks each PR merged and each can be undone alone with `git revert -m 1`. Launcher version is 1.5.0, the highest of the merged branches. The board flights were not done first: the user asked for the merge, and the board steps stay listed in SYSTEM_STATE.md.
+
 ## 2026-12-17: next-gen jet tests judge against published figures only
 The second-pass audit found top-speed and takeoff tests that passed against each model's own target. From now on a speed or takeoff test passes or fails only against a figure published by the maker, operator or a named reporter quoting them (kept in `aircraft/next-gen/tools/references.py`); otherwise it is BLOCKED (UNCHARACTERIZED). Band width is half the figure's last published digit or +/-2 %, whichever is larger, fixed before rerunning. Failing aircraft are reported, not changed, in this round (other work packages fix the planes). Alternatives rejected: keeping a fixed +/-0.05 Mach band (too wide for slow aircraft, about +/-22 % for the X-57) and inventing takeoff bands from each model's rotation speed (not source-backed).
 
