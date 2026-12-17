@@ -104,7 +104,7 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
 - Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
   100,000 ft). The black ground above about 200,000 ft is fixed in sky round 2 below.
 
-## Sky round 2 (Dec 17): satellites and the Earth from very high up
+## Sky round 2 (Dec 17): satellites, the Earth from very high up, winds aloft
 
 - Satellites: real ones, from CelesTrak's public orbital elements (`launcher/sky/satellites.py`, about 150 of the
   brightest plus the crewed stations; `SATELLITES="visual,stations,starlink"` adds thousands of Starlinks).
@@ -125,6 +125,15 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   Earth radius 6,371 km). It goes away below 180,000 ft. No weather setting is changed; the static cloud map and
   its shadows are left out, so the globe shows no clouds. Up close the globe is soft (one texture per quarter of
   the Earth) and its edge shows a few flat facets.
+- Winds aloft from NOAA (`launcher/sky/winds-aloft.py`, `mga-winds.nas`): with live weather on, the winds above
+  the ground layer come from the National Weather Service winds aloft forecast (3,000 to 39,000 ft, about 170
+  US stations, the 6, 12 and 24 hour forecasts from aviationweather.gov) instead of FlightGear's guess, which
+  turns and scales the surface wind by fixed amounts. The nearest three stations within 250 nm are blended by
+  distance; FlightGear's five aloft levels hold the five forecast levels around you and move as you climb.
+  Used only inside the forecast's own valid window, so old data is never flown as current. Outside the US, at
+  sea far from a station, with live weather off or with the launcher's own "Winds aloft" choice, nothing
+  changes. Fetched at most hourly; offline, the last copy. `--no-winds-aloft` or `WINDS_ALOFT=""` turns it off.
+  Properties: `/environment/mga-winds/status`, `stations`, `level[n]/{ft,dir,kt}`, `enabled`.
 - Daylight stars: not done. Which stars show is decided in SimGear's C++ (`simgear/scene/sky/stars.cxx`) from
   the sun's height alone; the star positions reach the screen with no brightness, so the overlay can't bring
   them back. It needs a SimGear patch and a rebuild.
