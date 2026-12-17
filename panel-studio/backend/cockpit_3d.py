@@ -57,6 +57,10 @@ def resolve_fg_path(reference: str, source_file: str | Path, aircraft_dir: str |
         probes.append(aircraft / ref)
         probes.append(aircraft.parent / ref)
         probes.append(aircraft.parent.parent / ref)
+        # FlightGear maps "Aircraft/<folder>/..." onto every --fg-aircraft directory, whatever that directory
+        # is called; the aircraft's own parent is one of them, so try it there too.
+        if len(ref.parts) > 2 and ref.parts[0] == "Aircraft":
+            probes.append(aircraft.parent / Path(*ref.parts[1:]))
         if fg:
             probes.append(fg / ref)
             probes.append(fg / "Aircraft" / ref)
@@ -78,14 +82,24 @@ def discover_model_profiles(aircraft_dir: str, fg_root: str | None = None):
     aircraft = Path(aircraft_dir).expanduser().resolve()
     profiles = []
     for set_file in sorted(aircraft.glob("*-set.xml"), key=lambda p: p.name.lower()):
-        try:
-            root = ET.parse(set_file).getroot()
-        except (OSError, ET.ParseError):
+        chain = _set_file_chain(set_file)
+        if not chain:
             continue
-        sim = _child(root, "sim") or root
-        model = _child(sim, "model")
-        model_ref = _text(model, "path") if model is not None else ""
-        model_path = resolve_fg_path(model_ref, set_file, aircraft, fg_root)
+        # A variant -set.xml often names only what differs and inherits <sim><model><path> (and even its
+        # description) from the file it includes; take each from the nearest file in the include chain.
+        model_ref, model_source, description = "", set_file, ""
+        for chain_file, chain_root in chain:
+            sim_node = _child(chain_root, "sim")
+            sim_node = sim_node if sim_node is not None else chain_root
+            model = _child(sim_node, "model")
+            if not model_ref and model is not None and _text(model, "path"):
+                model_ref, model_source = _text(model, "path"), chain_file
+            if not description:
+                description = _text(sim_node, "description", "")
+        root = chain[0][1]
+        sim = _child(root, "sim")
+        sim = sim if sim is not None else root
+        model_path = resolve_fg_path(model_ref, model_source, aircraft, fg_root)
         # This graph builder consumes FlightGear model XML. Direct AC3D paths
         # (including placeholder "nothing.ac" profiles) are not XML profiles.
         if not model_path or Path(model_path).suffix.lower() != ".xml" or not Path(model_path).is_file():
@@ -100,7 +114,7 @@ def discover_model_profiles(aircraft_dir: str, fg_root: str | None = None):
         geometry_ref = _text(model_root, "path", "").strip()
         if Path(geometry_ref).name.lower() in {"null.ac", "nothing.ac"}:
             continue
-        description = _text(sim, "description", set_file.stem)
+        description = description or set_file.stem
         profiles.append({
             "id": str(set_file.resolve()),
             "name": description,
@@ -110,6 +124,29 @@ def discover_model_profiles(aircraft_dir: str, fg_root: str | None = None):
             "primary": _text(sim, "primary-set", "false").lower() in {"true", "1", "yes"},
         })
     return profiles
+
+
+def _set_file_chain(set_file: Path, limit: int = 8):
+    """[(path, root)] for a -set.xml and the files it includes, nearest first. FlightGear looks an include up
+    beside the including file, then in the aircraft folder's parent (for "../Other/x-set.xml" style paths)."""
+    chain = []
+    current = Path(set_file)
+    seen = set()
+    while current.is_file() and current.resolve() not in seen and len(chain) < limit:
+        seen.add(current.resolve())
+        try:
+            root = ET.parse(current).getroot()
+        except (OSError, ET.ParseError):
+            break
+        chain.append((current, root))
+        include = root.attrib.get("include", "").strip()
+        if not include:
+            break
+        candidate = (current.parent / include).resolve()
+        if not candidate.is_file():
+            candidate = (current.parent.parent / include).resolve()
+        current = candidate
+    return chain
 
 
 def _profile_options(set_file: Path):

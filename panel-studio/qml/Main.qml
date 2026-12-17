@@ -15,7 +15,7 @@ ApplicationWindow {
     minimumWidth: Math.min(1180, Math.round(Screen.width * 0.90))
     minimumHeight: Math.min(760, Math.round(Screen.height * 0.88))
     visible: true
-    title: "Panel Studio 0.5.22"
+    title: "Panel Studio 0.5.23"
     color: "#0a1118"
 
     property string activePage: "Overview"

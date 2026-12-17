@@ -53,7 +53,7 @@ def main() -> int:
     os.environ.pop("QT_QUICK_BACKEND", None)
     os.environ["QSG_RHI_BACKEND"] = "opengl"
     app = QGuiApplication(sys.argv)
-    app.setApplicationName("Panel Studio 0.5.22")
+    app.setApplicationName("Panel Studio 0.5.23")
     app.setOrganizationName("Cosmic Industries")
     app.setFont(QFont("Inter", 10))
 

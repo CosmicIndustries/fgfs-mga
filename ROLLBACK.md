@@ -10,6 +10,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the docs files | parent of the commit that added this file | Documentation only; removing it changes no code |
 | Before the 2026-12-17 cloud test bench | `82f0353` | `main` before `tests/bench/` and `bench-checks.yml` |
 | Before the 2026-12-17 sound round | `82f0353` | `main` with Launcher 1.4.0, before the AeonWave NEON/signal fixes and the Arrow horn |
+| Before the 2026-12-17 avionics round | `c7ea0cb` | `main` before the Seminole NXi, radar, flight bag and Panel Studio 0.5.23 (branch `avionics-round`) |
 | Before the 2026-12-17 launcher round | `20e08ae` | `main` before Panel Studio and the launcher sound test / Demos patch |
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
@@ -32,6 +33,11 @@ One commit adds `tests/bench/`, `.github/workflows/bench-checks.yml` and these d
 - In the repo: `git revert <commit>` of the sound-round commit (one commit).
 - Board libaax: `aeonwave-fixed-build.sh` now saves the library it replaces as `libaax.so.4.0.0.before-<time>` in `~/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu/`; copy that back over `libaax.so.4.0.0` to undo. The previous build tree is kept as `~/builds/aeonwave-fixed.backup.*/original`. Plain `fgfs-mga` (OpenAL build) does not use libaax at all.
 - Arrow horn: `bash aircraft/real-sounds/install.sh --undo` restores the Arrow's previous sound setup.
+
+## Undo the 2026-12-17 avionics round
+- Not merged: close draft PR and leave `main` as it is. If merged: `git revert -m 1 <merge commit>`.
+- On the board: delete `~/.fgfs/Aircraft/SenecaII/PA44-180-nxi-set.xml`, `Models/PA44-180-nxi.xml`, `Models/Cosmic-G500/gdu2-seminole.xml` and `Models/Cosmic-TwinEIS/`; put back the older `glass.nas` copies if wanted (`git show c7ea0cb:aircraft/fleet-round/built/SenecaII/Models/Cosmic-G500/glass.nas`); remove `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wxradar` and `mga-efb`, or take them out of `ADDONS`; reinstall the launcher from `c7ea0cb` (`bash launcher/install-fgfs-mga.sh`).
+- Panel Studio: `git checkout c7ea0cb -- panel-studio` returns 0.5.22.
 
 ## Look at an older state without changing `main`
 ```
