@@ -216,18 +216,21 @@ def install(repo, dry):
         return "copied the MGA Seminole files (backup: %s)" % bk
 
     def glass():
-        dst = os.path.join(AIRCRAFT, "PA28/Models/Cosmic-G500/glass.nas")
-        if not os.path.isdir(os.path.dirname(dst)):
+        # The whole Cosmic-G500 folder, not glass.nas alone: since Dec 13 glass.nas needs
+        # GenericEISPublisher-PA28.nas next to it, and copying glass.nas by itself left the Archer's G1000 dark.
+        dst = os.path.join(AIRCRAFT, "PA28/Models/Cosmic-G500")
+        if not os.path.isdir(dst):
             raise Stop("the MGA PA28 glass panel isn't installed; skipped")
         if dry:
-            return "[dry-run] would back up and replace " + dst
-        bk = backup_once(dst) if os.path.exists(dst) else "none"
-        shutil.copy2(os.path.join(repo, "aircraft/fleet-round/built/PA28/Models/Cosmic-G500/glass.nas"), dst)
-        return "replaced glass.nas (backup: %s)" % bk
+            return "[dry-run] would back up and refresh " + dst
+        bk = backup_once(dst)
+        shutil.copytree(os.path.join(repo, "aircraft/fleet-round/built/PA28/Models/Cosmic-G500"), dst,
+                        dirs_exist_ok=True, symlinks=True)
+        return "refreshed the Archer/Arrow glass panel files (backup: %s)" % bk
 
     step("2. launcher, tools and add-ons (install.sh)", lambda: sh("bash", "install.sh", *(["--dry-run"] if dry else [])))
     step("3. Seminole: MGA files and the two-engine strip", seneca)
-    step("4. PA28 glass panel script", glass)
+    step("4. PA28 glass panel files", glass)
     if not dry:
         step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
         step("6. Cabri G2 on the R22", lambda: sh("bash", "aircraft/cabri-g2/install-cabri.sh"))
@@ -310,13 +313,32 @@ def fly_cmd(repo, c, dry):
     return [launcher(repo)] + a[:cut] + (["-n"] if dry else []) + a[cut:]
 
 
+def watch_cmd(repo, c):
+    """A check's helper script (repo-relative, Python) that runs beside the sim, so you watch instead of fly."""
+    w = c.get("watch")
+    if not w:
+        return None
+    script = os.path.realpath(os.path.join(repo, w[0]))
+    if not script.startswith(os.path.realpath(repo) + os.sep) or not os.path.isfile(script):
+        raise Stop("check %s: its helper %s isn't in the repo" % (c["id"], w[0]))
+    return [sys.executable, "-I", script] + [str(a) for a in w[1:]]
+
+
 def fly(key, dry):
     repo = find_repo()
     c = pick(load_checks(repo), key)
     say("%s: about 2 minutes. Look for:" % c["title"])
     for l in c["look"]:
         say("  - " + l)
+    helper = watch_cmd(repo, c)
+    hp = None
+    if helper:
+        say("  $ " + " ".join(shlex.quote(a) for a in helper) + "   (runs beside the sim)")
+        if not dry:
+            hp = subprocess.Popen(helper)
     rc = run(fly_cmd(repo, c, dry), False)
+    if hp is not None and hp.poll() is None:
+        hp.terminate()
     if dry or not sys.stdin.isatty():
         return rc
     a = input("How did it go? [p]assed, [x] problem, Enter = ask me later: ").strip().lower()
@@ -493,9 +515,23 @@ def window():
             self.flying = c
             cmd = fly_cmd(repo, c, False)
             self.start(cmd, self.landed)
+            helper = watch_cmd(repo, c)
+            if helper:
+                self.log.appendPlainText("(the check's helper runs beside the sim; its result shows here)")
+                hp = QtCore.QProcess(self)
+                hp.setProcessChannelMode(QtCore.QProcess.MergedChannels)
+                hp.readyReadStandardOutput.connect(
+                    lambda: self.log.appendPlainText(bytes(hp.readAllStandardOutput()).decode(errors="replace").rstrip("\n")))
+                self.helper = hp
+                hp.start(helper[0], helper[1:])
 
         def landed(self):
             c = self.flying
+            hp = getattr(self, "helper", None)
+            if hp is not None and hp.state() != QtCore.QProcess.NotRunning:
+                hp.kill()
+                hp.waitForFinished(2000)
+            self.helper = None
             self.finish()
             a = QtWidgets.QMessageBox.question(self, "How did it go?", "%s\n\nDid everything on the list work?" % c["title"],
                                                QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No | QtWidgets.QMessageBox.Cancel)
