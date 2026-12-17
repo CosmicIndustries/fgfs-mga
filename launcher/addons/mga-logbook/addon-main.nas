@@ -27,8 +27,8 @@ var TPROP = ["turboprop", "single-engine"];
 # fgfs-mga's fleet, by /sim/aircraft.
 var FLEET = {
     "PA28-161-160": SINGLE, "PA28-181-MGA": SINGLE, "PA28-181-MGA-trainer": SINGLE, "PA28R-201": SINGLE,
-    "PA44-180": TWIN, "SenecaII": TWIN, "Cessna337": TWIN,
-    "R22": HELI, "raven": HELI,
+    "PA44-180": TWIN, "PA44-180-nxi": TWIN, "SenecaII": TWIN, "Cessna337": TWIN,
+    "R22": HELI, "Cabri-G2": HELI, "raven": HELI,
     "citabria": SINGLE, "decathlon": SINGLE, "z50lx": SINGLE, "c182s": SINGLE, "c182rg": SINGLE,
     "PA-18": SINGLE, "Dromader": SINGLE, "G-164": SINGLE, "an2": SINGLE,
     "at502b": TPROP, "at802": TPROP,
