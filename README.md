@@ -36,6 +36,7 @@ What's where once it's installed:
 | `~/.fgfs/fgfs-mga-addons/mga-launcher-extras/` | the add-on the launcher's Assists & start state options use |
 | `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-fdlas/` | the FDLAS recorder and landing monitor (Ctrl-L); recordings go to `~/.fgfs/Export/fdlas/` |
 | `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-checklist/` | the in-flight checklist (Ctrl-K, or the Checklist menu): lines go green as you set each control |
+| `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/` | scored lessons with a live coach (Ctrl-D, or the Lessons menu): the Warrior traffic pattern at KEZM, a straight-and-level drill and a KEZM-Macon cross-country (Private Pilot ACS), an R22 straight-in autorotation (R22 POH, helicopter ACS), and the ILS RWY 5 at Macon (instrument ACS); results in `~/.fgfs/Export/mga-lessons/`. `fgfs-mga --lesson warrior-pattern` starts one at launch |
 | `~/.config/fgfs-mga/config` | your settings (never overwritten) |
 | `~/.config/flightgear-rock5b/` | the low / balanced / visual / performance profiles for `fgfs-mga gui` |
 

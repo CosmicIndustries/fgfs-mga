@@ -12,6 +12,9 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the 2026-12-17 cloud test bench | `82f0353` | `main` before `tests/bench/` and `bench-checks.yml` |
 | Before the 2026-12-17 sound round | `82f0353` | `main` with Launcher 1.4.0, before the AeonWave NEON/signal fixes and the Arrow horn |
 | Before the 2026-12-17 avionics round | `c7ea0cb` | `main` before the Seminole NXi, radar, flight bag and Panel Studio 0.5.23 (branch `avionics-round`) |
+| Before the training lessons | `c7ea0cb` | `main` before `mga-lessons` and fgfs-mga 1.5.0 |
+| Before Panel Trainer on its own | `0d46bf8` | `training-lessons` before `--page` and `fgfs-mga trainer`; revert that one commit to drop only this |
+| Before the ILS lesson | `285fa80` | `training-lessons` before `warrior-ils-kmcn` and the approach lesson type; revert that one commit to drop only this |
 | Before the 2026-12-17 launcher round | `20e08ae` | `main` before Panel Studio and the launcher sound test / Demos patch |
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
@@ -46,6 +49,10 @@ One commit adds `tests/bench/`, `.github/workflows/bench-checks.yml` and these d
 
 ## Undo the 2026-12-17 sky round 2
 One commit (branch `sky-round2`): `git revert <commit>`. On the board, without reverting: fly with `--no-satellites` (satellites) or `--no-sky` (whole overlay, globe included), or set `SATELLITES=""` in the config. Reinstalling the older launcher (`bash launcher/install-fgfs-mga.sh --undo`) and rerunning `make-sky-overlay.py` from the older checkout puts the overlay back as it was. Cached elements: `~/.cache/fgfs-mga/tle-*.txt`, `~/.fgfs/Export/mga-satellites.txt` (safe to delete).
+
+## Undo the training lessons
+- Unmerged: close the draft PR; nothing on `main` changes.
+- Merged: `git revert <commit>` (or `-m 1 <merge commit>`). On the board, `bash launcher/install-fgfs-mga.sh --undo` puts the 1.4.0 launcher back, and `rm -r ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons` removes the add-on. A config with its own `ADDONS` line that names `mga-lessons` only gets a "skipping add-on" warning once it's gone. Lesson results in `~/.fgfs/Export/mga-lessons/` are yours and are left alone.
 
 ## Look at an older state without changing `main`
 ```

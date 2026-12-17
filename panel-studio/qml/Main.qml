@@ -18,7 +18,7 @@ ApplicationWindow {
     title: "Panel Studio 0.5.23"
     color: "#0a1118"
 
-    property string activePage: "Overview"
+    property string activePage: (typeof startPage !== "undefined" && startPage) ? startPage : "Overview"
     property string aircraftSearch: ""
     property string sourceSearch: ""
     property string catalogSearch: ""
@@ -130,7 +130,7 @@ ApplicationWindow {
     }
     onSelectedCockpitModelIndexChanged: syncCockpitTranslationFields()
     property int trainerIndex: 0
-    property string trainerMode: "lessons"
+    property string trainerMode: (typeof startTrainerMode !== "undefined" && startTrainerMode) ? startTrainerMode : "lessons"
     property real demoPitch: 0
     property real demoBank: 0
     property bool trainerReveal: false
@@ -2304,12 +2304,13 @@ ApplicationWindow {
                                         Canvas {
                                             id: attitudeCanvas
                                             anchors.centerIn: parent
-                                            width: Math.min(parent.width - 18, parent.height - 18, 310)
+                                            width: Math.max(0, Math.min(parent.width - 18, parent.height - 18, 310))
                                             height: width
                                             onPaint: {
                                                 var ctx = getContext("2d")
                                                 var w = width, h = height, cx = w/2, cy = h/2, r = Math.min(w,h)*0.46
                                                 ctx.clearRect(0, 0, w, h)
+                                                if (r <= 0) return
                                                 ctx.save()
                                                 ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.clip()
                                                 ctx.translate(cx, cy)
