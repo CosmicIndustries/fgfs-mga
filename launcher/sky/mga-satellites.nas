@@ -20,6 +20,9 @@
 #          /environment/mga-satellites/enabled       false hides them (default true)
 #          /environment/mga-satellites/max-shown     points drawn at once (default and most 24)
 #          /environment/mga-satellites/size-px       point size in pixels (default 2, like the fgfs-mga stars)
+#          /environment/mga-satellites/announce      true: a tip at start (how many loaded) and one for each
+#                                                    satellite that comes into view, with where to look (the
+#                                                    Board window's night-sky check sets it; default false)
 # Output:  /environment/mga-satellites/visible[n]/{name,norad,mag,az-deg,el-deg,range-km}  (1 Hz)
 #          /environment/mga-satellites/status
 
@@ -449,6 +452,33 @@ var assign = func {                                  # 1 Hz: brightest visible s
                   "az-deg": e.course_to(tgt), "range-km": int(s.vis[2]) });
   }
   root.getNode("visible-count", 1).setIntValue(size(vis));
+  if (root.getValue("announce")) announce(vis);
+}
+
+# announce: one tip per satellite as it comes into view (at most one tip every 5 s), so a 2-minute check can
+# tell "none up right now" from "not working"
+var announced = {};
+var last_tip = -100;
+var COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+var announce = func(vis) {
+  var now = getprop("/sim/time/elapsed-sec") or 0;
+  if (now - last_tip < 5) return;
+  for (var i = 0; i < size(vis) and i < 40; i += 1) {
+    var s = vis[i];
+    if (contains(announced, s.norad)) continue;
+    var n = root.getChild("visible", i, 0);
+    if (n == nil) continue;
+    announced[s.norad] = 1;
+    var az = n.getValue("az-deg") or 0;
+    var dir = COMPASS[math.mod(int((az + 22.5) / 45), 8)];
+    tip(sprintf("Satellite in view: %s, %s, %d deg up", s.name, dir, int(n.getValue("el-deg"))));
+    last_tip = now;
+    return;
+  }
+}
+var tip = func(t) {
+  print("mga-satellites: ", t);
+  if (contains(globals, "gui") and contains(gui, "popupTip")) gui.popupTip(t, 6);
 }
 
 var report = func(s) { if (s != status) { print("mga-satellites: ", s); status = s; setprop("/environment/mga-satellites/status", s); } }
@@ -486,6 +516,8 @@ var start = func {
   frame_timer.start();
   assign_timer.start();
   if (status == "" or find("loaded", status) >= 0) report(sprintf("on: %d satellites, %d drawn at most", size(sats), n));
+  if (root.getValue("announce"))
+    tip(sprintf("Satellites: %d loaded. Each one that comes into view gets a tip like this.", size(sats)));
 }
 
 if (contains(globals, "setlistener") and contains(globals, "geo"))
