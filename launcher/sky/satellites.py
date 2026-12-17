@@ -23,11 +23,17 @@ ISS -1.3 (Matson). Starlink 6.5: between Mallama 2021's 1,000 km means for the o
 and VisorSat (7.21). Everything else 4.0, a typical value for the visual list: an estimate, not a
 measurement, so a given object can be a magnitude or two off.
 """
-import math, os, pathlib, sys, tempfile, time, urllib.request
+import math, os, pathlib, re, sys, tempfile, time, urllib.request
 
 URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP={}&FORMAT=tle"
 MAX_AGE = 12 * 3600
 MAX_BYTES = 8 * 1024 * 1024
+GROUP_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")    # CelesTrak group names: visual, stations, gps-ops ...
+
+
+def group_ok(group):
+    """True for a plain CelesTrak group name; anything else could reach the URL or a cache file name."""
+    return bool(GROUP_RE.fullmatch(group))
 STD_MAG = {25544: -1.3}                     # ISS (Matson); everything else: group default
 GROUP_MAG = {"starlink": 6.5}
 DEFAULT_MAG = 4.0
@@ -97,6 +103,8 @@ def parse(text, group):
 
 
 def fetch(cache, group):
+    if not group_ok(group):
+        raise ValueError(f"not a CelesTrak group name: {group!r}")
     p = cache / f"tle-{group}.txt"
     fresh = p.is_file() and time.time() - p.stat().st_mtime < MAX_AGE
     if not fresh:
@@ -127,7 +135,13 @@ def main(argv):
         sys.exit(__doc__.splitlines()[0])
     cache = pathlib.Path(argv[1]); cache.mkdir(parents=True, exist_ok=True)
     out = pathlib.Path(argv[2])
-    groups = [g.strip() for g in (argv[3] if len(argv) > 3 else "visual,stations").split(",") if g.strip()]
+    groups = []
+    for g in (argv[3] if len(argv) > 3 else "visual,stations").split(","):
+        g = g.strip()
+        if group_ok(g):
+            groups.append(g)
+        elif g:
+            print(f"satellites: skipped {g!r}, not a CelesTrak group name", file=sys.stderr)
     sats, deep = {}, 0
     for g in groups:
         for norad, rec in parse(fetch(cache, g), g):

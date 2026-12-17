@@ -97,5 +97,23 @@ class Output(unittest.TestCase):
             self.assertIn("count=1", printed)
 
 
+class GroupNames(unittest.TestCase):
+    def test_bad_group_names_never_reach_a_path_or_url(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            with patch("urllib.request.urlopen", side_effect=AssertionError("no fetch")) as up, \
+                 patch("builtins.print"):
+                rc = sat.main(["satellites.py", str(d / "c"), str(d / "out.txt"), "../../x,a/b,VISUAL&x=1,"])
+            self.assertEqual(rc, 0)
+            up.assert_not_called()
+            self.assertEqual(sorted(x.name for x in d.rglob("*")), ["c"])
+
+    def test_good_group_names(self):
+        for g in ("visual", "stations", "starlink", "gps-ops", "last-30-days"):
+            self.assertTrue(sat.group_ok(g), g)
+        for g in ("", "..", "a/b", "a.b", "Visual", "x" * 40, "a&b"):
+            self.assertFalse(sat.group_ok(g), g)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
