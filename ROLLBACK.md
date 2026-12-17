@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the board check fixes | `dba2c47` | `main` with the Board window, before the Cosmic-G500 folder copy, the G1000 publisher fallback, satellite tips and the reworked checks |
 | Before the Board window (fgfs-mga 1.6.0) | `9538290` | `main` after the 2026-12-17 merge, before `fgfs-mga board` |
 | Before the 2026-12-17 merge of PRs #17 to #24 | `c7ea0cb` | `main` with the cloud test bench, before FDLAS, sound fixes, strict jet tests, checklists and logbook, avionics, fleet round 4, sky round 2 and training lessons |
 | Before the FDLAS add-on (branch `fdlas-phase1`) | `20e08ae` | Docs-files commit on `main` |
@@ -21,6 +22,10 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
 | 2026-12-10 checkpoint | `e21dff0` | Carrier respawn fix |
+
+## Undo the board check fixes
+- Code: `git revert -m 1 <merge of board-checks-fix>` on `main`.
+- On the board: the Board update kept `~/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-YYYYMMDD`; to go back, move the folder back over `Cosmic-G500`. Check results for the four reworked checks are kept by rev, so the old results come back with the old file.
 
 ## Undo the Board window (fgfs-mga 1.6.0)
 - In the repo: `git revert <commit>` (the commit "fgfs-mga 1.6.0: Board window"), then `bash launcher/build.sh`.
