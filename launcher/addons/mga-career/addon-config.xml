@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-career: settings and keys. Change a setting in the property browser
+     (Debug, Browse internal properties, /sim/mga-career). Your career itself is in
+     $FG_HOME/Export/mga-career/career.xml. -->
+<PropertyList>
+    <sim>
+        <mga-career>
+            <autostart type="bool">false</autostart>     <!-- turn the career on at start (fgfs-mga career option) -->
+            <popups type="bool">true</popups>            <!-- pop-up tips for pay, bills and missions -->
+            <screenshots type="bool">true</screenshots>  <!-- a mission photo also saves a real screenshot -->
+            <bigfoot>
+                <autostart type="bool">false</autostart> <!-- start a Bigfoot hunt when the sim is ready -->
+            </bigfoot>
+        </mga-career>
+    </sim>
+    <input>
+        <keyboard>
+            <key n="17">
+                <name>Ctrl-Q</name>
+                <desc>Show or hide the career window (mga-career)</desc>
+                <binding>
+                    <command>nasal</command>
+                    <script>if (contains(globals, "mgaCareer")) mgaCareer.act(mgaCareer.toggle);</script>
+                </binding>
+            </key>
+            <key n="15">
+                <name>Ctrl-O</name>
+                <desc>Take a mission photo from the cockpit (mga-career)</desc>
+                <binding>
+                    <command>nasal</command>
+                    <script>if (contains(globals, "mgaCareer")) mgaCareer.act(mgaCareer.photo);</script>
+                </binding>
+            </key>
+        </keyboard>
+    </input>
+</PropertyList>

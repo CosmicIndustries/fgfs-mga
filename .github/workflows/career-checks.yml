@@ -1,0 +1,42 @@
+name: Career mode checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "launcher/addons/mga-career/**"
+      - "launcher/addons/tests/career-*"
+      - "launcher/addons/tests/nasal-*"
+      - ".github/workflows/career-checks.yml"
+  pull_request:
+    paths:
+      - "launcher/addons/mga-career/**"
+      - "launcher/addons/tests/career-*"
+      - "launcher/addons/tests/nasal-*"
+      - ".github/workflows/career-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  career:
+    name: mga-career Nasal syntax, money and photo unit tests, ledger tool
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install SimGear (its Nasal interpreter) and xmllint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsimgear-dev libxml2-utils
+
+      - name: Unit checks (the bench flight runs on the cloud bench, not here)
+        run: BENCH=/nonexistent bash launcher/addons/tests/career-bench-test.sh unit

@@ -169,6 +169,39 @@
         "No flying needed: quit once the coach shows"
       ],
       "from": "PR #24"
+    },
+    {
+      "id": "kezm-ramp",
+      "rev": 1,
+      "title": "KEZM ramp start, taxiways and tower radio",
+      "args": [
+        "warrior",
+        "--ramp"
+      ],
+      "look": [
+        "You start parked on the ramp near the terminal (New Ramp Start 97), not on the runway",
+        "COM1 shows 124.55 (KEZM tower/CTAF), COM2 124.20",
+        "The launcher window's Location page lists GA1, GA2, GA3 and New Ramp Start 94 to 99 as KEZM parking",
+        "The first start after the update may sit on loading navigation data for a minute or two, once"
+      ],
+      "from": "scenery round"
+    },
+    {
+      "id": "career-bigfoot",
+      "rev": 1,
+      "title": "Career mode and the Bigfoot hunt (no flying)",
+      "args": [
+        "warrior",
+        "--career",
+        "--bigfoot"
+      ],
+      "look": [
+        "A tip says your career is on with $500, then a Bigfoot sighting tip names a spot and a direction (about 5 s after the sim is ready)",
+        "Ctrl-Q opens the Career window: balance, the hangar and the house with how far you are, and the hunt",
+        "Career > Where's the sighting? gives a bearing and distance; Ctrl-O takes a photo and says what it got (from the ramp: not in the picture)",
+        "Career > Call off the hunt ends it with no pay. Your career stays on; Career > Pause career turns it off"
+      ],
+      "from": "career mode"
     }
   ]
 }

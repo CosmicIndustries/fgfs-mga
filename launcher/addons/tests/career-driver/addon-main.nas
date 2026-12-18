@@ -1,0 +1,95 @@
+# Test-only driver for mga-career on the bench (career-bench-test.sh). GPL-2.0-or-later.
+# While the bench pattern pilot flies, this:
+#   1. starts a Bigfoot hunt with him standing 3 nm east of the field and takes a photo from the ramp
+#      (expects no pay: too far, hidden or out of the picture);
+#   2. on downwind, 900 ft AGL or more, puts him on the ground ahead so he's 50 deg below the eye,
+#      and takes three photos: looking straight ahead (expects not-in-frame), looking 50 deg down with
+#      the view zoomed to 30 deg (expects blurry), and zoomed to 12 deg (expects clear, which ends
+#      the hunt and pays);
+#   3. makes the bench's airport the home field, buys the hangar (the test copies a rates file where
+#      it costs $1,000) and checks its model is in the scene.
+# Every check is a "career-driver: PASS/FAIL ..." line in the log; career-bench-test.sh reads them.
+
+var main = func(addon) {
+    var N = props.globals.getNode("/sim/career-driver", 1);
+    var C = nil;
+    var step = 0;
+    var t0 = nil;
+    var say = func(s) { logprint(LOG_ALERT, "career-driver: ", s); };
+    var check = func(name, ok, detail = "") {
+        say((ok ? "PASS " : "FAIL ") ~ name ~ (detail != "" ? " (" ~ detail ~ ")" : ""));
+        N.setValue("fails", (N.getValue("fails") or 0) + (ok ? 0 : 1));
+    };
+    var modelWith = func(word) {
+        foreach (var m; props.globals.getNode("/models", 1).getChildren("model"))
+            if (find(word, m.getValue("path") or "") >= 0) return m;
+        return nil;
+    };
+    var shot = func(label, pitchOff, fov, want) {
+        setprop("/sim/current-view/pitch-offset-deg", pitchOff);
+        setprop("/sim/current-view/goal-pitch-offset-deg", pitchOff);
+        setprop("/sim/current-view/heading-offset-deg", 0);
+        setprop("/sim/current-view/field-of-view", fov);
+        var g = C.photo();
+        check("photo " ~ label ~ " is " ~ want, g != nil and g.grade == want,
+              g == nil ? "no photo" : sprintf("%s, %s", g.grade, g.why));
+    };
+    var tick = func {
+        if (!contains(globals, "mgaCareer")) return;
+        C = globals["mgaCareer"];
+        var t = getprop("/sim/time/elapsed-sec") or 0;
+        if (t0 == nil) t0 = t;
+        if (step == 0 and t - t0 > 8) {
+            check("career is on", C.enabled());
+            check("start balance from the test rates file", C.balance() == 50000, C.money(C.balance()));
+            var lat = getprop("/position/latitude-deg"); var lon = getprop("/position/longitude-deg");
+            var p = C.moveLatLon(lat, lon, 90, 3 * 1852);
+            setprop("/sim/mga-career/bigfoot/test-lat", p[0]);
+            setprop("/sim/mga-career/bigfoot/test-lon", p[1]);
+            setprop("/sim/mga-career/bigfoot/test-stand", 1);
+            C.start();
+            step = 1;
+        } elsif (step == 1 and C.hunt != nil and C.hunt.elev != nil) {
+            check("Bigfoot model in the scene", modelWith("bigfoot.ac") != nil);
+            var g = C.photo();
+            check("photo from the ramp pays nothing", g != nil and g.cents == 0, g == nil ? "no photo" : g.grade ~ ": " ~ g.why);
+            step = 2;
+        } elsif (step == 2 and (getprop("/position/altitude-agl-ft") or 0) > 900 and math.abs(getprop("/orientation/roll-deg") or 0) < 3) {
+            var agl = (getprop("/position/altitude-agl-ft") or 0) * FT2M;
+            var hdg = getprop("/orientation/heading-deg");
+            var p = C.moveLatLon(getprop("/position/latitude-deg"), getprop("/position/longitude-deg"), hdg, agl / math.tan(50 * C.D2R));
+            C.hunt.lat = p[0]; C.hunt.lon = p[1]; C.hunt.hdg = hdg;
+            C.updateModel();
+            var pitch = getprop("/orientation/pitch-deg") or 0;
+            # aim the eye 50 deg below the horizon, whatever the nose is doing
+            var down = -50 - pitch;
+            say(sprintf("downwind %d ft AGL, Bigfoot %d m ahead, pitch %.1f", agl * M2FT, agl / math.tan(50 * C.D2R), pitch));
+            shot("looking ahead", 0, 55, "not-in-frame");
+            shot("looking down at 30 deg zoom", down, 30, "blurry");
+            shot("looking down at 12 deg zoom", down, 12, "clear");
+            setprop("/sim/current-view/pitch-offset-deg", 0);
+            setprop("/sim/current-view/goal-pitch-offset-deg", 0);
+            setprop("/sim/current-view/field-of-view", 55);
+            check("clear photo ended the hunt", C.hunt == nil);
+            check("Bigfoot model removed", modelWith("bigfoot.ac") == nil);
+            check("mission paid", getprop("/sim/mga-career/last/kind") == "mission",
+                  (getprop("/sim/mga-career/last/kind") or "") ~ " " ~ (getprop("/sim/mga-career/last/amount-cents") or 0));
+            C.setHome();   # the bench's field (only Hawaii's scenery is on the bench)
+            check("home field is the bench's airport", getprop("/sim/mga-career/state/home-field") == airportinfo().id,
+                  getprop("/sim/mga-career/state/home-field") or "");
+            C.buy("hangar");
+            step = 3;
+            N.setValue("buy-t", t);
+        } elsif (step == 3 and t - N.getValue("buy-t") > 3) {
+            check("hangar bought", C.owned("hangar"));
+            check("hangar model in the scene", modelWith("hangar.ac") != nil);
+            step = 4;
+            say("done");
+        }
+    };
+    maketimer(0.5, func {
+        var err = [];
+        call(tick, [], nil, nil, err);
+        if (size(err)) { say("FAIL driver error: " ~ err[0] ~ " at " ~ (err[1] or "?") ~ ":" ~ (err[2] or "?")); step = 99; }
+    }).start();
+};

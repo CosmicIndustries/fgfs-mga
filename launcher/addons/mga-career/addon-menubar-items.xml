@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on menu bar items</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <menubar-items>
+        <menu>
+            <label>Career</label>
+            <enabled type="bool">true</enabled>
+            <item><label>Career window (Ctrl-Q)</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.toggle);</script></binding></item>
+            <item><label>Start career (or turn it back on)</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.startCareer);</script></binding></item>
+            <item><label>Pause career (no pay, no rental)</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.pauseCareer);</script></binding></item>
+            <item><label>Bigfoot photo hunt</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.start);</script></binding></item>
+            <item><label>Take photo (Ctrl-O)</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.photo);</script></binding></item>
+            <item><label>Where's the sighting?</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.showHint);</script></binding></item>
+            <item><label>Call off the hunt</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.abort);</script></binding></item>
+            <item><label>Buy the hangar</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.buy, "hangar");</script></binding></item>
+            <item><label>Buy the house</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.buy, "house");</script></binding></item>
+            <item><label>Move the hangar in front of me</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.moveHere, "hangar");</script></binding></item>
+            <item><label>Move the house in front of me</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.moveHere, "house");</script></binding></item>
+            <item><label>Make this airport my home field</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.setHome);</script></binding></item>
+        </menu>
+    </menubar-items>
+</PropertyList>

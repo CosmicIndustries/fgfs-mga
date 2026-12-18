@@ -188,6 +188,9 @@ else
 #   -p, --preset NAME       same as the PRESET word
 #       --airport ICAO      start airport (default KEZM, Heart of Georgia Regional, Eastman)
 #       --runway RWY        start runway, e.g. 20
+#       --ramp [SPOT]       start parked on the ramp (default spot: RAMP_SPOT; KEZM spots
+#                           GA1 GA2 GA3 "New Ramp Start 94".."New Ramp Start 99", from fgfs-mga's
+#                           KEZM ground network in ~/.fgfs/fgfs-mga-scenery). Use --ramp=SPOT for another
 #       --pilot NAME        log this flight under NAME (default: PILOT setting)
 #       --build NAME        source (default) | aeonwave | system (/usr/local/bin/fgfs)
 #       --aeonwave          same as --build aeonwave
@@ -207,6 +210,9 @@ else
 #                           straight-and-level, warrior-xc-kezm-kmcn, warrior-ils-kmcn,
 #                           r22-autorotation, or your
 #                           own (mga-lessons add-on; Ctrl-D coach)
+#       --career            turn career mode on (pay for graded lessons, rental by the Hobbs,
+#                           savings for a hangar and a house; mga-career add-on, Ctrl-Q window)
+#       --bigfoot           start the Bigfoot photo hunt when the sim is ready (Ctrl-O takes a photo)
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
 #       --fullscreen        start full screen
@@ -230,7 +236,11 @@ SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 # ---------- defaults (override any of these in the config file) ----------
 FG_HOME_DIR="$HOME/.fgfs"
 FG_ROOT_DIR="$HOME/.fgfs/fgdata_2024_1"
-FG_SCENERY_DIRS=""                  # empty = Scenery-Addons (photoscenery, if there):TerraSync:fgdata/Scenery
+FG_SCENERY_DIRS=""                  # empty = fgfs-mga-scenery (airport data, if there):Scenery-Addons (photoscenery,
+                                    #   if there):TerraSync:fgdata/Scenery
+MGA_SCENERY="$FG_HOME_DIR/fgfs-mga-scenery"  # fgfs-mga's own airport data (KEZM taxiways, ramp spots, real
+                                    #   tower/ground frequencies), put by install.sh; first in the scenery list
+RAMP_SPOT="New Ramp Start 97"       # --ramp without a name: the KEZM tie-down nearest the terminal
 AIRCRAFT_DIRS="$HOME/.fgfs/Aircraft"
 FGFS_BIN="$HOME/builds/flightgear/build/src/Main/fgfs"
 FGFS_BIN_AEONWAVE=""                # empty = first that exists of the AeonWave builds below
@@ -254,7 +264,7 @@ ADDON_ROOT=""                       # old setting; if set, the only add-on folde
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
 # mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
-ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons"
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -304,6 +314,7 @@ elif [[ -z "$ADDON_DIRS" ]]; then ADDON_DIRS="$FG_HOME_DIR/Addons $FG_ROOT_DIR/A
 if [[ -z "$FG_SCENERY_DIRS" ]]; then
   FG_SCENERY_DIRS="$FG_HOME_DIR/TerraSync:$FG_ROOT_DIR/Scenery"
   [[ -d "$FG_HOME_DIR/Scenery-Addons" ]] && FG_SCENERY_DIRS="$FG_HOME_DIR/Scenery-Addons:$FG_SCENERY_DIRS"
+  [[ -d "$MGA_SCENERY/Airports" || -d "$MGA_SCENERY/Objects" ]] && FG_SCENERY_DIRS="$MGA_SCENERY:$FG_SCENERY_DIRS"
 fi
 
 PRESETS="fast balanced training high"
@@ -1122,7 +1133,7 @@ if [[ "$MODE" == raw ]]; then
   done
 fi
 
-AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""
+AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; RAMP=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""
 INPUT="$INPUT_MODE"
 TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
@@ -1136,6 +1147,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --airport=*)   AIRPORT="${1#*=}"; PLACE_GIVEN=1; AIRPORT_GIVEN=1 ;;
     --runway)      need "$@"; RUNWAY="$2"; shift ;;
     --runway=*)    RUNWAY="${1#*=}" ;;
+    --ramp)        RAMP="$RAMP_SPOT" ;;
+    --ramp=*)      RAMP="${1#*=}"; [[ -n "$RAMP" ]] || RAMP="$RAMP_SPOT" ;;
     --pilot)       need "$@"; PILOT="$2"; shift ;;
     --pilot=*)     PILOT="${1#*=}" ;;
     --lat|--lon)    need "$@"; PASS+=("$1" "$2"); PLACE_GIVEN=1; shift ;;
@@ -1150,6 +1163,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --weather-in)  WEATHER_IN=1 ;;
     --lesson)      need "$@"; PASS+=("--prop:/sim/mga-lessons/autostart=$2"); shift ;;
     --lesson=*)    PASS+=("--prop:/sim/mga-lessons/autostart=${1#*=}") ;;
+    --career)      PASS+=("--prop:/sim/mga-career/autostart=true") ;;
+    --bigfoot)     PASS+=("--prop:/sim/mga-career/bigfoot/autostart=true") ;;
     --aeonwave)    AUDIO=aeonwave ;;
     --new|--fg2024) NEW_BUILD=1 ;;
     --old)         NEW_BUILD=0 ;;
@@ -1252,7 +1267,11 @@ ARGS+=("--fg-root=$FG_ROOT_DIR" "--fg-scenery=$FG_SCENERY_DIRS" "--fg-aircraft=$
 # it (a carrier picked there started at KEZM). Pass one only when it was given on the command line.
 if [[ -z "$CARRIER_START" ]] && (( AIRPORT_GIVEN || (! LAUNCHER && ! PLACE_GIVEN) )); then
   ARGS+=("--airport=$AIRPORT")
-  [[ -n "$RUNWAY" ]] && ARGS+=("--runway=$RUNWAY")
+  if [[ -n "$RAMP" && -z "$RUNWAY" ]]; then
+    ARGS+=("--parkpos=$RAMP")
+  elif [[ -n "$RUNWAY" ]]; then
+    ARGS+=("--runway=$RUNWAY")
+  fi
 fi
 if (( TERRASYNC )); then ARGS+=(--enable-terrasync); else ARGS+=(--disable-terrasync); fi
 ARGS+=("${PRESET_ARGS[@]}")
@@ -1322,6 +1341,9 @@ radio_args() {   # RADIO_ARGS / RADIO_NOTE for the start airport, unless off or 
   local p f key cache line f1="" f2=""
   for p in "${PASS[@]}"; do case "$p" in --com1=*|--com2=*) return 0 ;; esac; done
   f="$FG_ROOT_DIR/Airports/apt.dat.gz"; [[ -f "$f" ]] || return 0
+  # fgfs-mga's own airport file (newer data, e.g. KEZM's tower and ground) wins, as it does in FlightGear
+  local own="$MGA_SCENERY/NavData/apt/fgfs-mga-${1^^}.dat"
+  [[ ":$FG_SCENERY_DIRS:" == *":$MGA_SCENERY:"* && -f "$own" ]] && f="$own"
   key="${1^^} $(stat -c %Y "$f" 2>/dev/null)"; cache="$SHARE/radio-cache"
   line=$(grep -m1 "^$key " "$cache" 2>/dev/null) && read -r _ _ f1 f2 <<<"$line"
   if [[ -z "$line" ]]; then
@@ -4907,7 +4929,7 @@ DEFAULT_BUILD="source"                       # source | aeonwave | system
 #FGFS_BIN_SYSTEM="/usr/local/bin/fgfs"
 #FG_ROOT_DIR="\$HOME/.fgfs/fgdata_2024_1"
 #AIRCRAFT_DIRS="\$HOME/.fgfs/Aircraft"
-#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons"
+#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career"
 #TERRASYNC=1
 #INPUT_MODE="event"                         # event | joystick | both | off
 #AUDIO_FIX=1                                # unmute the ES8316 codec and fgfs stream at start

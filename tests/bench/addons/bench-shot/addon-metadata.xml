@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bench-shot: test-only add-on for the cloud test bench (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.bench-shot</identifier>
+        <name type="string">bench-shot</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">fgfs-mga</name>
+            </author>
+        </authors>
+        <short-description type="string">Test only: takes one screenshot, then quits.</short-description>
+        <long-description type="string">Used by the headless test bench (DRAW=1). Waits for the scenery, saves a screenshot to Export/bench, quits. Never installed by install.sh.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">test</tag>
+        </tags>
+    </addon>
+</PropertyList>
