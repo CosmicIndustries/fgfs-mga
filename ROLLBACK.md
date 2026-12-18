@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before board checks round 2 | `d120117` | `main` before the satellite dot fix, the Board window's fly-through-tool and reopen, and the Cabri weight limit |
 | Before career mode | `aee06df` | `main` before `mga-career`, `--career`/`--bigfoot` and the `career-bigfoot` check |
 | Before the board check fixes | `dba2c47` | `main` with the Board window, before the Cosmic-G500 folder copy, the G1000 publisher fallback, satellite tips and the reworked checks |
 | Before the scenery round (KEZM airport data) | `d120117` | `main` with the Board window and its fixes, before `world/airports` and `--ramp` |

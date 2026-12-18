@@ -89,6 +89,10 @@ setx = """<?xml version="1.0"?>
       <tag>fixed-gear</tag>
     </tags>
   </sim>
+  <!-- the R22's limits.nas warns above limits/MTOW; the Cabri G2's is 700 kg (1,543 lb, EASA TCDS), not the R22's 1,370 -->
+  <limits>
+    <MTOW>1543</MTOW>
+  </limits>
 </PropertyList>
 """
 open(os.path.join(out, "Cabri-G2-set.xml"), "w").write(setx)

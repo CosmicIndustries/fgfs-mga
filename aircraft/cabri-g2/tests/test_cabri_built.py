@@ -35,3 +35,10 @@ def test_set_file_includes_r22():
     s = open(os.path.join(B, "Cabri-G2-set.xml")).read()
     assert 'include="R22-set.xml"' in s
     assert "<aero>Cabri-G2</aero>" in s
+
+
+def test_cabri_weight_limit():
+    """The R22's limits.nas warns above /limits/MTOW; the Cabri G2 set gives its own (700 kg = 1,543 lb)."""
+    import xml.etree.ElementTree as ET, pathlib
+    t = ET.parse(pathlib.Path(__file__).resolve().parents[1] / "built/R22/Cabri-G2-set.xml")
+    assert t.find("limits/MTOW").text.strip() == "1543"
