@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<PropertyList>
+  <tower>
+    <twr>
+      <lon type="double">-83.12650795</lon>
+      <lat type="double">32.21352768</lat>
+      <elev-m type="double">25.0</elev-m>
+    </twr>
+  </tower>
+</PropertyList>

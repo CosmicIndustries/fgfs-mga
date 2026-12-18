@@ -60,7 +60,9 @@ has "$out" "== 2. launcher, tools and add-ons" "install.sh ran"
   && ok "SenecaII backed up first" || bad "no SenecaII backup"
 [[ -f "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-nxi-set.xml" ]] && ok "Seminole NXi copied" || bad "Seminole NXi missing"
 cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas" "$REPO/aircraft/fleet-round/built/PA28/Models/Cosmic-G500/glass.nas" \
-  && [[ "$(cat "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas.bak-$DAY")" == old ]] && ok "glass.nas replaced, old one kept" || bad "glass.nas"
+  && [[ "$(cat "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-$DAY/glass.nas")" == old ]] && ok "glass.nas replaced, old one kept" || bad "glass.nas"
+[[ -f "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/GenericEISPublisher-PA28.nas" ]] \
+  && ok "the publisher glass.nas needs came with it (Dec 17: dark Archer G1000)" || bad "GenericEISPublisher-PA28.nas missing"
 has "$out" "R22 not installed" "Cabri step says the R22 is missing"
 has "$(cat "$HOME/.config/fgfs-mga/config")" 'ADDONS="mga-logbook Logbook mga-checklist' "mga-logbook goes first in the user's ADDONS"
 has "$(cat "$HOME/.config/fgfs-mga/config")" 'mga-lessons"   # my list' "new add-ons appended, comment kept"
@@ -86,18 +88,18 @@ git_q -C "$B" reset --hard origin/main
 # --- the launcher runs it
 FG="$HOME/.local/bin/fgfs-mga"
 out="$("$FG" board checks 2>&1)"
-has "$out" "2-minute checks (0 of 10 done)" "fgfs-mga board checks lists the checks"
+has "$out" "2-minute checks (0 of 12 done)" "fgfs-mga board checks lists the checks"
 has "$out" "fly: fgfs-mga --lesson warrior-pattern" "shows the fgfs-mga words for each check"
 out="$("$FG" board fly 1 -n 2>&1)"; has "$out" "--lesson warrior-pattern -n" "fly -n runs fgfs-mga's dry run"
-out="$("$FG" board fly night-sky -n 2>&1)"; has "$out" "warrior -n -- --timeofday=night" "-n goes before fgfs's own options"
+out="$("$FG" board fly night-sky -n 2>&1)"; has "$out" "warrior -n -- --timeofday=evening" "-n goes before fgfs's own options"
 out="$("$FG" board mark 2 problem no strip on the MFD 2>&1)"; has "$out" "problem" "mark a problem with a note"
 "$FG" board mark warrior-lesson pass >/dev/null 2>&1
-out="$("$FG" board checks 2>&1)"; has "$out" "(2 of 10 done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
+out="$("$FG" board checks 2>&1)"; has "$out" "(2 of 12 done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
 out="$("$FG" board report 2>&1)"; has "$out" "- Warrior pattern lesson: pass" "report: pass"
 has "$out" "- Seminole NXi: twin engine strip, radar, flight bag: problem (no strip on the MFD)" "report: problem and note"
-has "$out" "- Cabri G2 hover: not flown" "report: not flown"
+has "$out" "- Cabri G2 hover (you watch, no flying): not flown" "report: not flown"
 out="$("$FG" board fly 99 2>&1)"; has "$out" "no check '99'" "unknown check refused"
-"$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "(0 of 10 done)" "reset clears results"
+"$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "(0 of 12 done)" "reset clears results"
 
 # --- check file: ids unique, every check flies through known fgfs-mga words
 python3 - "$REPO" <<'PY' && ok "board-checks.json is well formed" || bad "board-checks.json"
@@ -106,7 +108,16 @@ c = json.load(open(sys.argv[1] + "/launcher/board-checks.json"))["checks"]
 assert len({x["id"] for x in c}) == len(c)
 for x in c:
     assert set(x) >= {"id", "rev", "title", "args", "look", "from"} and x["look"] and isinstance(x["rev"], int)
+    # FlightGear ignores a time of day it doesn't know (Dec 17: "night" left the sky in daylight)
+    for a in x["args"]:
+        if a.startswith("--timeofday="):
+            assert a.split("=", 1)[1] in {"real", "dawn", "morning", "noon", "afternoon", "dusk", "evening", "midnight"}, a
+    if "watch" in x:
+        import os
+        assert os.path.isfile(os.path.join(sys.argv[1], x["watch"][0])), x["watch"]
 PY
+out="$("$FG" board fly cabri -n 2>&1)"; has "$out" "hover_check.py 5502 1543 cw" "Cabri check runs its helper beside the sim"
+has "$out" "--telnet=5502" "Cabri check opens the helper's port"
 
 # --- window, if Qt for Python is here
 if python3 -c 'import PySide6' 2>/dev/null || python3 -c 'import PyQt5' 2>/dev/null; then

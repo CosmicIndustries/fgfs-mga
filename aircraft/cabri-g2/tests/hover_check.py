@@ -1,15 +1,27 @@
 #!/usr/bin/env python3
-"""hover_check.py PORT GROSS_LB: lift-off and hover check for a YASim helicopter in a running FlightGear (telnet PORT).
+"""hover_check.py PORT GROSS_LB [cw|ccw]: lift-off and hover check for a YASim helicopter in a running FlightGear (telnet PORT).
 
 Starts the engine (R22 autostart), waits for the rotor at speed, loads the helicopter to GROSS_LB (full fuel, the
 rest on the seats), then raises the collective slowly with cyclic centred until the skids leave the ground, and
 holds it there 10 s with pedals neutral. Prints one JSON line: collective at lift-off (0..1 on the collective lever),
 rotor rpm before and at lift-off, engine/rotor torque, and the yaw rate with pedals neutral just after lift-off
 (+ = nose right). For a counter-clockwise rotor (R22) the nose swings right without left pedal; for a clockwise
-rotor (Cabri G2) it swings left without right pedal."""
+rotor (Cabri G2) it swings left without right pedal.
+
+It waits up to 5 minutes for FlightGear to open PORT and finish loading, so it can start together with the sim
+(the Board window's Cabri check does that: you watch, you don't fly). With cw or ccw (the rotor's turn seen from
+above) it also prints a plain verdict line: the nose has to swing the way that rotor's torque pushes it."""
 import json, socket, sys, time
 port, gross = int(sys.argv[1]), float(sys.argv[2])
-s = socket.create_connection(("127.0.0.1", port), 20); s.settimeout(20); buf = b""
+turn = sys.argv[3] if len(sys.argv) > 3 else ""
+t_wait = time.time()
+while True:
+    try:
+        s = socket.create_connection(("127.0.0.1", port), 5); break
+    except OSError:
+        if time.time() - t_wait > 300: sys.exit("hover_check: FlightGear never opened port %d" % port)
+        time.sleep(2)
+s.settimeout(20); buf = b""
 def cmd(c):
     global buf
     s.sendall((c + "\r\n").encode())
@@ -22,6 +34,8 @@ def get(p):
     except Exception: return {"true": 1.0, "false": 0.0}.get(v, 0.0)
 def setp(p, v): cmd("set %s %s" % (p, v))
 cmd("data")
+while get("/sim/signals/fdm-initialized") < 1 and time.time() - t_wait < 300: time.sleep(1)
+time.sleep(5)
 def wow(): return sum(get("/gear/gear[%d]/wow" % i) for i in range(4))
 setp("/controls/flight/aileron", 0); setp("/controls/flight/elevator", 0); setp("/controls/flight/rudder", 0)
 setp("/controls/engines/engine/throttle", 1)            # collective full down (the R22 maps the lever inverted: 1 = down)
@@ -56,3 +70,15 @@ else:
                agl_ft=round(get("/position/altitude-agl-ft"), 1))
     setp("/controls/engines/engine/throttle", 1 - max(0, lift - 0.05))
 print(json.dumps(res), flush=True)
+if turn in ("cw", "ccw"):
+    if not res.get("lifted"):
+        print("PROBLEM: it did not lift off at full collective (rotor %s rpm)" % res.get("rotor_rpm"), flush=True)
+    else:
+        yaw = res["yaw_deg_in_3s_pedals_neutral"]
+        want = -1 if turn == "cw" else 1        # cw rotor: torque swings the nose left; ccw: right
+        side = "left" if yaw < 0 else "right"
+        pedal = "right" if turn == "cw" else "left"
+        ok = yaw * want > 0.5 and abs(res["rotor_rpm_liftoff"] - 530) < 40
+        print("%s: lifted off at %d%% collective, rotor %d rpm, nose swung %s %.0f deg with the pedals centred "
+              "(the real one needs %s pedal in the hover)" % ("PASS" if ok else "PROBLEM", round(res["liftoff_collective"] * 100),
+              res["rotor_rpm_liftoff"], side, abs(yaw), pedal), flush=True)

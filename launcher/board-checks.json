@@ -5,7 +5,10 @@
       "id": "warrior-lesson",
       "rev": 1,
       "title": "Warrior pattern lesson",
-      "args": ["--lesson", "warrior-pattern"],
+      "args": [
+        "--lesson",
+        "warrior-pattern"
+      ],
       "look": [
         "The lesson starts; Ctrl-D opens the coach",
         "Ctrl-K opens the checklist",
@@ -18,7 +21,10 @@
       "id": "seminole-nxi",
       "rev": 1,
       "title": "Seminole NXi: twin engine strip, radar, flight bag",
-      "args": ["seminole-nxi", "fast"],
+      "args": [
+        "seminole-nxi",
+        "fast"
+      ],
       "look": [
         "No Error Report window at start",
         "Both engines show on the left strip of the centre screen",
@@ -28,37 +34,71 @@
       "from": "PR #21"
     },
     {
-      "id": "cabri",
+      "id": "archer-g1000",
       "rev": 1,
-      "title": "Cabri G2 hover",
-      "args": ["cabri"],
-      "look": [
-        "The hover takes right pedal (the rotor turns clockwise)",
-        "Rotor near 530 rpm"
+      "title": "Archer G1000 comes on",
+      "args": [
+        "archer-trainer"
       ],
-      "from": "PR #22"
+      "look": [
+        "Both G1000 screens come on by themselves (no switch needed in this sim)",
+        "The left strip of the right-hand screen shows the engine, CHT included"
+      ],
+      "from": "PR #27"
+    },
+    {
+      "id": "cabri",
+      "rev": 2,
+      "title": "Cabri G2 hover (you watch, no flying)",
+      "args": [
+        "cabri",
+        "--",
+        "--telnet=5502"
+      ],
+      "look": [
+        "Hands off the controls: a helper starts the engine, lifts off and lands by itself",
+        "After about 2 minutes this window shows a line starting PASS or PROBLEM",
+        "PASS means the nose swung left with the pedals centred (the real Cabri needs right pedal)"
+      ],
+      "from": "PR #22",
+      "watch": [
+        "aircraft/cabri-g2/tests/hover_check.py",
+        "5502",
+        "1543",
+        "cw"
+      ]
     },
     {
       "id": "zlin-livery",
       "rev": 1,
       "title": "Zlin in MGA paint",
-      "args": ["zlin"],
-      "look": ["The Zlin wears the MGA N0MGA paint"],
+      "args": [
+        "zlin"
+      ],
+      "look": [
+        "The Zlin wears the MGA N0MGA paint"
+      ],
       "from": "PR #22"
     },
     {
       "id": "c182-livery",
       "rev": 1,
       "title": "182S in MGA paint",
-      "args": ["c182"],
-      "look": ["The 182S wears the MGA N0MGA paint"],
+      "args": [
+        "c182"
+      ],
+      "look": [
+        "The 182S wears the MGA N0MGA paint"
+      ],
       "from": "PR #22"
     },
     {
       "id": "arrow-horn",
       "rev": 1,
       "title": "Arrow gear-up horn",
-      "args": ["arrow"],
+      "args": [
+        "arrow"
+      ],
       "look": [
         "Gear up, throttle back: the gear horn sounds",
         "Only if FlightGear has sound on the board; if it's silent, mark it a problem and say so"
@@ -67,12 +107,19 @@
     },
     {
       "id": "night-sky",
-      "rev": 1,
-      "title": "Night sky: satellites and real upper winds",
-      "args": ["warrior", "--", "--timeofday=night"],
+      "rev": 2,
+      "title": "Night sky: satellites (evening)",
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=evening",
+        "--prop:bool:/environment/mga-satellites/announce=true"
+      ],
       "look": [
-        "Satellites cross the night sky",
-        "No errors about winds aloft (it needs the internet)"
+        "Starts after sunset (dark blue sky, first stars)",
+        "A tip says how many satellites loaded (needs the internet at launch)",
+        "Any satellite that comes into view gets a tip with where to look; none in 2 minutes can be normal",
+        "Winds aloft: nothing to check here"
       ],
       "from": "PR #23"
     },
@@ -80,25 +127,61 @@
       "id": "aa-framerate",
       "rev": 1,
       "title": "Frame rate with 4x anti-aliasing",
-      "args": ["warrior", "--fps"],
-      "look": ["Note the frame rate at KEZM in daylight"],
+      "args": [
+        "warrior",
+        "--fps"
+      ],
+      "look": [
+        "Note the frame rate at KEZM in daylight"
+      ],
       "from": "PR #22"
     },
     {
       "id": "r22-autorotation",
-      "rev": 1,
-      "title": "R22 autorotation lesson",
-      "args": ["r22", "--lesson", "r22-autorotation"],
-      "look": ["Starts on the ground; the lesson and its coach (Ctrl-D) open"],
+      "rev": 2,
+      "title": "R22 autorotation lesson (opens only, no flying)",
+      "args": [
+        "r22",
+        "--lesson",
+        "r22-autorotation"
+      ],
+      "look": [
+        "Starts on the ground; the lesson and its coach (Ctrl-D) open",
+        "No flying needed: quit once the coach shows. Flying the autorotation needs a helicopter pilot"
+      ],
       "from": "PR #24"
     },
     {
       "id": "ils-lesson",
-      "rev": 1,
+      "rev": 2,
       "title": "Macon ILS 5 lesson",
-      "args": ["--lesson", "warrior-ils-kmcn"],
-      "look": ["The lesson starts; the coach reminds you to tune 109.5 on NAV1"],
+      "args": [
+        "--lesson",
+        "warrior-ils-kmcn",
+        "--",
+        "--nav1=054:109.5"
+      ],
+      "look": [
+        "The lesson starts with NAV1 already on 109.5 and the course set to 054 (set for you)",
+        "No flying needed: quit once the coach shows"
+      ],
       "from": "PR #24"
+    },
+    {
+      "id": "kezm-ramp",
+      "rev": 1,
+      "title": "KEZM ramp start, taxiways and tower radio",
+      "args": [
+        "warrior",
+        "--ramp"
+      ],
+      "look": [
+        "You start parked on the ramp near the terminal (New Ramp Start 97), not on the runway",
+        "COM1 shows 124.55 (KEZM tower/CTAF), COM2 124.20",
+        "The launcher window's Location page lists GA1, GA2, GA3 and New Ramp Start 94 to 99 as KEZM parking",
+        "The first start after the update may sit on loading navigation data for a minute or two, once"
+      ],
+      "from": "scenery round"
     }
   ]
 }
