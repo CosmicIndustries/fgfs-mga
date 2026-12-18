@@ -226,10 +226,12 @@ for f in "$HERE"/launcher/addons/mga-logbook/*; do
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-logbook/${f##*/}"
 done
 
-for addon in mga-wxradar mga-efb; do
+for addon in mga-wxradar mga-efb mga-gtn mga-lightbar; do
   case $addon in
     mga-wxradar) say "== simulated weather radar add-on (Ctrl-Y in flight)" ;;
     mga-efb)     say "== flight bag add-on (Ctrl-E in flight)" ;;
+    mga-gtn)     say "== GTN-style GPS nav/com add-on (GTN menu in flight)" ;;
+    mga-lightbar) say "== ag swath guidance lightbar add-on (A/B button on the bar)" ;;
     *)           say "== $addon add-on" ;;
   esac
   while IFS= read -r f; do
@@ -255,6 +257,12 @@ while IFS= read -r f; do
   sub="${f#"$HERE"/launcher/addons/mga-career/}"
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-career/$sub"
 done < <(find "$HERE/launcher/addons/mga-career" -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
+
+say "== wildlife add-on (birds, midge swarms, dragonflies; Wildlife menu)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/launcher/addons/mga-wildlife/}"
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wildlife/$sub"
+done < <(find "$HERE/launcher/addons/mga-wildlife" -type f ! -path '*/tools/*' ! -path '*/tests/*' ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
 
 say "== ROCK 5B performance profiles (yours are kept if you have them)"
 for f in "$HERE"/launcher/config/flightgear-rock5b/*; do

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- wildlife-probe: bench-only checks of the mga-wildlife add-on in a running FlightGear (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-wildlife-probe</identifier>
+        <name type="string">MGA wildlife probe (tests)</name>
+        <version type="string">1.0.0</version>
+        <authors><author><name type="string">Cosmic Industries LLC</name></author></authors>
+        <short-description type="string">Bench test probe for mga-wildlife. Not for flying.</short-description>
+        <license><designation type="string">GPL-2.0-or-later</designation></license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+    </addon>
+</PropertyList>

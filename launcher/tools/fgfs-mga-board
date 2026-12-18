@@ -254,8 +254,9 @@ def install(repo, dry):
         step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
         step("6. Cabri G2 on the R22", lambda: sh("bash", "aircraft/cabri-g2/install-cabri.sh"))
         step("7. MGA paint for the Zlin and 182S", lambda: sh("bash", "aircraft/liveries/install-mga-liveries.sh"))
+        step("7b. worn, mipmapped fleet textures", lambda: sh("bash", "aircraft/fleet-detail/install-fleet-detail.sh"))
     else:
-        say("\n== 5-7. [dry-run] would run the real-sounds, Cabri G2 and livery installers")
+        say("\n== 5-7b. [dry-run] would run the real-sounds, Cabri G2, livery and fleet detail installers")
     step("8. add-on list in your config", lambda: fix_addons(repo, dry))
     say("\n== Not done by this button (each needs a FlightGear rebuild; ask Claude when you want it):")
     say("  - the launcher window's Demos page and Test sound button")
@@ -527,30 +528,28 @@ def window():
 
         def update_board(self):
             self.log.clear()
-            self.start([sys.executable, me, "update"], self.finish)
+            self.start([sys.executable, me, "update"], self.updated)
+
+        def updated(self):
+            # Open the window again from the updated copy, so its buttons run the new code.
+            self.finish()
+            tool = os.path.join(repo, "launcher/tools/fgfs-mga-board")
+            if os.environ.get("FGFS_MGA_BOARD_TEST") or not os.path.isfile(tool):
+                return
+            self.log.appendPlainText("Update done; opening the Board window again with the new version.")
+            if QtCore.QProcess.startDetached(sys.executable, [tool]):
+                QtWidgets.QApplication.instance().quit()
 
         def fly(self, c):
+            # 2026-12-17: fly through the board copy's own tool, not this window's code. A window opened before
+            # Update kept running the old code, so the Cabri check's helper (new in that update) never started.
             self.log.appendPlainText("\n== %s: about 2 minutes" % c["title"])
             self.flying = c
-            cmd = fly_cmd(repo, c, False)
-            self.start(cmd, self.landed)
-            helper = watch_cmd(repo, c)
-            if helper:
-                self.log.appendPlainText("(the check's helper runs beside the sim; its result shows here)")
-                hp = QtCore.QProcess(self)
-                hp.setProcessChannelMode(QtCore.QProcess.MergedChannels)
-                hp.readyReadStandardOutput.connect(
-                    lambda: self.log.appendPlainText(bytes(hp.readAllStandardOutput()).decode(errors="replace").rstrip("\n")))
-                self.helper = hp
-                hp.start(helper[0], helper[1:])
+            tool = os.path.join(repo, "launcher/tools/fgfs-mga-board")
+            self.start([sys.executable, tool if os.path.isfile(tool) else me, "fly", c["id"]], self.landed)
 
         def landed(self):
             c = self.flying
-            hp = getattr(self, "helper", None)
-            if hp is not None and hp.state() != QtCore.QProcess.NotRunning:
-                hp.kill()
-                hp.waitForFinished(2000)
-            self.helper = None
             self.finish()
             a = QtWidgets.QMessageBox.question(self, "How did it go?", "%s\n\nDid everything on the list work?" % c["title"],
                                                QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No | QtWidgets.QMessageBox.Cancel)

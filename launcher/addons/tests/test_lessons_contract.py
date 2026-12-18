@@ -197,8 +197,9 @@ class ApproachNumberTests(unittest.TestCase):
 class KeyTests(unittest.TestCase):
     # Ctrl keys already taken: FlightGear 2024.1 keyboard.xml (A B C G H I J M N P R S T U V W X Z),
     # Generic/hitch-keyboard.xml (O, gliders), and fgfs-mga add-ons on open branches:
-    # E mga-efb (PR #21), F mothership formations, K mga-checklist, L mga-fdlas (PR #17), Y mga-wxradar (PR #21).
-    TAKEN = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26}
+    # E mga-efb (PR #21), F mothership formations, K mga-checklist, L mga-fdlas (PR #17), Y mga-wxradar (PR #21),
+    # Q and O mga-career (2026-12-18). No Ctrl key is left free.
+    TAKEN = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26}
 
     def test_coach_key_is_ctrl_d_and_free(self):
         mine = ET.parse(ADDON / "addon-config.xml").getroot().find("input/keyboard/key")

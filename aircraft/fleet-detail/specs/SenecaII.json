@@ -1,0 +1,54 @@
+{
+  "aircraft": "SenecaII",
+  "note": "FGAddon SenecaII (Torsten Dreyer, GPL), MGA's Seminole stand-in. Livery textures 1024: d-gear.png (fuselage, fin, rudder, doors) and WingProp.png (wings, flaps, props). AC axes: +x aft, +y up, +z left.",
+  "atlases": [
+    {
+      "ac": "Models/SenecaII.ac",
+      "atlas": "d-gear.png",
+      "out": "SenecaII-fuselage",
+      "preview_base": "Models/Liveries/N301SE/d-gear.png",
+      "oil": [ {"at": [-3.45, 0.85, 0.0], "length": 1.2, "strength": 0.4} ],
+      "wheels": [ {"at": [-2.95, 0.20, 0.0], "strength": 0.5, "length": 2.4} ],
+      "scuffs": [
+        {"name": "step, right side", "box": [[0.05, 0.35], [0.55, 0.95], [-0.75, -0.45]], "grime": 0.55, "chips": 0.45, "scratches": 1.0},
+        {"name": "right front door handle and edges", "box": [[-1.80, -0.75], [0.85, 1.95], [-0.72, -0.48]], "grime": 0.22, "chips": 0.06, "scratches": 0.8},
+        {"name": "left rear door handle and edges", "box": [[-0.32, 0.63], [0.70, 1.85], [0.42, 0.72]], "grime": 0.22, "chips": 0.06, "scratches": 0.8},
+        {"name": "baggage door", "box": [[0.55, 1.10], [0.70, 1.72], [0.42, 0.65]], "grime": 0.18, "chips": 0.04, "scratches": 0.6},
+        {"name": "nose baggage door and nose cone", "box": [[-4.20, -2.90], [0.95, 1.55], [-0.50, 0.50]], "grime": 0.10, "chips": 0.05, "scratches": 0.6}
+      ],
+      "leading_edge_objects": ["Fin"],
+      "nose_box": [[-4.25, -3.70], [0.60, 1.70], [-0.60, 0.60]],
+      "nose_chips": 0.5,
+      "le_chips": 0.8,
+      "underside": 0.30,
+      "rain_runs": 0.16,
+      "scratch_count": 6000,
+      "bump": 1.2
+    },
+    {
+      "ac": "Models/SenecaII.ac",
+      "atlas": "WingProp.png",
+      "out": "SenecaII-wings",
+      "preview_base": "Models/Liveries/N301SE/WingProp.png",
+      "exhaust": [ {"at": [-0.62, 0.72, 1.85], "spread0": 0.06, "spread": 0.18, "length": 1.4, "strength": 1.0},
+                   {"at": [-0.62, 0.72, -1.85], "spread0": 0.06, "spread": 0.18, "length": 1.4, "strength": 1.0} ],
+      "oil": [ {"at": [-1.20, 0.78, 1.85], "length": 1.6, "strength": 0.55},
+               {"at": [-1.20, 0.78, -1.85], "length": 1.6, "strength": 0.55} ],
+      "wheels": [ {"at": [-0.83, 0.20, 1.50], "strength": 0.4, "length": 1.4},
+                  {"at": [-0.83, 0.20, -1.50], "strength": 0.4, "length": 1.4} ],
+      "scuffs": [
+        {"name": "wing walk, right wing root", "box": [[-1.55, -0.20], [1.00, 1.45], [-1.20, -0.55]], "top_only": true, "grime": 0.40, "chips": 0.35, "scratches": 0.85},
+        {"name": "wing walk, left wing root", "box": [[-1.55, -0.20], [1.00, 1.45], [0.55, 1.20]], "top_only": true, "grime": 0.25, "chips": 0.20, "scratches": 0.6}
+      ],
+      "fuel_caps": [ {"at": [-1.12, 1.30, 4.77]}, {"at": [-1.12, 1.30, -4.77]} ],
+      "leading_edge_objects": ["LeftWing", "RightWing"],
+      "le_chips": 0.9,
+      "prop": [ {"objects": ["LeftPropeller.1", "LeftPropeller.2"], "axis": 2, "center": 1.84, "min_radius": 0.25, "max_radius": 0.9, "strength": 0.9},
+                {"objects": ["RightPropeller.1", "RightPropeller.2"], "axis": 2, "center": -1.84, "min_radius": 0.25, "max_radius": 0.9, "strength": 0.9} ],
+      "underside": 0.26,
+      "rain_runs": 0.08,
+      "scratch_count": 5000,
+      "bump": 1.2
+    }
+  ]
+}

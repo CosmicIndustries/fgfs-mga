@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!-- R22 (and the Cabri G2 that flies on its airframe) with fgfs-mga fleet detail: the skin effect (the 3rd
+     <effect>, n="2", in R22.xml) gets the baked wear. The main and tail blades join it (object-name n="10" and up, so the R22's own list is kept).
+     the launcher option no-detail flies the plain R22.xml. -->
+<PropertyList include="R22.xml">
+	<effect n="2">
+		<inherits-from>Aircraft/R22/Models/Detail/skin-detail</inherits-from>
+		<object-name n="10">Mblade1</object-name>
+		<object-name n="11">Mblade2</object-name>
+		<object-name n="12">Tblades</object-name>
+	</effect>
+</PropertyList>
