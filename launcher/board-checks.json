@@ -202,6 +202,21 @@
         "Career > Call off the hunt ends it with no pay. Your career stays on; Career > Pause career turns it off"
       ],
       "from": "career mode"
+    },
+    {
+      "id": "fleet-detail",
+      "rev": 1,
+      "title": "Worn, detailed Archer (fleet detail)",
+      "args": [
+        "archer",
+        "--fps"
+      ],
+      "look": [
+        "Outside view (V): soot from the exhaust under the cowl, oil streaks on the belly, scuffs on the right wing walk and step, chipped leading edges",
+        "Note the frame rate at KEZM in daylight; about the same as the frame-rate check is a pass",
+        "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)"
+      ],
+      "from": "fleet detail (aircraft/fleet-detail)"
     }
   ]
 }

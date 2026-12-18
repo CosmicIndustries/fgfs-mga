@@ -235,8 +235,9 @@ def install(repo, dry):
         step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
         step("6. Cabri G2 on the R22", lambda: sh("bash", "aircraft/cabri-g2/install-cabri.sh"))
         step("7. MGA paint for the Zlin and 182S", lambda: sh("bash", "aircraft/liveries/install-mga-liveries.sh"))
+        step("7b. worn, mipmapped fleet textures", lambda: sh("bash", "aircraft/fleet-detail/install-fleet-detail.sh"))
     else:
-        say("\n== 5-7. [dry-run] would run the real-sounds, Cabri G2 and livery installers")
+        say("\n== 5-7b. [dry-run] would run the real-sounds, Cabri G2, livery and fleet detail installers")
     step("8. add-on list in your config", lambda: fix_addons(repo, dry))
     say("\n== Not done by this button (each needs a FlightGear rebuild; ask Claude when you want it):")
     say("  - the launcher window's Demos page and Test sound button")

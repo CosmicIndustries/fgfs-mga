@@ -1,10 +1,11 @@
 # System state
 
-_Last updated 2026-12-18 (board checks round 2, merged with career mode and the Bigfoot hunt, add-on `mga-career`)._
+_Last updated 2026-12-18 (fleet detail on branch `fleet-detail`, fgfs-mga 1.7.0)._
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `c7ea0cb` (cloud test bench). Earlier: `82f0353` (launcher round), `20e08ae` (docs files), `603ec5f` (2026-12-13).
-- Launcher: `fgfs-mga` 1.6.0 on `main` (`board`: the Board window with Update from GitHub and the 2-minute checks; sound-test, `--pilot` and `logbook`, Cabri and graphics switches, satellites and NOAA winds aloft, `--lesson` and `trainer`). Default `ADDONS`: `mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career`. Latest binary release: `v2024.1.7-mga3` (2026-11-25); it predates the Demos page and Test sound patch.
+- Launcher: `fgfs-mga` 1.6.0 on `main` (`board`: the Board window with Update from GitHub and the 2-minute checks; sound-test, `--pilot` and `logbook`, Cabri and graphics switches, satellites and NOAA winds aloft, `--lesson` and `trainer`). Default `ADDONS`: `mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons`. Latest binary release: `v2024.1.7-mga3` (2026-11-25); it predates the Demos page and Test sound patch.
+- Fleet detail (2026-12-18): `aircraft/fleet-detail/`, worn mipmapped DDS textures on the PA28, SenecaII and R22 stand-ins, flown by default through `fgfs-mga` 1.7.0 (`--no-detail` for plain). Board install: the Board update's step 7b. Board check `fleet-detail` not flown yet.
 - None of the merged work has had its 2-minute board flight yet; the board steps are listed under Open work.
 - Target: FlightGear 2024.1.7 on a ROCK 5B+ (aarch64), launched through the `fgfs-mga` launcher.
 - CI on `main`: the workflows in `.github/workflows/`. Known reds on `main` before and after this merge: the F-22 standalone dynamics check (fixed on held PR #15), SonarCloud, the syntax sweep (cancelled), and the strict next-gen jet checks (BLOCKED results fail the job by design, see DECISIONS.md).

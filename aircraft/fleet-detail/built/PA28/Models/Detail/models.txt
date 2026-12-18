@@ -1,0 +1,6 @@
+# aircraft id -> model with fleet detail (fgfs-mga reads this)
+PA28-161-160 Aircraft/PA28/Models/PA28-161-160-detail.xml
+PA28-161-180 Aircraft/PA28/Models/PA28-161-180-detail.xml
+PA28-181-MGA Aircraft/PA28/Models/PA28-181-MGA-detail.xml
+PA28-181-MGA-trainer Aircraft/PA28/Models/PA28-181-MGA-trainer-detail.xml
+PA28R-201 Aircraft/PA28/Models/PA28R-201-detail.xml
