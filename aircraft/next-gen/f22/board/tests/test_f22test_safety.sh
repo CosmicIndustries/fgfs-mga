@@ -3,12 +3,19 @@
 set -Eeuo pipefail
 REPO="$(cd -- "$(dirname -- "$0")/../../../../.." && pwd)"
 SCRIPT="$REPO/aircraft/next-gen/f22/board/f22test.sh"
+SET_FILE="$REPO/aircraft/next-gen/f22/fgaddon/f22-cosmic-set.xml"
+grep -Fq '<trim type="bool">false</trim>' "$SET_FILE"
 bash -n "$SCRIPT"
 grep -Fq 'setsid --wait bash -c' "$SCRIPT"
 grep -Fq 'TEST_PGID="$(cat "$PGID_FILE")"' "$SCRIPT"
 grep -Fq 'trap cleanup EXIT' "$SCRIPT"
 grep -Fq 'NAS_MODIFIED=1' "$SCRIPT"
 grep -Fq 'export FGFS_MGA_CONF="$CONF"' "$SCRIPT"
+grep -Fq -- '--in-air --notrim --altitude=3000 --mach=1.2 --heading=270' "$SCRIPT"
+if grep -Eq '(^|[[:space:]])--trim([=[:space:]]|$)' "$SCRIPT"; then
+  echo "FAIL: F-22 board test must not request the known-failing full-trim path" >&2
+  exit 1
+fi
 grep -Fq 'cp -p -- "$NAS_BACKUP" "$restore_tmp"' "$SCRIPT"
 if grep -Eq 'pkill|killall' "$SCRIPT"; then
   echo "FAIL: board test can kill unrelated simulator processes" >&2

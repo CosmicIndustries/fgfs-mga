@@ -26,9 +26,9 @@ S = {
                   "propeller": {"smooth": 0.1}},
     "PA28-161-180": {"aileron": stick(0.07, 0.30, 0.20), "elevator": stick(0.08, 0.30, 0.20),
                      "rudder": {"deadzone": 0.07, "sensitivity": 0.9, "split": True}},
-    "PA28-181-MGA": {"aileron": stick(0.07, 0.30, 0.20), "elevator": stick(0.08, 0.30, 0.20),
+    "PA28-181-MGA": {"aileron": stick(0.04, 0.15, 0.0), "elevator": stick(0.08, 0.30, 0.20),
                      "rudder": {"deadzone": 0.07, "sensitivity": 0.9, "split": True}},
-    "PA28-181-MGA-trainer": {"aileron": stick(0.07, 0.30, 0.20), "elevator": stick(0.08, 0.30, 0.20),
+    "PA28-181-MGA-trainer": {"aileron": stick(0.04, 0.15, 0.0), "elevator": stick(0.08, 0.30, 0.20),
                              "rudder": {"deadzone": 0.07, "sensitivity": 0.9, "split": True}},
     # PA-44-180 Seminole: heavier twin; full rudder travel kept for engine-out (Vmc) work
     "PA44-180": {"aileron": stick(0.07, 0.30, 0.22), "elevator": stick(0.08, 0.32, 0.22),
