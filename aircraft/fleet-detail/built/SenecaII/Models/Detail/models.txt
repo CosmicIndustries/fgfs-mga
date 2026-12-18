@@ -1,0 +1,4 @@
+# aircraft id -> model with fleet detail (fgfs-mga reads this)
+SenecaII Aircraft/SenecaII/Models/SenecaII-detail.xml
+PA44-180 Aircraft/SenecaII/Models/PA44-180-detail.xml
+PA44-180-nxi Aircraft/SenecaII/Models/PA44-180-nxi-detail.xml

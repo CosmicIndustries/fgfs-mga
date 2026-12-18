@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before fleet detail (fgfs-mga 1.7.0) | `e1e5564` | `main` with board checks round 2, KEZM scenery and career mode, before worn fleet textures and `--detail` |
 | Before board checks round 2 | `d120117` | `main` before the satellite dot fix, the Board window's fly-through-tool and reopen, and the Cabri weight limit |
 | Before career mode | `aee06df` | `main` before `mga-career`, `--career`/`--bigfoot` and the `career-bigfoot` check |
 | Before the board check fixes | `dba2c47` | `main` with the Board window, before the Cosmic-G500 folder copy, the G1000 publisher fallback, satellite tips and the reworked checks |
@@ -26,6 +27,9 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
 | 2026-12-10 checkpoint | `e21dff0` | Carrier respawn fix |
 
+## Undo fleet detail (fgfs-mga 1.7.0)
+- Code: `git revert -m 1 <merge of fleet-detail>` on `main` (or reset to `e1e5564` on a branch).
+- On the board: `bash aircraft/fleet-detail/install-fleet-detail.sh --undo` (run it once per install to step back), or just fly with `--no-detail`; deleting `~/.fgfs/Aircraft/{PA28,SenecaII,R22}/Models/Detail/` and the `*-detail.xml` files also removes it. Stock aircraft files were never changed.
 ## Undo the scenery round (KEZM airport data)
 - In the repo: `git revert` the two commits "KEZM ground network, ramp starts and real tower/ground radios" and "Board check for the KEZM ramp start", then `bash launcher/build.sh`; or go back to `d120117`.
 - On the board: delete `~/.fgfs/fgfs-mga-scenery` (or `bash install.sh --undo`); fgfs-mga then leaves it out and FlightGear goes back to fgdata's KEZM (it rebuilds its navigation cache once).
