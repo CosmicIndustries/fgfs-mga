@@ -28,6 +28,7 @@ NEW="$(git -C "$T/fgfs-mga.git" rev-parse main)"
 mkdir -p "$HOME/.fgfs/Aircraft/SenecaII" "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500" "$HOME/.config/fgfs-mga"
 echo old > "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-set.xml"
 echo old > "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas"
+mkdir -p "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal"; echo old > "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal/carrier-start.nas"
 printf '# mine\nADDONS="Logbook mga-checklist"   # my list\nPILOT=Test\n' > "$HOME/.config/fgfs-mga/config"
 mkdir -p "$HOME/.local/share/applications"
 printf '[Desktop Entry]\nType=Application\nName=FlightGear MGA\nExec=fgfs-mga --launcher\nActions=controls;\n\n[Desktop Action controls]\nName=Controls\nExec=fgfs-mga controls gui\n' \
@@ -61,6 +62,9 @@ has "$out" "== 2. launcher, tools and add-ons" "install.sh ran"
 [[ -f "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-nxi-set.xml" ]] && ok "Seminole NXi copied" || bad "Seminole NXi missing"
 cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas" "$REPO/aircraft/fleet-round/built/PA28/Models/Cosmic-G500/glass.nas" \
   && [[ "$(cat "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-$DAY/glass.nas")" == old ]] && ok "glass.nas replaced, old one kept" || bad "glass.nas"
+cmp -s "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal/carrier-start.nas" "$REPO/aircraft/next-gen/built/Cosmic-YFQ44/Nasal/carrier-start.nas" \
+  && [[ "$(cat "$HOME/.fgfs/Aircraft/Cosmic-YFQ44.bak-$DAY/Nasal/carrier-start.nas")" == old ]] && ok "Fury carrier files refreshed, old one kept" || bad "Fury carrier files"
+[[ ! -e "$HOME/.fgfs/Aircraft/Cosmic-FAXX" ]] && ok "carrier jet not installed is left alone" || bad "uninstalled carrier jet was created"
 [[ -f "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/GenericEISPublisher-PA28.nas" ]] \
   && ok "the publisher glass.nas needs came with it (Dec 17: dark Archer G1000)" || bad "GenericEISPublisher-PA28.nas missing"
 cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/CosmicNXi.nas" "$REPO/aircraft/fleet-round/built/PA28/Models/Cosmic-G500/CosmicNXi.nas" \
