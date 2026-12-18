@@ -1,0 +1,7 @@
+{"type": "FeatureCollection", "note": "fgfs-mga bench TEST polygon over central Oahu. Not real forest data; used only by tests/bench/check-forest.sh to see canopy objects drawn in FlightGear.",
+ "features": [
+  {"type": "Feature", "properties": {"landuse": "forest", "leaf_type": "broadleaved", "source": "fgfs-mga bench test, not real data"},
+   "geometry": {"type": "Polygon", "coordinates": [
+     [[-158.07, 21.45], [-157.97, 21.45], [-157.97, 21.53], [-158.07, 21.53], [-158.07, 21.45]],
+     [[-158.035, 21.48], [-158.035, 21.50], [-158.005, 21.50], [-158.005, 21.48], [-158.035, 21.48]]]}}
+ ]}
