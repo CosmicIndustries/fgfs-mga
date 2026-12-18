@@ -61,6 +61,7 @@
 	<cosmic>
 		<glass>
 			<mfd type="bool">true</mfd>
+			<nxi type="bool">true</nxi>
 		</glass>
 	</cosmic>
 	<nasal>

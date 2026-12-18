@@ -63,6 +63,8 @@ cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas" "$REPO/aircraft/
   && [[ "$(cat "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-$DAY/glass.nas")" == old ]] && ok "glass.nas replaced, old one kept" || bad "glass.nas"
 [[ -f "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/GenericEISPublisher-PA28.nas" ]] \
   && ok "the publisher glass.nas needs came with it (Dec 17: dark Archer G1000)" || bad "GenericEISPublisher-PA28.nas missing"
+cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/CosmicNXi.nas" "$REPO/aircraft/fleet-round/built/PA28/Models/Cosmic-G500/CosmicNXi.nas" \
+  && ok "CosmicNXi.nas came with the folder" || bad "CosmicNXi.nas not copied"
 has "$out" "R22 not installed" "Cabri step says the R22 is missing"
 has "$(cat "$HOME/.config/fgfs-mga/config")" 'ADDONS="mga-logbook Logbook mga-checklist' "mga-logbook goes first in the user's ADDONS"
 has "$(cat "$HOME/.config/fgfs-mga/config")" 'mga-lessons mga-career mga-wildlife"   # my list' "new add-ons appended, comment kept"
