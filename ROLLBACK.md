@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the wildlife add-on | `83dabba` | `main` before `mga-wildlife` (branch `wildlife-in-sim`) |
 | Before fleet detail (fgfs-mga 1.7.0) | `e1e5564` | `main` with board checks round 2, KEZM scenery and career mode, before worn fleet textures and `--detail` |
 | Before board checks round 2 | `d120117` | `main` before the satellite dot fix, the Board window's fly-through-tool and reopen, and the Cabri weight limit |
 | Before career mode | `aee06df` | `main` before `mga-career`, `--career`/`--bigfoot` and the `career-bigfoot` check |
@@ -26,6 +27,10 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | End of 2026-12-13 work | `603ec5f` | `main` before 2026-12-16 |
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
 | 2026-12-10 checkpoint | `e21dff0` | Carrier respawn fix |
+
+## Undo the wildlife add-on
+- In the repo: `git revert <commit>` (the commit "Wildlife in the sim: mga-wildlife add-on ..."), then `bash launcher/build.sh`.
+- On the board without a revert: Wildlife > Wildlife settings > untick Wildlife on, or take `mga-wildlife` out of the `ADDONS=` line in `~/.config/fgfs-mga/config`. Remove the files with `rm -r ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wildlife`. Nothing else on the board is changed by it.
 
 ## Undo fleet detail (fgfs-mga 1.7.0)
 - Code: `git revert -m 1 <merge of fleet-detail>` on `main` (or reset to `e1e5564` on a branch).

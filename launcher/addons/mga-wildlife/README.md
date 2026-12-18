@@ -1,0 +1,121 @@
+# mga-wildlife
+
+Birds, midge swarms and dragonflies around your aircraft in FlightGear 2024.1.x, with insect splats on
+the windshield. Loaded by default by `fgfs-mga` (add-on `mga-wildlife`). Nothing in the aircraft, its
+FDM or FlightGear's world is changed.
+
+## In the sim
+
+Animals live at fixed places in the world at the density their habitat holds, whether or not you fly
+past: a town has sparrows, the airfield grass a few, a forest or the sea none. The world is cut into
+250 m cells with fixed sites drawn from each cell's position, so a flock is in the same place every time
+you come back. Only the ones within reach are flown (sparrows 700 m, swarms 300 m, dragonflies 200 m;
+a sparrow is about a pixel at 400 m); the rest stay as numbers.
+
+- **House sparrows**: about 20 per km2 over towns and built-up land, 2 over farmland and open ground,
+  next to none in scrub and wetland, none over forest, water and runway pavement. These add up to the
+  Virginia Bird Atlas estimate of 256,000 breeding house sparrows in Virginia (95% interval
+  190,000-345,000) with Virginia's land cover. Flocks of 2 to 12 keep to a small home range (150 m),
+  2 to 25 m up, out from about civil dawn to just after sunset, fewer in strong wind, rain and hard
+  frost; at dusk flocks go to roost, never in front of you. They fly in the real wind, keep together
+  with the ambient flock rules, and try to get out of your way inside about 40 m. That distance doesn't
+  grow with your speed, so at takeoff and approach speeds many can't (as found for real birds and
+  vehicles: DeVault et al. 2015).
+- **Midge swarms**: columns of small insects holding station 1 to 6 m up, most over marsh and water's
+  edge, then grass; mostly at dusk and dawn, only in light wind (they break up above about 3 to 4 m/s),
+  only when it's warm enough (none below 6 C), few in winter. A December evening at KEZM at 10 C has
+  almost none: that is the real answer, not a bug. Each speck is 4 mm, so you see a swarm only from a
+  few tens of metres.
+- **Common hawker dragonflies** on warm days (above about 15 C), patrolling beats, most over wetland and
+  water, into early twilight.
+- **Splats**: flying through a swarm puts insects on the windshield (the windshield's share of the
+  hits, by its area, for the length of your path inside the swarm); small insects in warm evening air
+  add a few more even with no swarm in sight, fewer the higher you are. They stay until you clean the
+  windshield on the ground with the aircraft stopped (Wildlife > Clean windshield). They show in the
+  cockpit view and move with your head.
+- **Strikes**: a bird or dragonfly that meets the aircraft is recorded (below) and leaves the sky.
+  This add-on does no damage; a strike model reads the record.
+
+Wildlife menu: on/off, bird and insect sliders (1 = the real numbers, the default; 0 = none), live
+counts, Clean windshield. Nothing is kept while you are more than 800 m above the ground. The
+flock rules run 10 times a second, not every frame; on the cloud bench that is about 1 to 3 ms of
+Nasal a frame with 30 to 40 birds near you. Check the frame rate on the ROCK 5B+ with the Board
+window's wildlife check.
+
+## Properties
+
+| Property | What |
+| --- | --- |
+| `/sim/mga-wildlife/enabled`, `bird-density`, `bug-density` (0..1), `announce-strikes` | settings |
+| `/sim/mga-wildlife/aircraft-radius-m` | contact half-span (default 5.5, a PA-28); the contact volume is that wide and a third as tall |
+| `/sim/mga-wildlife/count/{sparrow,swarm,dragonfly}` | how many are near you |
+| `/sim/mga-wildlife/activity/{sparrow,midge-swarm,dragonfly}` | 0..1 activity now, times the slider |
+| `/sim/mga-wildlife/habitat/{built,open,scrub,wet,forest,water,barren,unknown}` | sparrow sites within reach by habitat |
+| `/sim/mga-wildlife/update-ms` | Nasal time the add-on takes a frame (smoothed) |
+| `/sim/mga-wildlife/budget-exceeded` | frames the flock kernel failed closed on a work budget (should stay 0) |
+| `/sim/mga-wildlife/strike/count`, `strike/signal` | strikes this flight; `signal` changes on each strike |
+| `/sim/mga-wildlife/strike/last/{species,common-name,mass-kg,relative-speed-mps,kinetic-energy-j,location,time-sec,agl-m,ias-kt}` | the last strike; location is nose, windshield, left-wing, right-wing or fuselage |
+| `/sim/mga-wildlife/insects/{hits-total,windshield-total,swarms-crossed}` | insects hit |
+| `/sim/mga-wildlife/splats/count` | splats on the windshield |
+
+A strike model listens to `strike/signal` and reads `strike/last/*`.
+
+## How it works
+
+| File | What |
+| --- | --- |
+| `Nasal/kernel.nas` | the ambient flock kernel, a line-for-line port of `aircraft/wildlife/ambient.py`, and the swept-sphere contact time of `impact.py` |
+| `Nasal/activity.nas` | when each animal is about (sun elevation, wind, rain, temperature, month) and the habitat class of a scenery material |
+| `Nasal/wildlife.nas` | world populations (cells, sites, densities), goal steering, contacts, wing beats, drawing |
+| `Nasal/splats.nas` | windshield splats on a screen overlay |
+| `Models/` | built by `tools/build_models.py` from `aircraft/wildlife/models` |
+
+Populations: each 250 m cell has a fixed number of candidate sites per animal, placed and numbered from
+a seed made from the cell's position. A site's habitat comes from the scenery under it (geodinfo, a few
+a step). It is occupied when its fixed draw is under density x cell area / group size / sites per cell,
+times the activity now and the slider, so the same sites fill first every time and empty first as
+the light goes.
+
+Motion: every animal is an ambient agent: bounded acceleration, airspeed and turn rate, air-relative
+flight in FlightGear's wind, position integrated from velocity, 0.05 s steps. The flock rules come from
+the kernel; wandering, the height band, staying near home, escaping the aircraft and the ground floor are
+added accelerations held to the same limit. Work budgets fail the frame closed, as in `ambient.py`.
+
+Models: `tools/build_models.py` writes AC3D copies that load upright and nose-first in FlightGear (the
+sources are written z-up and x-forward, but SimGear reads AC3D as y-up and FlightGear models face -x;
+loaded as they are, both would fly on their sides and backwards), shortens the sparrow to a sparrow's
+length (the source is 0.257 m long; a house sparrow is about 0.15 m), and makes one model per slot so
+each bird flaps on its own. Rerun it after changing a source model.
+
+## Evidence
+
+Measured or derived from measurements: the house sparrow total (Virginia Bird Atlas, above; how it is
+split between built land and farmland is an estimate), sparrow mass 24.6 g and takeoff wingbeat
+22.4 Hz, dragonfly 36 Hz and its wing phases (`aircraft/wildlife/species-profiles.json`).
+ENGINEERING ESTIMATES, marked in the code: midge swarm and dragonfly densities (no area census found),
+flock sizes, home range, speeds,
+accelerations and turn rates (the species registry deliberately has no flight envelope), activity
+curves, swarm sizes, windshield and frontal areas, the small-insect rate. The wing beats run at their real rates; at a 30 fps
+frame rate they alias, as they would on a 30 fps video.
+
+## Tests
+
+```bash
+python3 launcher/addons/mga-wildlife/tests/test_contract.py
+SIMGEAR_PREFIX=~/fgbench/prefix-openal FG_ROOT=~/fgbench/fgdata_2024_1 bash launcher/addons/mga-wildlife/tests/test_nasal.sh
+bash launcher/addons/mga-wildlife/tests/bench-flight.sh     # on the cloud bench, about 8 minutes
+```
+
+`test_nasal.sh` runs the Nasal kernel with SimGear's interpreter and requires the same numbers as
+`ambient.py` and `impact.py` (12 agents, 40 steps, two species, wind, energy running out), and checks
+the activity curves and habitat classes. The bench flight flies the Warrior's pattern with the
+`wildlife-probe` test add-on, which also puts one test swarm on the takeoff path and one flock across
+it (the add-on itself never places animals around you), and which
+checks from the rendered positions that no animal goes faster than its limit plus the wind, changes speed
+faster than its acceleration limit, or goes below the ground, and that splats and insect hits happen.
+
+## Not in this add-on
+
+Strike damage, windshield cracks, prop damage and ingestion (the strike package); flyable sparrow and
+dragonfly (JSBSim); other species (the only meshes so far are the sparrow and the dragonfly: hawks,
+vultures, starlings, swallows, bats and moths need models first); species-calibrated flight forces.
