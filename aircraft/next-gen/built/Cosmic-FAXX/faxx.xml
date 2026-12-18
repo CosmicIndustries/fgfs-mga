@@ -136,6 +136,7 @@
     <property value="168300">systems/catapult/force-lbs</property>
     <property value="310">systems/catapult/stroke-max-ft</property>
     <property value="155">systems/catapult/end-airspeed-kt</property>
+    <property value="-0.5">systems/catapult/launch-trim-norm</property>   <!-- nose-up pitch trim the crew sets for the shot (JSBSim catapult test: climbs off the bow at 10-13 deg) -->
     <property value="0">ap/approach-engage</property>
     <property value="1">ap/at-engage</property>
     <property value="-3.5">ap/gamma-cmd-deg</property>
