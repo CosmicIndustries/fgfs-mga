@@ -1,0 +1,111 @@
+# wildlife-probe: watches mga-wildlife from outside, every frame, on the bench (fgfs-mga, GPL-2.0-or-later).
+# It reads only the slot positions the renderer reads, so it checks what you would see:
+#  - no animal moves faster over the ground than its top airspeed plus the wind (no teleports);
+#  - no animal's speed changes faster than its acceleration limit allows;
+#  - every visible animal stays above the ground under it;
+# and logs one "wildlife-probe:" line a second with the counts, splats and strikes.
+# Limits must match Nasal/wildlife.nas SPECIES (checked by test_contract.py).
+var LIM = { sparrow: [13.0, 8.0], dragonfly: [9.0, 15.0], swarm: [1.5, 1.0] };
+var FT = 0.3048;
+var last = {};
+var bad = { speed: 0, accel: 0, ground: 0 };
+var worst = { speed: 0, accel: 0 };
+var frames = 0;
+var t_log = 0;
+var habs = func {
+    var out = "";
+    foreach (var c; ["built", "open", "scrub", "wet", "forest", "water", "barren", "unknown"])
+        out ~= c ~ ":" ~ (getprop("/sim/mga-wildlife/habitat/" ~ c) or 0) ~ ",";
+    return out;
+};
+var main = func(addon) {
+    var t = maketimer(0, func {
+        var dt = getprop("/sim/time/delta-sec") or 0;
+        if (dt <= 0) return;
+        frames += 1;
+        var wf = [getprop("/environment/wind-from-east-fps") or 0, getprop("/environment/wind-from-north-fps") or 0];
+        var wind = math.sqrt(wf[0] * wf[0] + wf[1] * wf[1]) * FT;
+        var root = props.globals.getNode("/sim/mga-wildlife/slot");
+        if (root == nil) return;
+        foreach (var kind; ["sparrow", "dragonfly", "swarm"]) {
+            foreach (var n; root.getChildren(kind)) {
+                var key = kind ~ n.getIndex();
+                if (!n.getValue("visible")) { delete(last, key); continue; }
+                var id = n.getValue("id");
+                var tt = n.getValue("t");
+                var c = geo.Coord.new().set_latlon(n.getValue("latitude-deg"), n.getValue("longitude-deg"), n.getValue("elevation-ft") * FT);
+                if (contains(last, key) and last[key].id == id) {
+                    var L = last[key];
+                    var dts = tt - L.t;           # the add-on's own time between the two drawn positions
+                    if (dts > 0) {
+                        var v = L.c.direct_distance_to(c) / dts;
+                        # Drawn speed may exceed the step speed by up to accel x 0.1 s while a step's correction fades.
+                        var vmax = LIM[kind][0] + wind + LIM[kind][1] * 0.1 + 0.3;
+                        if (v > worst.speed) worst.speed = v;
+                        if (v > vmax) { bad.speed += 1; logprint(LOG_WARN, sprintf("wildlife-probe: %s %s at %.1f m/s (max %.1f)", kind, id, v, vmax)); }
+                        L.c = c; L.t = tt;
+                    }
+                    # Acceleration from the add-on's 10-a-second step positions: the speed over one step
+                    # can't differ from the speed over the step before by more than the limit allows.
+                    var kt = n.getValue("k-t");
+                    if (kt != nil and kt > L.kt + 1e-6) {
+                        var kc = geo.Coord.new().set_latlon(n.getValue("k-lat"), n.getValue("k-lon"), n.getValue("k-alt-m"));
+                        if (L.kc != nil) {
+                            var h = kt - L.kt;
+                            var kv = L.kc.direct_distance_to(kc) / h;
+                            if (L.kv != nil and h > 0.05 and h < 0.15 and L.kh > 0.05 and L.kh < 0.15) {
+                                var a = math.abs(kv - L.kv) / h;
+                                if (a > worst.accel) worst.accel = a;
+                                if (a > LIM[kind][1] * 1.05 + 0.05) {
+                                    bad.accel += 1;
+                                    if (bad.accel < 20) logprint(LOG_WARN, sprintf("wildlife-probe: %s %s speed change %.1f m/s/s", kind, id, a));
+                                }
+                            }
+                            L.kv = kv; L.kh = h;
+                        }
+                        L.kc = kc; L.kt = kt;
+                        L.n += 1;
+                        # Ground: about once a second per animal (geodinfo costs a scene query).
+                        if (math.mod(L.n, 10) == 0) {
+                            var gi = geodinfo(c.lat(), c.lon());
+                            if (gi != nil and c.alt() < gi[0] - 0.2) {
+                                bad.ground += 1;
+                                if (bad.ground < 20) logprint(LOG_WARN, sprintf("wildlife-probe: %s %s %.1f m below the surface (%s)", kind, id, gi[0] - c.alt(),
+                                    gi[1] != nil and gi[1].names != nil ? gi[1].names[0] : "?"));
+                            }
+                        }
+                    }
+                } else {
+                    last[key] = { id: id, c: c, t: tt, kc: nil, kt: -1, kv: nil, kh: 0, n: 0 };
+                }
+            }
+        }
+        t_log += dt;
+        if (t_log >= 1) {
+            t_log = 0;
+            logprint(LOG_ALERT, sprintf("wildlife-probe: t=%.0f agl=%.0f sparrow=%d swarm=%d dragonfly=%d act_s=%.2f act_m=%.2f splats=%d strikes=%d insects=%d windshield=%d bad_speed=%d bad_accel=%d bad_ground=%d worst_v=%.1f worst_a=%.1f fdt=%.4f cost_ms=%.2f budget=%d hab=%s",
+                getprop("/sim/time/elapsed-sec") or 0, (getprop("/position/altitude-agl-ft") or 0) * FT,
+                getprop("/sim/mga-wildlife/count/sparrow") or 0, getprop("/sim/mga-wildlife/count/swarm") or 0,
+                getprop("/sim/mga-wildlife/count/dragonfly") or 0,
+                getprop("/sim/mga-wildlife/activity/sparrow") or 0, getprop("/sim/mga-wildlife/activity/midge-swarm") or 0,
+                getprop("/sim/mga-wildlife/splats/count") or 0, getprop("/sim/mga-wildlife/strike/count") or 0,
+                getprop("/sim/mga-wildlife/insects/hits-total") or 0, getprop("/sim/mga-wildlife/insects/windshield-total") or 0,
+                bad.speed, bad.accel, bad.ground, worst.speed, worst.accel, dt, getprop("/sim/mga-wildlife/update-ms") or 0, getprop("/sim/mga-wildlife/budget-exceeded") or 0, habs()));
+        }
+    });
+    t.start();
+    var q = getprop("/sim/mga-wildlife-probe/quit-after-sec");
+    if (q != nil and q > 0) maketimer(q, func {
+        logprint(LOG_ALERT, "wildlife-probe: quitting after " ~ q ~ " s");
+        fgcommand("exit");
+    }).start();
+    var ta = getprop("/sim/mga-wildlife-probe/test-animals");
+    logprint(LOG_ALERT, "wildlife-probe: test animals " ~ (ta == nil ? "off" : ta));
+    if (ta) {
+        io.load_nasal(addon.basePath ~ "/demo.nas", "wildlifeProbeDemo");
+        var t2 = maketimer(3, func { globals.wildlifeProbeDemo.go(); });
+        t2.singleShot = 1;
+        t2.start();
+    }
+    logprint(LOG_ALERT, "wildlife-probe: ready");
+};

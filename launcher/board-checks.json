@@ -48,7 +48,7 @@
     },
     {
       "id": "cabri",
-      "rev": 2,
+      "rev": 3,
       "title": "Cabri G2 hover (you watch, no flying)",
       "args": [
         "cabri",
@@ -56,9 +56,10 @@
         "--telnet=5502"
       ],
       "look": [
-        "Hands off the controls: a helper starts the engine, lifts off and lands by itself",
+        "Hands off the controls: on-screen lines say what the helper does (engine start, collective up, lift-off)",
         "After about 2 minutes this window shows a line starting PASS or PROBLEM",
-        "PASS means the nose swung left with the pedals centred (the real Cabri needs right pedal)"
+        "PASS means the nose swung left with the pedals centred (the real Cabri needs right pedal)",
+        "No warning about weight over 1,370 lb (that was the R22's limit)"
       ],
       "from": "PR #22",
       "watch": [
@@ -107,19 +108,21 @@
     },
     {
       "id": "night-sky",
-      "rev": 2,
+      "rev": 3,
       "title": "Night sky: satellites (evening)",
       "args": [
         "warrior",
         "--",
         "--timeofday=evening",
+        "--disable-real-weather-fetch",
+        "--metar=KEZM 011200Z 00000KT 10SM CLR 20/10 A3000",
         "--prop:bool:/environment/mga-satellites/announce=true"
       ],
       "look": [
-        "Starts after sunset (dark blue sky, first stars)",
+        "Starts after sunset under a clear sky (dark blue, first stars)",
         "A tip says how many satellites loaded (needs the internet at launch)",
-        "Any satellite that comes into view gets a tip with where to look; none in 2 minutes can be normal",
-        "Winds aloft: nothing to check here"
+        "When a tip names one, look that way: a small point a little brighter than the stars, moving slowly. Press V for the outside view if the roof is in the way",
+        "None named in 2 minutes can be normal"
       ],
       "from": "PR #23"
     },
@@ -201,33 +204,33 @@
       "from": "career mode"
     },
     {
-      "id": "carrier-launch",
+      "id": "fleet-detail",
       "rev": 1,
-      "title": "Fury catapult launch off the Nimitz",
+      "title": "Worn, detailed Archer (fleet detail)",
       "args": [
-        "carrier",
-        "fury"
+        "archer",
+        "--fps"
       ],
       "look": [
-        "Starts on catapult 1 with the launch bar on the shuttle",
-        "Flaps down, full power, then hold C: the shooter's message ends with \"Launch trim set: retrim in the climb\"",
-        "Hands off the stick, the jet leaves the bow nose up about 10 to 15 degrees and climbs, not into the sea"
+        "Outside view (V): soot from the exhaust under the cowl, oil streaks on the belly, scuffs on the right wing walk and step, chipped leading edges",
+        "Note the frame rate at KEZM in daylight; about the same as the frame-rate check is a pass",
+        "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)"
       ],
-      "from": "PR carrier-launch-trim-f22"
+      "from": "fleet detail (aircraft/fleet-detail)"
     },
     {
-      "id": "f22-carrier-start",
+      "id": "wildlife",
       "rev": 1,
-      "title": "F-22 starts on the Nimitz's deck",
-      "args": [
-        "f22-cosmic",
-        "--carrier=USS Nimitz"
-      ],
+      "title": "Birds where they live",
+      "args": ["warrior", "--", "--timeofday=noon"],
       "look": [
-        "The F-22 sits on top of the deck with its wheels down, not inside the hull",
-        "If the ship loads slowly, a message says it is placing you on the deck again, and you end up on the deck"
+        "A Wildlife menu is in the menu bar; Wildlife settings shows the sliders and counts",
+        "Fly low over Eastman town: the sparrow count goes up; over the pines it drops to 0",
+        "Small flocks of sparrows low over town, flying in the wind (they are small: look close)",
+        "No midge swarms or splats on a December day: right for the season",
+        "Frame rate about the same as in the frame-rate check"
       ],
-      "from": "PR carrier-launch-trim-f22"
+      "from": "wildlife add-on"
     }
   ]
 }

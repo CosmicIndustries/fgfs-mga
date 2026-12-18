@@ -11,8 +11,8 @@ OUT/fgdata-version matches FG_ROOT/version (--no-sky or SKY=0 in the config leav
  - Shaders/skydome-ALS.frag: from above the haze layer, the ground past the drawn terrain shows through
    the haze (aerial perspective, clearer looking down, hazier toward the horizon) instead of one flat
    haze colour, with the same thin-air scaling.
- - New: satellites (mga-satellites.nas, satellites.py): Effects/mga-satellite*.eff, Shaders/mga-satellite.*,
-   Models/mga-satellite/dot-N.xml (one per drawn point, each reading its own slot's properties).
+ - New: satellites (mga-satellites.nas, satellites.py): Models/mga-satellite/dot.ac (glowing materials, one per
+   brightness step) and Models/mga-satellite/dot-N.xml (one per drawn point, each reading its own slot's properties).
  - New: the Earth below you above 190,000 ft (mga-globe.nas): Models/mga-globe/ is FlightGear's own Earthview
    globe (tiles and textures linked from FG_ROOT) with Effects/mga-planet.eff, a copy of Effects/planet.eff
    whose haze reads /environment/mga-globe/visibility-m instead of the weather's ground visibility.
@@ -172,82 +172,31 @@ SAT_SLOTS, SAT_LEVELS = 24, 8      # mga-satellites.nas: max-shown <= SAT_SLOTS,
 
 
 def satellite_files():
-    """A satellite is a point: an unlit octahedron a few pixels across on the line of sight, drawn with
-    additive blending after the scene, no fog and no depth write (clouds and terrain in front hide it).
-    Brightness comes in SAT_LEVELS steps (an effect each), picked by slot[N]/level (0 = hidden)."""
+    """A satellite is a point: a glowing octahedron a few pixels across on the line of sight (clouds and terrain
+    in front hide it). Brightness comes in SAT_LEVELS steps (a glowing material each), picked by slot[N]/level
+    (0 = hidden)."""
     files = {}
-    files["Shaders/mga-satellite.vert"] = ("#version 120\n// fgfs-mga sky: satellite point\n"
-                                           "void main()\n{\n  gl_Position = ftransform();\n}\n")
-    files["Shaders/mga-satellite.frag"] = ("#version 120\n// fgfs-mga sky: satellite point; sunlight off a "
-                                           "spacecraft is white\nuniform float brightness;\n"
-                                           "void main()\n{\n  gl_FragColor = vec4(vec3(brightness), 1.0);\n}\n")
-    files["Effects/mga-satellite.eff"] = """<?xml version="1.0" encoding="utf-8"?>
-<!-- fgfs-mga sky: satellite point (mga-satellites.nas). Additive, no fog, no depth write. -->
-<PropertyList>
-  <name>Effects/mga-satellite</name>
-  <parameters>
-    <brightness type="float">1.0</brightness>
-  </parameters>
-  <technique n="1">
-    <predicate>
-      <or>
-        <less-equal><value type="float">2.0</value><glversion/></less-equal>
-        <and>
-          <extension-supported>GL_ARB_shader_objects</extension-supported>
-          <extension-supported>GL_ARB_vertex_shader</extension-supported>
-          <extension-supported>GL_ARB_fragment_shader</extension-supported>
-        </and>
-      </or>
-    </predicate>
-    <pass>
-      <lighting>false</lighting>
-      <cull-face>off</cull-face>
-      <blend>
-        <active>true</active>
-        <source>one</source>
-        <destination>one</destination>
-      </blend>
-      <depth>
-        <write-mask>false</write-mask>
-      </depth>
-      <render-bin>
-        <bin-number>111</bin-number>
-        <bin-name>DepthSortedBin</bin-name>
-      </render-bin>
-      <program>
-        <vertex-shader>Shaders/mga-satellite.vert</vertex-shader>
-        <fragment-shader>Shaders/mga-satellite.frag</fragment-shader>
-      </program>
-      <uniform>
-        <name>brightness</name>
-        <type>float</type>
-        <value><use>brightness</use></value>
-      </uniform>
-    </pass>
-  </technique>
-</PropertyList>
-"""
-    for lv in range(1, SAT_LEVELS + 1):
-        files["Effects/mga-satellite-%d.eff" % lv] = (
-            '<?xml version="1.0" encoding="utf-8"?>\n<PropertyList>\n  <name>Effects/mga-satellite-%d</name>\n'
-            '  <inherits-from>Effects/mga-satellite</inherits-from>\n  <parameters>\n'
-            '    <brightness type="float">%.4f</brightness>\n  </parameters>\n</PropertyList>\n' % (lv, lv / SAT_LEVELS))
+    # 2026-12-17: no effects or shaders of our own here. FlightGear (2024.1.7) looks up effects and models by
+    # name only in its own data, not in this --data overlay ("couldn't find base effect ... mga-satellite-1",
+    # "add_model: unable to find model"), so no point was ever drawn. Each brightness step is now an .ac
+    # material that only glows (emission; no diffuse or ambient), which the standard model effect draws, and
+    # mga-satellites.nas loads the models by full path.
     v = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
     faces = [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)]
     obj = []
     for lv in range(1, SAT_LEVELS + 1):
         obj.append('OBJECT poly\nname "lvl%d"\nnumvert 6\n' % lv + "".join("%d %d %d\n" % x for x in v)
-                   + "numsurf 8\n" + "".join("SURF 0x10\nmat 0\nrefs 3\n%d 0 0\n%d 0 0\n%d 0 0\n" % f for f in faces)
+                   + "numsurf 8\n" + "".join("SURF 0x10\nmat %d\nrefs 3\n%d 0 0\n%d 0 0\n%d 0 0\n" % ((lv - 1,) + f) for f in faces)
                    + "kids 0\n")
-    files["Models/mga-satellite/dot.ac"] = ('AC3Db\nMATERIAL "dot" rgb 1 1 1  amb 1 1 1  emis 1 1 1  spec 0 0 0  shi 0  trans 0\n'
-                                            "OBJECT world\nkids %d\n" % SAT_LEVELS + "".join(obj))
+    mats = "".join('MATERIAL "dot%d" rgb 0 0 0  amb 0 0 0  emis %.4f %.4f %.4f  spec 0 0 0  shi 0  trans 0\n'
+                   % ((lv,) + (lv / SAT_LEVELS,) * 3) for lv in range(1, SAT_LEVELS + 1))
+    files["Models/mga-satellite/dot.ac"] = ("AC3Db\n" + mats + "OBJECT world\nkids %d\n" % SAT_LEVELS + "".join(obj))
     for n in range(SAT_SLOTS):
         base = "/environment/mga-satellites/slot[%d]" % n
         anims = "".join(
-            "  <effect>\n    <inherits-from>Effects/mga-satellite-%d</inherits-from>\n    <object-name>lvl%d</object-name>\n  </effect>\n"
             "  <animation>\n    <type>select</type>\n    <object-name>lvl%d</object-name>\n    <condition>\n"
             "      <equals><property>%s/level</property><value>%d</value></equals>\n    </condition>\n  </animation>\n"
-            % (lv, lv, lv, base, lv) for lv in range(1, SAT_LEVELS + 1))
+            % (lv, base, lv) for lv in range(1, SAT_LEVELS + 1))
         files["Models/mga-satellite/dot-%d.xml" % n] = (
             '<?xml version="1.0"?>\n<!-- fgfs-mga sky: satellite point %d (mga-satellites.nas) -->\n<PropertyList>\n'
             "  <path>dot.ac</path>\n%s  <animation>\n    <type>scale</type>\n    <property>%s/scale</property>\n"
