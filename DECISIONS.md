@@ -1,5 +1,7 @@
 # Decisions
 
+## 2026-12-17: launch trim set by the jet, and a start check instead of changing FlightGear's carrier code
+"Fly the plane not the ship": the catapult fix is in each jet (nose-up launch trim, as a crew sets for the shot), not in the ship or the catapult force. The below-deck start is FlightGear's own 60 s give-up; rather than patching FlightGear, the launcher's live-carrier add-on asks FlightGear to place the aircraft again when a deck start comes up below the deck. It looks once per start and never acts once the aircraft has been seen on the deck, so a crash into the sea after launch stays a crash ("its right to punish me"). Rejected: raising the aircraft's start height in the F-22 (it starts on the deck already; the deck height comes from the ship), and waiting longer in FlightGear (needs a rebuild on the board).
 ## 2026-12-18: career money is game money; the flying stays the sim
 Career mode pays and bills in made-up dollars set in one file the user can copy and change (`career-rates.xml`), so it moves you toward the hangar in a week of lessons rather than mirroring real wages. What is real is kept real: pay comes from the existing ACS-graded lessons, rental is a Hobbs meter billed in tenths like a school's, and the Bigfoot photo is judged from the actual view (position, attitude, view offsets, zoom, terrain in the way), so getting the shot means flying low and slow, not a magic button. Nothing in the add-on changes an aircraft or FlightGear's world. Dogfights and competitions come next, built on the same ledger.
 

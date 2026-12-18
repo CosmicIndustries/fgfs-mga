@@ -228,9 +228,28 @@ def install(repo, dry):
                         dirs_exist_ok=True, symlinks=True)
         return "refreshed the Archer/Arrow glass panel files (backup: %s)" % bk
 
+    def carrier_jets():
+        # cp -rn (the next-gen README's install) never replaces a file, so the carrier jets need a refresh
+        # here to get their fixes (Dec 17: launch trim for the catapult shot).
+        done = []
+        for j in ("Cosmic-FAXX", "Cosmic-Vectis", "Cosmic-YFQ42", "Cosmic-YFQ44"):
+            dst = os.path.join(AIRCRAFT, j)
+            if not os.path.isdir(dst):
+                continue
+            if dry:
+                done.append(j)
+                continue
+            bk = backup_once(dst)
+            shutil.copytree(os.path.join(repo, "aircraft/next-gen/built", j), dst, dirs_exist_ok=True, symlinks=True)
+            done.append("%s (backup: %s)" % (j, bk))
+        if not done:
+            raise Stop("no carrier jets installed in ~/.fgfs/Aircraft; skipped")
+        return ("[dry-run] would back up and refresh: " if dry else "refreshed: ") + ", ".join(done)
+
     step("2. launcher, tools and add-ons (install.sh)", lambda: sh("bash", "install.sh", *(["--dry-run"] if dry else [])))
     step("3. Seminole: MGA files and the two-engine strip", seneca)
     step("4. PA28 glass panel files", glass)
+    step("4b. carrier jets (F/A-XX, Vectis, YFQ-42, Fury)", carrier_jets)
     if not dry:
         step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
         step("6. Cabri G2 on the R22", lambda: sh("bash", "aircraft/cabri-g2/install-cabri.sh"))
