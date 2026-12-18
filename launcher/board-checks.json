@@ -48,7 +48,7 @@
     },
     {
       "id": "cabri",
-      "rev": 2,
+      "rev": 3,
       "title": "Cabri G2 hover (you watch, no flying)",
       "args": [
         "cabri",
@@ -56,9 +56,10 @@
         "--telnet=5502"
       ],
       "look": [
-        "Hands off the controls: a helper starts the engine, lifts off and lands by itself",
+        "Hands off the controls: on-screen lines say what the helper does (engine start, collective up, lift-off)",
         "After about 2 minutes this window shows a line starting PASS or PROBLEM",
-        "PASS means the nose swung left with the pedals centred (the real Cabri needs right pedal)"
+        "PASS means the nose swung left with the pedals centred (the real Cabri needs right pedal)",
+        "No warning about weight over 1,370 lb (that was the R22's limit)"
       ],
       "from": "PR #22",
       "watch": [
@@ -107,19 +108,21 @@
     },
     {
       "id": "night-sky",
-      "rev": 2,
+      "rev": 3,
       "title": "Night sky: satellites (evening)",
       "args": [
         "warrior",
         "--",
         "--timeofday=evening",
+        "--disable-real-weather-fetch",
+        "--metar=KEZM 011200Z 00000KT 10SM CLR 20/10 A3000",
         "--prop:bool:/environment/mga-satellites/announce=true"
       ],
       "look": [
-        "Starts after sunset (dark blue sky, first stars)",
+        "Starts after sunset under a clear sky (dark blue, first stars)",
         "A tip says how many satellites loaded (needs the internet at launch)",
-        "Any satellite that comes into view gets a tip with where to look; none in 2 minutes can be normal",
-        "Winds aloft: nothing to check here"
+        "When a tip names one, look that way: a small point a little brighter than the stars, moving slowly. Press V for the outside view if the roof is in the way",
+        "None named in 2 minutes can be normal"
       ],
       "from": "PR #23"
     },
