@@ -1,6 +1,7 @@
 # Cosmic Industries fleet round 3 (2026-12-05): starts the FG1000 on the glass panel bezels of MGA's Arrow and
 # Seminole (G500 stand-in: PFD on device 1) and Archer (G1000: PFD on device 1, MFD on device 2).
 # 2026-12-17: the Seminole G1000 NXi variant (PA44-180-nxi) gets PFD and MFD with a two-engine strip.
+# 2026-12-17: /cosmic/glass/nxi adds the G1000 NXi features in CosmicNXi.nas (Archer TX, trainer, Seminole NXi).
 # Loaded from the aircraft's -set.xml, because FlightGear only runs <nasal> of the top-level model XML, not
 # of sub-models. The set file says whether there is an MFD with /cosmic/glass/mfd. The screens are on
 # whenever the sim runs (no avionics-bus model). Reports /cosmic/glass/status = "ok" or the error.
@@ -69,6 +70,26 @@ call(func {
         sys.addMFD(2, cosmic_g1000_canvas("MFD Canvas"));
         sys.display(2);
         sys.show(2);
+    }
+    # G1000 NXi features (2026-12-17): the NXi's Map/HSI softkey (HSI map), runway distance remaining and the
+    # COM station name on the PFD (CosmicNXi.nas). On for /cosmic/glass/nxi; when a set file doesn't say, every
+    # PFD-and-MFD G1000 (Archer TX, trainer, Seminole NXi) gets it and the PFD-only G500 stand-ins don't.
+    var nxi = getprop("/cosmic/glass/nxi");
+    if (nxi == nil) nxi = getprop("/cosmic/glass/mfd");
+    var nxi_file = getprop("/sim/aircraft-dir") ~ "/Models/Cosmic-G500/CosmicNXi.nas";
+    if (nxi and io.stat(nxi_file) == nil) {
+        # Same lesson as the publisher above: a missing file must not cost the screens; they stay plain G1000.
+        setprop("/cosmic/nxi/status", "missing: CosmicNXi.nas");
+        print("Cosmic glass: ", nxi_file, " missing; G1000 without the NXi features");
+    } elsif (nxi) {
+        call(func {
+            io.load_nasal(nxi_file, "fg1000");
+            fg1000.CosmicNXi.attach(sys.getDisplay(1));
+        }, nil, nil, nil, var nxi_err = []);
+        if (size(nxi_err)) {
+            setprop("/cosmic/nxi/status", "error: " ~ nxi_err[0]);
+            print("Cosmic glass: NXi features failed: " ~ nxi_err[0]);
+        }
     }
 }, nil, nil, nil, cosmic_glass_err);
 if (size(cosmic_glass_err)) {

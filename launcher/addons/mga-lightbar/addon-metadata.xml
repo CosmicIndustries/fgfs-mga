@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-lightbar: swath guidance lightbar for ag flying (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-lightbar</identifier>
+        <name type="string">MGA ag swath guidance lightbar</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">GPS swath guidance for spray runs: mark A and B, then fly parallel swaths on the lightbar.</short-description>
+        <long-description type="string">A head-up lightbar like the GPS guidance units ag aircraft carry (Satloc, AgNav and others do this job; this is an independent, generic design with no code or artwork from them). Mark A at the start of the first pass and B at its end; the bar then steers you onto each next swath, one swath width apart, and counts swaths back to back. It shows cross-track error, swath number, swath width and whether the spray is on. Opens by itself in the Air Tractors, Ag-Cat and Dromader.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">agriculture</tag>
+            <tag type="string">training</tag>
+        </tags>
+    </addon>
+</PropertyList>

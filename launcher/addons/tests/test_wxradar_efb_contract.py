@@ -51,7 +51,7 @@ class ReadOnly(unittest.TestCase):
 class Keys(unittest.TestCase):
     def test_keys_are_free_and_distinct(self):
         used = {}
-        for addon in ("mga-checklist", "mga-wxradar", "mga-efb"):
+        for addon in ("mga-checklist", "mga-wxradar", "mga-efb", "mga-lightbar", "mga-gtn"):
             text = (ADDONS / addon / "addon-config.xml").read_text()
             for key in re.findall(r"<name>Ctrl-([A-Z])</name>", text):
                 self.assertNotIn(key, FG_CTRL_KEYS, f"{addon} takes FlightGear's own Ctrl-{key}")
@@ -96,10 +96,12 @@ class Installed(unittest.TestCase):
     def test_installer_and_default_list_carry_both(self):
         install = (REPO / "install.sh").read_text()
         launcher = (REPO / "launcher/src/fgfs-mga").read_text()
-        self.assertIn("for addon in mga-wxradar mga-efb; do", install)
+        self.assertIn("for addon in mga-wxradar mga-efb mga-gtn mga-lightbar; do", install)
         default = re.search(r'^ADDONS="([^"]*)"', launcher, re.M).group(1).split()
         self.assertIn("mga-wxradar", default)
         self.assertIn("mga-efb", default)
+        self.assertIn("mga-gtn", default)
+        self.assertIn("mga-lightbar", default)
 
 
 if __name__ == "__main__":
