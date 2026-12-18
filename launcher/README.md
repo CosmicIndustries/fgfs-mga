@@ -154,6 +154,10 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
 (`warrior-pattern`, `straight-and-level`, or your own). `mga-lessons` is in the default add-on list.
 See `addons/mga-lessons/README.md`.
 
+`fgfs-mga --career` turns on career mode from the `mga-career` add-on (pay for graded lessons, rental
+by the Hobbs, savings for a hangar and a house at your home field), and `--bigfoot` starts the
+Bigfoot photo hunt (Ctrl-Q career window, Ctrl-O photo). See `addons/mga-career/README.md`.
+
 ## 1.4.0 (Dec 17): sound test, Demos page and Test sound button
 
 - `fgfs-mga sound-test` plays a short chime (left, right, then both) on the output a flight uses, with the same routing past a virtual-surround sink, frozen-output reset and codec unmute, then says which output it played on and whether that output is muted or very quiet. `-n` shows what it would do. If the chime plays and the sim is silent, try `fgfs-mga aeonwave-test`.

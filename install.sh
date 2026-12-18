@@ -244,6 +244,18 @@ while IFS= read -r f; do
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/$sub"
 done < <(find "$HERE/launcher/addons/mga-lessons" -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
 
+say "== airport data (KEZM taxiways, ramp spots, real tower and ground frequencies; fgfs-mga --ramp)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/world/airports/scenery/}"
+  place_or_die "$f" "$HOME/.fgfs/fgfs-mga-scenery/$sub"
+done < <(find "$HERE/world/airports/scenery" -type f | sort)
+
+say "== career mode add-on (Career menu, Ctrl-Q window, Ctrl-O mission photo)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/launcher/addons/mga-career/}"
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-career/$sub"
+done < <(find "$HERE/launcher/addons/mga-career" -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
+
 say "== ROCK 5B performance profiles (yours are kept if you have them)"
 for f in "$HERE"/launcher/config/flightgear-rock5b/*; do
   d="$HOME/.config/flightgear-rock5b/${f##*/}"
