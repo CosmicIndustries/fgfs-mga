@@ -1,0 +1,803 @@
+# mga-wildlife manager: birds and bug swarms around your aircraft (fgfs-mga, GPL-2.0-or-later), 2026-12-17.
+# Loaded into namespace mgaWildlife after kernel.nas and activity.nas.
+#
+# What it does each frame:
+#  - keeps a small population of house sparrows, midge swarms and hawker dragonflies near the
+#    aircraft, spawned where the scenery and the time, weather and season suit each animal
+#    (activity.nas), up to the density sliders;
+#  - moves them with the ambient flock kernel (kernel.nas = aircraft/wildlife/ambient.py): bounded
+#    acceleration, airspeed and turn rate, air-relative flight in the real wind, position integrated
+#    from velocity (no teleporting, no paths);
+#  - flaps their wings (sparrows flap-bound; dragonflies 36 Hz four-wing), banks them into turns;
+#  - finds aircraft contacts with a swept-sphere test (impact.py) and publishes each one under
+#    /sim/mga-wildlife/strike and /sim/mga-wildlife/insects for the strike package to use;
+#  - puts insect splats on the windshield (splats.nas).
+# It changes nothing of the aircraft, its FDM, or FlightGear's world. Strike damage is not here.
+#
+# Rendering: FlightGear's /models/model[] placement manager, one pre-made slot model per animal
+# (Models/slots), loaded once and hidden when unused.
+
+var ROOT = "/sim/mga-wildlife";
+var FT = 0.3048;
+var R_EARTH = 6378137.0;
+
+# ---- Species values for the ambient layer -------------------------------------------------------
+# ENGINEERING ESTIMATES for ambient visuals and contacts, NOT species-profile data: the profile
+# registry (aircraft/wildlife/species-profiles.json) deliberately has no flight envelope for either
+# species, and these do not fill it. Masses are the profile's measured means where it has one.
+var SPECIES = {
+    "sparrow": {
+        limits: kernel.Limits(13.0, 8.0, 200.0, 25.0),
+        config: kernel.FlockConfig(12.0, 1.2, 1.6, 0.8, 0.45),
+        mass_kg: 0.0246,          # measured takeoff-trial mean (species-profiles.json)
+        cruise_mps: 9.0,          # estimate
+        agl: [2.0, 25.0],         # keeps low between cover (estimate)
+        alert_m: 40.0,            # starts escaping an approaching aircraft inside this (estimate)
+        radius_m: 0.08,
+        flap_hz: 22.4,            # measured at takeoff; reused for flapping bursts (estimate)
+        flap_s: 0.30, bound_s: 0.15,   # flap-bounding cycle (estimate)
+    },
+    "dragonfly": {
+        limits: kernel.Limits(9.0, 15.0, 360.0, 30.0),
+        config: kernel.FlockConfig(6.0, 1.5, 1.6, 0.0, 0.0),   # no flocking: each hunts alone
+        mass_kg: 0.0008,          # estimate
+        cruise_mps: 4.0,
+        agl: [1.0, 12.0],
+        alert_m: 4.0,
+        radius_m: 0.04,
+        flap_hz: 36.0,            # Norberg hovering input (species-profiles.json)
+    },
+    "swarm": {
+        # One agent per swarm centre: midges hold station over a marker and drift in wind.
+        limits: kernel.Limits(1.5, 1.0, 90.0, 0.0),
+        config: kernel.FlockConfig(1.0, 0.5, 0.0, 0.0, 0.0),
+        mass_kg: 0.001,
+        cruise_mps: 0.0,
+        agl: [1.0, 8.0],
+        alert_m: 0,
+        radius_m: 1.5,
+    },
+};
+var BUDGET = kernel.Budget();
+var SLOT_COUNT = {"sparrow": 40, "dragonfly": 8, "swarm": 10};   # = tools/build_models.py SLOTS
+var SPAWN_ABOVE_AGL_M = 800;    # above this you can't see a 0.16 m bird; nothing is kept
+
+# ---- Real populations --------------------------------------------------------------------------------
+# Animals live at fixed places in the world, at the density their habitat holds, whether or not you
+# fly past. The world is cut into 250 m cells; each cell has fixed candidate sites (a flock's home, a
+# swarm's marker, a dragonfly's beat) drawn from a seed made from the cell's position, so the same
+# flock is in the same place every time you come back. A site is occupied when its fixed draw is under
+# (habitat density x cell area / group size) x activity now x the slider. Sites near you are flown;
+# the rest exist only as their cell's numbers.
+#
+# Densities, animals per km2 at full activity:
+#  - House sparrow, DERIVED: the Virginia Bird Atlas (2nd atlas, abundance models from point counts)
+#    estimates 256,000 breeding house sparrows in Virginia (95% interval 190,000-345,000), about
+#    2.5 per km2 over the state. House sparrows live with people: the split below puts them in built
+#    land and farmland (ENGINEERING ESTIMATE of the split) and adds back up to the atlas total with
+#    Virginia's land cover (about 9% developed, 26% farm). Georgia's statewide number is not used.
+#  - Midge swarms and dragonflies: ENGINEERING ESTIMATES (no area census found for either).
+var CELL_M = 250.0;
+var DENSITY_KM2 = {
+    "sparrow":   { built: 20, open: 2.0, scrub: 0.5, wet: 0.2, forest: 0.0, water: 0, barren: 0, unknown: 2.0 },
+    "swarm":     { built: 4,  open: 20,  scrub: 10,  wet: 50,  forest: 8,   water: 25, barren: 0, unknown: 10 },
+    "dragonfly": { built: 5,  open: 20,  scrub: 10,  wet: 100, forest: 5,   water: 80, barren: 0, unknown: 10 },
+};
+var GROUP_SIZE = { "sparrow": 6.0, "swarm": 1.0, "dragonfly": 1.0 };   # mean birds a flock (estimate)
+var SITES_PER_CELL = { "sparrow": 2, "swarm": 4, "dragonfly": 8 };
+# How far out animals are flown (the rest stay as numbers). A sparrow is about a pixel at 400 m.
+var LOAD_M = { "sparrow": 700, "swarm": 300, "dragonfly": 200 };
+var UNLOAD_M = { "sparrow": 900, "swarm": 450, "dragonfly": 320 };
+var KINDS = ["sparrow", "swarm", "dragonfly"];
+
+# ---- state ----------------------------------------------------------------------------------------
+var anchor = nil;        # geo.Coord of the local frame origin
+var agents = [];         # kernel agents
+var info = {};           # id -> {kind, slot, group, home, ground_m, ...}
+var groups = {};         # group id -> {kind, home, heading, ground_m, next_ground}
+var slot_used = {"sparrow": {}, "dragonfly": {}, "swarm": {}};
+var slot_loaded = {"sparrow": {}, "dragonfly": {}, "swarm": {}};
+var next_id = 0;
+var t_spawn = 0;
+var timer = nil;
+var basePath = "";
+var rng_state = 20261217;
+var last_ac = nil;
+
+var rand = func {
+    # Deterministic LCG so a scenario seed reproduces (rand() would not).
+    rng_state = math.mod(rng_state * 1103515245 + 12345, 2147483648);
+    return rng_state / 2147483648.0;
+};
+var uniform = func(a, b) { a + (b - a) * rand() };
+
+var p = func(path, default) {
+    var v = getprop(ROOT ~ "/" ~ path);
+    return v == nil ? default : v;
+};
+
+# ---- local frame ---------------------------------------------------------------------------------
+var to_local = func(lat, lon, alt_m) {
+    var dy = (lat - anchor.lat()) * D2R * R_EARTH;
+    var dx = (lon - anchor.lon()) * D2R * R_EARTH * math.cos(anchor.lat() * D2R);
+    return [dx, dy, alt_m];
+};
+var to_geo = func(v) {
+    var lat = anchor.lat() + v[1] / R_EARTH * R2D;
+    var lon = anchor.lon() + v[0] / (R_EARTH * math.cos(anchor.lat() * D2R)) * R2D;
+    return [lat, lon, v[2]];
+};
+var aircraft_state = func {
+    var lat = getprop("/position/latitude-deg");
+    var lon = getprop("/position/longitude-deg");
+    var alt = getprop("/position/altitude-ft") * FT;
+    if (anchor == nil) anchor = geo.Coord.new().set_latlon(lat, lon, alt);
+    var pos = to_local(lat, lon, alt);
+    var vel = [(getprop("/velocities/speed-east-fps") or 0) * FT,
+               (getprop("/velocities/speed-north-fps") or 0) * FT,
+               -(getprop("/velocities/speed-down-fps") or 0) * FT];
+    var agl = (getprop("/position/altitude-agl-ft") or 0) * FT;
+    return { pos: pos, vel: vel, agl: agl, lat: lat, lon: lon,
+             hdg: getprop("/orientation/heading-deg") or 0,
+             pitch: getprop("/orientation/pitch-deg") or 0,
+             roll: getprop("/orientation/roll-deg") or 0 };
+};
+# Re-centre the frame when the aircraft is 4 km from it, moving every agent with it.
+var maybe_reanchor = func(ac) {
+    var d = math.sqrt(ac.pos[0] * ac.pos[0] + ac.pos[1] * ac.pos[1]);
+    if (d < 4000) return ac;
+    var old = anchor;
+    var shift = [ac.pos[0], ac.pos[1], 0];
+    anchor = geo.Coord.new().set_latlon(ac.lat, ac.lon, ac.pos[2]);
+    forindex (var i; agents) agents[i].pos = kernel.v_sub(agents[i].pos, shift);
+    foreach (var g; keys(groups)) groups[g].home = kernel.v_sub(groups[g].home, shift);
+    ac.pos = kernel.v_sub(ac.pos, shift);
+    return ac;
+};
+var wind_vector = func {
+    # FlightGear gives the direction the wind comes FROM; the air moves the other way.
+    return [-(getprop("/environment/wind-from-east-fps") or 0) * FT,
+            -(getprop("/environment/wind-from-north-fps") or 0) * FT,
+             (getprop("/environment/wind-from-down-fps") or 0) * FT];
+};
+var ground_and_material = func(v) {
+    var g = to_geo(v);
+    var info = geodinfo(g[0], g[1]);
+    if (info == nil) return nil;
+    var mat = "";
+    if (info[1] != nil and info[1].names != nil and size(info[1].names)) mat = info[1].names[0];
+    return [info[0], mat];
+};
+
+# ---- slots (one model per animal, loaded once) -----------------------------------------------------
+var slot_root = func(kind, i) { ROOT ~ "/slot/" ~ kind ~ "[" ~ i ~ "]" };
+var take_slot = func(kind) {
+    var max = SLOT_COUNT[kind];
+    for (var i = 0; i < max; i += 1) {
+        if (contains(slot_used[kind], i)) continue;
+        slot_used[kind][i] = 1;
+        if (!contains(slot_loaded[kind], i)) {
+            var s = slot_root(kind, i);
+            setprop(s ~ "/visible", 0);
+            var models = props.globals.getNode("/models", 1);
+            var j = 0;
+            while (models.getChild("model", j, 0) != nil) j += 1;
+            var m = models.getChild("model", j, 1);
+            m.getNode("path", 1).setValue(basePath ~ "/Models/slots/" ~ kind ~ "-" ~ sprintf("%02d", i) ~ ".xml");
+            foreach (var k; ["latitude-deg", "longitude-deg", "elevation-ft", "heading-deg", "pitch-deg", "roll-deg"]) {
+                setprop(s ~ "/" ~ k, 0);
+                m.getNode(k ~ "-prop", 1).setValue(s ~ "/" ~ k);
+            }
+            m.getNode("load", 1).remove();
+            slot_loaded[kind][i] = 1;
+        }
+        return i;
+    }
+    return nil;
+};
+var free_slot = func(kind, i) {
+    if (i == nil) return;
+    setprop(slot_root(kind, i) ~ "/visible", 0);
+    delete(slot_used[kind], i);
+};
+
+# ---- spawning ---------------------------------------------------------------------------------------
+var add_agent = func(kind, group, pos, vel) {
+    var slot = take_slot(kind);
+    if (slot == nil) return nil;
+    var sp = SPECIES[kind];
+    next_id += 1;
+    var id = sprintf("%s-%06d", kind, next_id);
+    # Energy for about two hours of flight: an ambient agent is never depleted in a session.
+    var a = kernel.Agent(id, kind, pos, vel, sp.mass_kg, (sp.limits.cruise_power_w_per_kg + 1) * sp.mass_kg * 7200);
+    append(agents, a);
+    info[id] = { kind: kind, slot: slot, group: group, phase: rand(), hdg: 0, bank: 0,
+                 insects: 0, radius: sp.radius_m, escaping: 0, k_step: -1, corr: [0, 0, 0],
+                 ground_m: groups[group].ground_m };
+    return id;
+};
+var new_group = func(kind, home, ground_m) {
+    next_id += 1;
+    var gid = kind ~ "-g" ~ next_id;
+    groups[gid] = { kind: kind, home: home, heading: uniform(0, 360), ground_m: ground_m,
+                    next_ground: 0, demo: 0 };
+    return gid;
+};
+var count = func(kind) {
+    var n = 0;
+    foreach (var a; agents) if (a.active and info[a.id].kind == kind) n += 1;
+    return n;
+};
+var env = func(ac) {
+    var sun_el = 90 - (getprop("/sim/time/sun-angle-rad") or 0) * R2D;
+    var w = wind_vector();
+    return {
+        sun_el: sun_el,
+        wind: math.sqrt(w[0] * w[0] + w[1] * w[1]),
+        rain: getprop("/environment/rain-norm") or 0,
+        temp: getprop("/environment/temperature-degc") or 15,
+        month: getprop("/sim/time/utc/month") or 6,
+    };
+};
+
+# Seeded draws for a cell: the same cell always gives the same numbers.
+var cell_rng = func(i, j, salt) {
+    var st = math.mod(math.abs(i * 73856093 + j * 19349663 + salt * 83492791), 2147483647) + 1;
+    return func { st = math.mod(st * 48271, 2147483647); return st / 2147483647.0; };
+};
+var M_PER_DEG = 111320.0;
+var cell_of = func(lat, lon) {
+    var lat0 = math.floor(lat);                     # fixed per degree band, so cells never move
+    var kx = M_PER_DEG * math.cos(lat0 * D2R);
+    return [math.floor(lat * M_PER_DEG / CELL_M), math.floor(lon * kx / CELL_M), lat0];
+};
+var cells = {};      # "i,j" -> { sites: { kind: [site...] } }
+var sites_live = {}; # site id -> group id
+var make_cell = func(i, j, lat0) {
+    var kx = M_PER_DEG * math.cos(lat0 * D2R);
+    var c = { i: i, j: j, sites: {} };
+    var salt = 1;
+    foreach (var kind; KINDS) {
+        var r = cell_rng(i, j, salt);
+        salt += 1;
+        var list = [];
+        for (var k = 0; k < SITES_PER_CELL[kind]; k += 1) {
+            var lat = (i + r()) * CELL_M / M_PER_DEG;
+            var lon = (j + r()) * CELL_M / kx;
+            append(list, { id: kind ~ ":" ~ i ~ ":" ~ j ~ ":" ~ k, kind: kind, lat: lat, lon: lon,
+                           u: r(), size_u: r(), h_u: r(), cls: nil, ground: 0 });
+        }
+        c.sites[kind] = list;
+    }
+    return c;
+};
+# Expected chance that a site is occupied at full activity, from its habitat.
+var site_p = func(site) {
+    var d = DENSITY_KM2[site.kind][site.cls];
+    var per_cell = d * CELL_M * CELL_M / 1e6 / GROUP_SIZE[site.kind];
+    return per_cell / SITES_PER_CELL[site.kind];
+};
+var geodinfo_budget = 0;
+var unknown_seen = {};
+var site_ready = func(site) {
+    if (site.cls != nil) return 1;
+    if (geodinfo_budget <= 0) return 0;
+    geodinfo_budget -= 1;
+    var gi = geodinfo(site.lat, site.lon);
+    if (gi == nil) return 0;                     # scenery not loaded yet; try again later
+    var mat = (gi[1] != nil and gi[1].names != nil and size(gi[1].names)) ? gi[1].names[0] : "";
+    site.cls = activity.habitat_class(mat);
+    if (site.cls == "unknown" and !contains(unknown_seen, mat)) {
+        unknown_seen[mat] = 1;
+        logprint(LOG_INFO, "mga-wildlife: scenery material '" ~ mat ~ "' has no habitat class (counts as average)");
+    }
+    site.ground = gi[0];
+    return 1;
+};
+
+var start_site = func(site, ac) {
+    var pos = to_local(site.lat, site.lon, 0);
+    var kind = site.kind;
+    var sp = SPECIES[kind];
+    if (kind == "sparrow") {
+        # Flock size: 2 to 12 (house sparrows feed and travel in small groups; estimate), mean about 6.
+        var n = 2 + int(site.size_u * 11);
+        var home = [pos[0], pos[1], site.ground + 3 + site.h_u * 12];
+        var gid = new_group("sparrow", home, site.ground);
+        var hd = groups[gid].heading * D2R;
+        var placed = 0;
+        for (var k = 0; k < n; k += 1)
+            if (add_agent("sparrow", gid, [home[0] + uniform(-6, 6), home[1] + uniform(-6, 6), home[2] + uniform(-2, 2)],
+                          [sp.cruise_mps * math.sin(hd), sp.cruise_mps * math.cos(hd), 0]) != nil) placed += 1;
+        if (!placed) { delete(groups, gid); return nil; }
+        return gid;
+    } elsif (kind == "swarm") {
+        var id = place_swarm_local([pos[0], pos[1], site.ground + 1.5 + site.h_u * 4.5], site.ground,
+                                   1.0 + site.size_u * 1.5, int(100 + site.size_u * 500), 0);
+        return id == nil ? nil : info[id].group;
+    } else {
+        var home = [pos[0], pos[1], site.ground + 2 + site.h_u * 4];
+        var gid = new_group("dragonfly", home, site.ground);
+        if (add_agent("dragonfly", gid, home, [uniform(-3, 3), uniform(-3, 3), 0]) == nil) { delete(groups, gid); return nil; }
+        return gid;
+    }
+};
+var stop_group = func(gid) {
+    var ids = [];
+    foreach (var a; agents) if (info[a.id].group == gid) append(ids, a.id);
+    foreach (var id; ids) remove_agent(id);
+    delete(groups, gid);
+};
+var group_nearest = func(gid, ac) {
+    var nearest = 1e9;
+    foreach (var a; agents)
+        if (info[a.id].group == gid) nearest = kernel._min(nearest, kernel.v_norm(kernel.v_sub(a.pos, ac.pos)));
+    return nearest;
+};
+
+var populate = func(ac, e) {
+    var level = {
+        "sparrow": p("bird-density", 1.0) * activity.sparrow(e.sun_el, e.wind, e.rain, e.temp),
+        "swarm": p("bug-density", 1.0) * activity.midge_swarm(e.sun_el, e.wind, e.rain, e.temp, e.month),
+        "dragonfly": p("bug-density", 1.0) * activity.dragonfly(e.sun_el, e.wind, e.rain, e.temp, e.month),
+    };
+    setprop(ROOT ~ "/activity/sparrow", level["sparrow"]);
+    setprop(ROOT ~ "/activity/midge-swarm", level["swarm"]);
+    setprop(ROOT ~ "/activity/dragonfly", level["dragonfly"]);
+    geodinfo_budget = 6;
+    var high = ac.agl > SPAWN_ABOVE_AGL_M;
+    var here = cell_of(ac.lat, ac.lon);
+    var reach = int(UNLOAD_M["sparrow"] / CELL_M) + 1;
+    var wanted = [];
+    var near_cells = {};
+    for (var di = -reach; di <= reach; di += 1)
+        for (var dj = -reach; dj <= reach; dj += 1) {
+            var key = (here[0] + di) ~ "," ~ (here[1] + dj);
+            near_cells[key] = 1;
+            if (!contains(cells, key)) cells[key] = make_cell(here[0] + di, here[1] + dj, here[2]);
+            foreach (var kind; KINDS)
+                foreach (var site; cells[key].sites[kind]) {
+                    var d = to_local(site.lat, site.lon, 0);
+                    var dist = math.sqrt((d[0] - ac.pos[0]) * (d[0] - ac.pos[0]) + (d[1] - ac.pos[1]) * (d[1] - ac.pos[1]));
+                    site.dist = dist;
+                    if (dist <= LOAD_M[kind]) append(wanted, site);
+                }
+        }
+    # Forget cells far behind (they are rebuilt the same from their seed if you come back).
+    foreach (var key; keys(cells)) if (!contains(near_cells, key)) delete(cells, key);
+    # Sites that should no longer be flown: out of reach, or not occupied now (dusk, rain, slider).
+    # A flock leaves only when all of it is more than 300 m from you, so none vanish in front of you.
+    foreach (var sid; keys(sites_live)) {
+        var gid = sites_live[sid];
+        if (!contains(groups, gid)) { delete(sites_live, sid); continue; }
+        var g = groups[gid];
+        var gone = !contains(g, "site") or g.site.dist > UNLOAD_M[g.kind] or high;
+        if (!gone and g.site.cls != nil and g.site.u >= site_p(g.site) * level[g.kind]) gone = group_nearest(gid, ac) > 300;
+        if (gone) { stop_group(gid); delete(sites_live, sid); }
+    }
+    # What the scenery around you holds, for the Wildlife window and tests: sites in reach by habitat.
+    var by_cls = {};
+    foreach (var site; wanted) if (site.kind == "sparrow" and site.cls != nil)
+        by_cls[site.cls] = (contains(by_cls, site.cls) ? by_cls[site.cls] : 0) + 1;
+    foreach (var c; ["built", "open", "scrub", "wet", "forest", "water", "barren", "unknown"])
+        setprop(ROOT ~ "/habitat/" ~ c, contains(by_cls, c) ? by_cls[c] : 0);
+    if (high) return;
+    # Start occupied sites in reach, nearest first.
+    wanted = sort(wanted, func(a, b) { a.dist - b.dist });
+    foreach (var site; wanted) {
+        if (contains(sites_live, site.id)) continue;
+        if (!site_ready(site)) continue;
+        if (site.u >= site_p(site) * level[site.kind]) continue;
+        var gid = start_site(site, ac);
+        if (gid == nil) continue;          # no free model slot: the nearer ones already have them
+        groups[gid].site = site;
+        sites_live[site.id] = gid;
+    }
+};
+
+var place_swarm_local = func(pos, ground_m, radius_m, insects, demo) {
+    var gid = new_group("swarm", pos, ground_m);
+    groups[gid].demo = demo;
+    var id = add_agent("swarm", gid, pos, [0, 0, 0]);
+    if (id == nil) return nil;
+    info[id].radius = radius_m;
+    info[id].insects = insects;
+    return id;
+};
+# Public: place a swarm (tests, demo). AGL in metres.
+var place_swarm = func(lat, lon, agl_m, radius_m = 2.0, insects = 400) {
+    if (anchor == nil) aircraft_state();
+    var gm = geodinfo(lat, lon);
+    var ground = gm == nil ? 0 : gm[0];
+    return place_swarm_local(to_local(lat, lon, ground + agl_m), ground, radius_m, insects, 1);
+};
+# Public: place a sparrow flock (tests, demo).
+var place_flock = func(lat, lon, agl_m, n = 8, heading_deg = 0) {
+    if (anchor == nil) aircraft_state();
+    var gm = geodinfo(lat, lon);
+    var ground = gm == nil ? 0 : gm[0];
+    var home = to_local(lat, lon, ground + agl_m);
+    var gid = new_group("sparrow", home, ground);
+    groups[gid].heading = heading_deg;
+    groups[gid].demo = 1;
+    var hd = heading_deg * D2R;
+    for (var k = 0; k < n; k += 1)
+        add_agent("sparrow", gid, [home[0] + uniform(-5, 5), home[1] + uniform(-5, 5), home[2] + uniform(-1, 1)],
+                  [9 * math.sin(hd), 9 * math.cos(hd), 0]);
+    return gid;
+};
+
+var remove_agent = func(id) {
+    var keep = [];
+    foreach (var a; agents) if (a.id != id) append(keep, a);
+    agents = keep;
+    if (contains(info, id)) { free_slot(info[id].kind, info[id].slot); delete(info, id); }
+};
+var clear_all = func {
+    foreach (var a; agents) if (contains(info, a.id)) free_slot(info[a.id].kind, info[a.id].slot);
+    agents = []; info = {}; groups = {}; sites_live = {};
+};
+
+# ---- behaviour: goal steering added to the flock kernel --------------------------------------------
+var ac_now = nil;
+var t_now = 0;
+var goal_accel = func(a) {
+    var inf = info[a.id];
+    var g = groups[inf.group];
+    var sp = SPECIES[inf.kind];
+    var A = sp.limits.max_acceleration_mps2;
+    var acc = [0, 0, 0];
+    inf.escaping = 0;
+    var wind = wind_now;
+    var air = kernel.v_sub(a.vel, wind);
+    if (inf.kind == "swarm") {
+        # Hold station over the marker (home); in more wind than they can fly, they drift.
+        var off = kernel.v_sub(g.home, a.pos);
+        acc = kernel.v_sub(kernel.v_scale(off, 0.6), kernel.v_scale(a.vel, 1.2));
+        return kernel.v_clamp(acc, A);
+    }
+    if (inf.kind == "dragonfly") {
+        # Patrol a beat round the home point: circle with a slowly varying radius.
+        var off = kernel.v_sub(a.pos, g.home);
+        var r = math.sqrt(off[0] * off[0] + off[1] * off[1]) + 0.1;
+        var tang = [-off[1] / r, off[0] / r, 0];
+        var want = kernel.v_add(kernel.v_scale(tang, sp.cruise_mps), kernel.v_scale([off[0] / r, off[1] / r, 0], (12 - r) * 0.4));
+        acc = kernel.v_scale(kernel.v_sub(want, kernel.v_sub(a.vel, [0, 0, 0])), 1.5);
+    } else {
+        # Sparrow: fly in the group's heading, which wanders, and come back if far from home.
+        var hd = g.heading * D2R;
+        var want = [sp.cruise_mps * math.sin(hd), sp.cruise_mps * math.cos(hd), 0];
+        var off = kernel.v_sub(g.home, a.pos);
+        var d = math.sqrt(off[0] * off[0] + off[1] * off[1]);
+        # House sparrows keep to a small home range (a few hundred metres; estimate).
+        if (d > 150) want = kernel.v_add(want, kernel.v_scale([off[0] / d, off[1] / d, 0], sp.cruise_mps * (d - 150) / 100));
+        acc = kernel.v_sub(want, air);
+        acc[2] = 0;
+    }
+    # Height band above the ground (the group's ground sample).
+    var agl = a.pos[2] - inf.ground_m;
+    if (agl < sp.agl[0]) acc[2] += (sp.agl[0] - agl) * 2.0 - a.vel[2];
+    elsif (agl > sp.agl[1]) acc[2] += (sp.agl[1] - agl) * 0.8 - a.vel[2];
+    else acc[2] += -a.vel[2] * 0.5;
+    # Escape: inside alert distance of a closing aircraft, turn away from its path and dive
+    # (birds commonly dive). Alert distance does not grow with aircraft speed, so fast aircraft
+    # often arrive before the bird can get out of the way (DeVault et al. 2015, PRSB 282:20142188).
+    if (ac_now != nil and sp.alert_m > 0) {
+        var rel = kernel.v_sub(a.pos, ac_now.pos);
+        var dist = kernel.v_norm(rel);
+        var close = -kernel.v_dot(rel, kernel.v_sub(ac_now.vel, a.vel)) / (dist + 1e-6);
+        if (dist < sp.alert_m and close > 1.0) {
+            var sideways = kernel.v_unit(kernel.v_cross(ac_now.vel, [0, 0, 1]));
+            if (kernel.v_dot(sideways, rel) < 0) sideways = kernel.v_scale(sideways, -1);
+            acc = kernel.v_add(kernel.v_scale(sideways, 2 * A), [0, 0, agl > 4 ? -1.0 * A : 0]);
+            inf.escaping = 1;
+        }
+    }
+    acc = kernel.v_clamp(acc, A);
+    # Ground: close to it and going down, pull up with most of the available acceleration
+    # (bounded like everything else, so it needs room: it starts at 1.5 x the stopping distance).
+    if (a.vel[2] < 0 and agl < 0.5 + 1.5 * a.vel[2] * a.vel[2] / (2 * A)) {
+        var up = 0.9 * A;
+        var side = math.sqrt(kernel._max(0, A * A - up * up));
+        var h = math.sqrt(acc[0] * acc[0] + acc[1] * acc[1]);
+        acc = h > side ? [acc[0] * side / h, acc[1] * side / h, up] : [acc[0], acc[1], up];
+    }
+    return acc;
+};
+
+# ---- contacts --------------------------------------------------------------------------------------
+var strike_n = props.globals.getNode(ROOT ~ "/strike", 1);
+var insects_n = props.globals.getNode(ROOT ~ "/insects", 1);
+var ac_radius = func { p("aircraft-radius-m", 5.5) };    # half-span of a PA-28; override per aircraft
+var VERT_SQUASH = 3.0;   # the contact volume is an ellipsoid: full half-span across, a third of it up/down
+
+var body_location = func(rel, ac) {
+    # Where on the airframe, from the contact point in the aircraft's heading frame (no roll/pitch).
+    var h = ac.hdg * D2R;
+    var fwd = rel[0] * math.sin(h) + rel[1] * math.cos(h);
+    var right = rel[0] * math.cos(h) - rel[1] * math.sin(h);
+    var up = rel[2];
+    if (math.abs(right) < 0.7 and fwd > -0.5) return (fwd > 1.2 or up < 0.3) ? "nose" : "windshield";
+    if (right <= -0.7) return "left-wing";
+    if (right >= 0.7) return "right-wing";
+    return "fuselage";
+};
+
+var record_strike = func(a, rel, ac) {
+    var inf = info[a.id];
+    var v_rel = kernel.v_sub(ac.vel, a.vel);
+    var vrel = kernel.v_norm(v_rel);
+    var loc = body_location(rel, ac);
+    var n = (strike_n.getValue("count") or 0) + 1;
+    strike_n.setValues({
+        "count": n,
+        "last/species": inf.kind == "sparrow" ? "Passer domesticus" : "Aeshna juncea",
+        "last/common-name": inf.kind == "sparrow" ? "house sparrow" : "common hawker dragonfly",
+        "last/mass-kg": a.mass_kg,
+        "last/relative-speed-mps": vrel,
+        "last/kinetic-energy-j": 0.5 * a.mass_kg * vrel * vrel,
+        "last/location": loc,
+        "last/time-sec": getprop("/sim/time/elapsed-sec"),
+        "last/agl-m": ac.agl,
+        "last/ias-kt": getprop("/velocities/airspeed-kt") or 0,
+    });
+    strike_n.getNode("signal", 1).setIntValue(n);   # listeners (strike package) watch this
+    if (inf.kind == "sparrow") {
+        logprint(LOG_INFO, sprintf("mga-wildlife: bird strike, house sparrow, %s, %.0f m/s", loc, vrel));
+        if (p("announce-strikes", 1)) gui.popupTip("Bird strike: house sparrow (" ~ loc ~ ")", 3);
+    } elsif (loc == "windshield") {
+        splats.add(1, 1);
+    }
+};
+
+# Midge swarm crossing: count insects hit, and the windshield's share as splats.
+# Insect density = n / swarm volume; windshield ~0.8 m^2 projected (PA-28 class), airframe
+# frontal ~4.5 m^2 (ENGINEERING ESTIMATES for a light single).
+var WINDSHIELD_M2 = 0.8;
+var FRONTAL_M2 = 4.5;
+var swarm_pass = func(a, ac_start, ac_end, ac_vel) {
+    var inf = info[a.id];
+    if (inf.insects <= 0) return;
+    if (kernel.v_norm(ac_vel) < 1) return;
+    # Length of the aircraft's path (its reference point, about the windshield) inside the swarm
+    # during this step; insects hit = density x area swept x that length. Frame-rate independent:
+    # a pass split over several steps adds up to the same count.
+    var R = inf.radius;
+    var p0 = kernel.v_sub(ac_start, a.pos);
+    var d = kernel.v_sub(ac_end, ac_start);
+    var aa = kernel.v_dot(d, d);
+    var bb = 2 * kernel.v_dot(p0, d);
+    var cc = kernel.v_dot(p0, p0) - R * R;
+    var disc = bb * bb - 4 * aa * cc;
+    if (disc <= 0) return;
+    var root = math.sqrt(disc);
+    var s0 = kernel._max(0, (-bb - root) / (2 * aa));
+    var s1 = kernel._min(1, (-bb + root) / (2 * aa));
+    if (s1 <= s0) return;
+    var inside = (s1 - s0) * math.sqrt(aa);
+    var density = inf.insects / (4.0 / 3.0 * math.pi * R * R * R);
+    var airframe = int(density * FRONTAL_M2 * inside + rand());
+    var windshield = int(density * WINDSHIELD_M2 * inside + rand());
+    if (airframe > inf.insects) airframe = inf.insects;
+    if (windshield > airframe) windshield = airframe;
+    inf.insects -= airframe;
+    if (!contains(inf, "counted")) {
+        inf.counted = 1;
+        insects_n.setValue("swarms-crossed", (insects_n.getValue("swarms-crossed") or 0) + 1);
+    }
+    insects_n.setValues({
+        "hits-total": (insects_n.getValue("hits-total") or 0) + airframe,
+        "windshield-total": (insects_n.getValue("windshield-total") or 0) + windshield,
+    });
+    if (windshield > 0) splats.add(windshield, 0);
+    logprint(LOG_INFO, sprintf("mga-wildlife: through a midge swarm, %d insects hit, %d on the windshield", airframe, windshield));
+};
+
+# Small insects in the air: splats with no visible swarm (activity.aerial_insects).
+# At full activity, low, at 50 m/s: about one windshield hit every 12 s (ENGINEERING ESTIMATE).
+var AERIAL_RATE_PER_M = 1.0 / (12 * 50);
+var aerial = func(ac, e, dt) {
+    var speed = kernel.v_norm(ac.vel);
+    if (speed < 10) return;
+    var a = activity.aerial_insects(e.sun_el, e.rain, e.temp, e.month, ac.agl) * p("bug-density", 0.5) * 2;
+    var expected = a * AERIAL_RATE_PER_M * speed * dt;
+    if (rand() < expected) {
+        splats.add(1, 0);
+        insects_n.setValue("windshield-total", (insects_n.getValue("windshield-total") or 0) + 1);
+    }
+};
+
+# ---- per-frame update ------------------------------------------------------------------------------
+var wind_now = [0, 0, 0];
+var cost_ms = 0;
+var update = func {
+    var t0 = systime();
+    update_frame();
+    # Nasal time this add-on takes per frame (smoothed), for the frame-rate budget on the board.
+    cost_ms += ((systime() - t0) * 1000 - cost_ms) * 0.05;
+    setprop(ROOT ~ "/update-ms", cost_ms);
+};
+var debug_id = "";
+# The flock kernel runs at a fixed 10 steps a second, not every frame: behaviour is updated less often
+# than the render loop (WILDLIFE-FLEET-ARCHITECTURE.md section 4), which keeps the Nasal cost on the
+# ROCK 5B+ down. Between steps each animal is drawn at its last step position plus its velocity times
+# the time since (no lag); the next step lands within a*h*h (8 cm for a sparrow) of that.
+var STEP = 0.1;
+var t_acc = 0;
+var t_step = 0;            # sim time of the last kernel step
+var step_n = 0;
+var update_frame = func {
+    debug_id = p("debug-id", "");
+    var dt = getprop("/sim/time/delta-sec") or 0;
+    if (dt <= 0) return;                    # paused
+    if (!p("enabled", 1)) { if (size(agents)) clear_all(); return; }
+    t_now += dt;
+    var ac = maybe_reanchor(aircraft_state());
+    wind_now = wind_vector();
+    ac_now = ac;
+    t_acc += dt;
+    if (t_acc > 1.0) t_acc = 1.0;           # after a long stall, don't try to catch up
+    while (t_acc >= STEP) {
+        t_acc -= STEP;
+        kernel_step(ac);
+    }
+    foreach (var a; agents) draw(a, info[a.id], t_now - t_step, dt);
+    var e = last_env;
+    if (e != nil) aerial(ac, e, dt);
+};
+
+var last_env = nil;
+var kernel_step = func(ac) {
+    var e = env(ac);
+    last_env = e;
+    step_n += 1;
+    t_step = t_now - t_acc;
+    if (t_now >= t_spawn) { populate(ac, e); t_spawn = t_now + 0.5; }
+    foreach (var gid; keys(groups)) {
+        var g = groups[gid];
+        if (g.kind == "sparrow") g.heading = math.mod(g.heading + uniform(-25, 25) * STEP, 360);
+    }
+    # Ground under each animal, about once a second each, spread over the steps.
+    forindex (var i; agents) {
+        if (math.mod(step_n + i, 10) != 0) continue;
+        var a = agents[i];
+        var gg = to_geo(a.pos);
+        var gi = geodinfo(gg[0], gg[1]);
+        if (gi != nil) info[a.id].ground_m = gi[0];
+    }
+    var prev = {};
+    var prev_end = {};
+    foreach (var a; agents) { prev[a.id] = a.pos; prev_end[a.id] = kernel.v_add(a.pos, kernel.v_scale(a.vel, STEP)); }
+    var next = kernel.advance_population(agents, STEP, wind_now, LIMITS, CONFIGS, BUDGET, goal_accel);
+    if (next == nil) {   # fail closed: nobody moves this step
+        setprop(ROOT ~ "/budget-exceeded", (getprop(ROOT ~ "/budget-exceeded") or 0) + 1);
+        return;
+    }
+    agents = next;
+    # Where each was drawn at this instant (last step's position plus velocity) minus where the step
+    # put it: at most a*STEP^2 (8 cm for a sparrow). draw() fades this out over the step, so the drawn
+    # path has no jumps.
+    foreach (var a; agents) info[a.id].corr = kernel.v_sub(prev_end[a.id], a.pos);
+
+    # Contacts with the aircraft (swept over the step), despawn.
+    var gone = [];
+    var R = ac_radius();
+    var ac_start = kernel.v_sub(ac.pos, kernel.v_scale(ac.vel, STEP));
+    var ac_moving = kernel.v_norm(ac.vel) > 5;
+    foreach (var a; agents) {
+        var inf = info[a.id];
+        var rel = kernel.v_sub(a.pos, ac.pos);
+        var flat = math.sqrt(rel[0] * rel[0] + rel[1] * rel[1]);
+        # Ambient animals go when far away or when you climb above where they live; placed (demo
+        # or test) animals stay until you are 2.5 km away.
+        var far = flat > 2500 or (!groups[inf.group].demo and ac.agl > SPAWN_ABOVE_AGL_M + 200);
+        if (far) { append(gone, a.id); continue; }
+        if (inf.kind == "swarm") {
+            swarm_pass(a, ac_start, ac.pos, ac.vel);
+            if (inf.insects <= 0) append(gone, a.id);
+        } elsif (ac_moving) {
+            # Swept test over the step, in a space squashed vertically so the contact volume is an
+            # ellipsoid (full half-span across, a third of it up and down). A parked aircraft is
+            # an obstacle the birds see and avoid; only a moving one can be struck.
+            var sq = func(v) { [v[0], v[1], v[2] * VERT_SQUASH] };
+            var bird_vel = kernel.v_scale(kernel.v_sub(a.pos, prev[a.id]), 1 / STEP);
+            var t = kernel.swept_contact_time([0, 0, 0], sq(kernel.v_sub(prev[a.id], ac_start)),
+                                              sq(ac.vel), sq(bird_vel), R, inf.radius * VERT_SQUASH, STEP);
+            if (t != nil) { record_strike(a, rel, ac); append(gone, a.id); }
+        }
+        if (a.id == debug_id) logprint(LOG_ALERT, sprintf("mga-wildlife-debug: %.5f %.6f %.6f %.6f %.6f %.6f %.6f %d",
+            t_step, a.pos[0], a.pos[1], a.pos[2], a.vel[0], a.vel[1], a.vel[2], inf.escaping));
+    }
+    foreach (var id; gone) remove_agent(id);
+    foreach (var gid; keys(groups)) {
+        var any = 0;
+        foreach (var a; agents) if (info[a.id].group == gid) { any = 1; break; }
+        if (!any) delete(groups, gid);
+    }
+    setprop(ROOT ~ "/count/sparrow", count("sparrow"));
+    setprop(ROOT ~ "/count/swarm", count("swarm"));
+    setprop(ROOT ~ "/count/dragonfly", count("dragonfly"));
+};
+
+var LIMITS = {};
+var CONFIGS = {};
+foreach (var k; keys(SPECIES)) { LIMITS[k] = SPECIES[k].limits; CONFIGS[k] = SPECIES[k].config; }
+
+var draw = func(a, inf, since, dt) {
+    var s = slot_root(inf.kind, inf.slot);
+    var v = a.vel;
+    var fade = since < STEP ? 1 - since / STEP : 0;
+    var g = to_geo(kernel.v_add(kernel.v_add(a.pos, kernel.v_scale(v, since)), kernel.v_scale(inf.corr, fade)));
+    var hs = math.sqrt(v[0] * v[0] + v[1] * v[1]);
+    var node = props.globals.getNode(s);
+    if (inf.kind != "swarm") {
+        var hdg = hs > 0.2 ? math.atan2(v[0], v[1]) * R2D : inf.hdg;
+        var dh = math.mod(hdg - inf.hdg + 540, 360) - 180;
+        var rate = dt > 0 ? dh / dt * D2R : 0;
+        inf.hdg = hdg;
+        # Coordinated-turn bank, smoothed: tan(bank) = V * turn rate / g.
+        var bank = math.atan2(hs * rate, 9.81) * R2D;
+        if (bank > 70) bank = 70; if (bank < -70) bank = -70;
+        inf.bank += (bank - inf.bank) * kernel._min(1, dt * 8);
+        node.setValues({ "heading-deg": hdg, "pitch-deg": math.atan2(v[2], hs + 0.01) * R2D,
+                         "roll-deg": inf.bank });
+        wings(node, inf, a);
+    } else {
+        node.setValue("heading-deg", 0);
+        node.setValue("scale", inf.radius);
+        jitter(node, inf);
+    }
+    node.setValues({ "latitude-deg": g[0], "longitude-deg": g[1], "elevation-ft": g[2] / FT, "visible": 1,
+                     "id": a.id, "t": t_now });
+    if (since == 0 or inf.k_step != step_n) {
+        # Kernel-step samples for the bench probe's acceleration check.
+        inf.k_step = step_n;
+        var k = to_geo(a.pos);
+        node.setValues({ "k-lat": k[0], "k-lon": k[1], "k-alt-m": k[2], "k-t": t_step });
+    }
+};
+
+var wings = func(node, inf, a) {
+    var sp = SPECIES[inf.kind];
+    var t = t_now + inf.phase * 10;
+    if (inf.kind == "sparrow") {
+        # Flap-bounding: a burst of wingbeats, then wings folded for a short ballistic bound.
+        var cycle = sp.flap_s + sp.bound_s;
+        var climbing = a.vel[2] > 0.5 or inf.escaping;
+        var in_bound = !climbing and math.mod(t, cycle) > sp.flap_s;
+        var stroke = in_bound ? -75 : 45 * math.sin(2 * math.pi * sp.flap_hz * t) + 5;
+        # Positive stroke = wing up. The model's right wing turns the other way about its axis.
+        node.setValue("wing-left/stroke-angle-deg", stroke);
+        node.setValue("wing-right/stroke-angle-deg", -stroke);
+        node.setValue("wing-left/pitch-angle-deg", in_bound ? 0 : 10 * math.cos(2 * math.pi * sp.flap_hz * t));
+        node.setValue("wing-right/pitch-angle-deg", in_bound ? 0 : 10 * math.cos(2 * math.pi * sp.flap_hz * t));
+    } else {
+        # Dragonfly: 36 Hz, 34.5 deg half-range about the mean flapping angle, hindwings lead
+        # the forewings by 180 deg (Norberg hovering kinematics, species-profiles.json).
+        var ph = 2 * math.pi * sp.flap_hz * t;
+        var fore = 5.5 + 34.5 * math.sin(ph);
+        var hind = 17.5 + 34.5 * math.sin(ph + math.pi);
+        node.setValue("fore-wing-left/stroke-angle-deg", fore);
+        node.setValue("fore-wing-right/stroke-angle-deg", -fore);
+        node.setValue("hind-wing-left/stroke-angle-deg", hind);
+        node.setValue("hind-wing-right/stroke-angle-deg", -hind);
+    }
+};
+
+var jitter = func(node, inf) {
+    # Midges dart about inside the swarm; four groups wander independently (a few cm per frame).
+    for (var g = 0; g < 4; g += 1) {
+        var t = t_now * (1.3 + g * 0.37) + inf.phase * 7 + g;
+        node.setValue("g" ~ g ~ "-x", 0.25 * math.sin(t * 2.1) + 0.1 * math.sin(t * 7.7));
+        node.setValue("g" ~ g ~ "-y", 0.25 * math.cos(t * 1.7) + 0.1 * math.cos(t * 6.3));
+        node.setValue("g" ~ g ~ "-z", 0.2 * math.sin(t * 2.9 + 1));
+    }
+};
+
+var start = func(base) {
+    basePath = base;
+    if (timer != nil) timer.stop();
+    timer = maketimer(0, update);
+    timer.simulatedTime = 0;
+    timer.start();
+};

@@ -258,6 +258,12 @@ while IFS= read -r f; do
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-career/$sub"
 done < <(find "$HERE/launcher/addons/mga-career" -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
 
+say "== wildlife add-on (birds, midge swarms, dragonflies; Wildlife menu)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/launcher/addons/mga-wildlife/}"
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wildlife/$sub"
+done < <(find "$HERE/launcher/addons/mga-wildlife" -type f ! -path '*/tools/*' ! -path '*/tests/*' ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
+
 say "== ROCK 5B performance profiles (yours are kept if you have them)"
 for f in "$HERE"/launcher/config/flightgear-rock5b/*; do
   d="$HOME/.config/flightgear-rock5b/${f##*/}"

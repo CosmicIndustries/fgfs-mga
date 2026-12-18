@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-wildlife: birds, midge swarms and dragonflies, with windshield splats (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-wildlife</identifier>
+        <name type="string">MGA wildlife</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">House sparrows, midge swarms and dragonflies around your aircraft, with bug splats on the windshield.</short-description>
+        <long-description type="string">Small populations of house sparrows, swarming midges and hawker dragonflies live near the aircraft where the scenery, time of day, season, temperature, wind and rain suit each of them. Birds fly in flocks that follow the real wind and try to get out of your way; swarms form at dusk and dawn in warm, calm air. Flying through insects leaves splats on the windshield until you clean it on the ground. Bird contacts are recorded under /sim/mga-wildlife/strike for a strike model to use. The Wildlife menu sets the densities.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">environment</tag>
+            <tag type="string">wildlife</tag>
+        </tags>
+    </addon>
+</PropertyList>

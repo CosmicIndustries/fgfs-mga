@@ -1,0 +1,70 @@
+# Fleet detail: worn, mipmapped textures for MGA's fleet (2026-12-17)
+
+The user asked for "hyper detailed mga fleet with mipmap scratches etc". This package gives the outside of the
+FlightGear aircraft that stand in for MGA's fleet the wear a working school airplane has, drawn by FlightGear's own
+ALS model shader (`model-combined`), with no change to any stock file:
+
+| fgfs-mga name | Model | Wear maps (each 2048 x 2048, 12 mip levels) |
+|---|---|---|
+| `warrior`, `archer`, `archer-trainer`, `arrow` | FGAddon PA28 (one outside atlas) | `PA28-exterior-wear`, `PA28-exterior-normal` |
+| `seminole`, `seminole-nxi` | FGAddon SenecaII (fuselage and wing atlases) | `SenecaII-fuselage-*`, `SenecaII-wings-*` |
+| `cabri` (and `r22`) | FGAddon R22 airframe | `R22-paint-*` |
+
+Not covered yet: the Zlin and 182S (their stock models already carry their own textures; next round), and the
+Cosmic Citabria, Decathlon and Air Tractors, which have no texture coordinates to paint on (they need UVs first).
+
+## What is on the airplane
+
+Baked in 3D from the real model (`tools/bake_wear.py`), so each mark sits where it comes from on the real aircraft
+whatever the texture layout:
+
+- **exhaust soot** streaking aft from the exhaust outlet(s), heavier under the cowl and belly
+- **oil streaks** from the breather, thin runs along the belly
+- **wheel spray and grime** on the gear legs, fairings and the belly behind each tyre; a dusty film on undersides;
+  rain runs down the sides
+- **scuffs and scratches** where people climb on: the right wing walk and step, door handle and edges, cowl
+  latches and oil door, baggage door; 100LL stains around the fuel caps
+- **chipped paint** and small dings on the leading edges (wings, tail, spinner, wheel fairings), bug strikes,
+  chipped prop blade tips; fine hairline scratches everywhere, denser where hands and boots go
+- a **normal map** with the scratch grooves, chip edges and dings (on top of the aircraft's own panel-line normal
+  map where it has one); its alpha is a specular mask, so dirty, sooty and scratched paint shines less
+
+The wear masks go into ALS's dirt layer (texture 4, RGB = soot, grime, bare metal/primer colours), so the paint
+underneath stays the livery's own: the MGA N0MGA paint, or any other livery, wears the same way.
+
+## Mipmaps and size
+
+`install-fleet-detail.sh` turns each baked PNG into a DXT `.dds` with the full mip chain (ImageMagick): DXT1 for
+plain masks, DXT5 for normal maps and for the R22 mask (it keeps the R22's own reflection map in alpha). The board's
+Mali-G610 (Panfrost) takes S3TC/DXT directly, like the compressed photo scenery. GPU memory per aircraft, mips
+included: PA28 about 8 MB, Seminole about 17 MB, R22 about 11 MB (2048 RGBA uncompressed with mips would be
+22 MB per map). FlightGear reads DDS rows top-down, so the installer flips them. `--png` (or no ImageMagick) uses
+the PNGs and lets FlightGear make the mipmaps.
+
+## Install, fly, undo
+
+    bash aircraft/fleet-detail/install-fleet-detail.sh          # into ~/.fgfs/Aircraft (the Board update runs it)
+    fgfs-mga archer                                             # flies the worn model by itself
+    fgfs-mga archer --no-detail                                 # the plain one
+    bash aircraft/fleet-detail/install-fleet-detail.sh --undo   # puts back what the last install replaced
+
+The installer writes `Models/Detail/` and `Models/<model>-detail.xml` wrappers (`<PropertyList include=...>`)
+next to the stock files; a wrapper is written only when the model it includes is there. `fgfs-mga` (1.7.0) reads
+`Models/Detail/models.txt` and passes `--prop:/sim/model/path=` for that aircraft, unless you give a model path
+yourself or `--no-detail`.
+
+## Rebuild the maps
+
+    python3 tools/bake_wear.py specs/PA28.json   ~/.fgfs/Aircraft/PA28     built/PA28/Models/Detail
+    python3 tools/bake_wear.py specs/SenecaII.json ~/.fgfs/Aircraft/SenecaII built/SenecaII/Models/Detail
+    python3 tools/bake_wear.py specs/R22.json    ~/.fgfs/Aircraft/R22      built/R22/Models/Detail
+
+numpy and Pillow only; about 2 minutes per atlas on 4 cores. `--preview` also writes the atlas with the wear mixed
+in. The specs hold the real places (exhaust, breather, step, wing walk, fuel caps, wheels) in the model's AC
+coordinates (+x aft, +y up, +z left). Baked from FGAddon r21935 (the board's PA28 revision). Tests:
+`tests/test-fleet-detail.sh`.
+
+Licence: GPL-2.0-or-later like the aircraft they go on (PA28: Josh Davidson / Octal450; SenecaII: Torsten
+Dreyer; R22: Syd Adams, Maik Justus, Heiko Schulz). The wear is generated from the models' geometry; no outside
+textures or photos are used. The R22 mask keeps the R22's own reflection map in its alpha channel; the PA28 normal
+map includes the PA28's own normal map.

@@ -222,6 +222,8 @@ else
 #       --shadows / --no-shadows  cockpit and aircraft shadows on/off (default: the preset's; only high has them on)
 #       --trees / --no-trees      random trees on/off (default: the preset's; only high has them on. Over the
 #                           photoscenery at KEZM they draw nothing, measured Nov 26)
+#       --detail / --no-detail  worn, mipmapped fleet textures (aircraft/fleet-detail) on/off (default: on
+#                           when installed: Warrior, Archer, Arrow, Seminole, Cabri)
 #       --ffb / --no-ffb    force feedback on the Evo Force on/off for this flight (default: FFB setting)
 #   -n, --dry-run           print the command and stop
 #   -h, --help              this help
@@ -264,7 +266,7 @@ ADDON_ROOT=""                       # old setting; if set, the only add-on folde
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
 # mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
-ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lightbar mga-lessons mga-career"
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career mga-wildlife"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -1133,7 +1135,7 @@ if [[ "$MODE" == raw ]]; then
   done
 fi
 
-AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; RAMP=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""
+AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; RAMP=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""; DETAIL=1
 INPUT="$INPUT_MODE"
 TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
@@ -1188,6 +1190,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-shadows)  SHADOWS=0 ;;
     --trees)       TREES=1 ;;
     --no-trees)    TREES=0 ;;
+    --detail)      DETAIL=1 ;;
+    --no-detail)   DETAIL=0 ;;
     --ffb)         FFB_RUN=1 ;;
     --no-ffb)      FFB_RUN=0 ;;
     -n|--dry-run)  DRY=1 ;;
@@ -1287,6 +1291,13 @@ if [[ -n "$AC_DIR" && -f "$AC_DIR/Models/Liveries/MGA-N0MGA.xml" ]]; then
   livery_given=0
   for a in "${PASS[@]}"; do case "$a" in --livery=*|--prop:*/sim/model/livery/*) livery_given=1 ;; esac; done
   (( livery_given )) || ARGS+=("--prop:/sim/model/livery/name=MGA Aviation N0MGA")
+fi
+# Fleet detail (aircraft/fleet-detail): fly the -detail model that Models/Detail/models.txt lists for this aircraft.
+if (( DETAIL )) && [[ -n "$AC_DIR" && -n "$AC_ID" && -f "$AC_DIR/Models/Detail/models.txt" ]]; then
+  model_given=0
+  for a in "${PASS[@]}"; do case "$a" in --prop:*/sim/model/path=*) model_given=1 ;; esac; done
+  dm="$(awk -v id="$AC_ID" '$1 == id { print $2; exit }' "$AC_DIR/Models/Detail/models.txt")"
+  if (( ! model_given )) && [[ -n "$dm" && -f "$AC_DIR/Models/${dm##*/}" ]]; then ARGS+=("--prop:/sim/model/path=$dm"); fi
 fi
 if [[ -n "$CARRIER_START" ]]; then
   # Live carrier start: the Nimitz in the area USNI News last reported, the real weather there, the real time
@@ -4929,7 +4940,7 @@ DEFAULT_BUILD="source"                       # source | aeonwave | system
 #FGFS_BIN_SYSTEM="/usr/local/bin/fgfs"
 #FG_ROOT_DIR="\$HOME/.fgfs/fgdata_2024_1"
 #AIRCRAFT_DIRS="\$HOME/.fgfs/Aircraft"
-#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lightbar mga-lessons mga-career"
+#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career mga-wildlife"
 #TERRASYNC=1
 #INPUT_MODE="event"                         # event | joystick | both | off
 #AUDIO_FIX=1                                # unmute the ES8316 codec and fgfs stream at start
