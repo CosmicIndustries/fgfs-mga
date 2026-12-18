@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-17: KEZM airport data from the Scenery Gateway, shipped as fgfs-mga's own scenery folder
+FlightGear 2024.1.7's KEZM is 2013 data with no taxi network. The newer Gateway entry (in FlightGear's own fgdata `next`, GPL) has the taxi routes and ramp spots, so it is converted to FlightGear's ground network rather than drawn by hand. It goes in a separate scenery folder first in the list, so nothing in fgdata or TerraSync is changed and deleting the folder undoes it. Ramp spots are joined to the taxiway with a straight line (16 to 64 m); the Gateway author's taxi lines were not checked against the FAA diagram. The forest tools stay on PR #16 until they are seen in a drawn sim.
+
 ## 2026-12-17: checks a non-pilot can do, without changing the lessons
 The user flies fixed-wing and is not an instrument or helicopter pilot. Checks that needed a helicopter flown now either run a helper that flies it (Cabri hover, judged by which way the nose swings) or only open the lesson (R22 autorotation); the ILS check starts with the radio tuned. The lessons themselves are unchanged: tuning the localizer stays the pilot's job in the ILS lesson (FAA-S-ACS-8C IR.VI.B.S3), and nothing flies the autorotation for you. The satellite tips are off unless a check turns them on, so a normal flight's sky is as before.
 
