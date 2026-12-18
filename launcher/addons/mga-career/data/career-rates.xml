@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-career rates: what a lesson pays, what an hour of each airplane costs, what the hangar and
+     the house cost, and the Bigfoot hunt's rules. These are GAME numbers, set so a good week of
+     lessons moves you toward the hangar. The rental rates are in the range US flight schools charged
+     for wet rental (fuel included) in 2026; they are not any one school's prices.
+     To change them, copy this file to $FG_HOME/Export/mga-career/career-rates.xml and edit the copy:
+     the add-on reads your copy first. GPL-2.0-or-later (fgfs-mga). -->
+<PropertyList>
+    <start-balance type="double">500</start-balance>
+    <home-field type="string">KEZM</home-field>
+
+    <!-- Pay for a graded lesson (mga-lessons result): base x score/100, plus meets-bonus when it meets
+         the standard; a "not yet" pays not-yet-share of that; an incomplete lesson pays nothing. -->
+    <lessons>
+        <meets-bonus type="double">0.25</meets-bonus>
+        <not-yet-share type="double">0.5</not-yet-share>
+        <default-base type="double">150</default-base>
+        <lesson><id>warrior-pattern</id><base type="double">200</base></lesson>
+        <lesson><id>straight-and-level</id><base type="double">150</base></lesson>
+        <lesson><id>warrior-xc-kezm-kmcn</id><base type="double">600</base></lesson>
+        <lesson><id>warrior-ils-kmcn</id><base type="double">450</base></lesson>
+        <lesson><id>r22-autorotation</id><base type="double">350</base></lesson>
+    </lessons>
+
+    <!-- Rental per Hobbs hour, wet. The first aircraft whose match words appear in /sim/aircraft wins,
+         so put the narrow words first. The Hobbs runs while engine 0 runs, and the bill is the change
+         in the tenths the meter shows, like a real Hobbs meter. -->
+    <rental>
+        <default-rate type="double">200</default-rate>
+        <aircraft><name>Piper PA-28-181 Archer</name><match>PA28-181</match><match>archer</match><rate type="double">185</rate></aircraft>
+        <aircraft><name>Piper PA-28-161 Warrior</name><match>PA28</match><match>warrior</match><rate type="double">175</rate></aircraft>
+        <aircraft><name>Piper PA-34 Seneca</name><match>seneca</match><match>PA34</match><rate type="double">425</rate></aircraft>
+        <aircraft><name>Cessna 337 Skymaster</name><match>337</match><match>skymaster</match><rate type="double">350</rate></aircraft>
+        <aircraft><name>Cessna 182</name><match>c182</match><match>182</match><rate type="double">225</rate></aircraft>
+        <aircraft><name>Cessna 172</name><match>c172</match><rate type="double">175</rate></aircraft>
+        <aircraft><name>Robinson R22</name><match>r22</match><rate type="double">325</rate></aircraft>
+        <aircraft><name>Piper Cub</name><match>cub</match><rate type="double">140</rate></aircraft>
+        <aircraft><name>Zlin Z-142</name><match>z142</match><match>zlin</match><rate type="double">260</rate></aircraft>
+        <aircraft><name>Citabria</name><match>citabria</match><rate type="double">160</rate></aircraft>
+    </rental>
+
+    <!-- What you're saving for. When you can pay for one, Career > Buy puts it at your home field. -->
+    <goals>
+        <goal><id>hangar</id><name>T-hangar at your home field</name><price type="double">30000</price><model>Models/hangar.ac</model><side-m type="double">150</side-m></goal>
+        <goal><id>house</id><name>House near your home field</name><price type="double">160000</price><model>Models/house.ac</model><side-m type="double">600</side-m></goal>
+    </goals>
+
+    <!-- Bigfoot photo hunt. Photos are taken from the cockpit view (zoom with x / X); frame-fraction is
+         how much of the picture's height he fills. -->
+    <bigfoot>
+        <height-m type="double">2.7</height-m>
+        <spawn-min-nm type="double">4</spawn-min-nm>
+        <spawn-max-nm type="double">12</spawn-max-nm>
+        <hint-radius-nm type="double">2</hint-radius-nm>
+        <walk-mps type="double">1.4</walk-mps>
+        <run-mps type="double">5</run-mps>
+        <spook-m type="double">250</spook-m>         <!-- he runs from an aircraft this close and below spook-agl-ft -->
+        <spook-agl-ft type="double">300</spook-agl-ft>
+        <clear-fraction type="double">0.04</clear-fraction>
+        <blurry-fraction type="double">0.015</blurry-fraction>
+        <clear-pay type="double">1500</clear-pay>
+        <blurry-pay type="double">250</blurry-pay>
+        <centre-bonus type="double">0.2</centre-bonus>
+        <time-limit-min type="double">60</time-limit-min>
+    </bigfoot>
+</PropertyList>

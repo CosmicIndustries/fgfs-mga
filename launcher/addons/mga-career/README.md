@@ -1,0 +1,94 @@
+# mga-career: career mode and missions
+
+Career mode for the fgfs-mga sim. Turn it on and every graded lesson pays by its score, the
+airplane you fly is billed by the Hobbs meter, and what you save buys a T-hangar and a house that
+then stand at your home field. Missions pay too; the first is the **Bigfoot photo hunt**.
+
+The money is game money and the rates are game numbers (`data/career-rates.xml`). The flying is
+the same sim: nothing here changes an aircraft or the world.
+
+`install.sh` puts it in `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-career/` and `fgfs-mga` loads it
+by default (it's in the `ADDONS` list). If your `~/.config/fgfs-mga/config` sets its own `ADDONS`,
+add `mga-career` there.
+
+## Playing
+
+- **Career** menu, *Start career*, or launch with `fgfs-mga --career`. It stays on (it's saved)
+  until *Pause career*. You start with $500.
+- **Ctrl-Q** shows the career window: balance, this flight's Hobbs and rental so far, how far you
+  are toward the hangar and the house, the hunt, and the last transactions.
+- **Lessons pay** (the `mga-lessons` add-on, Lessons menu or `--lesson`): base pay x score/100,
+  plus 25% when it meets the standard. A *not yet* pays half of that; an incomplete lesson
+  (go-around, stop, time-out) pays nothing. Bases: Warrior pattern $200, straight-and-level $150,
+  cross-country to Macon $600, Macon ILS $450, R22 autorotation $350.
+- **Rental** runs while engine 1 runs and is billed when it stops (or when you close the sim).
+  Like a real Hobbs meter it shows tenths of an hour, and you pay for the tenths it moved: a
+  9-minute flight on a meter at 0.05 bills 0.1 now and the rest carries over. Wet rates per hour:
+  Warrior $175, Archer $185, 172 $175, 182 $225, Seneca $425, Skymaster $350, R22 $325, Cub $140,
+  Zlin $260, Citabria $160, anything else $200.
+- **Saving for**: the T-hangar ($30,000) and the house ($160,000). When you have the money,
+  *Career > Buy the hangar* (or house). It appears at your home field (KEZM unless you change it),
+  beside the longest runway. *Move the hangar in front of me* puts it 36 m ahead of where you're
+  parked, facing you, if the first spot lands on something; *Make this airport my home field*
+  moves both.
+
+## The Bigfoot photo hunt
+
+*Career > Bigfoot photo hunt* (or `fgfs-mga --bigfoot`). He's been seen causing a ruckus 4 to 12 nm
+from you; the report gives a spot and says he's within 2 nm of it. *Where's the sighting?* gives
+the bearing and distance from where you are, and the time left (60 minutes).
+
+- He's 2.7 m (about 9 ft) tall and walks at a person's pace, turning now and then and steering
+  clear of water. Fly at him below 300 ft and within 250 m and he runs.
+- **Ctrl-O takes a photo**, from the cockpit view only (V changes views). Zoom the view like a
+  camera's zoom: **x** zooms in, **X** out, Ctrl-X resets. Look around with the view keys or the
+  mouse; the photo is what you're looking at.
+- A photo is **clear** when he fills 4% of the picture's height or more ($1,500, or $1,800 when he's
+  in the middle of the picture), **blurry** from 1.5% ($250), and a **speck** below that. The
+  ground between you and him spoils it. With the normal 55-degree view a clear photo needs you
+  within about 300 to 400 ft of him (it depends on your screen's shape); zoomed to 12 degrees,
+  about 1,400 to 1,900 ft.
+- A clear photo ends the hunt and pays. Otherwise the hunt pays your best photo when you call it
+  off or time runs out. Every photo also saves a real screenshot (FlightGear's own, in your
+  screenshot folder), and every hunt goes into `missions.jsonl` with each photo's grade, distance
+  and zoom.
+- The Skymaster is the best camera ship: slow, high wing, and you can see down past the engine
+  out front.
+
+## Files
+
+In `~/.fgfs/Export/mga-career/`:
+- `career.xml`: your career (on/off, balance, Hobbs total, home field, what you own and where).
+- `ledger.jsonl`: one line per transaction (schema `mga-career-ledger/1`): `utc`, `kind`
+  (`start`, `lesson`, `mission`, `rental`, `purchase`), `amount_cents`, `balance_cents`, `memo`,
+  and for rentals `hobbs_tenths` and `rate_per_hour`.
+- `missions.jsonl`: one line per finished mission (schema `mga-career-mission/1`).
+- `career-rates.xml` (optional): copy `data/career-rates.xml` here and change any number; the
+  add-on reads your copy first.
+
+`tools/career_report.py` prints your statement (`--json` for programs, `--check` to check the
+ledger adds up).
+
+## Settings
+
+Properties under `/sim/mga-career` (defaults in `addon-config.xml`): `autostart` (turn the career
+on at start), `popups`, `screenshots` (a mission photo also saves a screenshot),
+`bigfoot/autostart`.
+
+## Tests
+
+`../tests/career-bench-test.sh unit` checks the Nasal syntax, runs the money and photo-geometry
+unit tests in SimGear's own interpreter (`career-core-test.nas`: pay, the Hobbs tenths, rate
+lookup, where a target lands in the picture with heading, view offsets, pitch and bank, and the
+photo grades), checks the XML and the ledger tool, and checks the models match
+`tools/make_models.py`.
+
+`../tests/career-bench-test.sh flight` flies one real Warrior pattern on the cloud test bench
+(`tests/bench/`) with the pattern lesson, career mode on and the test-only `career-driver`
+add-on, which runs a Bigfoot hunt (a photo from the ramp; on downwind, photos looking ahead,
+looking down zoomed to 30 degrees and to 12 degrees, expecting not in frame, blurry and clear) and
+buys the hangar from a test rates file. Then it checks the ledger: the start, the mission pay, the
+purchase, the lesson pay and the rental by the Hobbs, adding up.
+
+The models (Bigfoot, the hangar, the house) are original, made from boxes by
+`tools/make_models.py`.

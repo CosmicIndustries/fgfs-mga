@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-career: career mode and missions for FlightGear (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-career</identifier>
+        <name type="string">MGA career mode</name>
+        <version type="string">0.1.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">Career mode: pay for graded lessons, rental by the Hobbs, savings for a hangar and a house, and the Bigfoot photo hunt.</short-description>
+        <long-description type="string">Turn the career on from the Career menu. Every graded lesson (mga-lessons) pays by its score, the airplane's rental is billed by the Hobbs meter in tenths, and what you save buys a T-hangar and a house that then stand at your home field. Missions pay too: find Bigfoot from the air and bring back a clear photo from the cockpit. The money is game money; the flying is the same sim.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">career</tag>
+            <tag type="string">missions</tag>
+        </tags>
+    </addon>
+</PropertyList>

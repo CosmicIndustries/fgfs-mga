@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before career mode | `aee06df` | `main` before `mga-career`, `--career`/`--bigfoot` and the `career-bigfoot` check |
 | Before the board check fixes | `dba2c47` | `main` with the Board window, before the Cosmic-G500 folder copy, the G1000 publisher fallback, satellite tips and the reworked checks |
 | Before the scenery round (KEZM airport data) | `d120117` | `main` with the Board window and its fixes, before `world/airports` and `--ramp` |
 | Before the Board window (fgfs-mga 1.6.0) | `9538290` | `main` after the 2026-12-17 merge, before `fgfs-mga board` |
@@ -31,6 +32,10 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 ## Undo the board check fixes
 - Code: `git revert -m 1 <merge of board-checks-fix>` on `main`.
 - On the board: the Board update kept `~/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-YYYYMMDD`; to go back, move the folder back over `Cosmic-G500`. Check results for the four reworked checks are kept by rev, so the old results come back with the old file.
+
+## Undo career mode
+- In the repo: `git revert <commit>` (the commit "Career mode and the Bigfoot photo hunt"), then `bash launcher/build.sh`.
+- On the board, without a revert: take `mga-career` out of the `ADDONS` line in `~/.config/fgfs-mga/config` (or `fgfs-mga --addons "..."` without it), and delete `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-career/`. Your career is only in `~/.fgfs/Export/mga-career/`; delete that folder to start over.
 
 ## Undo the Board window (fgfs-mga 1.6.0)
 - In the repo: `git revert <commit>` (the commit "fgfs-mga 1.6.0: Board window"), then `bash launcher/build.sh`.
