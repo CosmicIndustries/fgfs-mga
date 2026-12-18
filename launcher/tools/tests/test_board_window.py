@@ -30,4 +30,12 @@ assert "1 of" not in w.head.text() and "2 of %d done" % len(checks) in w.head.te
 w.copy_report()
 clip = QtWidgets.QApplication.clipboard().text()
 assert "Warrior pattern lesson: pass" in clip and "problem (strip blank)" in clip, clip
-print("Board window: 6 checks passed")
+# the Cabri check's helper starts beside the sim, through the board copy's own tool (not this window's code)
+QtWidgets.QMessageBox.question = staticmethod(lambda *a, **k: QtWidgets.QMessageBox.Cancel)
+w.log.clear()
+w.fly([c for c in checks if c.get("watch")][0])
+loop = QtCore.QEventLoop(); QtCore.QTimer.singleShot(8000, loop.quit)
+w.proc.finished.connect(lambda *a: QtCore.QTimer.singleShot(50, loop.quit)); loop.exec() if hasattr(loop, "exec") else loop.exec_()
+app.processEvents()
+assert "hover_check.py 5502 1543 cw" in w.log.toPlainText() and "stand-in fgfs-mga cabri" in w.log.toPlainText(), w.log.toPlainText()
+print("Board window: 7 checks passed")
