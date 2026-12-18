@@ -28,6 +28,7 @@ NEW="$(git -C "$T/fgfs-mga.git" rev-parse main)"
 mkdir -p "$HOME/.fgfs/Aircraft/SenecaII" "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500" "$HOME/.config/fgfs-mga"
 echo old > "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-set.xml"
 echo old > "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas"
+mkdir -p "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal"; echo old > "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal/carrier-start.nas"
 printf '# mine\nADDONS="Logbook mga-checklist"   # my list\nPILOT=Test\n' > "$HOME/.config/fgfs-mga/config"
 mkdir -p "$HOME/.local/share/applications"
 printf '[Desktop Entry]\nType=Application\nName=FlightGear MGA\nExec=fgfs-mga --launcher\nActions=controls;\n\n[Desktop Action controls]\nName=Controls\nExec=fgfs-mga controls gui\n' \
@@ -61,6 +62,9 @@ has "$out" "== 2. launcher, tools and add-ons" "install.sh ran"
 [[ -f "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-nxi-set.xml" ]] && ok "Seminole NXi copied" || bad "Seminole NXi missing"
 cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas" "$REPO/aircraft/fleet-round/built/PA28/Models/Cosmic-G500/glass.nas" \
   && [[ "$(cat "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-$DAY/glass.nas")" == old ]] && ok "glass.nas replaced, old one kept" || bad "glass.nas"
+cmp -s "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal/carrier-start.nas" "$REPO/aircraft/next-gen/built/Cosmic-YFQ44/Nasal/carrier-start.nas" \
+  && [[ "$(cat "$HOME/.fgfs/Aircraft/Cosmic-YFQ44.bak-$DAY/Nasal/carrier-start.nas")" == old ]] && ok "Fury carrier files refreshed, old one kept" || bad "Fury carrier files"
+[[ ! -e "$HOME/.fgfs/Aircraft/Cosmic-FAXX" ]] && ok "carrier jet not installed is left alone" || bad "uninstalled carrier jet was created"
 [[ -f "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/GenericEISPublisher-PA28.nas" ]] \
   && ok "the publisher glass.nas needs came with it (Dec 17: dark Archer G1000)" || bad "GenericEISPublisher-PA28.nas missing"
 has "$out" "R22 not installed" "Cabri step says the R22 is missing"
@@ -88,18 +92,18 @@ git_q -C "$B" reset --hard origin/main
 # --- the launcher runs it
 FG="$HOME/.local/bin/fgfs-mga"
 out="$("$FG" board checks 2>&1)"
-has "$out" "2-minute checks (0 of 13 done)" "fgfs-mga board checks lists the checks"
+has "$out" "2-minute checks (0 of 15 done)" "fgfs-mga board checks lists the checks"
 has "$out" "fly: fgfs-mga --lesson warrior-pattern" "shows the fgfs-mga words for each check"
 out="$("$FG" board fly 1 -n 2>&1)"; has "$out" "--lesson warrior-pattern -n" "fly -n runs fgfs-mga's dry run"
 out="$("$FG" board fly night-sky -n 2>&1)"; has "$out" "warrior -n -- --timeofday=evening" "-n goes before fgfs's own options"
 out="$("$FG" board mark 2 problem no strip on the MFD 2>&1)"; has "$out" "problem" "mark a problem with a note"
 "$FG" board mark warrior-lesson pass >/dev/null 2>&1
-out="$("$FG" board checks 2>&1)"; has "$out" "(2 of 13 done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
+out="$("$FG" board checks 2>&1)"; has "$out" "(2 of 15 done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
 out="$("$FG" board report 2>&1)"; has "$out" "- Warrior pattern lesson: pass" "report: pass"
 has "$out" "- Seminole NXi: twin engine strip, radar, flight bag: problem (no strip on the MFD)" "report: problem and note"
 has "$out" "- Cabri G2 hover (you watch, no flying): not flown" "report: not flown"
 out="$("$FG" board fly 99 2>&1)"; has "$out" "no check '99'" "unknown check refused"
-"$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "(0 of 13 done)" "reset clears results"
+"$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "(0 of 15 done)" "reset clears results"
 
 # --- check file: ids unique, every check flies through known fgfs-mga words
 python3 - "$REPO" <<'PY' && ok "board-checks.json is well formed" || bad "board-checks.json"

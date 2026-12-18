@@ -126,7 +126,11 @@ var set_shot = func {
     var c13 = 80000 / 32.174 * (140 * 1.68781) * (140 * 1.68781) / (2 * stroke);
     var f = math.max(0, math.min(c13, w / 32.174 * v * v / (2 * stroke) - 0.9 * thrust));
     setprop("/fdm/jsbsim/systems/catapult/force-lbs", f);
-    say(sprintf("Shot set for %.0f kt over the deck: %.0f kt end airspeed.", wod, ve));
+    # Launch trim: like a real crew, set nose-up trim for the jet's weight class so it rotates off the bow on
+    # its own and climbs. Without it the jet left the bow level and settled into the sea. Retrim in the climb.
+    var lt = getprop("/fdm/jsbsim/systems/catapult/launch-trim-norm");
+    if (lt != nil and !getprop("/sim/cosmic/demo")) setprop("/controls/flight/elevator-trim", lt);
+    say(sprintf("Shot set for %.0f kt over the deck: %.0f kt end airspeed. Launch trim set: retrim in the climb.", wod, ve));
 };
 # The shooter fires only once the pilot is at full power: a jet at idle would leave the bow far too slow.
 setlistener("/controls/gear/catapult-launch-cmd", func(n) {

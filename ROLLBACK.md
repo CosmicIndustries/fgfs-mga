@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the carrier launch trim and start check | `ad07604` | `main` (after career mode) before branch `carrier-launch-trim-f22`; revert its merge to drop the launch trim, the add-on start check, Board step 4b and the two carrier checks |
 | Before career mode | `aee06df` | `main` before `mga-career`, `--career`/`--bigfoot` and the `career-bigfoot` check |
 | Before the board check fixes | `dba2c47` | `main` with the Board window, before the Cosmic-G500 folder copy, the G1000 publisher fallback, satellite tips and the reworked checks |
 | Before the scenery round (KEZM airport data) | `d120117` | `main` with the Board window and its fixes, before `world/airports` and `--ramp` |

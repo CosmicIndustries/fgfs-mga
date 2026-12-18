@@ -199,6 +199,35 @@
         "Career > Call off the hunt ends it with no pay. Your career stays on; Career > Pause career turns it off"
       ],
       "from": "career mode"
+    },
+    {
+      "id": "carrier-launch",
+      "rev": 1,
+      "title": "Fury catapult launch off the Nimitz",
+      "args": [
+        "carrier",
+        "fury"
+      ],
+      "look": [
+        "Starts on catapult 1 with the launch bar on the shuttle",
+        "Flaps down, full power, then hold C: the shooter's message ends with \"Launch trim set: retrim in the climb\"",
+        "Hands off the stick, the jet leaves the bow nose up about 10 to 15 degrees and climbs, not into the sea"
+      ],
+      "from": "PR carrier-launch-trim-f22"
+    },
+    {
+      "id": "f22-carrier-start",
+      "rev": 1,
+      "title": "F-22 starts on the Nimitz's deck",
+      "args": [
+        "f22-cosmic",
+        "--carrier=USS Nimitz"
+      ],
+      "look": [
+        "The F-22 sits on top of the deck with its wheels down, not inside the hull",
+        "If the ship loads slowly, a message says it is placing you on the deck again, and you end up on the deck"
+      ],
+      "from": "PR carrier-launch-trim-f22"
     }
   ]
 }
