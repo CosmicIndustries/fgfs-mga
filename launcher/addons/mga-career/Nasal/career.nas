@@ -1,0 +1,319 @@
+# mga-career: the career ledger. Pays for graded lessons (mga-lessons), bills rental by the Hobbs
+# meter, keeps your savings and buys the hangar and the house, which then stand at your home field.
+# GPL-2.0-or-later.
+#
+# Files, in $FG_HOME/Export/mga-career/:
+#   career.xml       your career (balance, Hobbs, what you own and where), read at start, saved on change
+#   ledger.jsonl     one line per transaction (schema mga-career-ledger/1); tools/career_report.py reads it
+#   missions.jsonl   one line per finished mission (Bigfoot photo hunt), with every photo's grade
+#   career-rates.xml optional: your own copy of data/career-rates.xml
+
+var SCHEMA = "mga-career-ledger/1";
+var careerN = props.globals.getNode("/sim/mga-career", 1);
+var stateN = careerN.getNode("state", 1);
+var rates = nil;          # hash, from career-rates.xml
+var basePath = "";
+var models = {};          # goal id -> model node
+var hobbsAtStart = nil;   # meter reading when the engine started this flight
+var lastT = nil;
+var recent = [];          # last few ledger lines, newest first, for the window
+
+var exportDir = func { return getprop("/sim/fg-home") ~ "/Export/mga-career"; };
+var setting = func(name, dflt) { var v = careerN.getValue(name); return v == nil ? dflt : v; };
+var num = func(n, name, dflt) { var v = n == nil ? nil : n.getValue(name); return v == nil ? dflt : v; };
+var utcStamp = func {
+    var r = [getprop("/sim/time/real/year"), getprop("/sim/time/real/month"), getprop("/sim/time/real/day"),
+             getprop("/sim/time/real/hour"), getprop("/sim/time/real/minute"), getprop("/sim/time/real/second")];
+    return sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", r[0] or 0, r[1] or 0, r[2] or 0, r[3] or 0, r[4] or 0, r[5] or 0);
+};
+var tell = func(msg, secs = 6) {
+    logprint(LOG_ALERT, "mga-career: ", msg);
+    if (setting("popups", 1)) gui.popupTip(msg, secs);
+};
+
+# --------------------------------------------------------------- rates
+
+var loadRates = func {
+    # loadxml needs a node in the global tree (a detached node's path is "", the root)
+    careerN.removeChild("rates");
+    var n = careerN.getNode("rates", 1);
+    var own = exportDir() ~ "/career-rates.xml";
+    var src = own;
+    var err = [];
+    var ok = call(func { return io.read_properties(own, n, 1); }, [], nil, nil, err);
+    if (size(err) or ok == nil) {
+        careerN.removeChild("rates");
+        n = careerN.getNode("rates", 1);
+        src = basePath ~ "/data/career-rates.xml";
+        io.read_properties(src, n);
+    }
+    var r = {source: src, startBalance: num(n, "start-balance", 0), homeField: num(n, "home-field", "KEZM"),
+             lessons: {}, lessonRule: nil, rental: [], rentalDefault: nil, goals: [], bigfoot: {}};
+    var l = n.getNode("lessons", 1);
+    r.lessonRule = {meets_bonus: num(l, "meets-bonus", 0.25), not_yet_share: num(l, "not-yet-share", 0.5),
+                    base: num(l, "default-base", 150)};
+    foreach (var c; l.getChildren("lesson")) r.lessons[c.getValue("id") or ""] = num(c, "base", r.lessonRule.base);
+    var rn = n.getNode("rental", 1);
+    r.rentalDefault = {name: "this aircraft", rate: num(rn, "default-rate", 200), match: []};
+    foreach (var c; rn.getChildren("aircraft")) {
+        var m = [];
+        foreach (var w; c.getChildren("match")) append(m, w.getValue() or "");
+        append(r.rental, {name: c.getValue("name") or "", rate: num(c, "rate", r.rentalDefault.rate), match: m});
+    }
+    foreach (var c; n.getNode("goals", 1).getChildren("goal"))
+        append(r.goals, {id: c.getValue("id"), name: c.getValue("name") or c.getValue("id"),
+                         price: num(c, "price", 0), model: c.getValue("model"), side: num(c, "side-m", 150)});
+    var b = n.getNode("bigfoot", 1);
+    foreach (var k; ["height-m", "spawn-min-nm", "spawn-max-nm", "hint-radius-nm", "walk-mps", "run-mps",
+                     "spook-m", "spook-agl-ft", "clear-fraction", "blurry-fraction", "clear-pay",
+                     "blurry-pay", "centre-bonus", "time-limit-min"])
+        r.bigfoot[k] = num(b, k, nil);
+    rates = r;
+};
+
+var lessonRule = func(id) {
+    var r = rates.lessonRule;
+    return {base: contains(rates.lessons, id) ? rates.lessons[id] : r.base,
+            meets_bonus: r.meets_bonus, not_yet_share: r.not_yet_share};
+};
+var rentalRate = func { return rateFor(getprop("/sim/aircraft") or "", rates.rental, rates.rentalDefault); };
+
+# --------------------------------------------------------------- state
+
+var balance = func { return stateN.getValue("balance-cents") or 0; };
+var enabled = func { return stateN.getValue("enabled") ? 1 : 0; };
+
+var saveState = func {
+    var err = [];
+    call(func {
+        os.path.new(exportDir() ~ "/x").create_dir();
+        io.write_properties(exportDir() ~ "/career.xml", stateN);
+    }, [], nil, nil, err);
+    if (size(err)) logprint(LOG_ALERT, "mga-career: could not save career.xml: ", err[0]);
+};
+
+var loadState = func {
+    var err = [];
+    call(func { io.read_properties(exportDir() ~ "/career.xml", stateN, 1); }, [], nil, nil, err);
+    if (stateN.getValue("balance-cents") == nil) {
+        stateN.setBoolValue("enabled", 0);
+        stateN.setValue("balance-cents", 0);
+        stateN.setValue("hobbs-hours", 0);
+    }
+    if (stateN.getValue("home-field") == nil) stateN.setValue("home-field", rates.homeField);
+};
+
+# Append one transaction to the ledger and move the balance. Returns the line.
+var post = func(kind, c, memo, extra = nil) {
+    var bal = balance() + c;
+    stateN.setValue("balance-cents", bal);
+    var line = {schema: SCHEMA, utc: utcStamp(), kind: kind, amount_cents: c, balance_cents: bal, memo: memo,
+                pilot: getprop("/sim/multiplay/callsign") or "", aircraft: getprop("/sim/aircraft") or ""};
+    if (extra != nil) foreach (var k; keys(extra)) line[k] = extra[k];
+    var err = [];
+    call(func {
+        os.path.new(exportDir() ~ "/x").create_dir();
+        var fh = io.open(exportDir() ~ "/ledger.jsonl", "a");
+        io.write(fh, json(line) ~ "\n");
+        io.close(fh);
+    }, [], nil, nil, err);
+    if (size(err)) logprint(LOG_ALERT, "mga-career: could not write the ledger: ", err[0]);
+    saveState();
+    recent = [line] ~ (size(recent) > 7 ? subvec(recent, 0, 7) : recent);
+    careerN.setValue("last/kind", kind);
+    careerN.setValue("last/amount-cents", c);
+    careerN.setValue("last/memo", memo);
+    careerN.setValue("last/serial", (careerN.getValue("last/serial") or 0) + 1);
+    return line;
+};
+
+var startCareer = func {
+    if (enabled()) { tell("Your career is already running: " ~ money(balance())); return; }
+    stateN.setBoolValue("enabled", 1);
+    if (stateN.getValue("started-utc") == nil) {
+        stateN.setValue("started-utc", utcStamp());
+        post("start", cents(rates.startBalance), "Career started: savings you bring with you");
+    } else saveState();
+    hobbsAtStart = engineRunning() ? (stateN.getValue("hobbs-hours") or 0) : nil;
+    tell(sprintf("Career on. Balance %s. Lessons pay, rental is billed by the Hobbs.", money(balance())), 8);
+};
+
+var pauseCareer = func {
+    if (!enabled()) return;
+    billFlight("career paused");
+    stateN.setBoolValue("enabled", 0);
+    saveState();
+    tell("Career paused: no pay and no rental until you turn it back on.");
+};
+
+# --------------------------------------------------------------- Hobbs and rental
+
+var engineRunning = func { return getprop("/engines/engine[0]/running") ? 1 : 0; };
+
+var billFlight = func(why) {
+    if (hobbsAtStart == nil) return;
+    var now = stateN.getValue("hobbs-hours") or 0;
+    var r = rentalRate();
+    var b = rentalBill(hobbsAtStart, now, r.rate);
+    hobbsAtStart = nil;
+    if (b.tenths > 0) {
+        post("rental", -b.cents, sprintf("%s, %.1f Hobbs at %s/hr", r.name == "this aircraft" ? (getprop("/sim/description") or "aircraft") : r.name,
+                                          b.tenths / 10, money(cents(r.rate))),
+             {hobbs_tenths: b.tenths, rate_per_hour: r.rate, why: why});
+        tell(sprintf("Rental %s (%.1f Hobbs). Balance %s", money(b.cents), b.tenths / 10, money(balance())));
+    } else saveState();
+};
+
+var hobbsTick = func {
+    var t = getprop("/sim/time/elapsed-sec") or 0;
+    var dt = lastT == nil ? 0 : t - lastT;
+    lastT = t;
+    if (!enabled()) return;
+    var run = engineRunning();
+    if (run and dt > 0 and dt < 5) stateN.setValue("hobbs-hours", (stateN.getValue("hobbs-hours") or 0) + dt / 3600);
+    if (run and hobbsAtStart == nil) hobbsAtStart = stateN.getValue("hobbs-hours") or 0;
+    if (!run and hobbsAtStart != nil) billFlight("engine stopped");
+    if (hobbsAtStart != nil) {
+        var r = rentalRate();
+        careerN.setValue("flight/hobbs", (stateN.getValue("hobbs-hours") or 0) - hobbsAtStart);
+        careerN.setValue("flight/rate", r.rate);
+        careerN.setValue("flight/aircraft", r.name);
+    }
+};
+
+# --------------------------------------------------------------- lesson pay
+
+var onLesson = func {
+    if (!enabled()) return;
+    var n = props.globals.getNode("/sim/mga-lessons/last-result", 1);
+    var id = n.getValue("lesson") or "";
+    var grade = n.getValue("grade") or "";
+    var score = n.getValue("score");
+    var rule = lessonRule(id);
+    var c = lessonPay(rule, score, grade);
+    var gtxt = grade == "meets-standard" ? "meets the standard" : (grade == "not-yet" ? "not yet" : grade);
+    if (c > 0) {
+        post("lesson", c, sprintf("%s: %s, score %.0f", id, gtxt, score),
+             {lesson: id, grade: grade, score: score, base: rule.base, result_file: n.getValue("file") or ""});
+        tell(sprintf("Lesson pay %s (%s, score %.0f). Balance %s", money(c), gtxt, score, money(balance())), 8);
+    } else {
+        tell(sprintf("No pay for %s (%s).", id, gtxt));
+    }
+};
+
+# --------------------------------------------------------------- goals: the hangar and the house
+
+var goal = func(id) { foreach (var g; rates.goals) if (g.id == id) return g; return nil; };
+var owned = func(id) { return stateN.getValue("owned/" ~ id ~ "/bought") ? 1 : 0; };
+
+var defaultSpot = func(g) {
+    var apt = airportinfo(stateN.getValue("home-field") or rates.homeField);
+    if (apt == nil) return nil;
+    var best = nil;
+    foreach (var rid; keys(apt.runways)) {
+        var r = apt.runways[rid];
+        if (best == nil or r.length > best.length) best = r;
+    }
+    if (best == nil) return {lat: apt.lat, lon: apt.lon, hdg: 0};
+    var mid = moveLatLon(best.lat, best.lon, best.heading, best.length / 2);
+    var p = moveLatLon(mid[0], mid[1], best.heading + 90, best.width / 2 + g.side);
+    # face the runway (-X is the model's front)
+    return {lat: p[0], lon: p[1], hdg: math.fmod(best.heading + 270, 360)};
+};
+
+var place = func(id, tries = 0) {
+    var g = goal(id);
+    if (g == nil or g.model == nil) return;
+    var o = stateN.getNode("owned/" ~ id, 1);
+    if (o.getValue("lat") == nil) {
+        var s = defaultSpot(g);
+        if (s == nil) return;
+        o.setValue("lat", s.lat); o.setValue("lon", s.lon); o.setValue("hdg", s.hdg);
+        saveState();
+    }
+    var lat = o.getValue("lat"); var lon = o.getValue("lon");
+    var elev = geo.elevation(lat, lon);
+    if (elev == nil) {   # scenery not loaded there yet
+        if (tries < 60) settimer(func place(id, tries + 1), 5);
+        return;
+    }
+    if (contains(models, id) and models[id] != nil) models[id].remove();
+    models[id] = geo.put_model(basePath ~ "/" ~ g.model, lat, lon, elev, o.getValue("hdg") or 0);
+};
+
+var buy = func(id) {
+    var g = goal(id);
+    if (g == nil) return;
+    if (!enabled()) { tell("Start your career first (Career menu)."); return; }
+    if (owned(id)) { tell("You already own the " ~ g.name ~ "."); return; }
+    var p = cents(g.price);
+    if (balance() < p) {
+        tell(sprintf("The %s costs %s; you have %s (%s to go).", g.name, money(p), money(balance()), money(p - balance())), 8);
+        return;
+    }
+    post("purchase", -p, "Bought: " ~ g.name, {goal: id});
+    stateN.setBoolValue("owned/" ~ id ~ "/bought", 1);
+    stateN.setValue("owned/" ~ id ~ "/bought-utc", utcStamp());
+    saveState();
+    place(id);
+    tell(sprintf("You own the %s. It's at %s. Balance %s", g.name, stateN.getValue("home-field"), money(balance())), 10);
+};
+
+# Put a building you own 30 m in front of where the aircraft is parked, facing it.
+var moveHere = func(id) {
+    var g = goal(id);
+    if (g == nil or !owned(id)) { tell("You don't own that yet."); return; }
+    var hdg = getprop("/orientation/heading-deg") or 0;
+    var p = moveLatLon(getprop("/position/latitude-deg"), getprop("/position/longitude-deg"), hdg, 30 + (id == "house" ? 10 : 6));
+    var o = stateN.getNode("owned/" ~ id, 1);
+    o.setValue("lat", p[0]); o.setValue("lon", p[1]); o.setValue("hdg", math.fmod(hdg + 180, 360));
+    saveState();
+    place(id);
+    tell("Moved the " ~ g.name ~ " in front of you.");
+};
+
+var placeOwned = func { foreach (var g; rates.goals) if (owned(g.id)) place(g.id); };
+
+var setHome = func {
+    var apt = airportinfo();
+    if (apt == nil) return;
+    stateN.setValue("home-field", apt.id);
+    foreach (var g; rates.goals) {
+        var o = stateN.getNode("owned/" ~ g.id, 1);
+        o.removeChild("lat"); o.removeChild("lon"); o.removeChild("hdg");
+    }
+    saveState();
+    placeOwned();
+    tell("Home field is now " ~ apt.id ~ " (" ~ apt.name ~ ").");
+};
+
+# --------------------------------------------------------------- start-up
+
+var timer = maketimer(1, func {
+    var err = [];
+    call(hobbsTick, [], nil, nil, err);
+    if (size(err)) logprint(LOG_ALERT, "mga-career: ", err[0], " at ", err[1] or "?", ":", err[2] or "?");
+});
+
+var init = func(path) {
+    basePath = path;
+    loadRates();
+    loadState();
+    if (getprop("/sim/mga-career/autostart")) startCareer();
+    timer.start();
+    setlistener("/sim/mga-lessons/last-result/file", func {
+        var err = [];
+        call(onLesson, [], nil, nil, err);
+        if (size(err)) logprint(LOG_ALERT, "mga-career: lesson pay: ", err[0]);
+    }, 0, 1);
+    setlistener("/sim/signals/exit", func { billFlight("simulator closed"); saveState(); }, 0, 0);
+    var once = func placeOwned();
+    if (getprop("/sim/signals/fdm-initialized")) settimer(once, 3);
+    else {
+        var l = setlistener("/sim/signals/fdm-initialized", func(n) {
+            if (n.getBoolValue()) { removelistener(l); settimer(once, 3); }
+        }, 0, 0);
+    }
+    logprint(LOG_INFO, "mga-career: ", enabled() ? "career on, balance " ~ money(balance()) : "career off (Career menu to start)",
+             "; rates from ", rates.source);
+};

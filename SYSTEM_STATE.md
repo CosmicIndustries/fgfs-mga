@@ -1,10 +1,10 @@
 # System state
 
-_Last updated 2026-12-17 (board check fixes on branch `board-checks-fix`, after fgfs-mga 1.6.0)._
+_Last updated 2026-12-18 (career mode and the Bigfoot hunt, add-on `mga-career`)._
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `c7ea0cb` (cloud test bench). Earlier: `82f0353` (launcher round), `20e08ae` (docs files), `603ec5f` (2026-12-13).
-- Launcher: `fgfs-mga` 1.6.0 on `main` (`board`: the Board window with Update from GitHub and the 2-minute checks; sound-test, `--pilot` and `logbook`, Cabri and graphics switches, satellites and NOAA winds aloft, `--lesson` and `trainer`). Default `ADDONS`: `mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons`. Latest binary release: `v2024.1.7-mga3` (2026-11-25); it predates the Demos page and Test sound patch.
+- Launcher: `fgfs-mga` 1.6.0 on `main` (`board`: the Board window with Update from GitHub and the 2-minute checks; sound-test, `--pilot` and `logbook`, Cabri and graphics switches, satellites and NOAA winds aloft, `--lesson` and `trainer`). Default `ADDONS`: `mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career`. Latest binary release: `v2024.1.7-mga3` (2026-11-25); it predates the Demos page and Test sound patch.
 - None of the merged work has had its 2-minute board flight yet; the board steps are listed under Open work.
 - Target: FlightGear 2024.1.7 on a ROCK 5B+ (aarch64), launched through the `fgfs-mga` launcher.
 - CI on `main`: the workflows in `.github/workflows/`. Known reds on `main` before and after this merge: the F-22 standalone dynamics check (fixed on held PR #15), SonarCloud, the syntax sweep (cancelled), and the strict next-gen jet checks (BLOCKED results fail the job by design, see DECISIONS.md).
@@ -17,6 +17,7 @@ _Last updated 2026-12-17 (board check fixes on branch `board-checks-fix`, after 
 - `aircraft/` fleet aircraft and add-ons (`aircraft/liveries/` MGA paint for FGAddon stand-ins, `aircraft/cabri-g2/` Cabri G2 on the R22); `world/` scenery planning tools; `engen/` engine sound tools; `ffb-driver/`, `aeonwave/`, `audio-fix/`, `simgear/`, `flightgear-2024.1.7/` build and patch material; `tests/`.
 
 ## Open work
+- Career mode (2026-12-18): `mga-career` 0.1.0 (ledger, Hobbs rental, hangar and house, Bigfoot photo hunt). Board step: Update in the Board window, then the `career-bigfoot` check. Next in package 8: dogfights (biplanes, everyone parachutes) and competitions.
 - Scenery round (2026-12-17): KEZM ground network, ramp spots and tower/ground frequencies in `world/airports`, installed to `~/.fgfs/fgfs-mga-scenery`; `fgfs-mga --ramp`. Board step: Update in the Board window, then the `kezm-ramp` check. Forest canopy tools on draft PR #16 (bench loads them; not yet seen drawn). World streaming beyond FlightGear's own tiles not started.
 - Board checks of 2026-12-17 (first results, `dba2c47`): 6 pass (Warrior lesson, Seminole NXi, Zlin, 182S, Arrow horn, 4x AA frame rate). Reworked after the user's results: Cabri hover (helper flies it), night sky (evening, tips), R22 lesson (opens only), Macon ILS (radios set); fly those four again after the next Board update. The Archer G1000 went dark after the 1.6.0 Board update (missing `GenericEISPublisher-PA28.nas`); the next Board update copies the folder.
 - Fleet round 4 (PR #22, merged 2026-12-17): board 2-minute checks still to do: `bash aircraft/cabri-g2/install-cabri.sh` then `fgfs-mga cabri` (hover with right pedal, rotor near 530 rpm); `bash aircraft/liveries/install-mga-liveries.sh` then `fgfs-mga zlin` and `fgfs-mga c182`; frame rate of balanced with 4x anti-aliasing at KEZM in daylight.

@@ -79,6 +79,9 @@
 #                           straight-and-level, warrior-xc-kezm-kmcn, warrior-ils-kmcn,
 #                           r22-autorotation, or your
 #                           own (mga-lessons add-on; Ctrl-D coach)
+#       --career            turn career mode on (pay for graded lessons, rental by the Hobbs,
+#                           savings for a hangar and a house; mga-career add-on, Ctrl-Q window)
+#       --bigfoot           start the Bigfoot photo hunt when the sim is ready (Ctrl-O takes a photo)
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
 #       --fullscreen        start full screen
@@ -130,7 +133,7 @@ ADDON_ROOT=""                       # old setting; if set, the only add-on folde
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
 # mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
-ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons"
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -1029,6 +1032,8 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --weather-in)  WEATHER_IN=1 ;;
     --lesson)      need "$@"; PASS+=("--prop:/sim/mga-lessons/autostart=$2"); shift ;;
     --lesson=*)    PASS+=("--prop:/sim/mga-lessons/autostart=${1#*=}") ;;
+    --career)      PASS+=("--prop:/sim/mga-career/autostart=true") ;;
+    --bigfoot)     PASS+=("--prop:/sim/mga-career/bigfoot/autostart=true") ;;
     --aeonwave)    AUDIO=aeonwave ;;
     --new|--fg2024) NEW_BUILD=1 ;;
     --old)         NEW_BUILD=0 ;;
