@@ -7,6 +7,8 @@
 #   exit                    1 = quit FlightGear when done
 # Result: /sim/terrain-probe/status = "done N points, M missing" (or "failed: ...").
 var main = func(addon) {
+    # add-ons must use maketimer(), not settimer()
+    var later = func(sec, fn) { var t = maketimer(sec, fn); t.singleShot = 1; t.start(); return t; };
     var p = props.globals.getNode("/sim/terrain-probe", 1);
     var out = p.getValue("out");
     if (out == nil or out == "") return;
@@ -37,7 +39,7 @@ var main = func(addon) {
         io.close(f);
         p.setValue("status", sprintf("done %d points, %d missing", size(lats) * size(lons), missing));
         print("terrain-probe: wrote " ~ path ~ " (" ~ p.getValue("status") ~ ")");
-        if (p.getBoolValue("exit")) fgcommand("exit");
+        var ex = p.getValue("exit"); if (ex != nil and ex != 0 and ex != "false") fgcommand("exit");
     };
     var poll = func {
         if (started == nil) started = systime();
@@ -50,9 +52,9 @@ var main = func(addon) {
         }
         p.setIntValue("missing", missing);
         if (missing == 0 or systime() - started > timeout) write(missing);
-        else settimer(poll, 2);
+        else later(2, poll);
     };
     setlistener("/sim/signals/fdm-initialized", func(v) {
-        if (v.getBoolValue() and !running) { running = 1; settimer(poll, 5); }
+        if (v.getBoolValue() and !running) { running = 1; later(5, poll); }
     }, 1, 0);
 }
