@@ -76,7 +76,10 @@ else:
 print(json.dumps(res), flush=True)
 say("Hover check done; you can quit.")
 if turn in ("cw", "ccw"):
-    if not res.get("lifted"):
+    if res.get("lifted") and (res["rotor_rpm_liftoff"] < 100 or abs(res["agl_ft"]) > 10000):
+        print("PROBLEM: the helicopter came apart in FlightGear at lift-off (rotor %d rpm, %.0f ft up): "
+              "the flight model failed, not your flying" % (res["rotor_rpm_liftoff"], res["agl_ft"]), flush=True)
+    elif not res.get("lifted"):
         print("PROBLEM: it did not lift off at full collective (rotor %s rpm)" % res.get("rotor_rpm"), flush=True)
     else:
         yaw = res["yaw_deg_in_3s_pedals_neutral"]
