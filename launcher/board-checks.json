@@ -217,6 +217,20 @@
         "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)"
       ],
       "from": "fleet detail (aircraft/fleet-detail)"
+    },
+    {
+      "id": "wildlife",
+      "rev": 1,
+      "title": "Birds where they live",
+      "args": ["warrior", "--", "--timeofday=noon"],
+      "look": [
+        "A Wildlife menu is in the menu bar; Wildlife settings shows the sliders and counts",
+        "Fly low over Eastman town: the sparrow count goes up; over the pines it drops to 0",
+        "Small flocks of sparrows low over town, flying in the wind (they are small: look close)",
+        "No midge swarms or splats on a December day: right for the season",
+        "Frame rate about the same as in the frame-rate check"
+      ],
+      "from": "wildlife add-on"
     }
   ]
 }

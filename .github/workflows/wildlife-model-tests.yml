@@ -6,10 +6,12 @@ on:
       - "audit/**"
     paths:
       - "aircraft/wildlife/**"
+      - "launcher/addons/mga-wildlife/**"
       - ".github/workflows/wildlife-model-tests.yml"
   pull_request:
     paths:
       - "aircraft/wildlife/**"
+      - "launcher/addons/mga-wildlife/**"
       - ".github/workflows/wildlife-model-tests.yml"
   workflow_dispatch:
 
@@ -41,3 +43,5 @@ jobs:
             aircraft/wildlife/visual_profile.py
       - name: Run wildlife model tests
         run: python -m unittest discover -s aircraft/wildlife -p 'test_*.py' -v
+      - name: Run mga-wildlife add-on contract tests (models built, limits, board check, defaults)
+        run: python launcher/addons/mga-wildlife/tests/test_contract.py
