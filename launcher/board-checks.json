@@ -48,7 +48,7 @@
     },
     {
       "id": "cabri",
-      "rev": 2,
+      "rev": 3,
       "title": "Cabri G2 hover (you watch, no flying)",
       "args": [
         "cabri",
@@ -56,9 +56,10 @@
         "--telnet=5502"
       ],
       "look": [
-        "Hands off the controls: a helper starts the engine, lifts off and lands by itself",
+        "Hands off the controls: on-screen lines say what the helper does (engine start, collective up, lift-off)",
         "After about 2 minutes this window shows a line starting PASS or PROBLEM",
-        "PASS means the nose swung left with the pedals centred (the real Cabri needs right pedal)"
+        "PASS means the nose swung left with the pedals centred (the real Cabri needs right pedal)",
+        "No warning about weight over 1,370 lb (that was the R22's limit)"
       ],
       "from": "PR #22",
       "watch": [
@@ -107,19 +108,21 @@
     },
     {
       "id": "night-sky",
-      "rev": 2,
+      "rev": 3,
       "title": "Night sky: satellites (evening)",
       "args": [
         "warrior",
         "--",
         "--timeofday=evening",
+        "--disable-real-weather-fetch",
+        "--metar=KEZM 011200Z 00000KT 10SM CLR 20/10 A3000",
         "--prop:bool:/environment/mga-satellites/announce=true"
       ],
       "look": [
-        "Starts after sunset (dark blue sky, first stars)",
+        "Starts after sunset under a clear sky (dark blue, first stars)",
         "A tip says how many satellites loaded (needs the internet at launch)",
-        "Any satellite that comes into view gets a tip with where to look; none in 2 minutes can be normal",
-        "Winds aloft: nothing to check here"
+        "When a tip names one, look that way: a small point a little brighter than the stars, moving slowly. Press V for the outside view if the roof is in the way",
+        "None named in 2 minutes can be normal"
       ],
       "from": "PR #23"
     },
@@ -201,51 +204,33 @@
       "from": "career mode"
     },
     {
-      "id": "archer-nxi",
+      "id": "fleet-detail",
       "rev": 1,
-      "title": "Archer TX: G1000 NXi features",
+      "title": "Worn, detailed Archer (fleet detail)",
       "args": [
         "archer",
-        "fast"
+        "--fps"
       ],
       "look": [
-        "PFD softkeys show MAP/HSI (not INSET); MAP/HSI > LAYOUT > HSI MAP puts the map inside the compass rose",
-        "The range knob changes the range shown in the lower right of the HSI",
-        "Takeoff roll: 3000 / 2000 / 1000 FT REMAINING shows above the HSI",
-        "Tune a tower on COM1: its name shows under the radio frequencies",
-        "Ctrl-E flight bag: each tab opens its own page; a NEAREST row opens that airport"
+        "Outside view (V): soot from the exhaust under the cowl, oil streaks on the belly, scuffs on the right wing walk and step, chipped leading edges",
+        "Note the frame rate at KEZM in daylight; about the same as the frame-rate check is a pass",
+        "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)"
       ],
-      "from": "avionics round 2 (G1000 NXi features, flight bag fix)"
+      "from": "fleet detail (aircraft/fleet-detail)"
     },
     {
-      "id": "arrow-gtn",
+      "id": "wildlife",
       "rev": 1,
-      "title": "Arrow: GTN-style GPS nav/com",
-      "args": [
-        "arrow"
-      ],
+      "title": "Birds where they live",
+      "args": ["warrior", "--", "--timeofday=noon"],
       "look": [
-        "GTN menu > Show / hide opens the nav/com window",
-        "Click the COM standby, type 120.00, ENTER, then swap: COM1 active is 120.00",
-        "DIRECT-TO KMCN, ACTIVATE: the map shows the route line and the HSI follows (CDI: GPS)",
-        "NEAREST lists airports; clicking one goes direct to it"
+        "A Wildlife menu is in the menu bar; Wildlife settings shows the sliders and counts",
+        "Fly low over Eastman town: the sparrow count goes up; over the pines it drops to 0",
+        "Small flocks of sparrows low over town, flying in the wind (they are small: look close)",
+        "No midge swarms or splats on a December day: right for the season",
+        "Frame rate about the same as in the frame-rate check"
       ],
-      "from": "avionics round 2 (mga-gtn)"
-    },
-    {
-      "id": "at502b-lightbar",
-      "rev": 1,
-      "title": "AT-502B: swath guidance lightbar",
-      "args": [
-        "at502b"
-      ],
-      "look": [
-        "The lightbar opens by itself at the top of the screen",
-        "In the air: click A/B on the lightbar to mark A, fly straight 30 s, click A/B again to mark B",
-        "Turn around: the bar shows SW 2 and leads you one swath width over (fly toward the lights)",
-        "Spray on: SPRAY ON shows green"
-      ],
-      "from": "avionics round 2 (mga-lightbar)"
+      "from": "wildlife add-on"
     }
   ]
 }

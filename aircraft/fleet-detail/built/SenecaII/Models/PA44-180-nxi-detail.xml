@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!-- PA44-180-nxi with fgfs-mga fleet detail: adds the wear skin effects (new <effect> slots 60 and 61; the SenecaII
+     model has none for its skin). Nothing else changes. the launcher option no-detail flies the plain PA44-180-nxi.xml. -->
+<PropertyList include="PA44-180-nxi.xml">
+	<effect n="60">
+		<inherits-from>Aircraft/SenecaII/Models/Detail/seneca-fuselage-detail</inherits-from>
+		<object-name>Fuselage</object-name>
+		<object-name>Fin</object-name>
+		<object-name>Rudder</object-name>
+		<object-name>RightDoor</object-name>
+		<object-name>PaxDoorFrame</object-name>
+		<object-name>BaggageDoorFrame</object-name>
+	</effect>
+	<effect n="61">
+		<inherits-from>Aircraft/SenecaII/Models/Detail/seneca-wings-detail</inherits-from>
+		<object-name>LeftWing</object-name>
+		<object-name>RightWing</object-name>
+		<object-name>LeftFlap</object-name>
+		<object-name>RightFlap</object-name>
+		<object-name>LeftPropeller.1</object-name>
+		<object-name>LeftPropeller.2</object-name>
+		<object-name>RightPropeller.1</object-name>
+		<object-name>RightPropeller.2</object-name>
+		<object-name>AVGAS.L</object-name>
+		<object-name>AVGAS.R</object-name>
+	</effect>
+</PropertyList>

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- PA28-181-MGA-trainer with fgfs-mga fleet detail: the outside skin effect (the 4th <effect>, n="3", in PA28-161-160.xml)
+     gets the baked wear normal map and dirt masks. Nothing else changes. fgfs-mga picks this model by itself
+     when Models/Detail/models.txt lists the aircraft; the launcher option no-detail flies the plain PA28-181-MGA-trainer.xml. -->
+<PropertyList include="PA28-181-MGA-trainer.xml">
+	<effect n="3">
+		<inherits-from>Aircraft/PA28/Models/Detail/fuselage-detail</inherits-from>
+	</effect>
+</PropertyList>

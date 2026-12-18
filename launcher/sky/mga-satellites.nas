@@ -468,6 +468,7 @@ var announce = func(vis) {
     if (contains(announced, s.norad)) continue;
     var n = root.getChild("visible", i, 0);
     if (n == nil) continue;
+    if ((n.getValue("el-deg") or 0) < 10) continue;    # low ones hide in the haze and behind the ground; wait
     announced[s.norad] = 1;
     var az = n.getValue("az-deg") or 0;
     var dir = COMPASS[math.mod(int((az + 22.5) / 45), 8)];
@@ -496,6 +497,16 @@ var start = func {
   if (math.abs(age) > 14) report(sprintf("elements are %.0f days from the sim date: positions grow less accurate", age));
   var n = math.min(root.getValue("max-shown") or 24, 24);   # 24 slot models in the sky overlay
   var models = props.globals.getNode("/models", 1);
+  # 2026-12-17: FlightGear's model manager doesn't look in the --data overlay, so "Models/mga-satellite/..."
+  # wasn't found ("add_model: unable to find model") and no point was ever drawn, though the tips said a
+  # satellite was up. The models sit beside this script in the overlay, so they're given by full path.
+  var dot_dir = "Models/mga-satellite/";
+  var me_file = getprop("/nasal/mgasats/file");
+  if (me_file != nil) {
+    var cut = -1;
+    for (var k = size(me_file) - 1; k >= 0; k -= 1) if (me_file[k] == `/`) { cut = k; break; }
+    if (cut >= 0) dot_dir = substr(me_file, 0, cut + 1) ~ "Models/mga-satellite/";   # (Nasal may not stat there)
+  }
   for (var i = 0; i < n; i += 1) {
     var sn = root.getNode("slot[" ~ i ~ "]", 1);
     var slot = { sat: nil, lat: sn.getNode("latitude-deg", 1), lon: sn.getNode("longitude-deg", 1),
@@ -504,7 +515,7 @@ var start = func {
     slot.lon.setDoubleValue(0); slot.alt.setDoubleValue(-10000);
     var m = nil;
     for (var k = 0; 1; k += 1) if (models.getChild("model", k, 0) == nil) { m = models.getChild("model", k, 1); break; }
-    m.setValues({ "path": "Models/mga-satellite/dot-" ~ i ~ ".xml",
+    m.setValues({ "path": dot_dir ~ "dot-" ~ i ~ ".xml",
                   "latitude-deg-prop": slot.lat.getPath(), "longitude-deg-prop": slot.lon.getPath(),
                   "elevation-ft-prop": slot.alt.getPath(), "heading-deg": 0, "pitch-deg": 0, "roll-deg": 0 });
     m.getNode("load", 1).remove();

@@ -1,0 +1,3 @@
+# aircraft id -> model with fleet detail (fgfs-mga reads this)
+R22 Aircraft/R22/Models/R22-detail.xml
+Cabri-G2 Aircraft/R22/Models/R22-detail.xml
