@@ -98,6 +98,26 @@ var clockOf = func(brgDeg, hdgDeg) {
     var h = int(rel / 30 + 0.5);
     return h == 0 or h == 12 ? 12 : h;
 };
+# Is this scenery material a paved surface (runway, taxiway, apron)? FlightGear's runway materials
+# start pa_ (asphalt) or pc_ (concrete); aprons and taxiways are named Asphalt, Concrete or Tarmac.
+var pavedName = func(name) {
+    var n = name or "";
+    if (size(n) >= 3 and (substr(n, 0, 3) == "pa_" or substr(n, 0, 3) == "pc_")) return 1;
+    var l = lc(n);
+    foreach (var w; ["asphalt", "concrete", "tarmac"]) if (find(w, l) >= 0) return 1;
+    return 0;
+};
+
+# Where to stand beside a runway you're lined up on, in sight: `edge` m past the runway edge on your
+# right (pass -cross for the left side), at most maxDeg off the nose and at least minAhead m ahead. cross: your offset from the
+# centerline (m, + right); width: the runway's (m). Returns [ahead_m, right_m] from you.
+var besideRunway = func(cross, width, edge, maxDeg, minAhead) {
+    var right = width / 2 + edge - cross;
+    var ahead = right / math.tan(maxDeg * D2R);
+    if (ahead < minAhead) ahead = minAhead;
+    return [ahead, right];
+};
+
 # A distance as a spotter would say it: feet inside half a mile, else tenths of a nautical mile.
 var spokenDist = func(m) {
     if (m < 926) return sprintf("%d ft", math.round(m * 3.28084 / 100) * 100);

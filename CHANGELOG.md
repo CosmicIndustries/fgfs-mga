@@ -2,6 +2,14 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (Bigfoot beside the runway, brown instead of black, mga-career 0.1.2)
+- **Why:** board run of `career-bigfoot` rev 2 (Dec 23): the hunt started and the photo paid $1,500, but Bigfoot showed as a flat black shape and stood on runway 20's numbers while the tip said he was on the ground.
+- **Cause:** the fur colours (dark brown, about 0.25) went black when backlit under ALS. The close sighting picked a spot a fixed 45 m ahead and 8 deg right with no look at the ground, so on a runway it landed on the pavement. A ground-material test alone can't fix it: at PHNL the whole airport surface reads as paved.
+- **Change:** `tools/make_models.py` and `Models/bigfoot.ac`: lighter brown fur and face. `Nasal/bigfoot.nas`: `runwayUnder()` finds the runway you're lined up on (airportinfo); the close sighting puts him 5 m (16 ft) past its left edge, about 16 deg left of the nose. The right side was tried first: on the bench the Warrior's windshield post and compass hid him there. Off a runway he goes on open ground as before. The tip says "in the grass off the left side of the runway" (or "just off the left side" when the ground isn't grass) with the distance to 10 ft. `Nasal/core.nas`: `pavedName()`, `besideRunway()`. Config `close-side-deg` (16). Board check `career-bigfoot` rev 3: he's in the grass at your 11 o'clock, zoom in a little with x, then Ctrl-O.
+- **Tests:** `career-core-test.nas` 78 checks (paved names, beside-runway geometry). Bench flight at PHNL 04L: he stands 101 m out, 15 deg left, off the runway; a photo zoomed to 38 deg looking ahead is clear and pays; rest of the driver passes. Drawn bench screenshot (balanced, ALS) at PHNL 22L: brown, standing in the grass left of the runway, clear of the post.
+- **Not done:** the Higgsfield-made model (Gigantopithecus-style shape). The Higgsfield connector in the build session is read-only; the model swap waits for a generated file.
+- **Rollback:** reset to `aef9eb9`, or revert this commit.
+
 ## 2026-12-23 (wildlife round 3: birds you can see, the weather the midges go by, mga-wildlife 1.2.0)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `57a9abb` (`main`). Branch `wildlife-r3`.
 - Board run at cb81e4e (KEZM runway 20, noon): Wildlife window showed 34 small birds flying near the plane but none were visible, and 1 midge swarm against the check's "no midge swarms in December". The outside view stood about 900 m from the plane.

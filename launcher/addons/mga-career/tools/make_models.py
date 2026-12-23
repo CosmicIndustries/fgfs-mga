@@ -10,9 +10,11 @@ import os
 import sys
 
 MATS = {
-    "fur":    (0.23, 0.15, 0.09),
-    "fur2":   (0.17, 0.11, 0.07),
-    "face":   (0.36, 0.27, 0.20),
+    # reddish brown, light enough that his shaded side still reads brown under ALS (0.23/0.15/0.09
+    # came out black on the board with the sun behind him)
+    "fur":    (0.50, 0.33, 0.20),
+    "fur2":   (0.40, 0.26, 0.16),
+    "face":   (0.62, 0.48, 0.38),
     "eye":    (0.05, 0.04, 0.03),
     "metal":  (0.72, 0.74, 0.76),
     "door":   (0.55, 0.57, 0.60),

@@ -58,8 +58,10 @@ the bearing and distance from where you are, and the time left (60 minutes).
   out front.
 
 For a quick look without flying (the board check), add
-`-- --prop:/sim/mga-career/bigfoot/close=true` to `fgfs-mga --bigfoot`: he stands about 150 ft
-ahead, just right of the nose, and a photo from the cockpit view without zooming is clear.
+`-- --prop:/sim/mga-career/bigfoot/close=true` to `fgfs-mga --bigfoot`: on a runway he stands in the
+grass 5 m (16 ft) past the left edge, about 16 deg left of the nose (clear of the Warrior's windshield
+post and compass), and a photo zoomed in a little with x is clear. Off a runway he stands on open
+ground close-m ahead, close-deg right. `close-side-deg` changes the runway angle.
 
 ## Files
 

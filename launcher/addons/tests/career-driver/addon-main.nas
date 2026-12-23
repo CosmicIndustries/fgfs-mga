@@ -1,7 +1,7 @@
 # Test-only driver for mga-career on the bench (career-bench-test.sh). GPL-2.0-or-later.
 # While the bench pattern pilot flies, this:
-#   0. starts the board check's close sighting (45 m away, 8 deg right) and expects a clear photo
-#      looking straight ahead without zooming, which ends that hunt;
+#   0. starts the board check's close sighting (in the grass off the left side of the runway) and
+#      expects a clear photo looking ahead, zoomed in a little (fov 38), which ends that hunt;
 #   1. starts a Bigfoot hunt with him standing 3 nm east of the field and takes a photo from the ramp
 #      (expects no pay: too far, hidden or out of the picture);
 #   2. on downwind, 900 ft AGL or more, puts him on the ground ahead so he's 50 deg below the eye,
@@ -44,19 +44,23 @@ var main = func(addon) {
         if (step == 0 and t - t0 > 8) {
             check("career is on", C.enabled());
             check("start balance from the test rates file", C.balance() == 50000, C.money(C.balance()));
-            # the board check's close sighting: on the ground 80 m out at 1 o'clock
+            # the board check's close sighting: in the grass off the runway's left side
             setprop("/sim/mga-career/bigfoot/close", 1);
             C.start();
             step = 10;
         } elsif (step == 10 and C.hunt != nil and C.hunt.elev != nil) {
             var d = C.distM(getprop("/position/latitude-deg"), getprop("/position/longitude-deg"), C.hunt.lat, C.hunt.lon);
-            check("close sighting 45 m away", math.abs(d - 45) < 3, sprintf("%.0f m", d));
+            var rw = C.runwayUnder(getprop("/position/latitude-deg"), getprop("/position/longitude-deg"), getprop("/orientation/heading-deg"));
+            var cr = rw == nil ? 0 : C.runwayUnder(C.hunt.lat, C.hunt.lon, rw.heading);
+            check("close sighting off the runway, in front", rw != nil and cr == nil and d > 40 and d < 160,
+                  sprintf("%.0f m, %s", d, getprop("/sim/mga-career/bigfoot/close-ground") or ""));
             check("close sighting model in the scene", modelWith("bigfoot.ac") != nil);
             setprop("/sim/current-view/heading-offset-deg", 0);
             setprop("/sim/current-view/pitch-offset-deg", 0);
-            setprop("/sim/current-view/field-of-view", 55);
+            setprop("/sim/current-view/field-of-view", 38);   # zoomed in a little with x, still looking ahead
             var g = C.photo();
-            check("close sighting: photo looking straight ahead is clear", g != nil and g.grade == "clear",
+            setprop("/sim/current-view/field-of-view", 55);
+            check("close sighting: photo zoomed in a little, looking ahead, is clear", g != nil and g.grade == "clear",
                   g == nil ? "no photo" : g.grade ~ ": " ~ g.why);
             check("close sighting ended with the clear photo", C.hunt == nil);
             setprop("/sim/mga-career/bigfoot/close", 0);

@@ -1,7 +1,7 @@
 AC3Db
-MATERIAL "fur" rgb 0.230 0.150 0.090  amb 0.230 0.150 0.090  emis 0 0 0  spec 0.05 0.05 0.05  shi 8  trans 0
-MATERIAL "fur2" rgb 0.170 0.110 0.070  amb 0.170 0.110 0.070  emis 0 0 0  spec 0.05 0.05 0.05  shi 8  trans 0
-MATERIAL "face" rgb 0.360 0.270 0.200  amb 0.360 0.270 0.200  emis 0 0 0  spec 0.05 0.05 0.05  shi 8  trans 0
+MATERIAL "fur" rgb 0.500 0.330 0.200  amb 0.500 0.330 0.200  emis 0 0 0  spec 0.05 0.05 0.05  shi 8  trans 0
+MATERIAL "fur2" rgb 0.400 0.260 0.160  amb 0.400 0.260 0.160  emis 0 0 0  spec 0.05 0.05 0.05  shi 8  trans 0
+MATERIAL "face" rgb 0.620 0.480 0.380  amb 0.620 0.480 0.380  emis 0 0 0  spec 0.05 0.05 0.05  shi 8  trans 0
 MATERIAL "eye" rgb 0.050 0.040 0.030  amb 0.050 0.040 0.030  emis 0 0 0  spec 0.05 0.05 0.05  shi 8  trans 0
 MATERIAL "metal" rgb 0.720 0.740 0.760  amb 0.720 0.740 0.760  emis 0 0 0  spec 0.05 0.05 0.05  shi 8  trans 0
 MATERIAL "door" rgb 0.550 0.570 0.600  amb 0.550 0.570 0.600  emis 0 0 0  spec 0.05 0.05 0.05  shi 8  trans 0
