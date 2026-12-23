@@ -2,6 +2,15 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (wildlife round 3: birds you can see, the weather the midges go by, mga-wildlife 1.2.0)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `57a9abb` (`main`). Branch `wildlife-r3`.
+- Board run at cb81e4e (KEZM runway 20, noon): Wildlife window showed 34 small birds flying near the plane but none were visible, and 1 midge swarm against the check's "no midge swarms in December". The outside view stood about 900 m from the plane.
+- Birds visible: the sparrow models stopped drawing 400 m from the camera, and a 0.15 m bird is under one screen pixel beyond about 150 m (a pixel at 55 degrees on 1920 pixels is about 1.7 minutes of arc; the eye resolves about 1). New `eye-scale`: a far bird is drawn no smaller than 2 pixels long, up to 6 times its size; close in it is its real size. Range 400 -> 900 m. `tools/build_models.py` adds the scale animation to the sparrow slots.
+- Midges: the activity already went by FlightGear's temperature and wind at the aircraft; a reading of exactly 0 C was taken as missing and replaced by 15 C (fixed). The Wildlife window now shows the air temperature, wind, whether the weather is live (FlightGear's own live METAR, or asked for with no report, or set) and the midge activity. Winter midges do swarm on mild, calm days, so the check no longer says "none in December"; it says when there are none and asks for the temperature shown. On the bench with live weather asked for and no report reachable, FlightGear used its 15 C default.
+- Probe: the acceleration check uses only back-to-back step samples (`k-h` published per step), so slow frames holding two steps are skipped instead of misread.
+- Board check `wildlife` rev 2 -> 3: World > Wildlife settings (the grouped menus), dots from the cockpit, midge wording.
+- Tests: `test_contract.py` 13 OK; `test_nasal.sh` all passed; bench pattern `wl17` all checks pass (48 birds at most, 13.7 m/s, 8.0 m/s2, none below ground, 19 splats); bench run logged eye-scale 6 for a far bird and "live asked for, no report"; `test-board.sh` passes. Bench frames were slow today (about 5 per second); round 2's code measured the same cost there.
+
 ## 2026-12-23 (board check osm3d-eastman confirmed)
 - **Why:** the board run at 75f7224 (fgfs-mga 1.10.5) passed: no towers or office blocks among Eastman's houses, houses one or two storeys, FAA line printed (58 obstacles near the start, 1 a building), Red Griffin "Small single engine".
 - **Change:** `launcher/board-checks.json`: `confirmed` entry for `osm3d-eastman` rev 8 at 75f7224, so the board list drops it until its files change.

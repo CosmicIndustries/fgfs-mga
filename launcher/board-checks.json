@@ -272,7 +272,7 @@
     },
     {
       "id": "wildlife",
-      "rev": 2,
+      "rev": 3,
       "title": "Birds where they live",
       "args": [
         "warrior",
@@ -280,10 +280,10 @@
         "--timeofday=noon"
       ],
       "look": [
-        "A Wildlife menu is in the menu bar; Wildlife settings shows the sliders and Small birds flying near you",
-        "On the runway: the count is above 0 and small flocks fly low over the grass round the airfield (they are small: look close, a few hundred metres at most)",
+        "World > Wildlife settings (under the Wildlife heading) opens the window: sliders, Small birds flying near you, and the air temperature, wind and weather (live or set) the animals go by",
+        "From the cockpit on the runway: small dark dots of birds moving low over the grass, a few hundred metres out (from the outside view they show as dots too)",
         "Fly low over Eastman, then over the pines: birds over both, above the treetops in the pines",
-        "No midge swarms or splats on a December day: right for the season",
+        "Midge swarms: none below about 6 C or in a breeze over about 3 m/s; on a mild, calm December noon one now and then is real (winter midges). Note the temperature the window shows",
         "Frame rate about the same as in the frame-rate check"
       ],
       "from": "wildlife add-on",
