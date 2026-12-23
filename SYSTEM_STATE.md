@@ -1,6 +1,6 @@
 # System state
 
-_Last updated 2026-12-18 (fleet detail on branch `fleet-detail`, fgfs-mga 1.7.0)._
+_Last updated 2026-12-23 (avionics round 2 pieces put back on branch `avionics-round2-restore`, fgfs-mga 1.7.0)._
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `c7ea0cb` (cloud test bench). Earlier: `82f0353` (launcher round), `20e08ae` (docs files), `603ec5f` (2026-12-13).
@@ -18,6 +18,7 @@ _Last updated 2026-12-18 (fleet detail on branch `fleet-detail`, fgfs-mga 1.7.0)
 - `aircraft/` fleet aircraft and add-ons (`aircraft/liveries/` MGA paint for FGAddon stand-ins, `aircraft/cabri-g2/` Cabri G2 on the R22); `world/` scenery planning tools; `engen/` engine sound tools; `ffb-driver/`, `aeonwave/`, `audio-fix/`, `simgear/`, `flightgear-2024.1.7/` build and patch material; `tests/`.
 
 ## Open work
+- Avionics round 2 (PR #30, merged 2026-12-18 as `6e848d1`): G1000 NXi features (Archer TX, Seminole NXi), `mga-gtn`, `mga-lightbar`, flight bag fix, NXi course. The merge dropped `mga-gtn mga-lightbar` from the default ADDONS and the checks `archer-nxi`, `arrow-gtn`, `at502b-lightbar`; branch `avionics-round2-restore` puts them back (bench: Archer 49/49 with every add-on loaded, AT-502B 11/11). Board step after that lands: Update in the Board window, then those 3 checks. The Arrow is untested on the bench (FGAddon PA28 r21935 lacks `pa28-engine-180`).
 - Wildlife (2026-12-18): `mga-wildlife` 1.0.0, loaded by default: house sparrows, midge swarms and hawker dragonflies at real habitat densities, windshield splats, strike record under `/sim/mga-wildlife/strike` for package 15. Board step: Update in the Board window, then the `wildlife` check (noon, fly low over Eastman, watch the frame rate). Not yet on the board.
 - Board checks at `d120117`: 9 of 11 pass; Cabri hover and night sky reworked again on 2026-12-18 (fly both after the next Board update, from a freshly opened Board window).
 - Career mode (2026-12-18): `mga-career` 0.1.0 (ledger, Hobbs rental, hangar and house, Bigfoot photo hunt). Board step: Update in the Board window, then the `career-bigfoot` check. Next in package 8: dogfights (biplanes, everyone parachutes) and competitions.
