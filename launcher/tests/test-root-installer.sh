@@ -18,7 +18,7 @@ exit 42
 STUB
 
 set +e
-HOME="$HOME_DIR" bash "$REPO/install.sh" >"$TMP/stdout" 2>"$TMP/stderr"
+HOME="$HOME_DIR" FGFS_MGA_NO_LIDAR=1 bash "$REPO/install.sh" >"$TMP/stdout" 2>"$TMP/stderr"
 status=$?
 set -e
 

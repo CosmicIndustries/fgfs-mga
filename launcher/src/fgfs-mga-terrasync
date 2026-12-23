@@ -202,7 +202,7 @@ def main():
                 total += fn(server, kind, ten, one)
             except Unreachable as e:
                 # no network or the server is down: don't wait on every tile, fly with what's here
-                log(f"can't reach {server} ({e}); skipping the rest from it")
+                log(f"can't reach {server} ({e}); skipping the rest from it and flying with the scenery already here")
                 unreachable.add(server)
                 failed.append(f"{kind}/{one}")
             except Exception as e:

@@ -6,6 +6,7 @@ set -u
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 export HOME="$T/home"; mkdir -p "$HOME"
+export FGFS_MGA_NO_LIDAR=1   # never pip-install the lidar reader from a test run
 unset FGFS_MGA_REPO FGFS_MGA_CONF FGFS_MGA_SHARE DISPLAY WAYLAND_DISPLAY QT_QPA_PLATFORM
 pass=0; fail=0
 ok()  { pass=$((pass+1)); echo "ok    $*"; }

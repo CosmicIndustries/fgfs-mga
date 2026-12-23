@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before lidar heights and live sources (fgfs-mga 1.10.0) | `b035952` | `main` without lidar; then `fgfs-mga-buildings remove-lidar` (or `rm -rf ~/.local/share/fgfs-mga/lidar-venv`) to take the reader off the board |
 | Before the building download fix (fgfs-mga 1.9.1) | `0077af2` | `main` with the dead Georgia link and endless retries |
 | Before Eastman buildings from public records (fgfs-mga 1.9.0) | `6726503` | `main` before `fgfs-mga-buildings`; or delete `~/.fgfs/fgfs-mga-scenery/Buildings` |
 | Before the Seminole belly fix (fleet detail) | `cdd5e0d` | `main` before the Seneca normal map was taken off and its wear kept off stretched and shared texture areas |

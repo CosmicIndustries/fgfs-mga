@@ -6,6 +6,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 export HOME="$T/home"; export PATH="$HOME/.local/bin:/usr/bin:/bin"
+export FGFS_MGA_NO_LIDAR=1   # never pip-install the lidar reader from a test run
 FAIL=0; N=0
 ok()   { N=$((N+1)); echo "PASS  $*"; }
 bad()  { N=$((N+1)); echo "FAIL  $*"; FAIL=1; }
@@ -280,6 +281,7 @@ out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "fgfs-mga-buildings isn't inst
 BLD_TOOL="${TS_TOOL%/*}/fgfs-mga-buildings"; install -m 755 "$ROOT/src/fgfs-mga-buildings" "$BLD_TOOL"
 out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "would first download scenery" "--buildings fetches the OSM tiles first (overlap check, ground)"
 has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --if-needed" "--buildings builds the 3x3 tiles around the airport"
+has "$out" "lidar heights within 6 km" "--buildings measures lidar heights within 6 km of the start"
 # a refused building download must not stop the flight (board, Dec 23: the old Georgia link answered 409 forever)
 # a local server that answers 404 to everything; it writes its port to a file once it listens
 python3 -c 'import http.server,sys
@@ -299,6 +301,7 @@ cp "$T/config.osm" "$HOME/.config/fgfs-mga/config"; kill "$SRV" 2>/dev/null; wai
 rm -rf "$MS" "$TS_TOOL" "$BLD_TOOL"
 if o="$(python3 -I "$ROOT/tests/test_terrasync_ring.py" 2>&1)"; then ok "ring download of the 9 tiles around KEZM (tests/test_terrasync_ring.py)"; else bad "ring download: run python3 tests/test_terrasync_ring.py"; tail -15 <<<"$o"; fi
 if o="$(python3 -I "$ROOT/tests/test_buildings.py" 2>&1)"; then ok "building footprints, overlap and public-record heights (tests/test_buildings.py)"; else bad "buildings: run python3 tests/test_buildings.py"; tail -15 <<<"$o"; fi
+if o="$(python3 -I "$ROOT/tests/test_lidar.py" 2>&1)"; then ok "lidar heights: $(grep -c '^PASS' <<<"$o") checks$(grep -q '^SKIP' <<<"$o" && echo ', skipped: no lidar reader here (CI installs one)') (tests/test_lidar.py)"; else bad "lidar: run python3 tests/test_lidar.py"; tail -15 <<<"$o"; fi
 out="$(fgfs-mga fast seminole --runway 20 --fps --prop:/foo=1 -n 2>&1)"
 has "$out" "--aircraft=SenecaII" "fleet name"; has "$out" "--fog-fastest" "preset fast"; has "$out" "--prop:/foo=1" "pass-through flag"
 # fleet round 4: graphics flags, Cabri G2, MGA livery on the stand-ins

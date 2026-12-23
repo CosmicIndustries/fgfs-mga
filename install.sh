@@ -99,6 +99,7 @@ if (( UNDO )); then
   done < <(tac "$last/manifest")
   (( DRY )) || mv -- "$last" "${last/setup-backup-/setup-undone-}"
   say "Done. The launcher itself has its own undo:  bash $HERE/launcher/install-fgfs-mga.sh --undo"
+  say "The lidar reader has its own remove:  fgfs-mga-buildings remove-lidar"
   exit 0
 fi
 
@@ -202,6 +203,19 @@ for f in "$HERE"/launcher/tools/*; do
   place_or_die "$f" "$TOOLS/${f##*/}" 755
 done
 for f in fgfs-mga-arcgis fgfs-mga-terrasync fgfs-mga-buildings; do place_or_die "$HERE/launcher/src/$f" "$TOOLS/$f" 755; done
+
+# Lidar reader for measured building heights (laspy + lazrs from PyPI, in its own folder
+# ~/.local/share/fgfs-mga/lidar-venv; remove with: fgfs-mga-buildings remove-lidar). Asked for on Dec 23.
+# Never stops the install: without it the buildings keep the FAA and Microsoft heights.
+if [[ -z "${FGFS_MGA_NO_LIDAR:-}" ]]; then
+  say "== lidar reader (laspy, lazrs) for building heights"
+  if (( DRY )); then
+    say "  [dry-run] would install laspy and lazrs from PyPI into ~/.local/share/fgfs-mga/lidar-venv (if not there yet)"
+  else
+    python3 "$TOOLS/fgfs-mga-buildings" install-lidar \
+      || say "   lidar reader not installed (see above); buildings keep the FAA and Microsoft heights"
+  fi
+fi
 place_or_die "$HERE/launcher/tools/aeonwave-output-test.c" "$HOME/.local/share/aeonwave/aeonwave-output-test.c"
 
 say "== launcher add-on (start state, crash reset, auto mixture)"

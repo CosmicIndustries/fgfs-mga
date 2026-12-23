@@ -176,7 +176,8 @@ def main():
         t0 = time.time()
         p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"], env=env2, capture_output=True, text=True)
         took = time.time() - t0
-        got = os.listdir(os.path.join(t, "cache2", "footprints")) if os.path.isdir(os.path.join(t, "cache2", "footprints")) else []
+        fpd = os.path.join(t, "cache2", "footprints")
+        got = [f for f in os.listdir(fpd) if not f.endswith(".meta.json")] if os.path.isdir(fpd) else []
         check(p.returncode == 0 and len(got) == 1, "fetch: refused index skipped, footprints for the map square downloaded (%s)" % (p.stdout[-300:] if p.returncode else got))
         check("trying again" not in p.stdout and took < 20, "fetch: HTTP 409 stops at once, no retry loop (%.1f s)" % took)
         check("FAA obstacle file not downloaded" in p.stdout, "fetch: FAA refusal is reported and the build goes on without it")
@@ -184,7 +185,26 @@ def main():
         p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"],
                            env=dict(env3, FGFS_MGA_FOOTPRINTS_LOCATION="Nowhere"), capture_output=True, text=True)
         check(p.returncode == 3 and "has no Nowhere footprints" in p.stdout, "fetch: nothing to download is a clear failure (exit 3)")
-        httpd.shutdown()
+        # live: every run asks the server; unchanged files are not downloaded again, changed ones are
+        fp1 = os.path.join(fpd, got[0]) if got else ""
+        m1 = os.path.getmtime(fp1) if fp1 else 0
+        p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"], env=env2, capture_output=True, text=True)
+        check(p.returncode == 0 and "downloaded new" not in p.stdout and os.path.getmtime(fp1) == m1,
+              "live: an unchanged footprint file is checked, not downloaded again")
+        with gzip.open(gz, "wt") as f:
+            for ring in feats[:2]:
+                f.write(json.dumps({"type": "Feature", "properties": {"height": -1},
+                                    "geometry": {"type": "Polygon", "coordinates": [[list(q) for q in ring]]}}) + "\n")
+        os.utime(gz, (time.time() + 5, time.time() + 5))
+        p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"], env=env2, capture_output=True, text=True)
+        n2 = sum(1 for _ in gzip.open(fp1, "rt")) if fp1 else 0
+        check(p.returncode == 0 and "downloaded new footprints" in p.stdout and n2 == 2,
+              "live: Microsoft's newer file replaces the saved one (%d footprints)" % n2)
+        httpd.shutdown(); httpd.server_close()
+        t0 = time.time()
+        p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"], env=env2, capture_output=True, text=True)
+        check(p.returncode == 0 and "using the saved copy" in p.stdout and time.time() - t0 < 20,
+              "offline: the saved copy is used and the output says so (%.1f s)" % (time.time() - t0))
     print("ALL PASSED" if not fails else "%d FAILED" % fails)
     return 1 if fails else 0
 

@@ -375,7 +375,7 @@
     },
     {
       "id": "osm3d-eastman",
-      "rev": 2,
+      "rev": 3,
       "title": "OSM 3D scenery over Eastman, with the buildings OpenStreetMap is missing",
       "args": [
         "warrior",
@@ -394,9 +394,9 @@
         "--timeofday=noon"
       ],
       "look": [
-        "Before the sim opens the terminal downloads the 9 tiles, then (first time only) Microsoft's building footprints for the map squares around Eastman and the FAA obstacle file, and builds the buildings; it ends with a line like \"added N buildings ... heights: FAA DOF (measured) n, Microsoft height estimate n, default ...\". If a download is refused it says so once and the sim starts with the OpenStreetMap buildings",
+        "Before the sim opens the terminal checks the 9 scenery tiles, Microsoft's building footprints, the FAA obstacle file and the USGS lidar for anything newer (the first time it downloads them: the lidar is a few hundred MB, so allow some minutes), then measures and builds the buildings. It ends with a line like \"heights: USGS 3DEP lidar (measured) n, Microsoft height estimate n, ...\". If a source can't be reached it says it's using the saved copy; if a download is refused it says so once and the sim starts with the OpenStreetMap buildings",
         "Over Eastman nearly every house, barn and store you'd see from the air is there now, not only the ones OpenStreetMap had",
-        "Houses are one storey with hipped or gabled roofs; nothing floats or sinks, and no building stands twice in the same place",
+        "Building heights look real: most houses one storey, some two, stores and churches taller where they really are; nothing floats or sinks, and no building stands twice in the same place",
         "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number",
         "No error popups"
       ],
