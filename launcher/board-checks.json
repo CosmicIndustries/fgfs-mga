@@ -310,6 +310,34 @@
         "No Nasal error popup"
       ],
       "from": "lessons per plane (fleet-specs)"
+    },
+    {
+      "id": "osm3d-eastman",
+      "rev": 1,
+      "title": "OSM 3D scenery over Eastman (buildings, roads, power lines)",
+      "args": [
+        "warrior",
+        "--osm-download",
+        "--fps",
+        "--lat",
+        "32.200",
+        "--lon",
+        "-83.215",
+        "--",
+        "--altitude=1500",
+        "--heading=90",
+        "--vc=100",
+        "--in-air",
+        "--timeofday=noon"
+      ],
+      "look": [
+        "Before the sim opens, the terminal downloads the 9 tiles around Eastman (first time only; it can take several minutes, then it's quick)",
+        "You start in the air west of Eastman heading east toward KEZM: real buildings stand in town where OpenStreetMap has them, with roads, the railway and power lines",
+        "No floating or sunken buildings; if the town looks empty on this first visit, use Debug > Reload Scenery once",
+        "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number; to compare, fly the same with --osm buildings",
+        "No error popups"
+      ],
+      "from": "OSM 3D (osm2city) round"
     }
   ]
 }

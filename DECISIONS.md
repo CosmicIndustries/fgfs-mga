@@ -1,5 +1,9 @@
 # Decisions
 
+
+## 2026-12-23: OSM 3D scenery from FlightGear's own world build, switched on per preset
+For "all models in Eastman and surrounding areas" we use FlightGear's osm2city world build that TerraSync already serves, rather than running osm2city ourselves: it is the same OSM data, it is kept current upstream, it covers every tile you fly over, and building our own needs the Georgia OSM extract and KEZM terrain, which this sandbox can't download. The cost was only that FlightGear ships the layers off. Buildings are cheap (new format); roads, pylons and details are the CPU-heavy kind (FlightGear wiki), so fast keeps buildings only and the others get all five, since realism comes first and the board check shows the frame rate. Random buildings go off under OSM buildings so towns aren't doubled. Not done: generating buildings where OSM has none.
+
 ## 2026-12-23: the wildlife sky counts all small birds, not house sparrows alone
 Round 1 used one species' census, which is real but left a real airfield's sky empty (board: "i see no birds"). Round 2 uses the continental breeding-bird total (Rosenberg et al. 2019) with an estimated share in the air; the split by habitat is an estimate and marked so in the code. Considered: keep sparrows and raise the slider default (rejected: the number would no longer mean anything). Far flocks step at 5 Hz to keep the cost on the ROCK 5B+ near round 1's.
 
