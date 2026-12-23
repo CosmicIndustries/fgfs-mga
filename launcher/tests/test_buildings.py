@@ -236,12 +236,12 @@ def main():
         p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"],
                            env=dict(env2, FGFS_MGA_DOF_URL=base + "dof/DAILY_DOF_DAT.ZIP"), capture_output=True, text=True)
         near = os.path.join(t, "cache2", "dof-near.Dat")
-        check(p.returncode == 0 and "1 obstacles near the start" in p.stdout and os.path.exists(near),
+        check(p.returncode == 0 and "FAA obstacle file: 1 obstacles near the start, 1 of them buildings" in p.stdout and os.path.exists(near),
               "fetch: the FAA file is saved where the build looks for it (board run Dec 23 lost it)")
         p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"],
                            env=dict(env2, FGFS_MGA_DOF_URL=base + "dof/DAILY_DOF_DAT.ZIP"), capture_output=True, text=True)
-        check("FAA obstacle file updated" not in p.stdout and "obstacles near" not in p.stdout,
-              "fetch again: unchanged FAA file, same area: not cut again")
+        check("FAA obstacle file updated" not in p.stdout and "FAA obstacle file unchanged: 1 obstacles near the start, 1 of them buildings" in p.stdout,
+              "fetch again: unchanged FAA file, same area: not cut again, and still says what it holds (board, Dec 23)")
         httpd.shutdown(); httpd.server_close()
         t0 = time.time()
         p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"], env=env2, capture_output=True, text=True)

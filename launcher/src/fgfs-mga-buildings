@@ -918,8 +918,11 @@ def cmd_fetch(lat, lon, ring, km=BUILD_KM):
             say("FAA obstacle file updated (public domain)")
         same = os.path.exists(state_file) and open(state_file, encoding="latin-1").readline().strip() == "# area " + area
         if st == "new" or not same:
-            n = dof_cut(dz, state_file, km_box(lat, lon, km + 2), area)
-            say("FAA obstacle file: %d obstacles near the start" % n)
+            dof_cut(dz, state_file, km_box(lat, lon, km + 2), area)
+        lines = [l for l in open(state_file, encoding="latin-1") if not l.startswith("#")]
+        bldg = len(read_dof(state_file, km_box(lat, lon, km + 2)))
+        say("FAA obstacle file%s: %d obstacles near the start, %d of them buildings (the rest are towers and the like)"
+            % ("" if st == "new" or not same else " unchanged", len(lines), bldg))
     except (Refused, zipfile.BadZipFile, OSError) as e:
         say("FAA obstacle file not downloaded (%s); no FAA heights this time" % e)
     if failed == len(set(rows)):

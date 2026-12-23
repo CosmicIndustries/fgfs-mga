@@ -375,7 +375,7 @@
     },
     {
       "id": "osm3d-eastman",
-      "rev": 7,
+      "rev": 8,
       "title": "OSM 3D scenery over Eastman, with the buildings OpenStreetMap is missing",
       "args": [
         "warrior",
@@ -394,10 +394,10 @@
         "--timeofday=noon"
       ],
       "look": [
-        "Before the sim opens the terminal checks the 9 scenery tiles, Microsoft's building footprints, the FAA obstacle file and the USGS lidar for anything newer (the lidar tiles from your last run are kept, so this time is quicker), then builds the buildings within 15 km. Look for \"FAA obstacle file: N obstacles near the start\", \"N footprints within 15 km\" and a last line like \"heights: USGS 3DEP lidar (measured) n, FAA DOF (measured) n, Microsoft height estimate n, ...\" before the sim opens. If a source can't be reached it says it's using the saved copy",
+        "Before the sim opens the terminal checks the 9 scenery tiles, Microsoft's building footprints, the FAA obstacle file and the USGS lidar for anything newer (the lidar tiles from your last run are kept, so this time is quicker), then builds the buildings within 15 km. Look for \"FAA obstacle file: N obstacles near the start, M of them buildings\" (it says \"unchanged\" when the FAA file is the same as last time), \"N footprints within 15 km\" and a last line like \"heights: USGS 3DEP lidar (measured) n, FAA DOF (measured) n, Microsoft height estimate n, ...\" before the sim opens. If a source can't be reached it says it's using the saved copy",
         "Before the sim opens, note the two lines \"ours over 15 m: N\" and \"OpenStreetMap's own buildings over 15 m within 15 km: N\": they say where any tall building comes from (paste them with your result if a tower still stands among the houses)",
         "Over Eastman nearly every house, barn and store you'd see from the air is there now, not only the ones OpenStreetMap had",
-        "Building heights look real: houses one or two storeys, a few downtown buildings three or four; no 6 to 8 storey towers standing among the houses; nothing floats or sinks, and no building stands twice in the same place",
+        "Building heights look real: houses one or two storeys, a few downtown buildings three or four; no 6 to 8 storey towers or glass office blocks standing among the houses (FlightGear's made-up random objects are off now); nothing floats or sinks, and no building stands twice in the same place",
         "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number",
         "Open Red Griffin ATC (backslash key): its title bar says \"Aircraft: Small single engine\" for the Warrior",
         "No error popups"
