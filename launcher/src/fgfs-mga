@@ -91,6 +91,9 @@
 #                           (power lines, wind turbines), details (small pylons, rail wires, boats), trees
 #                           (single mapped trees). LAYERS = all, or a list like buildings,roads. Default:
 #                           buildings in fast, all in the other presets. TerraSync fetches them as you fly.
+#       --buildings         after --osm-download, add real buildings OpenStreetMap doesn't have yet: Microsoft's
+#                           US building footprints (ODbL), heights from public records (FAA obstacle file),
+#                           on FlightGear's own ground (fgfs-mga-buildings; first time downloads ~300 MB)
 #       --osm-download      first fetch the OSM 3D scenery for the tiles around the airport (OSM_RING tiles
 #                           each way; 1 = the 9 tiles around KEZM: Eastman, Cochran, Macon, Dublin, McRae)
 #       --aa N              anti-aliasing: 0 (off), 2, 4 or 8 samples (default: the preset's; balanced/training/high 4)
@@ -106,7 +109,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.8.0"
+VERSION="1.9.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1020,7 +1023,7 @@ if [[ "$MODE" == raw ]]; then
   done
 fi
 
-AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; RAMP=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""; DETAIL=1; OSM_RUN="$OSM_LAYERS"; OSM_DL=0
+AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; RAMP=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""; DETAIL=1; OSM_RUN="$OSM_LAYERS"; OSM_DL=0; BLD_FILL=0
 INPUT="$INPUT_MODE"
 TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
@@ -1074,6 +1077,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --osm=*)       OSM_RUN="${1#*=}" ;;
     --no-osm)      OSM_RUN=off ;;
     --osm-download) OSM_DL=1 ;;
+    --buildings)   BLD_FILL=1 ;;
     --aa)          need "$@"; AA="$2"; [[ "$AA" =~ ^(0|2|4|8)$ ]] || die "--aa takes 0, 2, 4 or 8"; shift ;;
     --shadows)     SHADOWS=1 ;;
     --no-shadows)  SHADOWS=0 ;;
@@ -1425,11 +1429,26 @@ osm_download() {
       p && $1 == "100" { print $10, $11; exit }')
   fi
   [[ "$lat" =~ ^-?[0-9.]+$ && "$lon" =~ ^-?[0-9.]+$ ]] || { warn "--osm-download: no position for $AIRPORT; skipped"; return 0; }
+  OSM_LAT="$lat"; OSM_LON="$lon"
   if (( DRY )); then say "would first download scenery: python3 $tool $lat $lon $OSM_RING"; return 0; fi
   say "fgfs-mga: downloading scenery and OSM 3D models around $lat $lon ($(( (2*OSM_RING+1)**2 )) tiles; tiles already here are kept)"
   python3 "$tool" "$lat" "$lon" "$OSM_RING" || warn "--osm-download: some tiles didn't download (see ~/.local/share/fgfs-mga/terrasync.log); TerraSync will keep trying in flight"
 }
-(( OSM_DL )) && osm_download
+(( OSM_DL || BLD_FILL )) && osm_download
+# --buildings: real footprints where OpenStreetMap has none (needs the terrain and OSM tiles from above)
+buildings_fill() {
+  local tool="$SHARE/tools/fgfs-mga-buildings" fe
+  [[ -x "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/fgfs-mga-buildings"
+  [[ -f "$tool" ]] || { warn "--buildings: fgfs-mga-buildings isn't installed (run install.sh)"; return 0; }
+  [[ -n "${OSM_LAT:-}" ]] || { warn "--buildings: no position; skipped"; return 0; }
+  fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
+  if (( DRY )); then say "would then add buildings: python3 $tool build $OSM_LAT $OSM_LON $OSM_RING --if-needed"; return 0; fi
+  [[ -f "$HOME/.cache/fgfs-mga/buildings/Georgia.geojson.zip" ]] || python3 "$tool" fetch \
+    || { warn "--buildings: download failed; flying without the extra buildings"; return 0; }
+  python3 "$tool" build "$OSM_LAT" "$OSM_LON" "$OSM_RING" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
+    || warn "--buildings: build failed (see above); flying without the extra buildings"
+}
+(( BLD_FILL )) && buildings_fill
 if (( DRY )); then print_cmd "${ARGS[@]}"; exit 0; fi
 controls_check
 wake_output

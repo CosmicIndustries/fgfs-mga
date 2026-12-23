@@ -1,0 +1,712 @@
+#!/usr/bin/env python3
+"""fgfs-mga-buildings: real building footprints where OpenStreetMap has none (fgfs-mga)
+
+  fgfs-mga-buildings fetch                      download the public data (once; resumes)
+  fgfs-mga-buildings build LAT LON [RING]       make FlightGear buildings for the tiles around a point
+  fgfs-mga-buildings status                     what was built, with counts by height source
+
+FlightGear's OpenStreetMap 3D scenery (osm2city) only has the buildings people mapped in OpenStreetMap,
+which in rural Georgia leaves most houses out. This fills the gaps from public records:
+
+  Footprints  Microsoft US Building Footprints, Georgia (ODbL 1.0)
+              https://github.com/microsoft/USBuildingFootprints
+  Heights     1. FAA Digital Obstacle File, Georgia (US public domain): measured height above ground of
+                 buildings the FAA lists (BLDG, ELEVATOR ...), for the footprint the obstacle stands in
+              2. a per-building heights file you give with --heights (CSV: lon,lat,height_m,source), for
+                 example from county assessor stories or lidar; measured beats stories beats default
+              3. otherwise a default by footprint size (one storey for a house), marked "default"
+  Ground      FlightGear's own terrain, read with fgelev, so nothing floats or sinks
+
+Footprints that overlap an OpenStreetMap building already in TerraSync's Buildings layer are left out,
+so a building is never drawn twice. The result goes in ~/.fgfs/fgfs-mga-scenery/Buildings (first in
+fgfs-mga's scenery list) as FlightGear BUILDING_LIST files, the same fast kind osm2city uses for houses.
+Data is kept in ~/.cache/fgfs-mga/buildings. Nothing here is uploaded anywhere.
+"""
+import gzip, hashlib, io, json, math, os, re, shutil, subprocess, sys, time, urllib.request, zipfile
+
+HOME = os.path.expanduser("~")
+FG_HOME = os.environ.get("FG_HOME", os.path.join(HOME, ".fgfs"))
+CACHE = os.environ.get("FGFS_MGA_BUILDINGS_CACHE", os.path.join(HOME, ".cache", "fgfs-mga", "buildings"))
+OUT = os.environ.get("FGFS_MGA_SCENERY", os.path.join(FG_HOME, "fgfs-mga-scenery"))
+TERRASYNC = os.environ.get("FGFS_MGA_TERRASYNC", os.path.join(FG_HOME, "TerraSync"))
+FOOTPRINTS_URL = os.environ.get("FGFS_MGA_FOOTPRINTS_URL",
+                                "https://usbuildingdata.blob.core.windows.net/usbuildings-v2/Georgia.geojson.zip")
+DOF_URL = os.environ.get("FGFS_MGA_DOF_URL", "https://aeronav.faa.gov/Obst_Data/DAILY_DOF_DAT.ZIP")
+DOF_STATE = "13-GA.Dat"          # Georgia's file inside the FAA's daily zip (ORS code 13)
+UA = "fgfs-mga-buildings/1.0"
+PREFIX = "mga-footprints"         # our file names, so we only ever replace our own files
+EQURAD = 6378137.0
+FLATTENING = 298.257223563
+FT = 0.3048
+
+
+def say(msg):
+    print(time.strftime("%H:%M:%S ") + msg, flush=True)
+
+
+# ---------------------------------------------------------------- tiles (FlightGear's SGBucket)
+def bucket_span(lat):
+    a = abs(lat)
+    if a >= 89: return 12.0
+    if a >= 86: return 4.0
+    if a >= 83: return 2.0
+    if a >= 76: return 1.0
+    if a >= 62: return 0.5
+    if a >= 22: return 0.25
+    return 0.125
+
+
+class Bucket:
+    def __init__(self, lon, lat):
+        span = bucket_span(lat)
+        self.lon0, self.lat0 = math.floor(lon), math.floor(lat)
+        self.x = int((lon - self.lon0) / span) if span < 1 else 0
+        self.y = int((lat - self.lat0) * 8)
+        self.span = span
+        self.w = self.lon0 + self.x * span if span < 1 else math.floor(lon / span) * span
+        self.s = self.lat0 + self.y / 8.0
+
+    @property
+    def index(self):
+        return ((self.lon0 + 180) << 14) + ((self.lat0 + 90) << 6) + (self.y << 3) + self.x
+
+    @property
+    def center(self):
+        return self.w + self.span / 2, self.s + 1 / 16.0
+
+    @property
+    def path(self):
+        def part(v, pos, neg, width):
+            return (pos if v >= 0 else neg) + str(abs(v)).zfill(width)
+        lo10, la10 = math.floor(self.lon0 / 10) * 10, math.floor(self.lat0 / 10) * 10
+        return (part(lo10, "e", "w", 3) + part(la10, "n", "s", 2),
+                part(self.lon0, "e", "w", 3) + part(self.lat0, "n", "s", 2))
+
+
+class Local:
+    """FlightGear's frame for a BUILDING_LIST anchored at lon/lat, elev 0: x = south, y = east (metres)."""
+    def __init__(self, lon, lat):
+        self.lon, self.lat = lon, lat
+        e2 = (1 / FLATTENING) * (2 - 1 / FLATTENING)
+        s = math.sin(math.radians(lat))
+        self.r1 = EQURAD * (1 - e2) / (1 - e2 * s * s) ** 1.5
+        self.r2 = EQURAD / math.sqrt(1 - e2 * s * s)
+        self.cos = math.cos(math.radians(lat))
+
+    def en(self, lon, lat):          # east, north metres
+        return (self.r2 * math.radians(lon - self.lon) * self.cos, self.r1 * math.radians(lat - self.lat))
+
+    def lonlat(self, e, n):
+        return (self.lon + math.degrees(e / (self.r2 * self.cos)), self.lat + math.degrees(n / self.r1))
+
+
+def horizon_drop(e, n):
+    """How far the round Earth falls away from the flat local frame at this distance (osm2city's rule)."""
+    d2 = e * e + n * n
+    return EQURAD - math.sqrt(EQURAD * EQURAD - d2)
+
+
+# ---------------------------------------------------------------- geometry
+def hull(points):
+    pts = sorted(set(points))
+    if len(pts) <= 2:
+        return pts
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 0: up.pop()
+        up.append(p)
+    return lo[:-1] + up[:-1]
+
+
+def min_rect(points):
+    """Smallest rotated rectangle around points (east, north): centre, long side, short side,
+    and the compass bearing of the long side (0..180)."""
+    h = hull(points)
+    if len(h) < 3:
+        return None
+    best = None
+    for i in range(len(h)):
+        (x1, y1), (x2, y2) = h[i], h[(i + 1) % len(h)]
+        ang = math.atan2(y2 - y1, x2 - x1)
+        c, s = math.cos(ang), math.sin(ang)
+        us = [px * c + py * s for px, py in h]
+        vs = [-px * s + py * c for px, py in h]
+        area = (max(us) - min(us)) * (max(vs) - min(vs))
+        if best is None or area < best[0]:
+            best = (area, ang, min(us), max(us), min(vs), max(vs))
+    _, ang, u0, u1, v0, v1 = best
+    c, s = math.cos(ang), math.sin(ang)
+    uc, vc = (u0 + u1) / 2, (v0 + v1) / 2
+    cx, cy = uc * c - vc * s, uc * s + vc * c
+    lu, lv = u1 - u0, v1 - v0
+    if lu >= lv:
+        long_ang, long_len, short_len = ang, lu, lv
+    else:
+        long_ang, long_len, short_len = ang + math.pi / 2, lv, lu
+    bearing = math.degrees(math.atan2(math.cos(long_ang), math.sin(long_ang))) % 180.0
+    return (cx, cy), long_len, short_len, bearing
+
+
+def polygon_area(points):
+    a = 0.0
+    for i in range(len(points)):
+        (x1, y1), (x2, y2) = points[i], points[(i + 1) % len(points)]
+        a += x1 * y2 - x2 * y1
+    return abs(a) / 2
+
+
+def point_in_poly(x, y, poly):
+    inside = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]; xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def building_row(c_en, long_len, short_len, bearing, local, elev, kind, facade, pitch, shape, levels, seed):
+    """One BUILDING_LIST line (SimGear SGBuildingBin): X Y Z R B W D H P S O F WT RT.
+    Unit building: front face at x=0 facing local +x, body to x=-D, width along y; the shader turns it
+    so the body runs from the anchor toward compass bearing R. Width = long side, so the front faces a
+    long wall like a house facing its street."""
+    r = (bearing + 90.0) % 360.0                       # body (depth) direction, across the long side
+    be, bn = math.sin(math.radians(r)), math.cos(math.radians(r))
+    ae, an = c_en[0] - be * short_len / 2, c_en[1] - bn * short_len / 2   # middle of the front wall
+    z = elev - horizon_drop(ae, an)
+    tex = 4 if kind == 2 else 6
+    wt = seed % tex
+    rt = (seed // 7) % tex
+    orient = 0                                          # ridge along the front (width), as on a ranch house
+    return "%.1f %.1f %.2f %.0f %d %.1f %.1f %.1f %.1f %d %d %d %d %d" % (
+        -an, ae, z, r, kind, long_len, short_len, facade, pitch, shape, orient, levels, wt, rt)
+
+
+# ---------------------------------------------------------------- heights
+def default_shape(area, short_len, seed):
+    """No public height: one storey for a house-size footprint (most of rural Georgia), sheds lower,
+    big footprints taller and flat. Returns kind, facade m, pitch m, roof shape, levels."""
+    if area < 40:
+        return 0, 2.6, 1.0, 2, 1                       # shed / garage, gabled
+    if area < 300:
+        shape = 4 if seed % 5 < 3 else 2               # hipped or gabled ranch house
+        return 0, 3.0, min(2.4, 0.22 * short_len + 0.4), shape, 1
+    if area < 2500:
+        return 1, 4.5, 0.0, 0, 1                       # store, church hall, school wing: flat
+    return 2, 7.0, 0.0, 0, 1                           # warehouse, plant, big box store
+
+
+def shape_for_height(area, short_len, height_m, seed):
+    levels = max(1, int(round(height_m / 3.2)))
+    if area < 300 and levels <= 3:
+        pitch = min(2.4, 0.22 * short_len + 0.4)
+        return 0, max(2.4, height_m - pitch), pitch, 4 if seed % 5 < 3 else 2, levels
+    kind = 1 if area < 2500 and levels <= 8 else 2
+    return kind, max(2.4, height_m), 0.0, 0, levels
+
+
+def read_dof(path, box):
+    """FAA Digital Obstacle File, fixed columns (FAA DOF README 2017): lat 36-47, lon 49-61,
+    type 63-80, AGL ft 84-88. Only building-like obstacles: their height is the building's."""
+    w, s, e, n = box
+    out = []
+    with open(path, "r", encoding="latin-1") as f:
+        for line in f:
+            if len(line) < 88 or not line[35:37].strip().isdigit():
+                continue
+            try:
+                lat = int(line[35:37]) + int(line[38:40]) / 60 + float(line[41:46]) / 3600
+                lat = -lat if line[46] == "S" else lat
+                lon = int(line[48:51]) + int(line[52:54]) / 60 + float(line[55:60]) / 3600
+                lon = -lon if line[60] == "W" else lon
+                kind = line[62:80].strip().upper()
+                agl = int(line[83:88]) * FT
+            except ValueError:
+                continue
+            if not (w <= lon <= e and s <= lat <= n):
+                continue
+            if any(k in kind for k in ("BLDG", "BUILDING", "ELEVATOR", "HANGAR", "HOSPITAL", "STADIUM")):
+                out.append((lon, lat, agl, "FAA DOF " + line[0:9].strip() + " " + kind))
+    return out
+
+
+def read_heights_csv(path, box):
+    w, s, e, n = box
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            p = [x.strip() for x in line.split(",")]
+            if len(p) < 3 or p[0].lower() in ("lon", "longitude"):
+                continue
+            try:
+                lon, lat, h = float(p[0]), float(p[1]), float(p[2])
+            except ValueError:
+                continue
+            if w <= lon <= e and s <= lat <= n and 1.5 <= h <= 400:
+                out.append((lon, lat, h, p[3] if len(p) > 3 and p[3] else os.path.basename(path)))
+    return out
+
+
+# ---------------------------------------------------------------- what OpenStreetMap already has
+class Occupied:
+    """Ground already covered by an OpenStreetMap building, on a 2 m grid in lon/lat-anchored metres."""
+    CELL = 2.0
+
+    def __init__(self, lon, lat):
+        self.local = Local(lon, lat)
+        self.cells = set()
+
+    def add_rect(self, pts_en):
+        xs = [p[0] for p in pts_en]; ys = [p[1] for p in pts_en]
+        c = self.CELL
+        if (max(xs) - min(xs)) * (max(ys) - min(ys)) > 250000:   # a stray 500 m x 500 m box: skip it
+            return
+        for i in range(int(math.floor(min(xs) / c)), int(math.floor(max(xs) / c)) + 1):
+            for j in range(int(math.floor(min(ys) / c)), int(math.floor(max(ys) / c)) + 1):
+                if point_in_poly((i + 0.5) * c, (j + 0.5) * c, pts_en):
+                    self.cells.add((i, j))
+
+    def add_bbox(self, xs, ys):
+        c = self.CELL
+        if (max(xs) - min(xs)) * (max(ys) - min(ys)) > 250000:
+            return
+        for i in range(int(math.floor(min(xs) / c)), int(math.floor(max(xs) / c)) + 1):
+            for j in range(int(math.floor(min(ys) / c)), int(math.floor(max(ys) / c)) + 1):
+                self.cells.add((i, j))
+
+    def covers(self, pts_en):
+        """Share of the footprint (centre and four inner points) that an OSM building already covers."""
+        xs = [p[0] for p in pts_en]; ys = [p[1] for p in pts_en]
+        cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+        probes = [(cx, cy)] + [((cx + x) / 2, (cy + y) / 2) for x, y in pts_en[:: max(1, len(pts_en) // 4)][:4]]
+        hit = sum(1 for x, y in probes if (math.floor(x / self.CELL), math.floor(y / self.CELL)) in self.cells)
+        return hit / len(probes)
+
+
+def _open_text(path):
+    return gzip.open(path, "rt") if path.endswith(".gz") else open(path)
+
+
+def read_osm_buildings(occ, tiles):
+    """OSM buildings in TerraSync's Buildings layer: BUILDING_LIST rows (exact boxes) and mesh models
+    (.ac, .gltf, .glb: every face's extent). Returns how many we saw."""
+    n = 0
+    for ten, one in tiles:
+        d = os.path.join(TERRASYNC, "Buildings", ten, one)
+        if not os.path.isdir(d):
+            continue
+        for stg in os.listdir(d):
+            if not stg.endswith(".stg"):
+                continue
+            for line in open(os.path.join(d, stg), errors="replace"):
+                p = line.split()
+                if len(p) >= 6 and p[0] == "BUILDING_LIST":
+                    n += _osm_list(occ, os.path.join(d, p[1]), float(p[3]), float(p[4]))
+                elif len(p) >= 5 and p[0].startswith("OBJECT_BUILDING_MESH"):
+                    hdg = float(p[5]) if len(p) > 5 else 0.0
+                    n += _osm_mesh(occ, os.path.join(d, p[1]), float(p[2]), float(p[3]), hdg)
+    return n
+
+
+def _osm_list(occ, path, alon, alat):
+    if not os.path.isfile(path):
+        return 0
+    anchor = Local(alon, alat)
+    n = 0
+    for line in _open_text(path):
+        p = line.split("#")[0].split()
+        if len(p) < 7:
+            continue
+        x, y, r, w, d = float(p[0]), float(p[1]), float(p[3]), float(p[5]), float(p[6])
+        if w <= 0:
+            w = d = 12.0
+        ae, an = y, -x
+        be, bn = math.sin(math.radians(r)), math.cos(math.radians(r))
+        we, wn = math.sin(math.radians(r + 90)), math.cos(math.radians(r + 90))
+        corners = []
+        for a, b in ((0, -0.5), (0, 0.5), (1, 0.5), (1, -0.5)):
+            e = ae + be * d * a + we * w * b
+            nn = an + bn * d * a + wn * w * b
+            corners.append(occ.local.en(*anchor.lonlat(e, nn)))
+        occ.add_rect(corners)
+        n += 1
+    return n
+
+
+def _mesh_faces(path):
+    """(vertices, faces) of a model, in its own frame (x south, y east, z up for osm2city's)."""
+    if path.endswith(".ac"):
+        verts, faces, cur = [], [], []
+        base = 0
+        loc = (0.0, 0.0, 0.0)
+        it = iter(_open_text(path))
+        for line in it:
+            t = line.split()
+            if not t:
+                continue
+            if t[0] == "OBJECT":
+                base, loc = len(verts), (0.0, 0.0, 0.0)
+            elif t[0] == "loc":
+                loc = tuple(float(v) for v in t[1:4])
+            elif t[0] == "numvert":
+                for _ in range(int(t[1])):
+                    v = [float(q) for q in next(it).split()[:3]]
+                    verts.append((v[0] + loc[0], v[1] + loc[1], v[2] + loc[2]))
+            elif t[0] == "refs":
+                faces.append([base + int(next(it).split()[0]) for _ in range(int(t[1]))])
+        return verts, faces
+    raw = open(path, "rb").read()
+    if path.endswith(".glb"):
+        jl = int.from_bytes(raw[12:16], "little")
+        doc = json.loads(raw[20:20 + jl])
+        bins = [raw[20 + jl + 8:]]
+    else:
+        doc = json.loads(raw)
+        bins = [open(os.path.join(os.path.dirname(path), b["uri"]), "rb").read() for b in doc.get("buffers", [])]
+    import struct
+    verts, faces = [], []
+    for mesh in doc.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            acc = doc["accessors"][prim["attributes"]["POSITION"]]
+            bv = doc["bufferViews"][acc["bufferView"]]
+            off = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+            stride = bv.get("byteStride", 12)
+            data = bins[bv.get("buffer", 0)]
+            base = len(verts)
+            for k in range(acc["count"]):
+                verts.append(struct.unpack_from("<3f", data, off + k * stride))
+            if "indices" in prim:
+                ia = doc["accessors"][prim["indices"]]
+                ib = doc["bufferViews"][ia["bufferView"]]
+                fmt = {5121: "B", 5123: "H", 5125: "I"}[ia["componentType"]]
+                size = struct.calcsize(fmt)
+                io0 = ib.get("byteOffset", 0) + ia.get("byteOffset", 0)
+                idx = [struct.unpack_from("<" + fmt, bins[ib.get("buffer", 0)], io0 + k * size)[0] for k in range(ia["count"])]
+                faces += [[base + idx[k], base + idx[k + 1], base + idx[k + 2]] for k in range(0, len(idx) - 2, 3)]
+    return verts, faces
+
+
+def _osm_mesh(occ, path, lon, lat, hdg):
+    if not os.path.isfile(path):
+        return 0
+    try:
+        verts, faces = _mesh_faces(path)
+    except Exception as e:
+        say("could not read %s (%s); its buildings are not checked for overlap" % (path, e))
+        return 0
+    anchor = Local(lon, lat)
+    c, s = math.cos(math.radians(hdg)), math.sin(math.radians(hdg))
+    pts = []
+    for x, y, _z in verts:
+        e, n = y, -x                                    # model frame: x south, y east
+        e, n = e * c + n * s, -e * s + n * c            # STG heading turns the model clockwise
+        pts.append(occ.local.en(*anchor.lonlat(e, n)))
+    for f in faces:
+        xs = [pts[i][0] for i in f if i < len(pts)]; ys = [pts[i][1] for i in f if i < len(pts)]
+        if len(xs) >= 3 and (max(xs) - min(xs)) > 0.5 and (max(ys) - min(ys)) > 0.5:
+            occ.add_bbox(xs, ys)                        # roofs and floors; walls are too thin to count
+    return 1
+
+
+# ---------------------------------------------------------------- footprints
+_FIRST = re.compile(rb"\[\s*\[\s*\[\s*(-?[0-9.]+)\s*,\s*(-?[0-9.]+)")
+
+
+def footprints(path, box):
+    """Polygons (outer ring, lon/lat) inside box from Microsoft's GeoJSON (one feature per line), as a
+    zip, .geojson or .geojsonl."""
+    w, s, e, n = box
+    if path.endswith(".zip"):
+        z = zipfile.ZipFile(path)
+        name = [m for m in z.namelist() if m.endswith("json")][0]
+        f = z.open(name)
+    else:
+        f = open(path, "rb")
+    for line in f:
+        m = _FIRST.search(line)
+        if not m:
+            continue
+        lon, lat = float(m.group(1)), float(m.group(2))
+        if not (w - 0.01 <= lon <= e + 0.01 and s - 0.01 <= lat <= n + 0.01):
+            continue
+        line = line.strip().rstrip(b",")
+        try:
+            g = json.loads(line)
+        except ValueError:
+            continue
+        geom = g.get("geometry", g)
+        if geom.get("type") == "Polygon":
+            rings = [geom["coordinates"][0]]
+        elif geom.get("type") == "MultiPolygon":
+            rings = [p[0] for p in geom["coordinates"]]
+        else:
+            continue
+        for ring in rings:
+            ring = [(float(q[0]), float(q[1])) for q in ring]
+            if len(ring) > 1 and ring[0] == ring[-1]:
+                ring = ring[:-1]
+            if len(ring) >= 3:
+                cx = sum(p[0] for p in ring) / len(ring); cy = sum(p[1] for p in ring) / len(ring)
+                if w <= cx < e and s <= cy < n:
+                    yield ring
+
+
+# ---------------------------------------------------------------- terrain height (FlightGear's own)
+def find_fgelev():
+    cand = [os.environ.get("FGELEV", ""), shutil.which("fgelev") or "",
+            os.path.join(HOME, "builds/flightgear/build/utils/fgelev/fgelev")]
+    for c in cand:
+        if c and os.access(c, os.X_OK):
+            return c
+    return None
+
+
+def ground(points, fg_root, scenery):
+    """Elevation (m) of FlightGear's terrain at each (lon, lat), with fgelev as osm2city does."""
+    exe = find_fgelev()
+    if not exe:
+        raise SystemExit("fgelev not found (set FGELEV=/path/to/fgelev; it is built with FlightGear in utils/fgelev)")
+    inp = "".join("%d %.8f %.8f\n" % (i, lo, la) for i, (lo, la) in enumerate(points))
+    env = dict(os.environ, FG_ROOT=fg_root, FG_SCENERY=scenery)
+    p = subprocess.run([exe, "--expire", "1000000", "--fg-root", fg_root, "--fg-scenery", scenery],
+                       input=inp, capture_output=True, text=True, env=env)
+    out = {}
+    for line in p.stdout.splitlines():
+        m = re.match(r"\s*(\d+):\s*(-?[0-9.eE+-]+)", line)
+        if m:
+            out[int(m.group(1))] = float(m.group(2))
+    if len(out) < len(points):
+        raise SystemExit("fgelev answered %d of %d points; is the terrain for these tiles downloaded? (%s)"
+                         % (len(out), len(points), (p.stderr or "")[-300:]))
+    return [out[i] for i in range(len(points))]
+
+
+# ---------------------------------------------------------------- the build
+def tiles_around(lat, lon, ring):
+    out = []
+    for dla in range(-ring, ring + 1):
+        for dlo in range(-ring, ring + 1):
+            la, lo = math.floor(lat) + dla, math.floor(lon) + dlo
+            out.append((lo, la))
+    return out
+
+
+def build(lat, lon, ring, footprints_path, dof_path, heights_paths, fg_root, scenery):
+    made = {"buildings": 0, "skipped_osm": 0, "skipped_small": 0, "osm_seen": 0,
+            "height_sources": {}, "tiles": []}
+    tiles = tiles_around(lat, lon, ring)
+    all_box = (min(t[0] for t in tiles), min(t[1] for t in tiles), max(t[0] for t in tiles) + 1, max(t[1] for t in tiles) + 1)
+    by_tile = {}
+    for ring_pts in footprints(footprints_path, all_box):        # one pass over the big file
+        cx = sum(p[0] for p in ring_pts) / len(ring_pts); cy = sum(p[1] for p in ring_pts) / len(ring_pts)
+        by_tile.setdefault((math.floor(cx), math.floor(cy)), []).append(ring_pts)
+    say("%d footprints in the %d tiles" % (sum(len(v) for v in by_tile.values()), len(tiles)))
+    for lo, la in tiles:
+        box = (lo, la, lo + 1, la + 1)
+        b0 = Bucket(lo + 0.5, la + 0.5)
+        ten, one = b0.path
+        occ = Occupied(lo + 0.5, la + 0.5)
+        made["osm_seen"] += read_osm_buildings(occ, [(ten, one)])
+        heights = []
+        if dof_path:
+            heights += [(x, y, h, src, 0) for x, y, h, src in read_dof(dof_path, box)]
+        for hp in heights_paths:
+            heights += [(x, y, h, src, 1) for x, y, h, src in read_heights_csv(hp, box)]
+        hidx = {}
+        for hlon, hlat, h, src, rank in heights:
+            hidx.setdefault((int(hlon * 1000), int(hlat * 1000)), []).append((hlon, hlat, h, src, rank))
+        per_bucket = {}
+        for ring_pts in by_tile.get((lo, la), []):
+            en = [occ.local.en(*p) for p in ring_pts]
+            area = polygon_area(en)
+            if area < 12:
+                made["skipped_small"] += 1
+                continue
+            if occ.covers(en) >= 0.4:
+                made["skipped_osm"] += 1
+                continue
+            cx = sum(p[0] for p in ring_pts) / len(ring_pts); cy = sum(p[1] for p in ring_pts) / len(ring_pts)
+            per_bucket.setdefault(Bucket(cx, cy).index, []).append((ring_pts, area, (cx, cy)))
+        if not per_bucket:
+            continue
+        made["tiles"].append(one)
+        outdir = os.path.join(OUT, "Buildings", ten, one)
+        os.makedirs(outdir, exist_ok=True)
+        for f in os.listdir(outdir):                    # our own files from an earlier build only
+            if f.startswith(PREFIX) or (f.endswith(".stg") and _is_ours(os.path.join(outdir, f))):
+                os.remove(os.path.join(outdir, f))
+        for idx, items in sorted(per_bucket.items()):
+            c = items[0][2]
+            bk = Bucket(*c)
+            alon, alat = bk.center
+            local = Local(alon, alat)
+            elevs = ground([it[2] for it in items], fg_root, scenery)
+            rows = []
+            for (ring_pts, area, (cx, cy)), elev in zip(items, elevs):
+                en = [local.en(*p) for p in ring_pts]
+                r = min_rect(en)
+                if not r:
+                    continue
+                cen, long_len, short_len, bearing = r
+                seed = int(hashlib.md5(("%.6f%.6f" % (cx, cy)).encode()).hexdigest()[:8], 16)
+                h, src = None, "default (no public height)"
+                best_rank = 9
+                for key in [(int(cx * 1000) + dx, int(cy * 1000) + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]:
+                    for hlon, hlat, hh, hs, rank in hidx.get(key, []):
+                        if rank < best_rank and point_in_poly(*local.en(hlon, hlat), en):
+                            h, src, best_rank = hh, hs, rank
+                if h is None:
+                    kind, facade, pitch, shape, levels = default_shape(area, short_len, seed)
+                else:
+                    kind, facade, pitch, shape, levels = shape_for_height(area, short_len, h, seed)
+                key = src if not src.startswith("FAA DOF") else "FAA DOF (measured)"
+                made["height_sources"][key] = made["height_sources"].get(key, 0) + 1
+                rows.append(building_row(cen, long_len, short_len, bearing, local, elev,
+                                         kind, facade, pitch, shape, levels, seed))
+            if not rows:
+                continue
+            name = "%s-%d.txt" % (PREFIX, idx)
+            with open(os.path.join(outdir, name), "w") as f:
+                f.write("# Microsoft US Building Footprints (ODbL 1.0), heights: FAA DOF or defaults; fgfs-mga-buildings\n")
+                f.write("\n".join(rows) + "\n")
+            with open(os.path.join(outdir, "%d.stg" % idx), "w") as f:
+                f.write("# fgfs-mga-buildings: footprints OpenStreetMap doesn't have yet\n")
+                f.write("BUILDING_LIST %s OSMBuildings %.6f %.6f 0.00\n" % (name, alon, alat))
+            made["buildings"] += len(rows)
+    return made
+
+
+def _is_ours(path):
+    try:
+        return open(path).readline().startswith("# fgfs-mga-buildings")
+    except OSError:
+        return False
+
+
+# ---------------------------------------------------------------- downloads
+def fetch(url, dest):
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    part = dest + ".part"
+    for attempt in range(20):
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Range": "bytes=%d-" % have})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r, open(part, "ab" if r.status == 206 else "wb") as f:
+                total = int(r.headers.get("Content-Range", "/0").split("/")[-1] or 0) or int(r.headers.get("Content-Length", 0))
+                while True:
+                    chunk = r.read(1 << 20)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            if zipfile.is_zipfile(part):
+                os.replace(part, dest)
+                return
+        except urllib.error.HTTPError as e:
+            if e.code == 416 and zipfile.is_zipfile(part):
+                os.replace(part, dest)
+                return
+            say("%s: %s, trying again" % (os.path.basename(dest), e))
+        except Exception as e:
+            say("%s: %s, trying again" % (os.path.basename(dest), e))
+        time.sleep(min(30, 2 + attempt * 2))
+    raise SystemExit("could not download " + url)
+
+
+def cmd_fetch():
+    fp = os.path.join(CACHE, "Georgia.geojson.zip")
+    if not (os.path.exists(fp) and zipfile.is_zipfile(fp)):
+        say("downloading Microsoft US Building Footprints for Georgia (ODbL; about 300 MB, once)")
+        fetch(FOOTPRINTS_URL, fp)
+    dz = os.path.join(CACHE, "DAILY_DOF_DAT.ZIP")
+    say("downloading the FAA Digital Obstacle File (public domain; refreshed each time)")
+    try:
+        fetch(DOF_URL, dz)
+        with zipfile.ZipFile(dz) as z:
+            name = [m for m in z.namelist() if m.lower().endswith(DOF_STATE.lower())]
+            if name:
+                with z.open(name[0]) as src, open(os.path.join(CACHE, DOF_STATE), "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+    except SystemExit as e:
+        say("FAA obstacle file not downloaded (%s); buildings get default heights" % e)
+    return 0
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+        print(__doc__)
+        return 0 if len(argv) >= 2 else 2
+    if argv[1] == "fetch":
+        return cmd_fetch()
+    if argv[1] == "status":
+        p = os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json")
+        print(open(p).read() if os.path.exists(p) else "nothing built yet")
+        return 0
+    if argv[1] != "build":
+        print(__doc__)
+        return 2
+    args = argv[2:]
+    opts = {"--footprints": os.path.join(CACHE, "Georgia.geojson.zip"), "--dof": os.path.join(CACHE, DOF_STATE),
+            "--fg-root": os.environ.get("FG_ROOT", os.path.join(FG_HOME, "fgdata_2024_1")),
+            "--fg-scenery": os.environ.get("FG_SCENERY", TERRASYNC)}
+    heights, pos = [], []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in opts and i + 1 < len(args):
+            opts[a] = args[i + 1]; i += 2
+        elif a == "--heights" and i + 1 < len(args):
+            heights.append(args[i + 1]); i += 2
+        else:
+            pos.append(a); i += 1
+    if len(pos) < 2:
+        print(__doc__)
+        return 2
+    if_needed = "--if-needed" in pos
+    pos = [a for a in pos if a != "--if-needed"]
+    lat, lon = float(pos[0]), float(pos[1])
+    ring = int(pos[2]) if len(pos) > 2 else 1
+    if not (-90 < lat < 90 and -180 <= lon <= 180 and 0 <= ring <= 3):
+        print("LAT -90..90, LON -180..180, RING 0..3")
+        return 2
+    stamp = os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json")
+    if if_needed and os.path.exists(stamp):
+        try:
+            old = json.load(open(stamp))
+            same = old.get("around") == [round(lat, 2), round(lon, 2), ring]
+            newer = os.path.getmtime(stamp) > max(os.path.getmtime(p) for p in [opts["--footprints"]] +
+                                                  ([opts["--dof"]] if os.path.exists(opts["--dof"]) else []) + heights)
+            if same and newer:
+                say("buildings around %.2f %.2f already built (%d); nothing to do" % (lat, lon, old.get("buildings", 0)))
+                return 0
+        except (OSError, ValueError):
+            pass
+    if not os.path.exists(opts["--footprints"]):
+        say("no footprints yet; run: fgfs-mga-buildings fetch")
+        return 1
+    dof = opts["--dof"] if os.path.exists(opts["--dof"]) else None
+    if not dof:
+        say("no FAA obstacle file; buildings get default heights")
+    say("building footprints around %.4f %.4f (%d tiles)" % (lat, lon, (2 * ring + 1) ** 2))
+    made = build(lat, lon, ring, opts["--footprints"], dof, heights, opts["--fg-root"], opts["--fg-scenery"])
+    made["built"] = time.strftime("%Y-%m-%d %H:%M")
+    made["around"] = [round(lat, 2), round(lon, 2), ring]
+    made["sources"] = {"footprints": "Microsoft US Building Footprints (ODbL 1.0) " + FOOTPRINTS_URL,
+                       "heights": "FAA Digital Obstacle File (US public domain) " + DOF_URL if dof else "none",
+                       "heights_files": heights, "ground": "FlightGear terrain via fgelev"}
+    os.makedirs(os.path.join(OUT, "Buildings"), exist_ok=True)
+    with open(os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json"), "w") as f:
+        json.dump(made, f, indent=1)
+    say("added %d buildings in %s; left out %d that OpenStreetMap already has (%d OSM buildings seen), %d too small"
+        % (made["buildings"], ", ".join(made["tiles"]) or "no tile", made["skipped_osm"], made["osm_seen"], made["skipped_small"]))
+    say("heights: " + ", ".join("%s %d" % kv for kv in sorted(made["height_sources"].items())))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -375,11 +375,12 @@
     },
     {
       "id": "osm3d-eastman",
-      "rev": 1,
-      "title": "OSM 3D scenery over Eastman (buildings, roads, power lines)",
+      "rev": 2,
+      "title": "OSM 3D scenery over Eastman, with the buildings OpenStreetMap is missing",
       "args": [
         "warrior",
         "--osm-download",
+        "--buildings",
         "--fps",
         "--lat",
         "32.200",
@@ -393,13 +394,17 @@
         "--timeofday=noon"
       ],
       "look": [
-        "Before the sim opens, the terminal downloads the 9 tiles around Eastman (first time only; it can take several minutes, then it's quick)",
-        "You start in the air west of Eastman heading east toward KEZM: real buildings stand in town where OpenStreetMap has them, with roads, the railway and power lines",
-        "No floating or sunken buildings; if the town looks empty on this first visit, use Debug > Reload Scenery once",
-        "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number; to compare, fly the same with --osm buildings",
+        "Before the sim opens the terminal downloads the 9 tiles, then (first time only) Microsoft's Georgia building footprints (about 300 MB) and the FAA obstacle file, and builds the buildings; it ends with a line like \"added N buildings ... heights: FAA DOF (measured) n, default ...\"",
+        "Over Eastman nearly every house, barn and store you'd see from the air is there now, not only the ones OpenStreetMap had",
+        "Houses are one storey with hipped or gabled roofs; nothing floats or sinks, and no building stands twice in the same place",
+        "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number",
         "No error popups"
       ],
-      "from": "OSM 3D (osm2city) round"
+      "from": "OSM 3D (osm2city) round 2: footprints and public-record heights",
+      "covers": [
+        "launcher/src/fgfs-mga-buildings",
+        "launcher/src/fgfs-mga-terrasync"
+      ]
     },
     {
       "id": "fleet-detail-seminole",

@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""fgfs-mga-buildings without the network: stand-in footprints, an OpenStreetMap building already in
+TerraSync (list row and mesh), an FAA obstacle record and a heights file; a stand-in fgelev answers 25 m.
+Checks the overlap rule, the height order (file, FAA, default), the FlightGear files, and that a second
+build replaces only its own files."""
+import importlib.util, json, math, os, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOL = os.path.join(HERE, "..", "src", "fgfs-mga-buildings")
+fails = 0
+
+
+def check(ok, what):
+    global fails
+    print(("PASS  " if ok else "FAIL  ") + what)
+    fails += 0 if ok else 1
+
+
+def load():
+    import importlib.machinery
+    loader = importlib.machinery.SourceFileLoader("fmb", TOOL)
+    spec = importlib.util.spec_from_loader("fmb", loader)
+    m = importlib.util.module_from_spec(spec)
+    loader.exec_module(m)
+    return m
+
+
+def house(m, local, e, n, w, d, bearing):
+    """Footprint (lon/lat ring) of a w x d box centred at e,n with its w side along bearing."""
+    a = math.radians(bearing)
+    ue, un = math.sin(a), math.cos(a)
+    ve, vn = math.sin(a + math.pi / 2), math.cos(a + math.pi / 2)
+    pts = []
+    for su, sv in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5), (-0.5, -0.5)):
+        pts.append(local.lonlat(e + ue * w * su + ve * d * sv, n + un * w * su + vn * d * sv))
+    return pts
+
+
+def dof_line(lat, lon, kind, agl_ft):
+    def dms(v, w):
+        v = abs(v); d = int(v); mi = int((v - d) * 60); s = (v - d - mi / 60) * 3600
+        return str(d).zfill(w), "%02d" % mi, "%05.2f" % s
+    la, lo = dms(lat, 2), dms(lon, 3)
+    rec = list(" " * 134)
+    def put(col, text):
+        for i, ch in enumerate(text):
+            rec[col - 1 + i] = ch
+    put(1, "13-012345"); put(11, "O"); put(13, "US"); put(16, "GA"); put(19, "EASTMAN")
+    put(36, la[0]); put(39, la[1]); put(42, la[2]); put(47, "N" if lat >= 0 else "S")
+    put(49, lo[0]); put(53, lo[1]); put(56, lo[2]); put(61, "W" if lon < 0 else "E")
+    put(63, kind); put(82, "1"); put(84, "%05d" % agl_ft); put(90, "%05d" % (agl_ft + 200))
+    return "".join(rec) + "\n"
+
+
+def main():
+    m = load()
+    # geometry: a 20 x 10 box along east-west comes back as such
+    r = m.min_rect([(0, 0), (20, 0), (20, 10), (0, 10)])
+    check(abs(r[1] - 20) < 1e-6 and abs(r[2] - 10) < 1e-6 and abs(r[3] - 90) < 1e-6, "min_rect: 20 x 10 box, long side east-west")
+    # the row puts the building where the footprint is: rebuild the corners from the row
+    local = m.Local(-83.125, 32.1875)
+    row = m.building_row((100.0, 50.0), 20.0, 10.0, 30.0, local, 0.0, 0, 3.0, 2.0, 2, 1, 7).split()
+    x, y, rr, w, d = float(row[0]), float(row[1]), float(row[3]), float(row[5]), float(row[6])
+    be, bn = math.sin(math.radians(rr)), math.cos(math.radians(rr))
+    ce, cn = y + be * d / 2, -x + bn * d / 2
+    check(abs(ce - 100) < 0.11 and abs(cn - 50) < 0.11, "BUILDING_LIST row: building centred on the footprint")
+    check(abs((rr - 30 - 90) % 180) < 1e-6 and w == 20.0 and d == 10.0, "BUILDING_LIST row: width along the long side")
+    check(m.default_shape(150, 10, 0)[1:5] == (3.0, 2.4, 4, 1), "default: house-size footprint is one storey, hipped")
+
+    with tempfile.TemporaryDirectory() as t:
+        lon0, lat0 = -83.18, 32.20
+        b = m.Bucket(lon0, lat0); alon, alat = b.center
+        loc = m.Local(alon, alat)
+        e0, n0 = loc.en(lon0, lat0)
+        feats = []
+        for k in range(40):                                  # 40 houses on a street grid
+            feats.append(house(m, loc, e0 + (k % 8) * 40, n0 + (k // 8) * 40, 16, 11, 0 if k % 2 else 90))
+        feats.append(house(m, loc, e0 + 500, n0, 60, 40, 15))        # FAA lists this one: 120 ft
+        feats.append(house(m, loc, e0 + 600, n0, 30, 20, 0))         # heights file: 9 m
+        feats.append(house(m, loc, e0 + 700, n0, 2, 3, 0))           # too small (6 m2)
+        osm_e, osm_n = e0 + 800, n0
+        feats.append(house(m, loc, osm_e, osm_n, 14, 10, 0))         # OpenStreetMap has it (list row)
+        mesh_e, mesh_n = e0 + 900, n0
+        feats.append(house(m, loc, mesh_e, mesh_n, 40, 30, 0))       # OpenStreetMap has it (mesh)
+        fp = os.path.join(t, "fp.geojsonl")
+        with open(fp, "w") as f:
+            for ring in feats:
+                f.write(json.dumps({"type": "Feature", "properties": {},
+                                    "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in ring]]}}) + ",\n")
+        faa_lon, faa_lat = loc.lonlat(e0 + 500, n0)
+        dof = os.path.join(t, "13-GA.Dat")
+        with open(dof, "w") as f:
+            f.write("  CURRENCY DATE = 12/23/26\n header\n header\n" + "-" * 127 + "\n")
+            f.write(dof_line(faa_lat, faa_lon, "BLDG", 120))
+            tw_lon, tw_lat = loc.lonlat(e0 + 40, n0)
+            f.write(dof_line(tw_lat, tw_lon, "TOWER", 300))            # a tower: not a building height
+        hl, ht = loc.lonlat(e0 + 600, n0)
+        hcsv = os.path.join(t, "h.csv")
+        open(hcsv, "w").write("lon,lat,height_m,source\n%.7f,%.7f,9.0,Dodge County assessor (3 stories)\n" % (hl, ht))
+        ts = os.path.join(t, "TerraSync", "Buildings", "w090n30", "w084n32")
+        os.makedirs(ts)
+        # an OSM BUILDING_LIST row: front face middle south of the house, body to the north (r = 0)
+        ae, an = osm_e, osm_n - 5
+        open(os.path.join(ts, "osm-list.txt"), "w").write("%.1f %.1f 30 0 0 14 10 3 2 2 0 1 0 0\n" % (-an, ae))
+        me, mn = loc.en(*loc.lonlat(mesh_e, mesh_n))
+        ac = ("AC3Db\nMATERIAL \"m\" rgb 1 1 1 amb 1 1 1 emis 0 0 0 spec 0 0 0 shi 0 trans 0\nOBJECT world\nkids 1\n"
+              "OBJECT poly\nname \"b\"\nnumvert 4\n" +
+              "".join("%.2f %.2f 8\n" % (-(mn + dn), me + de) for de, dn in ((-20, -15), (20, -15), (20, 15), (-20, 15))) +
+              "numsurf 1\nSURF 0x10\nmat 0\nrefs 4\n0 0 0\n1 0 0\n2 0 0\n3 0 0\nkids 0\n")
+        open(os.path.join(ts, "osm-mesh.ac"), "w").write(ac)
+        open(os.path.join(ts, "%d.stg" % b.index), "w").write(
+            "BUILDING_LIST osm-list.txt OSMBuildings %.6f %.6f 0\nOBJECT_BUILDING_MESH_ROUGH osm-mesh.ac %.6f %.6f 0 0\n"
+            % (alon, alat, alon, alat))
+        fake = os.path.join(t, "fgelev")
+        open(fake, "w").write("#!/usr/bin/env python3\nimport sys\nfor l in sys.stdin:\n    print(l.split()[0] + ': 25.000 solid')\n")
+        os.chmod(fake, 0o755)
+        out = os.path.join(t, "out")
+        env = dict(os.environ, FGELEV=fake, FGFS_MGA_SCENERY=out, FGFS_MGA_TERRASYNC=os.path.join(t, "TerraSync"),
+                   FGFS_MGA_BUILDINGS_CACHE=os.path.join(t, "cache"))
+        cmd = [sys.executable, TOOL, "build", str(lat0), str(lon0), "0", "--footprints", fp, "--dof", dof, "--heights", hcsv]
+        p = subprocess.run(cmd, env=env, capture_output=True, text=True)
+        check(p.returncode == 0, "build runs" + ("" if p.returncode == 0 else ": " + p.stdout + p.stderr))
+        stats = json.load(open(os.path.join(out, "Buildings", "fgfs-mga-buildings.json")))
+        check(stats["buildings"] == 42, "42 buildings added (40 houses, FAA one, heights-file one): %d" % stats["buildings"])
+        check(stats["skipped_osm"] == 2, "2 left out that OpenStreetMap has (list row and mesh): %d" % stats["skipped_osm"])
+        check(stats["skipped_small"] == 1, "1 too small left out")
+        hs = stats["height_sources"]
+        check(hs.get("FAA DOF (measured)") == 1 and hs.get("Dodge County assessor (3 stories)") == 1
+              and hs.get("default (no public height)") == 40, "height sources: FAA 1, assessor 1, default 40 (%s)" % hs)
+        d = os.path.join(out, "Buildings", "w090n30", "w084n32")
+        stg = open(os.path.join(d, "%d.stg" % b.index)).read()
+        check("BUILDING_LIST mga-footprints-%d.txt OSMBuildings %.6f %.6f 0.00" % (b.index, alon, alat) in stg, "STG names the list, inside its own tile")
+        rows = [l.split() for l in open(os.path.join(d, "mga-footprints-%d.txt" % b.index)) if not l.startswith("#")]
+        check(all(len(r) == 14 for r in rows), "every row has the 14 fields SimGear reads")
+        tall = [r for r in rows if abs(float(r[7]) - 120 * 0.3048) < 0.2]
+        check(len(tall) == 1 and tall[0][4] == "2" and tall[0][8] == "0.0", "FAA building stands 36.6 m (120 ft), flat, large (11 storeys)")
+        check(all(abs(float(r[2]) + m.horizon_drop(float(r[1]), -float(r[0])) - 25) < 0.02 for r in rows),
+              "bases sit on FlightGear's ground (25 m) less the Earth's curve")
+        open(os.path.join(d, "keep-me.stg"), "w").write("OBJECT_SHARED Models/x.xml 0 0 0 0\n")
+        p = subprocess.run(cmd, env=env, capture_output=True, text=True)
+        check(p.returncode == 0 and os.path.exists(os.path.join(d, "keep-me.stg")), "second build keeps files that aren't its own")
+        p = subprocess.run(cmd + ["--if-needed"], env=env, capture_output=True, text=True)
+        check(p.returncode == 0 and "nothing to do" in p.stdout, "--if-needed: an unchanged build is skipped")
+        p = subprocess.run([sys.executable, TOOL, "build", "32.2", "-83.18", "9"], env=env, capture_output=True, text=True)
+        check(p.returncode == 2, "RING over 3 refused")
+    print("ALL PASSED" if not fails else "%d FAILED" % fails)
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
