@@ -37,8 +37,8 @@ def build_server(root):
                 buf = io.BytesIO()
                 with tarfile.open(fileobj=buf, mode="w:xz") as tf:
                     body = ("OBJECT_STATIC %s.ac\n" % kind).encode()
-                    ti = tarfile.TarInfo(one + "/9.stg"); ti.size = len(body)
-                    di = tarfile.TarInfo(one); di.type = tarfile.DIRTYPE
+                    ti = tarfile.TarInfo(one + "/9.stg"); ti.size = len(body); ti.mode = 0o644
+                    di = tarfile.TarInfo(one); di.type = tarfile.DIRTYPE; di.mode = 0o755
                     tf.addfile(di); tf.addfile(ti, io.BytesIO(body))
                 d = os.path.join(root, "o2c", kind, ten)
                 os.makedirs(d, exist_ok=True)
