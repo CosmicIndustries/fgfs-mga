@@ -26,7 +26,63 @@ var groundAt = func(lat, lon) {
     var g = geodinfo(lat, lon);
     if (g == nil) return nil;
     var solid = g[1] == nil ? 1 : (contains(g[1], "solid") ? g[1].solid : 1);
-    return {elev: g[0], solid: solid};
+    var names = (g[1] != nil and contains(g[1], "names") and g[1].names != nil) ? g[1].names : [];
+    var paved = 0;
+    var grass = 0;
+    foreach (var nm; names) {
+        if (pavedName(nm)) paved = 1;
+        if (find("grass", lc(nm)) >= 0) grass = 1;
+    }
+    return {elev: g[0], solid: solid, paved: paved, grass: grass, name: size(names) ? names[0] : ""};
+};
+
+# The board check's spot: off the pavement, in front of the nose and inside the normal view. Tries
+# close-m first, then a little farther, and swings right from close-deg until the ground isn't a
+# runway, taxiway or apron.
+# The runway you're on and lined up with (nearest airport), with your offset from its centerline.
+var runwayUnder = func(lat, lon, hdg) {
+    var apt = airportinfo();
+    if (apt == nil) return nil;
+    foreach (var rid; keys(apt.runways)) {
+        var r = apt.runways[rid];
+        var dh = math.fmod(hdg - r.heading + 540, 360) - 180;
+        if (absv(dh) > 30) continue;
+        var v = nedOffset(r.lat, r.lon, 0, lat, lon, 0);
+        var c = math.cos(r.heading * D2R); var sn = math.sin(r.heading * D2R);
+        var along = v[0] * c + v[1] * sn;
+        var cross = -v[0] * sn + v[1] * c;
+        if (absv(cross) <= r.width / 2 + 5 and along > -60 and along < r.length + 60)
+            return {id: rid, icao: apt.id, heading: r.heading, width: r.width, cross: cross};
+    }
+    return nil;
+};
+
+var closeSpot = func(lat0, lon0, hdg0) {
+    var rw = runwayUnder(lat0, lon0, hdg0);
+    if (rw != nil) {
+        # 5 m (16 ft) past the left edge, about 16 deg left of the nose: in the grass beside the
+        # runway, in the clear part of the windshield. On the right side the Warrior's windshield
+        # post and compass cover roughly 8 to 15 deg (seen on the bench); the left post is at 19 deg.
+        var deg = bfN.getValue("close-side-deg") or 16;
+        var b = besideRunway(-rw.cross, rw.width, 5, deg, bfN.getValue("close-m") or 45);
+        var p = moveLatLon(lat0, lon0, rw.heading, b[0]);
+        p = moveLatLon(p[0], p[1], rw.heading - 90, b[1]);
+        var g = groundAt(p[0], p[1]);
+        var d = distM(lat0, lon0, p[0], p[1]);
+        return {p: p, d: d, a: math.fmod(bearingDeg(lat0, lon0, p[0], p[1]) - hdg0 + 540, 360) - 180,
+                grass: g != nil ? g.grass : 0, name: (g != nil ? g.name : "?") ~ " beside " ~ rw.icao ~ " " ~ rw.id};
+    }
+    var cm = bfN.getValue("close-m") or 45;
+    var cd = bfN.getValue("close-deg");
+    if (cd == nil) cd = 8;
+    foreach (var d; [cm, cm * 1.4, cm * 2]) {
+        for (var a = cd; a <= 24; a += 2) {
+            var p = moveLatLon(lat0, lon0, hdg0 + a, d);
+            var g = groundAt(p[0], p[1]);
+            if (g != nil and g.solid and !g.paved) return {p: p, d: d, a: a, grass: g.grass, name: g.name};
+        }
+    }
+    return {p: moveLatLon(lat0, lon0, hdg0 + cd, cm), d: cm, a: cd, grass: 0, name: "?"};
 };
 
 var status = func(s) { bfN.setValue("status", s); };
@@ -41,15 +97,15 @@ var start = func {
     var hdg0 = getprop("/orientation/heading-deg") or 0;
     if (tl != nil) spot = [tl, bfN.getValue("test-lon")];
     elsif (close) {
-        # the 2-minute board check: standing on the ground 45 m out, 8 deg right of the nose, in plain
-        # sight through the windshield (at 20 deg the Warrior's compass hid him) and close enough for a
-        # clear photo without zooming. close-m and close-deg change it.
-        var cm = bfN.getValue("close-m") or 45;
-        var cd = bfN.getValue("close-deg");
-        if (cd == nil) cd = 8;
-        spot = moveLatLon(lat0, lon0, hdg0 + cd, cm);
+        # the 2-minute board check: standing on the ground beside the pavement, about 45 m out and a
+        # little right of the nose, in sight through the windshield (at 20 deg the Warrior's compass
+        # hid him) and close enough for a clear photo without zooming. close-m and close-deg change it.
+        var cs = closeSpot(lat0, lon0, hdg0);
+        spot = cs.p;
         bfN.setValue("test-stand", 1);
-        bfN.setValue("test-hdg", math.fmod(hdg0 + cd + 540, 360));
+        bfN.setValue("test-hdg", math.fmod(hdg0 + cs.a + 540, 360));
+        bfN.setValue("close-ground", cs.name);
+        logprint(LOG_INFO, sprintf("mga-career: close sighting %d m out, %d deg %s, on %s", cs.d, absv(cs.a), cs.a < 0 ? "left" : "right", cs.name));
     }
     else {
         for (var i = 0; i < 40 and spot == nil; i += 1) {
@@ -72,8 +128,13 @@ var start = func {
     status("searching");
     updateModel();
     if (close) {
-        tell(sprintf("Bigfoot sighting! He %s, and now he's standing on the grass about %d ft away, at your %d o'clock. Ctrl-O takes his photo from the cockpit.",
-                     hunt.ruckus, (bfN.getValue("close-m") or 45) * M2FT, clockOf(bearingDeg(lat0, lon0, hunt.lat, hunt.lon), hdg0)), 14);
+        var cs = {d: 0, grass: 0};
+        cs.d = distM(lat0, lon0, spot[0], spot[1]);
+        cs.grass = find("rass", bfN.getValue("close-ground") or "") >= 0;
+        cs.rwy = find(" beside ", bfN.getValue("close-ground") or "") >= 0;
+        tell(sprintf("Bigfoot sighting! He %s, and now he's standing %s about %d ft away, at your %d o'clock. Ctrl-O takes his photo from the cockpit.",
+                     hunt.ruckus, cs.rwy ? (cs.grass ? "in the grass off the left side of the runway" : "just off the left side of the runway") : (cs.grass ? "in the grass" : "on open ground"),
+                     math.round(cs.d * M2FT / 10) * 10, clockOf(bearingDeg(lat0, lon0, hunt.lat, hunt.lon), hdg0)), 14);
         bfTimer.start();
         return;
     }

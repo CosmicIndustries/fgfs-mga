@@ -66,6 +66,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 ## Undo career mode
 - In the repo: `git revert <commit>` (the commit "Career mode and the Bigfoot photo hunt"), then `bash launcher/build.sh`.
 - On the board, without a revert: take `mga-career` out of the `ADDONS` line in `~/.config/fgfs-mga/config` (or `fgfs-mga --addons "..."` without it), and delete `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-career/`. Your career is only in `~/.fgfs/Export/mga-career/`; delete that folder to start over.
+- Only the 2026-12-23 Bigfoot fix (mga-career 0.1.2): `git revert <commit>` ("Bigfoot beside the runway, brown"), or reset to `aef9eb9`; then Update in the Board window.
 
 ## Undo the Board window (fgfs-mga 1.6.0)
 - In the repo: `git revert <commit>` (the commit "fgfs-mga 1.6.0: Board window"), then `bash launcher/build.sh`.
