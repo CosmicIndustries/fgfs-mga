@@ -10,6 +10,9 @@
             <screenshots type="bool">true</screenshots>  <!-- a mission photo also saves a real screenshot -->
             <bigfoot>
                 <autostart type="bool">false</autostart> <!-- start a Bigfoot hunt when the sim is ready -->
+                <close type="bool">false</close>         <!-- board check: he stands close-m ahead, close-deg right -->
+                <close-m type="double">45</close-m>
+                <close-deg type="double">8</close-deg>
             </bigfoot>
         </mga-career>
     </sim>

@@ -92,6 +92,18 @@ var bearingDeg = func(lat0, lon0, lat1, lon1) {
     return b < 0 ? b + 360 : b;
 };
 
+# A bearing seen from a heading as a clock position: 12 dead ahead, 3 off the right wing.
+var clockOf = func(brgDeg, hdgDeg) {
+    var rel = math.fmod(brgDeg - hdgDeg + 720, 360);
+    var h = int(rel / 30 + 0.5);
+    return h == 0 or h == 12 ? 12 : h;
+};
+# A distance as a spotter would say it: feet inside half a mile, else tenths of a nautical mile.
+var spokenDist = func(m) {
+    if (m < 926) return sprintf("%d ft", math.round(m * 3.28084 / 100) * 100);
+    return sprintf("%.1f nm", m / 1852);
+};
+
 var dot = func(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
 var mulMV = func(m, v) {
     return [m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
