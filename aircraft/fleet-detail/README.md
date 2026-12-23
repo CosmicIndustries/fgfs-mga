@@ -29,6 +29,23 @@ whatever the texture layout:
 - a **normal map** with the scratch grooves, chip edges and dings (on top of the aircraft's own panel-line normal
   map where it has one); its alpha is a specular mask, so dirty, sooty and scratched paint shines less
 
+## Every map type the shader takes (2026-12-23, "add all map types")
+
+FlightGear 2024.1.7 draws aircraft with ALS's `model-combined` shader (its PBR effect, `Effects/model-pbr`, is an
+empty placeholder in 2024.1). These are all the maps that shader reads, and what each plane now has in it:
+
+| Map | Slot | What is in it |
+|---|---|---|
+| Colour (albedo) | texture 0 | the livery's own paint (MGA N0MGA or any other), unchanged |
+| Normal + specular | texture 2, RGB + alpha | panel lines (the model's own normal map) plus scratch grooves, chip edges and dings; alpha = specular (dirty, sooty, scratched paint shines less) |
+| Light map (glow) | texture 3, four channels | glow on the skin around the beacon (R), red nav light (G), green nav light (B) and strobes (A), each switched by the light's own property; the PA28's own beacon glow kept; the R22 keeps its own |
+| Dirt + gloss | texture 4, RGB + alpha | soot, grime and bare metal/primer masks; alpha = reflection (gloss) map: clear-coat paint a little, chips more, dirty paint hardly at all |
+| Environment | texture 5 | the aircraft's own sky cube map |
+| Ambient occlusion | texture 7 (grain slot) | darkening in creases, wing roots, under the wing on the fuselage, inside wheel fairings, at the tail roots; baked by ray-marching the model itself |
+
+Not in this shader, so not made: metalness/roughness as separate maps (the gloss and specular maps do that job),
+height/parallax and displacement. They come with FlightGear's PBR renderer in a later release.
+
 The wear masks go into ALS's dirt layer (texture 4, RGB = soot, grime, bare metal/primer colours), so the paint
 underneath stays the livery's own: the MGA N0MGA paint, or any other livery, wears the same way.
 
@@ -37,8 +54,8 @@ underneath stays the livery's own: the MGA N0MGA paint, or any other livery, wea
 `install-fleet-detail.sh` turns each baked PNG into a DXT `.dds` with the full mip chain (ImageMagick): DXT1 for
 plain masks, DXT5 for normal maps and for the R22 mask (it keeps the R22's own reflection map in alpha). The board's
 Mali-G610 (Panfrost) takes S3TC/DXT directly, like the compressed photo scenery. GPU memory per aircraft, mips
-included: PA28 about 8 MB, Seminole about 17 MB, R22 about 11 MB (2048 RGBA uncompressed with mips would be
-22 MB per map). FlightGear reads DDS rows top-down, so the installer flips them. `--png` (or no ImageMagick) uses
+included: PA28 14 MB (two 2048 maps, two 1024 maps), SenecaII 28 MB (two atlases), R22 13 MB (2048 RGBA
+uncompressed with mips would be 22 MB per map). FlightGear reads DDS rows top-down, so the installer flips them. `--png` (or no ImageMagick) uses
 the PNGs and lets FlightGear make the mipmaps.
 
 ## Install, fly, undo

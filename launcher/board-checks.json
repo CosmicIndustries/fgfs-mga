@@ -206,7 +206,7 @@
     },
     {
       "id": "fleet-detail",
-      "rev": 1,
+      "rev": 2,
       "title": "Worn, detailed Archer (fleet detail)",
       "args": [
         "archer",
@@ -215,7 +215,9 @@
       "look": [
         "Outside view (V): soot from the exhaust under the cowl, oil streaks on the belly, scuffs on the right wing walk and step, chipped leading edges",
         "Note the frame rate at KEZM in daylight; about the same as the frame-rate check is a pass",
-        "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)"
+        "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)",
+        "Darker creases at the wing roots and under the wing (occlusion); a soft shine on clean paint, none on dirty paint",
+        "Lights on (battery, beacon, nav, strobe): the fin glows red around the beacon, wingtips glow red left and green right"
       ],
       "from": "fleet detail (aircraft/fleet-detail)"
     },

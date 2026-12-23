@@ -1,5 +1,7 @@
 # Decisions
 
+## 2026-12-23: "all map types" means every slot ALS model-combined reads
+FlightGear 2024.1 has no PBR (its `model-pbr.eff` is a stub), so the map types are the ALS ones: normal + specular, dirt, gloss/reflection, light, environment, and occlusion through the grain slot (texture 7, mixed toward black). Separate metalness/roughness, height and displacement maps were not made, since nothing in this renderer would read them. Occlusion is baked from the model's own geometry, like the wear, so no outside asset or licence is involved. The paint's base gloss was kept low (reflection-correction -0.15) after the first bench look showed full clear-coat gloss mixing the grey sky cube into white paint.
 ## 2026-12-23: fgfs-mga's own airport data is always first in the scenery list
 A config that sets `FG_SCENERY_DIRS` used to leave `~/.fgfs/fgfs-mga-scenery` out, and the board's KEZM ramp start then fell back to a runway with no word. The folder only holds fgfs-mga's airport files (taxiways, ramp spots, radios), so putting it first in any list is safe; `MGA_SCENERY=""` in the config is the way out. `--ramp` now checks the spot is there and says so when it isn't, since FlightGear's own fallback is silent.
 
