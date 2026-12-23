@@ -8,6 +8,11 @@ _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries b
 - **Tests:** `test-board.sh` 56.
 - **Rollback:** revert this commit.
 
+## 2026-12-23 (night-sky board check: how to look up at a named satellite, rev 6)
+- **Why:** board run of rev 5 (18:29Z): tips named SL-6 R/B(2) east 25 deg up and ORBVIEW 2 (SEASTAR) north 45 deg up, but the screenshot faced north along runway 02 with the screen ending about 15 degrees above the horizon (default 55 degree field of view in a window about twice as wide as tall: 29 degrees top to bottom), so neither satellite could be on screen.
+- **Change:** `launcher/board-checks.json` `night-sky` rev 6: the look line says how high the screen reaches and how to look up (hold the right mouse button and move the mouse, FlightGear's spring-loaded view in `mice.xml` mode 3; Shift-X widens the field of view, `keyboard.xml`). No code change.
+- **Tests:** `launcher/tools/tests/test-board.sh` 56 passed. Rollback: `git revert` this commit.
+
 ## 2026-12-23 (night-sky board check: what the evening sky really looks like on a screen)
 - **Why:** board run on Dec 23: satellites worked (162 loaded, three named in view), but the sky was black with a few faint stars, while board check `night-sky` promised "dark blue, first stars".
 - **Cause:** `--timeofday=evening` puts the sun 10 degrees below the horizon (FlightGear `src/Time/TimeManager.cxx`: body angle 100 deg, setting). On the cloud bench at KEZM, FlightGear's sky shader draws that sky at 0 to 3 out of 255 with and without the fgfs-mga sky overlay (identical samples), so the overlay is not the cause. Measured twilight agrees: about 17.3 mag/arcsec2 at the zenith with the sun 10 degrees down and 13.1 at 6 degrees down (hnsky.org SQM twilight fit, indicative), about 0.013 and 0.6 cd/m2; a clear daytime sky is several thousand cd/m2, so both are under a hundredth of a percent of it, which a screen at a daylight exposure shows as near-black. The dark blue seen outdoors comes from the eye adapting over minutes. Bench sweep, looking west: 1-3/255 at 10 degrees down, 7-22/255 at 6 degrees, 13-36/255 at 5 degrees.
