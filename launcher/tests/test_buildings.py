@@ -83,6 +83,7 @@ def main():
         mesh_e, mesh_n = e0 + 900, n0
         feats.append(house(m, loc, mesh_e, mesh_n, 40, 30, 0))       # OpenStreetMap has it (mesh)
         est_ring = house(m, loc, e0 + 1000, n0, 25, 18, 0)              # Microsoft estimates 7.5 m
+        feats.append(house(m, loc, e0, n0 + 17000, 16, 11, 0))      # 17 km north, same tile: beyond 15 km, left out
         fp = os.path.join(t, "footprints")                               # Microsoft's layout: .csv.gz, one feature a line
         os.makedirs(fp)
         with gzip.open(os.path.join(fp, "032003223-part-0.csv.gz"), "wt") as f:
@@ -146,6 +147,27 @@ def main():
         check(p.returncode == 0 and "nothing to do" in p.stdout, "--if-needed: an unchanged build is skipped")
         p = subprocess.run([sys.executable, TOOL, "build", "32.2", "-83.18", "9"], env=env, capture_output=True, text=True)
         check(p.returncode == 2, "RING over 3 refused")
+        # an earlier, wider build left our files in a tile that's now out of range: they go, others' stay
+        wide = os.path.join(out, "Buildings", "w090n30", "w083n32"); os.makedirs(wide, exist_ok=True)
+        open(os.path.join(wide, "mga-footprints-1.txt"), "w").write("# old\n")
+        open(os.path.join(wide, "1.stg"), "w").write("# fgfs-mga-buildings: footprints OpenStreetMap doesn't have yet\n")
+        open(os.path.join(wide, "2.stg"), "w").write("OBJECT_SHARED Models/x.xml 0 0 0 0\n")
+        p = subprocess.run([sys.executable, TOOL, "build", str(lat0), str(lon0), "1", "--footprints", fp, "--dof", dof, "--heights", hcsv],
+                           env=env, capture_output=True, text=True)
+        check(p.returncode == 0 and sorted(os.listdir(wide)) == ["2.stg"] and "within 15 km" in p.stdout,
+              "out-of-range tile: our old files removed, others kept (%s)" % sorted(os.listdir(wide)))
+        # the FAA's daily zip: one file for all states (or one per state in a folder): cut to the area
+        import zipfile
+        for inner in ("DOF.DAT", "DOF_261223/13-GA.Dat"):
+            zp = os.path.join(t, "dof.zip")
+            with zipfile.ZipFile(zp, "w") as z:
+                z.writestr(inner, "  CURRENCY DATE = 12/23/26\n" + "-" * 127 + "\n" + dof_line(faa_lat, faa_lon, "BLDG", 120)
+                           + dof_line(30.27, -97.74, "BLDG", 300))      # Austin, Texas: far away
+            cut = os.path.join(t, "cut.Dat")
+            n = m.dof_cut(zp, cut, m.km_box(lat0, lon0, 17), "x")
+            got = m.read_dof(cut, (lon0 - 1, lat0 - 1, lon0 + 1, lat0 + 1))
+            check(n == 1 and len(got) == 1 and abs(got[0][2] - 120 * 0.3048) < 0.01,
+                  "FAA zip with %s: only the record near the start kept, and it reads back" % inner)
 
         # ---- downloads: a stand-in of Microsoft's two hosts and the FAA, served locally
         srv = os.path.join(t, "srv"); os.makedirs(os.path.join(srv, "new", "UnitedStates"))
@@ -200,6 +222,18 @@ def main():
         n2 = sum(1 for _ in gzip.open(fp1, "rt")) if fp1 else 0
         check(p.returncode == 0 and "downloaded new footprints" in p.stdout and n2 == 2,
               "live: Microsoft's newer file replaces the saved one (%d footprints)" % n2)
+        os.makedirs(os.path.join(srv, "dof"), exist_ok=True)
+        with zipfile.ZipFile(os.path.join(srv, "dof", "DAILY_DOF_DAT.ZIP"), "w") as z:
+            z.writestr("DOF.DAT", dof_line(lat0, lon0, "BLDG", 120) + dof_line(30.27, -97.74, "BLDG", 300))
+        p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"],
+                           env=dict(env2, FGFS_MGA_DOF_URL=base + "dof/DAILY_DOF_DAT.ZIP"), capture_output=True, text=True)
+        near = os.path.join(t, "cache2", "dof-near.Dat")
+        check(p.returncode == 0 and "1 obstacles near the start" in p.stdout and os.path.exists(near),
+              "fetch: the FAA file is saved where the build looks for it (board run Dec 23 lost it)")
+        p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"],
+                           env=dict(env2, FGFS_MGA_DOF_URL=base + "dof/DAILY_DOF_DAT.ZIP"), capture_output=True, text=True)
+        check("FAA obstacle file updated" not in p.stdout and "obstacles near" not in p.stdout,
+              "fetch again: unchanged FAA file, same area: not cut again")
         httpd.shutdown(); httpd.server_close()
         t0 = time.time()
         p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"], env=env2, capture_output=True, text=True)

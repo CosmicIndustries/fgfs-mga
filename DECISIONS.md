@@ -1,5 +1,9 @@
 # Decisions
 
+
+## 2026-12-23: extra buildings within 15 km of the start
+The board run showed 2.48 million Microsoft footprints in the 3 x 3 degree tiles, too many to build or draw on the board. FlightGear draws buildings only within about 9 km, so 15 km around the start covers what you can see over Eastman with margin and keeps the build to tens of thousands. Lidar heights stay at 6 km (about 1,200 tiles and 4 minutes the first time); buildings between 6 and 15 km take the FAA, Microsoft or default height. Both distances are in the config (BUILDINGS_KM, LIDAR_KM).
+
 ## 2026-12-23: group the add-on menus at run time, not by editing each add-on's menu file
 Each add-on keeps its own menu file, so it still works alone or without mga-menu; mga-menu only moves menus it can match to an add-on's own file, so FlightGear's and the aircraft's menus never move, and third-party add-ons (ATC, logbook) are grouped without editing their files. Back to menu uses FlightGear's own restart-launcher-on-exit rather than a wrapper, because fgfs-mga execs fgfs (same process, kept for the force-feedback and audio fixes) and can't act after it exits.
 

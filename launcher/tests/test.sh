@@ -280,7 +280,7 @@ out="$(fgfs-mga --osm-download -n 2>&1)"; has "$out" "fgfs-mga-terrasync 32.2050
 out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "fgfs-mga-buildings isn't installed" "--buildings without the tool says so"
 BLD_TOOL="${TS_TOOL%/*}/fgfs-mga-buildings"; install -m 755 "$ROOT/src/fgfs-mga-buildings" "$BLD_TOOL"
 out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "would first download scenery" "--buildings fetches the OSM tiles first (overlap check, ground)"
-has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --if-needed" "--buildings builds the 3x3 tiles around the airport"
+has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --km 15 --if-needed" "--buildings builds the 3x3 tiles around the airport"
 has "$out" "lidar heights within 6 km" "--buildings measures lidar heights within 6 km of the start"
 # a refused building download must not stop the flight (board, Dec 23: the old Georgia link answered 409 forever)
 # a local server that answers 404 to everything; it writes its port to a file once it listens
