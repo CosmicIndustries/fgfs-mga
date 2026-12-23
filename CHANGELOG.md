@@ -3,13 +3,20 @@
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
 ## 2026-12-23 (put back what the avionics round 2 merge dropped, branch `avionics-round2-restore`)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `6bc1b8d` (`main`).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `e058aab` (`main`, fgfs-mga 1.7.1).
 - PR #30 merged on 2026-12-18 with its conflicts against the wildlife and fleet detail rounds resolved toward `main`, which dropped four of its pieces. The add-on folders, `CosmicNXi.nas` and the NXi course came through; these did not:
   - `mga-gtn mga-lightbar` in the default `ADDONS` (`launcher/src/fgfs-mga`, `launcher/src/install-body.sh`, regenerated `launcher/install-fgfs-mga.sh`). Without them the GTN and lightbar never loaded, and `test_wxradar_efb_contract.py` failed on `main`.
   - The three Board window checks `archer-nxi`, `arrow-gtn`, `at502b-lightbar` in `launcher/board-checks.json` (now 18 checks; the 15 already there are unchanged).
   - This file's, `ROLLBACK.md`'s and `SYSTEM_STATE.md`'s avionics round 2 entries (put back below, word for word).
 - Tests (2026-12-23, cloud bench rebuilt with `tests/bench/setup-fg-bench.sh`, FlightGear 2024.1.7): Archer 49/49 with every repo add-on loaded at once (mga-wildlife, mga-career, mga-gtn, mga-lightbar and the rest), AT-502B lightbar 11/11, `fgfs-mga -n archer` now lists `mga-gtn` and `mga-lightbar` from the default list; `test_wxradar_efb_contract` OK, `test_lessons_contract` OK, `test-board.sh` 46 passed, `launcher/tests/test.sh` ALL TESTS PASSED (234), `mga-wildlife/tests/test_contract.py` OK.
-- Rollback: `git revert` this branch's commit, or go back to `6bc1b8d`.
+- Rollback: `git revert` this branch's commits, or go back to `e058aab`.
+
+## 2026-12-23 (KEZM ramp start fix, fgfs-mga 1.7.1)
+- **Why:** board checks on 2026-12-18 (at 06aa6c8) and 2026-12-23 (at 6bc1b8d): `kezm-ramp` started on runway 02, not the ramp. The ATC box showed FlightGear's old field name "HEART OF GEORGIA RGNL", so FlightGear never saw `~/.fgfs/fgfs-mga-scenery`.
+- **Cause:** `launcher/src/fgfs-mga` added the own airport data only when the config left `FG_SCENERY_DIRS` empty. A config that sets its own scenery list skipped it, so FlightGear found no KEZM parking and fell back to the best runway ("finalizePositionForParkPos failed, reverting to best runway"). Reproduced on the bench with such a config: 0 spots, runway 20, old name.
+- **Change:** `launcher/src/fgfs-mga`: the own data goes first in the scenery list always (once; `MGA_SCENERY=""` in the config turns it off). New `ramp_check`: `--ramp` warns when the airport has no ground network in the scenery list, when the spot isn't in it (and lists the spots), and when the launcher window will pick the place. VERSION 1.7.0 -> 1.7.1. `launcher/install-fgfs-mga.sh` rebuilt. `launcher/tests/test.sh`: 9 new checks. `launcher/board-checks.json`: `kezm-ramp` rev 2 (fly again), new look line for the field name. `tests/bench/check-airport.sh`: `PRESET` picks the preset (default fast).
+- **Tests:** launcher tests 243 pass; Board tests 46 pass. Bench (FlightGear 2024.1.7) with a config that sets `FG_SCENERY_DIRS`: old launcher started on runway 20 with 0 spots; fixed launcher started at New Ramp Start 97 (32.21378, -83.12584, heading 14.7), 9 spots, COM1 124.550. Plain config `--ramp=GA1`: GA1, 9 spots.
+- **Rollback:** `git revert` this commit, or reset to `6bc1b8d`.
 
 ## 2026-12-18 (wildlife in the sim: mga-wildlife add-on, branch `wildlife-in-sim`)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `83dabba` (`main`).

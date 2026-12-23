@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-23: fgfs-mga's own airport data is always first in the scenery list
+A config that sets `FG_SCENERY_DIRS` used to leave `~/.fgfs/fgfs-mga-scenery` out, and the board's KEZM ramp start then fell back to a runway with no word. The folder only holds fgfs-mga's airport files (taxiways, ramp spots, radios), so putting it first in any list is safe; `MGA_SCENERY=""` in the config is the way out. `--ramp` now checks the spot is there and says so when it isn't, since FlightGear's own fallback is silent.
+
 ## 2026-12-18: wildlife lives where it lives, at real densities, not around the aircraft
 The first version spawned flocks and swarms near the aircraft, mostly ahead of it. The user asked for "real populations not just swarm the plane". Animals now live at fixed places in the world: 250 m cells with seeded sites, occupied by habitat density, so towns have sparrows, forests and the sea none, and a flock is in the same place on the next pass. The house sparrow density is derived from a measured state total (Virginia Bird Atlas, 256,000 breeding birds) split by land cover; no area census was found for midge swarms or hawker dragonflies, so theirs are marked estimates. The test swarm and flock that cross the takeoff path live only in the bench probe (`tests/wildlife-probe/demo.nas`), never in the add-on. The board check therefore shows what's really there: sparrows over Eastman by day, and in December no swarms or splats. Alternative rejected: Georgia's statewide number (not found in a readable source this round).
 

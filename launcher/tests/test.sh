@@ -235,7 +235,8 @@ out="$(fgfs-mga --no-tune -n 2>&1)"; hasnt "$out" "--com1=" "--no-tune leaves ra
 out="$(fgfs-mga --com1=122.8 -n 2>&1)"; hasnt "$out" "--com1=123.000" "own --com1 wins"; has "$out" "--com1=122.8" "own --com1 passed"
 before="$(snap)"; fgfs-mga -n >/dev/null 2>&1; [[ "$before" == "$(snap)" ]] && ok "radio lookup in a dry run writes no cache" || bad "dry run wrote the radio cache"
 # ---- fgfs-mga's own airport data (world/airports): KEZM taxiways, ramp spots, real tower/ground ----
-MS="$HOME/.fgfs/fgfs-mga-scenery"; mkdir -p "$MS/Airports/K/E/Z" "$MS/NavData/apt"; touch "$MS/Airports/K/E/Z/KEZM.groundnet.xml"
+MS="$HOME/.fgfs/fgfs-mga-scenery"; mkdir -p "$MS/Airports/K/E/Z" "$MS/NavData/apt"; printf '%s\n' '<groundnet><parkingList>' '<Parking index="0" type="ga" name="GA1" lat="N32 12.8" lon="W83 7.5"/>' \
+  '<Parking index="1" type="ga" name="New Ramp Start 97" lat="N32 12.8" lon="W83 7.5"/>' '</parkingList></groundnet>' > "$MS/Airports/K/E/Z/KEZM.groundnet.xml"
 printf '%s\n' I "1200 Version" "1    304 0 0 KEZM Heart of Georgia Regl" "1050 119425 AWOS 3" "1054 124550 Tower" \
   "1053 121175 Ground" "1055 124200 ATLANTA APP/DEP" "99" > "$MS/NavData/apt/fgfs-mga-KEZM.dat"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "--fg-scenery=$MS:" "own airport data first in the scenery list"
@@ -244,7 +245,19 @@ out="$(fgfs-mga --airport KMCN -n 2>&1)"; has "$out" "--com1=119.300" "other air
 out="$(fgfs-mga --ramp -n 2>&1)"; has "$out" "--parkpos=New\\ Ramp\\ Start\\ 97" "--ramp starts at the default KEZM tie-down"; hasnt "$out" "--runway=" "--ramp gives no runway"
 out="$(fgfs-mga --ramp=GA1 -n 2>&1)"; has "$out" "--parkpos=GA1" "--ramp=SPOT picks the spot"
 out="$(fgfs-mga --ramp --runway 20 -n 2>&1)"; has "$out" "--runway=20" "--runway wins over --ramp"; hasnt "$out" "--parkpos=" "no parking with --runway"
+out="$(fgfs-mga --ramp -n 2>&1)"; hasnt "$out" "will start on a runway" "--ramp: spot found, no warning"
+out="$(fgfs-mga --ramp=Nope -n 2>&1)"; has "$out" "no parking spot named \"Nope\"" "--ramp: unknown spot is named"; has "$out" "Spots: GA1, New Ramp Start 97" "--ramp: lists the real spots"
+out="$(fgfs-mga --ramp --launcher -n 2>&1)"; has "$out" "Location page decides" "--ramp with the launcher window: says where to pick the spot"
+# 2026-12-18 board: a config that sets FG_SCENERY_DIRS itself used to leave the own data out (started on the runway).
+cp "$HOME/.config/fgfs-mga/config" "$T/config.keep"; echo "FG_SCENERY_DIRS=\"$T/myscenery\"" >> "$HOME/.config/fgfs-mga/config"
+out="$(fgfs-mga --ramp -n 2>&1)"; has "$out" "--fg-scenery=$MS:$T/myscenery" "own data first also when the config sets FG_SCENERY_DIRS"; hasnt "$out" "will start on a runway" "--ramp with a config scenery list: spot found"
+echo "FG_SCENERY_DIRS=\"$MS:$T/myscenery\"" >> "$HOME/.config/fgfs-mga/config"
+out="$(fgfs-mga -n 2>&1)"; has "$out" "--fg-scenery=$MS:$T/myscenery " "own data listed once"
+echo 'MGA_SCENERY=""' >> "$HOME/.config/fgfs-mga/config"; echo "FG_SCENERY_DIRS=\"$T/myscenery\"" >> "$HOME/.config/fgfs-mga/config"
+out="$(fgfs-mga -n 2>&1)"; has "$out" "--fg-scenery=$T/myscenery " "MGA_SCENERY=\"\" in the config leaves it out"
+cp "$T/config.keep" "$HOME/.config/fgfs-mga/config"
 rm -rf "$MS"; out="$(fgfs-mga -n 2>&1)"; hasnt "$out" "fgfs-mga-scenery" "no own airport data: scenery list as before"
+out="$(fgfs-mga --ramp -n 2>&1)"; has "$out" "no KEZM ground network" "--ramp with no airport data says it will start on a runway"
 hasnt "$out" "--fg-home" "no --fg-home flag"
 out="$(fgfs-mga fast seminole --runway 20 --fps --prop:/foo=1 -n 2>&1)"
 has "$out" "--aircraft=SenecaII" "fleet name"; has "$out" "--fog-fastest" "preset fast"; has "$out" "--prop:/foo=1" "pass-through flag"

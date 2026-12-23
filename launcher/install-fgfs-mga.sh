@@ -231,7 +231,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.7.0"
+VERSION="1.7.1"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -316,7 +316,13 @@ elif [[ -z "$ADDON_DIRS" ]]; then ADDON_DIRS="$FG_HOME_DIR/Addons $FG_ROOT_DIR/A
 if [[ -z "$FG_SCENERY_DIRS" ]]; then
   FG_SCENERY_DIRS="$FG_HOME_DIR/TerraSync:$FG_ROOT_DIR/Scenery"
   [[ -d "$FG_HOME_DIR/Scenery-Addons" ]] && FG_SCENERY_DIRS="$FG_HOME_DIR/Scenery-Addons:$FG_SCENERY_DIRS"
-  [[ -d "$MGA_SCENERY/Airports" || -d "$MGA_SCENERY/Objects" ]] && FG_SCENERY_DIRS="$MGA_SCENERY:$FG_SCENERY_DIRS"
+fi
+# fgfs-mga's own airport data (world/airports: KEZM taxiways, ramp spots, real radios) goes first, also when the
+# config sets FG_SCENERY_DIRS itself. 2026-12-18: the board's KEZM ramp check started on the runway; FlightGear
+# showed fgdata's old KEZM, so this folder wasn't in its scenery list. MGA_SCENERY="" in the config turns it off.
+if [[ -n "$MGA_SCENERY" && ( -d "$MGA_SCENERY/Airports" || -d "$MGA_SCENERY/Objects" ) \
+      && ":$FG_SCENERY_DIRS:" != *":$MGA_SCENERY:"* ]]; then
+  FG_SCENERY_DIRS="$MGA_SCENERY${FG_SCENERY_DIRS:+:$FG_SCENERY_DIRS}"
 fi
 
 PRESETS="fast balanced training high"
@@ -1265,6 +1271,24 @@ fi
 PRESET_ARGS=()
 preset_args "$PRESET"
 
+# --ramp: say plainly when FlightGear won't find the spot, because it then starts on a runway with no word.
+ramp_check() {
+  local icao="${1^^}" spot="$2" a f="" d x
+  if (( LAUNCHER )) || printf '%s\n' "${EXTRA_ARGS[@]}" | grep -qx -- --launcher; then
+    warn "--ramp: the launcher window's Location page decides where you start; pick $spot at $icao there."
+    return 0
+  fi
+  [[ ${#icao} -ge 3 ]] || return 0
+  a="Airports/${icao:0:1}/${icao:1:1}/${icao:2:1}/$icao.groundnet.xml"
+  IFS=: read -ra d <<< "$FG_SCENERY_DIRS"
+  for x in "${d[@]}"; do [[ -n "$x" && -f "$x/$a" ]] && { f="$x/$a"; break; }; done
+  if [[ -z "$f" ]]; then
+    warn "--ramp: no $icao ground network in the scenery list ($FG_SCENERY_DIRS), so FlightGear will start on a runway. For KEZM, run install.sh (it puts the data in $MGA_SCENERY)."
+  elif ! grep -qF "name=\"$spot\"" "$f"; then
+    warn "--ramp: $f has no parking spot named \"$spot\", so FlightGear will start on a runway. Spots: $(grep -o '<Parking [^>]*name="[^"]*"' "$f" | grep -o 'name="[^"]*"'  | cut -d'"' -f2 | sort -u | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
+  fi
+}
+
 ARGS+=("--fg-root=$FG_ROOT_DIR" "--fg-scenery=$FG_SCENERY_DIRS" "--fg-aircraft=$AIRCRAFT_DIRS")
 [[ -n "$AC_ID" ]] && ARGS+=("--aircraft-dir=$AC_DIR" "--aircraft=$AC_ID")
 # In the launcher window its Location page decides where you start; an --airport from here would override
@@ -1277,6 +1301,7 @@ if [[ -z "$CARRIER_START" ]] && (( AIRPORT_GIVEN || (! LAUNCHER && ! PLACE_GIVEN
     ARGS+=("--runway=$RUNWAY")
   fi
 fi
+[[ -n "$RAMP" && -z "$RUNWAY" && -z "$CARRIER_START" ]] && ramp_check "$AIRPORT" "$RAMP"
 if (( TERRASYNC )); then ARGS+=(--enable-terrasync); else ARGS+=(--disable-terrasync); fi
 ARGS+=("${PRESET_ARGS[@]}")
 # Graphics overrides come after the preset, so they win.

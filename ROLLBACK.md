@@ -4,8 +4,9 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
-| Before putting back the avionics round 2 pieces | `6bc1b8d` | `main` after PR #30 and #29, before `mga-gtn`/`mga-lightbar` went back in the default ADDONS and the 3 checks went back |
+| Before putting back the avionics round 2 pieces | `e058aab` | `main` after PR #30, #29 and the 1.7.1 ramp fix, before `mga-gtn`/`mga-lightbar` went back in the default ADDONS and the 3 checks went back |
 | Before avionics round 2 (fgfs-mga 1.7.0) | `ad07604` | `main` before the NXi features, `mga-gtn`, `mga-lightbar` and the flight bag fix (merged as `6e848d1`) |
+| Before the KEZM ramp start fix (fgfs-mga 1.7.1) | `6bc1b8d` | `main` before the own airport data was put first in every scenery list |
 | Before the wildlife add-on | `83dabba` | `main` before `mga-wildlife` (branch `wildlife-in-sim`) |
 | Before fleet detail (fgfs-mga 1.7.0) | `e1e5564` | `main` with board checks round 2, KEZM scenery and career mode, before worn fleet textures and `--detail` |
 | Before board checks round 2 | `d120117` | `main` before the satellite dot fix, the Board window's fly-through-tool and reopen, and the Cabri weight limit |

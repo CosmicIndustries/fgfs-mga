@@ -172,7 +172,7 @@
     },
     {
       "id": "kezm-ramp",
-      "rev": 1,
+      "rev": 2,
       "title": "KEZM ramp start, taxiways and tower radio",
       "args": [
         "warrior",
@@ -180,6 +180,7 @@
       ],
       "look": [
         "You start parked on the ramp near the terminal (New Ramp Start 97), not on the runway",
+        "The ATC box names the field \"Heart of Georgia Regl\" (fgfs-mga's data), not \"HEART OF GEORGIA RGNL\" (FlightGear's old data)",
         "COM1 shows 124.55 (KEZM tower/CTAF), COM2 124.20",
         "The launcher window's Location page lists GA1, GA2, GA3 and New Ramp Start 94 to 99 as KEZM parking",
         "The first start after the update may sit on loading navigation data for a minute or two, once"
