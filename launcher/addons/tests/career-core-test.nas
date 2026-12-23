@@ -110,6 +110,18 @@ eq("blocked", gradePhoto(mk(0.05, 0, 0), 1, gr).grade, "blocked");
 var out = mk(0.05, 0, 0); out.in_frame = 0;
 eq("not in frame", gradePhoto(out, 0, gr).grade, "not-in-frame");
 
+# clock positions and spoken distances
+eq("clock ahead", clockOf(90, 90), 12);
+eq("clock right wing", clockOf(180, 90), 3);
+eq("clock behind", clockOf(0, 180), 6);
+eq("clock left", clockOf(350, 80), 9);
+eq("clock 1", clockOf(20, 0), 1);
+eq("clock wrap 11", clockOf(345, 10), 11);
+eq("clock near 12", clockOf(8, 355), 12);
+eq("feet", spokenDist(80), "300 ft");
+eq("feet 600", spokenDist(183), "600 ft");
+eq("nm", spokenDist(1852 * 1.24), "1.2 nm");
+
 # JSON
 eq("json", json({b: jb(1), a: [1, 2.5, "x\"y"], n: nil}), '{"a":[1,2.5,"x\"y"],"b":true,"n":null}');
 

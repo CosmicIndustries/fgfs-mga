@@ -62,5 +62,10 @@
         <blurry-pay type="double">250</blurry-pay>
         <centre-bonus type="double">0.2</centre-bonus>
         <time-limit-min type="double">60</time-limit-min>
+        <!-- the farmer who called it in talks you on (clock position and distance) once you're this
+             close and this low, every spotter-interval-s -->
+        <spotter-nm type="double">1.5</spotter-nm>
+        <spotter-agl-ft type="double">2000</spotter-agl-ft>
+        <spotter-interval-s type="double">30</spotter-interval-s>
     </bigfoot>
 </PropertyList>

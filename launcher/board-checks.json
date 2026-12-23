@@ -189,18 +189,20 @@
     },
     {
       "id": "career-bigfoot",
-      "rev": 1,
+      "rev": 2,
       "title": "Career mode and the Bigfoot hunt (no flying)",
       "args": [
         "warrior",
         "--career",
-        "--bigfoot"
+        "--bigfoot",
+        "--",
+        "--prop:/sim/mga-career/bigfoot/close=true"
       ],
       "look": [
-        "A tip says your career is on with $500, then a Bigfoot sighting tip names a spot and a direction (about 5 s after the sim is ready)",
-        "Ctrl-Q opens the Career window: balance, the hangar and the house with how far you are, and the hunt",
-        "Career > Where's the sighting? gives a bearing and distance; Ctrl-O takes a photo and says what it got (from the ramp: not in the picture)",
-        "Career > Call off the hunt ends it with no pay. Your career stays on; Career > Pause career turns it off"
+        "About 5 s after the sim is ready, a tip: your career is on with $500, then a Bigfoot sighting that says he's standing about 150 ft away at your 12 o'clock",
+        "From the cockpit view (V changes views), he stands on the ground just right of the nose: a brown, 9-ft figure. Close the Welcome window if it's in the way",
+        "Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay",
+        "Your career stays on; Career > Pause career turns it off"
       ],
       "from": "career mode"
     },
@@ -225,7 +227,11 @@
       "id": "wildlife",
       "rev": 1,
       "title": "Birds where they live",
-      "args": ["warrior", "--", "--timeofday=noon"],
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=noon"
+      ],
       "look": [
         "A Wildlife menu is in the menu bar; Wildlife settings shows the sliders and counts",
         "Fly low over Eastman town: the sparrow count goes up; over the pines it drops to 0",
