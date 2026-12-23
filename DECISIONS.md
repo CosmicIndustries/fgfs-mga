@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-23: group the add-on menus at run time, not by editing each add-on's menu file
+Each add-on keeps its own menu file, so it still works alone or without mga-menu; mga-menu only moves menus it can match to an add-on's own file, so FlightGear's and the aircraft's menus never move, and third-party add-ons (ATC, logbook) are grouped without editing their files. Back to menu uses FlightGear's own restart-launcher-on-exit rather than a wrapper, because fgfs-mga execs fgfs (same process, kept for the force-feedback and audio fixes) and can't act after it exits.
+
 ## 2026-12-23: a passed board check comes back only when the files it covers change
 Hiding passes cuts the list to what still needs flying. Watching each check's own folders, not the whole repo, keeps unrelated rounds from bringing everything back; the cost is that a check depending on a file outside its `covers` won't come back by itself, so those changes still bump `rev`. Passes the user reports in chat go in `confirmed` in the repo, because Claude can't write the board's own results file.
 

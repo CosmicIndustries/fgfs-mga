@@ -423,6 +423,24 @@
       "covers": [
         "aircraft/fleet-detail/built/SenecaII"
       ]
+    },
+    {
+      "id": "menu-bar",
+      "rev": 1,
+      "title": "Menu bar: MGA menus grouped, Back to menu",
+      "args": [
+        "warrior"
+      ],
+      "look": [
+        "The menu bar ends with MGA, Training, Avionics, World (and ATC and radio, if those add-ons are on); no separate Lessons, Checklist, FDLAS, Career, Radar or Flight bag menus",
+        "Open Training: grey headings (Lessons, Checklist, ...) with their usual items under each; pick Lesson coach and it opens as before",
+        "MGA > Back to menu (ends this flight): FlightGear closes and this window asks how the check went",
+        "Started from the FlightGear MGA menu shortcut instead, Back to menu reopens FlightGear's launcher"
+      ],
+      "from": "menu bar clean-up (mga-menu 1.0.0)",
+      "covers": [
+        "launcher/addons/mga-menu"
+      ]
     }
   ],
   "confirmed": [

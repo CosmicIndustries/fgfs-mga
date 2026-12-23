@@ -393,7 +393,9 @@ def fly_cmd(repo, c, dry):
     """fgfs-mga with the check's words; -n (dry run) goes before any -- (fgfs's own options)."""
     a = list(c["args"])
     cut = a.index("--") if "--" in a else len(a)
-    return [launcher(repo)] + a[:cut] + (["-n"] if dry else []) + a[cut:]
+    # MGA > Back to menu (mga-menu add-on) then just ends the flight: this window is still open and asks how it went
+    back = ["--prop:/sim/mga-menu/back-to=board"]
+    return [launcher(repo)] + a[:cut] + (["-n"] if dry else []) + (a[cut:] or ["--"]) + back
 
 
 def watch_cmd(repo, c):
