@@ -16,7 +16,7 @@ MS="$BH/.fgfs/fgfs-mga-scenery"
 if [[ "${NO_AIRPORT_DATA:-0}" == 1 ]]; then rm -rf -- "$BH/.fgfs/fgfs-mga-scenery"
 else mkdir -p "$MS" && cp -r "$REPO/world/airports/scenery/." "$MS/"; fi
 HOME="$BH" timeout "${CHECK_TIMEOUT:-900}" dbus-run-session -- xvfb-run -a -s "-screen 0 640x480x24" \
-  bash "$REPO/launcher/src/fgfs-mga" warrior fast --airport "${AIRPORT:-KEZM}" --addons "$HERE/addons/bench-airport" "$@" -- \
+  bash "$REPO/launcher/src/fgfs-mga" warrior "${PRESET:-fast}" --airport "${AIRPORT:-KEZM}" --addons "$HERE/addons/bench-airport" "$@" -- \
   --disable-sound --timeofday=noon --disable-real-weather-fetch --geometry=320x240 --log-level=info \
   "--prop:/sim/bench/run-name=$RUN" --prop:/sim/rendering/draw-mask/terrain=false \
   --prop:/sim/rendering/draw-mask/models=false --prop:/sim/rendering/draw-mask/clouds=false \

@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (KEZM ramp start fix, fgfs-mga 1.7.1)
+- **Why:** board checks on 2026-12-18 (at 06aa6c8) and 2026-12-23 (at 6bc1b8d): `kezm-ramp` started on runway 02, not the ramp. The ATC box showed FlightGear's old field name "HEART OF GEORGIA RGNL", so FlightGear never saw `~/.fgfs/fgfs-mga-scenery`.
+- **Cause:** `launcher/src/fgfs-mga` added the own airport data only when the config left `FG_SCENERY_DIRS` empty. A config that sets its own scenery list skipped it, so FlightGear found no KEZM parking and fell back to the best runway ("finalizePositionForParkPos failed, reverting to best runway"). Reproduced on the bench with such a config: 0 spots, runway 20, old name.
+- **Change:** `launcher/src/fgfs-mga`: the own data goes first in the scenery list always (once; `MGA_SCENERY=""` in the config turns it off). New `ramp_check`: `--ramp` warns when the airport has no ground network in the scenery list, when the spot isn't in it (and lists the spots), and when the launcher window will pick the place. VERSION 1.7.0 -> 1.7.1. `launcher/install-fgfs-mga.sh` rebuilt. `launcher/tests/test.sh`: 9 new checks. `launcher/board-checks.json`: `kezm-ramp` rev 2 (fly again), new look line for the field name. `tests/bench/check-airport.sh`: `PRESET` picks the preset (default fast).
+- **Tests:** launcher tests 243 pass; Board tests 46 pass. Bench (FlightGear 2024.1.7) with a config that sets `FG_SCENERY_DIRS`: old launcher started on runway 20 with 0 spots; fixed launcher started at New Ramp Start 97 (32.21378, -83.12584, heading 14.7), 9 spots, COM1 124.550. Plain config `--ramp=GA1`: GA1, 9 spots.
+- **Rollback:** `git revert` this commit, or reset to `6bc1b8d`.
+
 ## 2026-12-18 (wildlife in the sim: mga-wildlife add-on, branch `wildlife-in-sim`)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `83dabba` (`main`).
 - At the user's ask ("what about wildlife and other stuff", then "use real populations not just swarm the plane"), new add-on `launcher/addons/mga-wildlife` 1.0.0, loaded by default (`ADDONS` in `launcher/src/fgfs-mga` and `launcher/src/install-body.sh` gain `mga-wildlife` after `mga-career`; installer regenerated with `launcher/build.sh`; `install.sh` installs it to `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wildlife/` without its `tools/` and `tests/`).
