@@ -241,7 +241,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.10.5"
+VERSION="1.10.6"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1315,6 +1315,7 @@ osm_layers() {
   done
   if [[ " ${on[*]} " == *" buildings "* ]]; then
     # OSM buildings are the real ones: random buildings would stand on top of them (osm2city's advice).
+    # Random objects (apartment blocks, offices, farm sheds from the land class) go too, further down.
     OSM_ARGS+=(--prop:bool:/sim/rendering/osm-buildings=true); OSM_BUILDINGS=1
   else
     OSM_ARGS+=(--prop:bool:/sim/rendering/osm-buildings=false)
@@ -1366,8 +1367,10 @@ elif [[ -n "$AA" ]]; then ARGS+=(--prop:/sim/rendering/multi-sample-buffers=true
 # scenery-path-suffix layers off (defaults.xml), so they were never drawn. Index = defaults.xml's n.
 osm_layers "$OSM_RUN" "$PRESET"; ARGS+=("${OSM_ARGS[@]}")
 if (( OSM_BUILDINGS )); then   # one --disable-random-buildings only: fgfs ignores a second one of the same option
-  keep=(); for a in "${ARGS[@]}"; do [[ "$a" == --enable-random-buildings || "$a" == --disable-random-buildings ]] || keep+=("$a"); done
-  ARGS=("${keep[@]}" --disable-random-buildings); unset keep
+  # Random objects are made-up buildings too: on Urban land FlightGear drops apartment blocks and glass
+  # offices (fgdata Materials/base/urban-buildings.xml), 8 storeys among Eastman's real houses (board, Dec 23).
+  keep=(); for a in "${ARGS[@]}"; do case "$a" in --enable-random-buildings|--disable-random-buildings|--enable-random-objects|--disable-random-objects) ;; *) keep+=("$a") ;; esac; done
+  ARGS=("${keep[@]}" --disable-random-buildings --disable-random-objects); unset keep
 fi
 # MGA paint on the FGAddon stand-ins (aircraft/liveries) when it's installed and no livery was given.
 if [[ -n "$AC_DIR" && -f "$AC_DIR/Models/Liveries/MGA-N0MGA.xml" ]]; then

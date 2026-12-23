@@ -4,7 +4,10 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
-| Before helicopter hover trim (fgfs-mga 1.10.5) | `7bacc10` | `main` where the R22 and Cabri start with the cyclic trim at 0; for one flight: `fgfs-mga r22 -- --prop:/controls/flight/aileron-trim=0 --prop:/controls/flight/elevator-trim=0` |
+| Before helicopter hover trim (fgfs-mga 1.10.6) | `aef9eb9` | `main` where the R22 and Cabri start with the cyclic trim at 0; for one flight: `fgfs-mga r22 -- --prop:/controls/flight/aileron-trim=0 --prop:/controls/flight/elevator-trim=0` |
+| Before wildlife round 3 (eye-scale, weather in the Wildlife window, mga-wildlife 1.2.0) | `57a9abb` | `main` before branch `wildlife-r3`; undo with `git revert <commit>` |
+| Before the E6B FROM SIM fix (mga-efb 1.1.1) | `75f7224` | `main` whose FROM SIM gave TAS 0 on the ground; then reinstall with `bash install.sh` |
+| Before random objects off under OSM buildings (fgfs-mga 1.10.5) | `7bacc10` | `main` with FlightGear's random apartment blocks |
 | Before tree marks and the tall-building report (fgfs-mga 1.10.4) | `b863b46` | `main` that used Microsoft's estimate under trees |
 | Before single-return lidar roofs (fgfs-mga 1.10.3) | `5e5e100` | `main` that read pine tops as roofs |
 | Before Red Griffin's aircraft type per fleet plane (fgfs-mga 1.10.2) | `29a3735` | `main`; Red Griffin's type can then be set by hand in its Settings |

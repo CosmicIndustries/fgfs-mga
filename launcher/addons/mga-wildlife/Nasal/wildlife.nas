@@ -247,6 +247,17 @@ var count = func(kind) {
     foreach (var a; agents) if (a.active and info[a.id].kind == kind) n += 1;
     return n;
 };
+var num_or = func(v, dflt) { v == nil ? dflt : v };
+# Where the sim's weather comes from: a live METAR FlightGear fetched and still holds, or not.
+var weather_source = func {
+    if (!getprop("/environment/realwx/enabled")) return "set, not live";
+    var m = props.globals.getNode("/environment/realwx/metar[0]");
+    if (m == nil) return "live asked for, no report yet";
+    var stn = m.getValue("station-id") or "";
+    if (m.getValue("failure") or (m.getValue("time-to-live") or 0) <= 0)
+        return "live asked for, no report" ~ (stn != "" ? " from " ~ stn : "");
+    return "live" ~ (stn != "" ? " (" ~ stn ~ ")" : "");
+};
 var env = func(ac) {
     var sun_el = 90 - (getprop("/sim/time/sun-angle-rad") or 0) * R2D;
     var w = wind_vector();
@@ -254,7 +265,7 @@ var env = func(ac) {
         sun_el: sun_el,
         wind: math.sqrt(w[0] * w[0] + w[1] * w[1]),
         rain: getprop("/environment/rain-norm") or 0,
-        temp: getprop("/environment/temperature-degc") or 15,
+        temp: num_or(getprop("/environment/temperature-degc"), 15),   # 0 C is a real reading, not "missing"
         month: getprop("/sim/time/utc/month") or 6,
     };
 };
@@ -366,6 +377,10 @@ var populate = func(ac, e) {
     setprop(ROOT ~ "/activity/midge-swarm", level["swarm"]);
     setprop(ROOT ~ "/activity/dragonfly", level["dragonfly"]);
     month_now = e.month;
+    # What the activity was worked out from, for the Wildlife window: the sim's weather at the aircraft.
+    setprop(ROOT ~ "/env/temp-c", e.temp);
+    setprop(ROOT ~ "/env/wind-mps", e.wind);
+    setprop(ROOT ~ "/env/weather", weather_source());
     geodinfo_budget = 6;
     var high = ac.agl > SPAWN_ABOVE_AGL_M;
     var here = cell_of(ac.lat, ac.lon);
@@ -675,6 +690,7 @@ var update_frame = func {
         t_acc -= STEP;
         kernel_step(ac);
     }
+    view_update();
     foreach (var a; agents) { var inf = info[a.id]; draw(a, inf, t_now - inf.t_k, dt); }
     var e = last_env;
     if (e != nil) aerial(ac, e, dt);
@@ -805,6 +821,33 @@ var LIMITS = {};
 var CONFIGS = {};
 foreach (var k; keys(SPECIES)) { LIMITS[k] = SPECIES[k].limits; CONFIGS[k] = SPECIES[k].config; }
 
+# Eye-scale. A screen pixel at FlightGear's 55 degree view on a 1920-pixel window is about 1.7 minutes
+# of arc, coarser than the eye (about 1 minute), so a small bird a few hundred metres away, which a
+# pilot sees as a dark dot, falls between pixels and vanishes. A far bird is drawn no smaller than
+# EYE_PX pixels long, up to EYE_MAX times its size; close in it is its real size.
+var EYE_PX = 2.0;
+var EYE_MAX = 6.0;
+var BIRD_LEN_M = 0.15;
+var view_pos = nil;       # viewer position in the local frame, once a frame
+var px_rad = 5e-4;        # one screen pixel in radians, once a frame
+var view_update = func {
+    var vlat = getprop("/sim/current-view/viewer-lat-deg");
+    var vlon = getprop("/sim/current-view/viewer-lon-deg");
+    var vel = getprop("/sim/current-view/viewer-elev-ft");
+    view_pos = (vlat == nil or vlon == nil or vel == nil) ? nil : to_local(vlat, vlon, vel * FT);
+    var fov = num_or(getprop("/sim/current-view/field-of-view"), 55);
+    var w = num_or(getprop("/sim/startup/xsize"), 1920);
+    if (w < 100) w = 1920;
+    px_rad = fov * D2R / w;
+};
+var eye_scale = func(g) {
+    if (view_pos == nil) return 1;
+    var p = to_local(g[0], g[1], g[2]);
+    var d = kernel.v_norm(kernel.v_sub(p, view_pos));
+    var s = d * EYE_PX * px_rad / BIRD_LEN_M;
+    return s < 1 ? 1 : (s > EYE_MAX ? EYE_MAX : s);
+};
+
 var draw = func(a, inf, since, dt) {
     var s = slot_root(inf.kind, inf.slot);
     var v = a.vel;
@@ -824,6 +867,7 @@ var draw = func(a, inf, since, dt) {
         inf.bank += (bank - inf.bank) * kernel._min(1, dt * 8);
         node.setValues({ "heading-deg": hdg, "pitch-deg": math.atan2(v[2], hs + 0.01) * R2D,
                          "roll-deg": inf.bank });
+        if (inf.kind == "sparrow") node.setValue("eye-scale", eye_scale(g));
         wings(node, inf, a);
     } else {
         node.setValue("heading-deg", 0);
@@ -837,7 +881,7 @@ var draw = func(a, inf, since, dt) {
         # stamped with that step's time (a far flock's first one comes before its first step).
         inf.k_step = inf.t_k;
         var k = to_geo(a.pos);
-        node.setValues({ "k-lat": k[0], "k-lon": k[1], "k-alt-m": k[2], "k-t": inf.t_k });
+        node.setValues({ "k-lat": k[0], "k-lon": k[1], "k-alt-m": k[2], "k-t": inf.t_k, "k-h": inf.h });
     }
 };
 

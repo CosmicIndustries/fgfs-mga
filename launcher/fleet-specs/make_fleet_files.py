@@ -252,6 +252,13 @@ def efb_xml(data):
         lim = limit_fpm(s)
         if lim:
             out += prop("limit-sink-fpm", float(lim), "double", "        ")
+        cr = s.get("cruise")
+        if cr and cr.get("ktas"):
+            out += prop("cruise-ktas", float(cr["ktas"]), "double", "        ")
+            if cr.get("gph"):
+                out += prop("cruise-gph", float(cr["gph"]), "double", "        ")
+            out += prop("cruise-power", cr.get("power", ""), "string", "        ")
+            out += prop("cruise-source", cr["source"], "string", "        ")
         out += "    </aircraft>\n"
     return out + "</PropertyList>\n"
 

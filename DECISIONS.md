@@ -5,6 +5,11 @@
 
 ## 2026-12-23: helicopters start with the cyclic trimmed to the hover
 A real R22 or Cabri cyclic has no centring spring: it stays where the pilot leaves it, and in the hover that is off centre (R22 29% left and 22% aft, Cabri 24% right and 18% aft, measured with a pilot model on the bench). A joystick springs back to its centre, so a pilot who relaxes the stick in FlightGear puts in a large cyclic input; the R22 then rolls over in about a second. Starting with the cyclic trim at the hover value puts the joystick's centre where the real stick would rest, and leaves the flight model as it is: the helicopter still wanders off slowly hands-off, as a real one does (2 to 3 deg in 3 s on the bench). Rejected: changing the rotor or adding stability (that would be "Disney"), and trimming the pedals (the hover pedal depends on power and would turn the helicopter on the ground). The R22's trim is set by the launcher because its set file is FGAddon's; the Cabri's is in its own set file. The Cabri skid check runs with the sticks off (`--input off`), because on these helicopters the throttle lever is the collective and a stick's lever overrides the helper.
+## 2026-12-23: far wildlife is drawn at the size the eye would see, not smaller than a pixel
+A real 15 cm bird a few hundred metres off is a dark dot a pilot sees; on a 1920-pixel screen it falls between pixels and vanishes. The add-on draws it at least 2 pixels long, never more than 6 times its size, and at its real size close in. Considered: leave it at real size (rejected: a real sight disappears because of the screen, not the world).
+
+## 2026-12-23: the E6B's FROM SIM uses book cruise numbers until the plane is flying
+Before takeoff the sim's airspeed and fuel flow are 0 and a parked plane's track is noise, so they can't plan a flight. The book 75% cruise TAS and fuel flow are what a pilot puts in a paper E6B on the ground, so FROM SIM uses them (each with its source in the fleet table) until the wheels are off and TAS is at least 30 kt, then the sim's own numbers. The course comes from the flight plan, else the departure runway, never from the ground track. Planes with no published cruise figure get no invented one: TAS stays 0 and the page asks for it.
 
 ## 2026-12-23: lidar roofs from single returns only
 The Georgia 2017 survey leaves many tree tops unclassified, so "not ground, not vegetation" isn't enough to find a roof. A solid roof returns the laser pulse once, while a canopy splits it into several returns; on the real Eastman data the outlines that measured over 18 m almost all had few single returns and lots of vegetation. So roofs are single-return points, and an outline where they are too few is left to the next height source rather than guessed. Microsoft's image-based height has the same tree problem, so over 12 m on a house-size outline it is not used.
@@ -183,6 +188,9 @@ With live weather FlightGear makes the upper winds by turning and scaling the ME
 ## 2026-12-17: winds aloft fill FlightGear's five aloft entries around the aircraft
 FlightGear reads its aloft table once at start, so the number of entries can't grow afterwards. The five entries hold the five forecast levels around the aircraft's altitude and move as it climbs or descends; between two forecast levels FlightGear interpolates linearly, which is how the forecast is read anyway. Stations: the nearest three within 250 nm, inverse distance squared on the wind vector. FlightGear's own rate limit on wind changes (0.5 ft/s per second per component, `Environment/interpolator.xml`) still smooths what the aircraft feels.
 
+## 2026-12-23: the evening sky stays near-black on screen
+FlightGear draws the sky with the sun 10 degrees down at a few levels out of 255, with or without the fgfs-mga sky overlay, and measured twilight brightness says that is right for a screen shown at a daylight exposure. Brightening it would show the dark-adapted eye's view, which no other part of the sim does, so the board check's text was corrected instead of the sky.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.
@@ -238,3 +246,6 @@ Added to the launcher's default add-on list so every flight is recorded. A `~/.c
 - "Actual NXi": FlightGear's FG1000 is the original G1000. The NXi additions Garmin lists were checked one by one; built: HSI map (MAP/HSI > LAYOUT > HSI MAP, as in the NXi Cockpit Reference Guide 190-02178-03), runway distance remaining, COM station name. Not built: VSD terrain profile, procedure preview, charts, animated NEXRAD, coupled visual approach, SurfaceWatch, Flight Stream.
 - Keys: none. Ctrl-Q was the last free Ctrl key and career mode (mga-career, 2026-12-18) took it with Ctrl-O, so the lightbar's A/B is a button on the bar and a menu item, and the GTN opens from its menu.
 - Swath widths (AT-502B 65 ft, AT-802 80 ft, others 50-70 ft) are starting points, not book figures; the pilot sets the job's width.
+
+## 2026-12-23: FlightGear's random objects off whenever OSM buildings are drawn
+Random objects are FlightGear's made-up buildings by land class (apartment blocks and offices on Urban, farm sheds on crops). With real buildings from OpenStreetMap, Microsoft, lidar and the FAA they stood among real houses as 8 storey towers. Kept to real data ("whatever is real ... is a yes", "dont make it disney world"). Trade-off: where OpenStreetMap has few buildings, far from the 15 km fill, the land looks emptier. `--no-osm` keeps the preset's own setting.

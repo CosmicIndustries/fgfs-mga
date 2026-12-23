@@ -8,7 +8,7 @@
     <addon>
         <identifier type="string">org.cosmicindustries.mga-efb</identifier>
         <name type="string">MGA flight bag</name>
-        <version type="string">1.1.0</version>
+        <version type="string">1.1.1</version>
         <authors>
             <author>
                 <name type="string">Cosmic Industries LLC</name>

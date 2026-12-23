@@ -35,7 +35,7 @@ SRC = REPO / "aircraft" / "wildlife" / "models"
 OUT = ADDON / "Models"
 
 SLOTS = {"sparrow": 48, "dragonfly": 8, "swarm": 10}
-RANGE_M = {"sparrow": 400, "dragonfly": 120, "swarm": 60}
+RANGE_M = {"sparrow": 900, "dragonfly": 120, "swarm": 60}   # sparrow: drawn as a dot out to 900 m (eye-scale)
 SPARROW_X = 0.62
 SPARROW_BODY_YZ = 0.7
 SPARROW_KEEP_YZ = ("SparrowWing", "SparrowPrimary", "TailFeather")
@@ -220,8 +220,9 @@ def build() -> dict[str, str]:
     sp_text = (SRC / "house-sparrow" / "house-sparrow.ac").read_text()
     sp_ac, sp_names = convert_ac(sp_text, sparrow_scale)
     files["house-sparrow.ac"] = sp_ac
-    sp_anims = source_anims(SRC / "house-sparrow" / "house-sparrow.xml",
-                            lambda o, x, y, z: (x * SPARROW_X, y, z))
+    # eye-scale: the add-on keeps a far bird at least the dot an eye would see (see wildlife.nas).
+    sp_anims = [{"type": "scale", "prop": "eye-scale"}] + source_anims(
+        SRC / "house-sparrow" / "house-sparrow.xml", lambda o, x, y, z: (x * SPARROW_X, y, z))
     df_text = (SRC / "aeshna-juncea" / "aeshna-juncea.ac").read_text()
     df_ac, df_names = convert_ac(df_text)
     files["aeshna-juncea.ac"] = df_ac

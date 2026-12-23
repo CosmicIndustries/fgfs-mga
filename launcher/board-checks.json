@@ -139,7 +139,7 @@
     },
     {
       "id": "night-sky",
-      "rev": 4,
+      "rev": 6,
       "title": "Night sky: satellites (evening)",
       "args": [
         "warrior",
@@ -150,9 +150,9 @@
         "--prop:bool:/environment/mga-satellites/announce=true"
       ],
       "look": [
-        "Starts after sunset under a clear sky (dark blue, first stars)",
+        "Starts about 50 minutes after sunset, sun 10 degrees down, clear sky: on screen the sky is close to black with stars, and only low in the west (to your left) a faint glow. That is right: the dark blue you'd see outside comes from your eyes adapting, which a screen can't copy",
         "A tip says how many satellites loaded (needs the internet at launch)",
-        "When a tip names one, look that way: a small point a little brighter than the stars, moving slowly. Press V for the outside view if the roof is in the way",
+        "When a tip names one, look that way: a small point a little brighter than the stars, moving slowly. The screen shows only about 15 degrees above the horizon, so for one 25 or 45 degrees up hold the right mouse button and move the mouse to look up and around (Shift-X widens the view, x narrows it). Press V for the outside view if the roof is in the way",
         "None named in 2 minutes can be normal"
       ],
       "from": "PR #23",
@@ -274,7 +274,7 @@
     },
     {
       "id": "wildlife",
-      "rev": 2,
+      "rev": 3,
       "title": "Birds where they live",
       "args": [
         "warrior",
@@ -282,10 +282,10 @@
         "--timeofday=noon"
       ],
       "look": [
-        "A Wildlife menu is in the menu bar; Wildlife settings shows the sliders and Small birds flying near you",
-        "On the runway: the count is above 0 and small flocks fly low over the grass round the airfield (they are small: look close, a few hundred metres at most)",
+        "World > Wildlife settings (under the Wildlife heading) opens the window: sliders, Small birds flying near you, and the air temperature, wind and weather (live or set) the animals go by",
+        "From the cockpit on the runway: small dark dots of birds moving low over the grass, a few hundred metres out (from the outside view they show as dots too)",
         "Fly low over Eastman, then over the pines: birds over both, above the treetops in the pines",
-        "No midge swarms or splats on a December day: right for the season",
+        "Midge swarms: none below about 6 C or in a breeze over about 3 m/s; on a mild, calm December noon one now and then is real (winter midges). Note the temperature the window shows",
         "Frame rate about the same as in the frame-rate check"
       ],
       "from": "wildlife add-on",
@@ -338,18 +338,19 @@
     },
     {
       "id": "efb-e6b",
-      "rev": 1,
+      "rev": 2,
       "title": "Flight bag E6B calculator",
       "args": [
         "archer"
       ],
       "look": [
         "Ctrl-E opens the flight bag; tap E6B",
-        "Tap FROM SIM: the boxes fill and heading, ground speed and time come out",
-        "DENSITY ALT: the density altitude shows; THIS AIRCRAFT: the Archer's Vy 76, Vx 64 and the 520 ft/min gear limit with their sources",
+        "On the ground, tap FROM SIM: true course = the runway you're on (or your flight plan's first leg), true airspeed 125 kt and fuel flow 11.0 gph; heading, ground speed and time come out",
+        "The grey line at the bottom says where each value came from: book 75% cruise, runway or flight plan leg",
+        "DENSITY ALT: the density altitude shows; THIS AIRCRAFT: the Archer's Vy 76, Vx 64, 75% cruise 125 KTAS at 11.0 gph and the 520 ft/min gear limit",
         "The steppers change a box and the answers follow"
       ],
-      "from": "flight calculator (mga-efb 1.1.0)",
+      "from": "flight calculator (mga-efb 1.1.1: FROM SIM on the ground)",
       "covers": [
         "launcher/addons/mga-efb"
       ]
@@ -377,7 +378,7 @@
     },
     {
       "id": "osm3d-eastman",
-      "rev": 7,
+      "rev": 8,
       "title": "OSM 3D scenery over Eastman, with the buildings OpenStreetMap is missing",
       "args": [
         "warrior",
@@ -396,10 +397,10 @@
         "--timeofday=noon"
       ],
       "look": [
-        "Before the sim opens the terminal checks the 9 scenery tiles, Microsoft's building footprints, the FAA obstacle file and the USGS lidar for anything newer (the lidar tiles from your last run are kept, so this time is quicker), then builds the buildings within 15 km. Look for \"FAA obstacle file: N obstacles near the start\", \"N footprints within 15 km\" and a last line like \"heights: USGS 3DEP lidar (measured) n, FAA DOF (measured) n, Microsoft height estimate n, ...\" before the sim opens. If a source can't be reached it says it's using the saved copy",
+        "Before the sim opens the terminal checks the 9 scenery tiles, Microsoft's building footprints, the FAA obstacle file and the USGS lidar for anything newer (the lidar tiles from your last run are kept, so this time is quicker), then builds the buildings within 15 km. Look for \"FAA obstacle file: N obstacles near the start, M of them buildings\" (it says \"unchanged\" when the FAA file is the same as last time), \"N footprints within 15 km\" and a last line like \"heights: USGS 3DEP lidar (measured) n, FAA DOF (measured) n, Microsoft height estimate n, ...\" before the sim opens. If a source can't be reached it says it's using the saved copy",
         "Before the sim opens, note the two lines \"ours over 15 m: N\" and \"OpenStreetMap's own buildings over 15 m within 15 km: N\": they say where any tall building comes from (paste them with your result if a tower still stands among the houses)",
         "Over Eastman nearly every house, barn and store you'd see from the air is there now, not only the ones OpenStreetMap had",
-        "Building heights look real: houses one or two storeys, a few downtown buildings three or four; no 6 to 8 storey towers standing among the houses; nothing floats or sinks, and no building stands twice in the same place",
+        "Building heights look real: houses one or two storeys, a few downtown buildings three or four; no 6 to 8 storey towers or glass office blocks standing among the houses (FlightGear's made-up random objects are off now); nothing floats or sinks, and no building stands twice in the same place",
         "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number",
         "Open Red Griffin ATC (backslash key): its title bar says \"Aircraft: Small single engine\" for the Warrior",
         "No error popups"
@@ -484,6 +485,14 @@
         "ils-lesson": 2,
         "kezm-ramp": 2,
         "fleet-detail": 2
+      }
+    },
+    {
+      "commit": "75f7224",
+      "date": "2026-12-23",
+      "note": "pass the user reported from the board in chat (log and screenshots, 13:16 ET run)",
+      "checks": {
+        "osm3d-eastman": 8
       }
     }
   ]
