@@ -464,6 +464,14 @@
         "kezm-ramp": 2,
         "fleet-detail": 2
       }
+    },
+    {
+      "commit": "75f7224",
+      "date": "2026-12-23",
+      "note": "pass the user reported from the board in chat (log and screenshots, 13:16 ET run)",
+      "checks": {
+        "osm3d-eastman": 8
+      }
     }
   ]
 }

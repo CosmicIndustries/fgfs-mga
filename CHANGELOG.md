@@ -2,6 +2,12 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (board check osm3d-eastman confirmed)
+- **Why:** the board run at 75f7224 (fgfs-mga 1.10.5) passed: no towers or office blocks among Eastman's houses, houses one or two storeys, FAA line printed (58 obstacles near the start, 1 a building), Red Griffin "Small single engine".
+- **Change:** `launcher/board-checks.json`: `confirmed` entry for `osm3d-eastman` rev 8 at 75f7224, so the board list drops it until its files change.
+- **Tests:** `test-board.sh` 56.
+- **Rollback:** revert this commit.
+
 ## 2026-12-23 (night-sky board check: what the evening sky really looks like on a screen)
 - **Why:** board run on Dec 23: satellites worked (162 loaded, three named in view), but the sky was black with a few faint stars, while board check `night-sky` promised "dark blue, first stars".
 - **Cause:** `--timeofday=evening` puts the sun 10 degrees below the horizon (FlightGear `src/Time/TimeManager.cxx`: body angle 100 deg, setting). On the cloud bench at KEZM, FlightGear's sky shader draws that sky at 0 to 3 out of 255 with and without the fgfs-mga sky overlay (identical samples), so the overlay is not the cause. Measured twilight agrees: about 17.3 mag/arcsec2 at the zenith with the sun 10 degrees down and 13.1 at 6 degrees down (hnsky.org SQM twilight fit, indicative), about 0.013 and 0.6 cd/m2; a clear daytime sky is several thousand cd/m2, so both are under a hundredth of a percent of it, which a screen at a daylight exposure shows as near-black. The dark blue seen outdoors comes from the eye adapting over minutes. Bench sweep, looking west: 1-3/255 at 10 degrees down, 7-22/255 at 6 degrees, 13-36/255 at 5 degrees.
