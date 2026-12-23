@@ -8,6 +8,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before OSM 3D scenery (fgfs-mga 1.8.0) | `cb81e4e` | `main` before the OSM layers were switched on; or set `OSM_LAYERS=off` in the config |
 | Before wildlife round 2 (small birds, mga-wildlife 1.1.0) | `a72e0e7` | `main` before branch `wildlife-r2`; undo with `git revert <commit>` (add-on files, `board-checks.json` wildlife rev 2) |
 | Before lessons per plane, live-weather radar and the E6B | `82c8340` | `main` before branch `fleet-lessons-radar-e6b` (mga-lessons 0.2.0, mga-fdlas 0.2.0, mga-wxradar 1.1.0, mga-efb 1.1.0, fleet specs) |
+| Before the Board window hid passed checks | `b073aab` | `main` before branch `board-hide-passed`; undo with `git revert -m 1 <merge>` |
 | Before board checks round 3 (Cabri light on the skids, satellite haze) | `bf5e8e2` | `main` before branch `cabri-light-skids`; undo with `git revert -m 1 <merge>` |
 | Before fleet detail map types (AO, gloss, glow) | `e058aab` | `main` before the occlusion, gloss and light maps and `fleet-detail` check rev 2 |
 | Before the KEZM ramp start fix (fgfs-mga 1.7.1) | `6bc1b8d` | `main` before the own airport data was put first in every scenery list |
