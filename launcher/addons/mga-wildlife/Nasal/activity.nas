@@ -82,7 +82,7 @@ var habitat_class = func(material) {
     var m = string.lc(material);
     # Runway and taxiway paint and pavement (pa_* asphalt, pc_* concrete): nothing lives on it.
     if (substr(m, 0, 3) == "pa_" or substr(m, 0, 3) == "pc_") return "barren";
-    # FlightGear's Airport material is the airfield's open infield; airports keep birds off it.
+    # FlightGear's Airport material is the airfield's open infield (grass between the runways).
     if (_has(m, ["airport"])) return "open";
     if (_has(m, ["marsh", "bog", "swamp", "wetland", "fen", "saline"])) return "wet";
     if (_has(m, ["ocean", "sea", "lake", "reservoir", "water", "river", "stream", "pond", "lagoon", "estuary"])) return "water";

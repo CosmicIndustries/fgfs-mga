@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-23: the wildlife sky counts all small birds, not house sparrows alone
+Round 1 used one species' census, which is real but left a real airfield's sky empty (board: "i see no birds"). Round 2 uses the continental breeding-bird total (Rosenberg et al. 2019) with an estimated share in the air; the split by habitat is an estimate and marked so in the code. Considered: keep sparrows and raise the slider default (rejected: the number would no longer mean anything). Far flocks step at 5 Hz to keep the cost on the ROCK 5B+ near round 1's.
+
 ## 2026-12-23: landing rate is graded against the gear's certification sink rate
 The user asked for lessons "integrate with landing rate and fdlas". The earlier rule (no hard-landing limit, because none had been validated) is replaced by one published number per type: the limit descent velocity the landing gear is certified for, 14 CFR 23.473(d) for airplanes (V = 4.4 (W/S)^0.25 ft/s at maximum weight, kept between 7 and 10 ft/s; the same in EASA CS-23) and 14 CFR 27.725(a) for helicopters (13-inch drop, 8.35 ft/s, 501 ft/min). It is computed from each type's published MTOW and wing area in `launcher/fleet-specs/fleet-specs.json`, each with its source. It is a ceiling, not a good landing: the lessons and FDLAS say so, and FDLAS still compares each landing with the pilot's own. Rejected: a softer "good landing" number (no published source gives one for these types), and per-type POH "hard landing" inspection triggers (not public for most of the fleet).
 

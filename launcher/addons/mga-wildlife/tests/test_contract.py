@@ -49,6 +49,17 @@ class Contract(unittest.TestCase):
         self.assertIn("DENSITY_KM2", w)
         self.assertIn("cell_rng", w)
 
+    def test_birds_near_an_airfield(self):
+        # Board run at 06aa6c8: no birds seen at KEZM, because only house sparrows were counted
+        # (2 per km2 over open ground: about one flock in reach). A pilot on an airfield sees small
+        # birds: at least 10 flying within 400 m over open ground, and some over forest.
+        w = nasal("wildlife.nas")
+        row = re.search(r'"sparrow":\s*\{([^}]*)\}', w[w.index("var DENSITY_KM2"):])[1]
+        dens = {k: float(v) for k, v in re.findall(r"(\w+):\s*([\d.]+)", row)}
+        self.assertGreaterEqual(dens["open"] * 3.1416 * 0.4 ** 2, 10)
+        self.assertGreater(dens["forest"], 0)
+        self.assertGreaterEqual(int(re.search(r'LOAD_M = \{ "sparrow": (\d+)', w)[1]), 400)   # out to the draw range
+
     def test_probe_limits_match_species(self):
         w = nasal("wildlife.nas")
         probe = (ADDON / "tests" / "wildlife-probe" / "addon-main.nas").read_text()
