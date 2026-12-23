@@ -1592,7 +1592,8 @@ buildings_fill() {
 # flown, from its engine count (launcher/fleet-specs: Seminole, Seneca and Skymaster are the twins).
 rgatc_type() {
   local f="$FG_HOME_DIR/Export/RedGriffinATC-config.xml" t
-  (( USE_ADDONS )) && [[ " $ADDON_LIST " == *" RedGriffinATC "* ]] || return 0
+  (( USE_ADDONS )) || return 0
+  [[ " $ADDON_LIST " == *" RedGriffinATC "* ]] || return 0
   (( LAUNCHER && ! AIRCRAFT_GIVEN )) && return 0
   fleet_map "$AIRCRAFT" >/dev/null || return 0          # not a fleet plane: Red Griffin's own Auto decides
   case "$AIRCRAFT" in
@@ -1601,7 +1602,7 @@ rgatc_type() {
   esac
   [[ -f "$f" ]] || return 0                             # first flight: Red Griffin makes its file, Auto reads the tags
   if (( DRY )); then say "would set Red Griffin ATC's aircraft type to $t"; return 0; fi
-  python3 - "$f" "$t" <<'PY' && say "Red Griffin ATC aircraft type: $t" || warn "couldn't set Red Griffin ATC's aircraft type in $f"
+  if python3 - "$f" "$t" <<'PY'; then say "Red Griffin ATC aircraft type: $t"; else warn "couldn't set Red Griffin ATC's aircraft type in $f"; fi
 import sys, xml.etree.ElementTree as ET
 path, want = sys.argv[1], sys.argv[2]
 tree = ET.parse(path); root = tree.getroot()
