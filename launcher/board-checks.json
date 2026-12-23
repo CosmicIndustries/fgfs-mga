@@ -375,7 +375,7 @@
     },
     {
       "id": "osm3d-eastman",
-      "rev": 4,
+      "rev": 5,
       "title": "OSM 3D scenery over Eastman, with the buildings OpenStreetMap is missing",
       "args": [
         "warrior",
@@ -398,6 +398,7 @@
         "Over Eastman nearly every house, barn and store you'd see from the air is there now, not only the ones OpenStreetMap had",
         "Building heights look real: most houses one storey, some two, stores and churches taller where they really are; nothing floats or sinks, and no building stands twice in the same place",
         "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number",
+        "Open Red Griffin ATC (backslash key): its title bar says \"Aircraft: Small single engine\" for the Warrior",
         "No error popups"
       ],
       "from": "OSM 3D (osm2city) round 2: footprints and public-record heights",

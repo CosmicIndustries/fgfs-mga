@@ -1,6 +1,10 @@
 # Decisions
 
 
+
+## 2026-12-23: the launcher tells Red Griffin ATC each fleet plane's type
+Red Griffin ATC stores one aircraft type for every plane, so after a twin it treated the Warrior as a twin (faster pattern and approach speeds). The fix stays on our side: the launcher writes the type for the fleet plane being flown into Red Griffin's own settings file, from the engine counts in our fleet specs, and leaves Red Griffin's code alone. Helicopters and the single-engine turboprop ag planes get "Small single engine", the closest of Red Griffin's types to their real pattern speeds.
+
 ## 2026-12-23: extra buildings within 15 km of the start
 The board run showed 2.48 million Microsoft footprints in the 3 x 3 degree tiles, too many to build or draw on the board. FlightGear draws buildings only within about 9 km, so 15 km around the start covers what you can see over Eastman with margin and keeps the build to tens of thousands. Lidar heights stay at 6 km (about 1,200 tiles and 4 minutes the first time); buildings between 6 and 15 km take the FAA, Microsoft or default height. Both distances are in the config (BUILDINGS_KM, LIDAR_KM).
 

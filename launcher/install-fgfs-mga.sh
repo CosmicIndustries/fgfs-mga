@@ -241,7 +241,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.10.1"
+VERSION="1.10.2"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1586,6 +1586,35 @@ buildings_fill() {
     || warn "--buildings: build failed (see above); flying without the extra buildings"
 }
 (( BLD_FILL )) && buildings_fill
+
+# Red Griffin ATC keeps one aircraft type for every plane in ~/.fgfs/Export/RedGriffinATC-config.xml, so a type
+# picked for the Seneca stayed for the Warrior ("Small multi engine", board Dec 23). Set it for the fleet plane
+# flown, from its engine count (launcher/fleet-specs: Seminole, Seneca and Skymaster are the twins).
+rgatc_type() {
+  local f="$FG_HOME_DIR/Export/RedGriffinATC-config.xml" t
+  (( USE_ADDONS )) && [[ " $ADDON_LIST " == *" RedGriffinATC "* ]] || return 0
+  (( LAUNCHER && ! AIRCRAFT_GIVEN )) && return 0
+  fleet_map "$AIRCRAFT" >/dev/null || return 0          # not a fleet plane: Red Griffin's own Auto decides
+  case "$AIRCRAFT" in
+    seminole|seminole-nxi|seneca|c337) t="Small multi engine" ;;
+    *)                                 t="Small single engine" ;;
+  esac
+  [[ -f "$f" ]] || return 0                             # first flight: Red Griffin makes its file, Auto reads the tags
+  if (( DRY )); then say "would set Red Griffin ATC's aircraft type to $t"; return 0; fi
+  python3 - "$f" "$t" <<'PY' && say "Red Griffin ATC aircraft type: $t" || warn "couldn't set Red Griffin ATC's aircraft type in $f"
+import sys, xml.etree.ElementTree as ET
+path, want = sys.argv[1], sys.argv[2]
+tree = ET.parse(path); root = tree.getroot()
+node = root.find("aircraft-type")
+if node is None:
+    node = ET.SubElement(root, "aircraft-type"); node.set("type", "string")
+if (node.text or "").strip() != want:
+    node.text = want
+    tree.write(path + ".part", encoding="utf-8", xml_declaration=True)
+    import os; os.replace(path + ".part", path)
+PY
+}
+rgatc_type
 if (( DRY )); then print_cmd "${ARGS[@]}"; exit 0; fi
 controls_check
 wake_output

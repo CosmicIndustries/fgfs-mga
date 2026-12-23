@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before Red Griffin's aircraft type per fleet plane (fgfs-mga 1.10.2) | `29a3735` | `main`; Red Griffin's type can then be set by hand in its Settings |
 | Before the 15 km building area and FAA zip fix (fgfs-mga 1.10.1) | `9e61ba8` | `main` that built the whole 3 x 3 degrees and lost the FAA file |
 | Before lidar heights and live sources (fgfs-mga 1.10.0) | `b035952` | `main` without lidar; then `fgfs-mga-buildings remove-lidar` (or `rm -rf ~/.local/share/fgfs-mga/lidar-venv`) to take the reader off the board |
 | Before the building download fix (fgfs-mga 1.9.1) | `0077af2` | `main` with the dead Georgia link and endless retries |
