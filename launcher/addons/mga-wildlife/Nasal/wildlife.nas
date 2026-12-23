@@ -248,6 +248,25 @@ var count = func(kind) {
     return n;
 };
 var num_or = func(v, dflt) { v == nil ? dflt : v };
+# Where the nearest small bird is from the aircraft, for the Wildlife window ("look there").
+var nearest_bird = func(ac) {
+    var best = nil;
+    var bd = 1e9;
+    foreach (var a; agents) {
+        if (info[a.id].kind != "sparrow") continue;
+        var d = kernel.v_norm(kernel.v_sub(a.pos, ac.pos));
+        if (d < bd) { bd = d; best = a; }
+    }
+    if (best == nil) { setprop(ROOT ~ "/nearest/text", "none flying near you"); return; }
+    var rel = kernel.v_sub(best.pos, ac.pos);
+    var brg = math.atan2(rel[0], rel[1]) * R2D - ac.hdg;
+    brg = math.mod(brg + 540, 360) - 180;
+    var side = math.abs(brg) < 15 ? "ahead" : (math.abs(brg) > 165 ? "behind"
+        : sprintf("%d deg %s", math.abs(brg), brg > 0 ? "right" : "left"));
+    var up = rel[2];
+    setprop(ROOT ~ "/nearest/distance-m", bd);
+    setprop(ROOT ~ "/nearest/text", sprintf("%d m, %s, %d m %s you", bd, side, math.abs(up), up >= 0 ? "above" : "below"));
+};
 # Where the sim's weather comes from: a live METAR FlightGear fetched and still holds, or not.
 var weather_source = func {
     if (!getprop("/environment/realwx/enabled")) return "set, not live";
@@ -381,6 +400,7 @@ var populate = func(ac, e) {
     setprop(ROOT ~ "/env/temp-c", e.temp);
     setprop(ROOT ~ "/env/wind-mps", e.wind);
     setprop(ROOT ~ "/env/weather", weather_source());
+    nearest_bird(ac);
     geodinfo_budget = 6;
     var high = ac.agl > SPAWN_ABOVE_AGL_M;
     var here = cell_of(ac.lat, ac.lon);
@@ -688,12 +708,24 @@ var update_frame = func {
     if (t_acc > 1.0) t_acc = 1.0;           # after a long stall, don't try to catch up
     while (t_acc >= STEP) {
         t_acc -= STEP;
-        kernel_step(ac);
+        kernel_step(ac_at(ac, t_acc));
     }
     view_update();
     foreach (var a; agents) { var inf = info[a.id]; draw(a, inf, t_now - inf.t_k, dt); }
     var e = last_env;
     if (e != nil) aerial(ac, e, dt);
+};
+
+# Where the aircraft was "back" seconds before this frame's sample. A slow frame holds several steps;
+# each step gets the aircraft where it was at that step's time, so the swept contact tests cover the
+# whole path flown in the frame, not its last tenth of a second over and over.
+var ac_at = func(ac, back) {
+    if (back <= 0) return ac;
+    var r = {};
+    foreach (var k; keys(ac)) r[k] = ac[k];
+    r.pos = kernel.v_sub(ac.pos, kernel.v_scale(ac.vel, back));
+    r.agl = ac.agl - ac.vel[2] * back;
+    return r;
 };
 
 var last_env = nil;
@@ -824,9 +856,11 @@ foreach (var k; keys(SPECIES)) { LIMITS[k] = SPECIES[k].limits; CONFIGS[k] = SPE
 # Eye-scale. A screen pixel at FlightGear's 55 degree view on a 1920-pixel window is about 1.7 minutes
 # of arc, coarser than the eye (about 1 minute), so a small bird a few hundred metres away, which a
 # pilot sees as a dark dot, falls between pixels and vanishes. A far bird is drawn no smaller than
-# EYE_PX pixels long, up to EYE_MAX times its size; close in it is its real size.
+# EYE_PX pixels long, up to EYE_MAX times its size; close in it is its real size. Past about 500 m a
+# 15 cm bird is under about 1 minute of arc, where the eye loses it even against the sky, so the model
+# stops drawing at 550 m (range in tools/build_models.py).
 var EYE_PX = 2.0;
-var EYE_MAX = 6.0;
+var EYE_MAX = 4.0;
 var BIRD_LEN_M = 0.15;
 var view_pos = nil;       # viewer position in the local frame, once a frame
 var px_rad = 5e-4;        # one screen pixel in radians, once a frame

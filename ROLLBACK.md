@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before wildlife 1.2.1 (nearest bird, test flock, 550 m) | `0453d93` | `main` before the second commit on branch `wildlife-r3`; undo with `git revert <commit>` |
 | Before wildlife round 3 (eye-scale, weather in the Wildlife window, mga-wildlife 1.2.0) | `57a9abb` | `main` before branch `wildlife-r3`; undo with `git revert <commit>` |
 | Before the E6B FROM SIM fix (mga-efb 1.1.1) | `75f7224` | `main` whose FROM SIM gave TAS 0 on the ground; then reinstall with `bash install.sh` |
 | Before random objects off under OSM buildings (fgfs-mga 1.10.5) | `7bacc10` | `main` with FlightGear's random apartment blocks |
