@@ -53,7 +53,11 @@ var main = func(addon) {
                         if (L.kc != nil) {
                             var h = kt - L.kt;
                             var kv = L.kc.direct_distance_to(kc) / h;
-                            if (L.kv != nil and h > 0.05 and h < 0.25 and L.kh > 0.05 and L.kh < 0.25) {   # 0.1 s steps, 0.2 s for far flocks
+                            # Only back-to-back steps: this sample is one step after the last (its own step
+                            # length, 0.1 s or 0.2 s for a far flock), and so was the one before. A slow frame
+                            # that holds two steps shows only the second, and is skipped.
+                            var kh = n.getValue("k-h") or 0.1;
+                            if (L.kv != nil and math.abs(h - kh) < 0.01 and L.kok) {
                                 # Position integrates the step's new velocity, so kv is that velocity's size and
                                 # the change happened over this step, h (0.1 s, or 0.2 s for a far flock).
                                 var a = math.abs(kv - L.kv) / h;
@@ -63,7 +67,7 @@ var main = func(addon) {
                                     if (bad.accel < 20) logprint(LOG_WARN, sprintf("wildlife-probe: %s %s speed change %.1f m/s/s", kind, id, a));
                                 }
                             }
-                            L.kv = kv; L.kh = h;
+                            L.kv = kv; L.kh = h; L.kok = math.abs(h - kh) < 0.01;
                         }
                         L.kc = kc; L.kt = kt;
                         L.n += 1;
@@ -78,7 +82,7 @@ var main = func(addon) {
                         }
                     }
                 } else {
-                    last[key] = { id: id, c: c, t: tt, kc: nil, kt: -1, kv: nil, kh: 0, n: 0 };
+                    last[key] = { id: id, c: c, t: tt, kc: nil, kt: -1, kv: nil, kh: 0, kok: 0, n: 0 };
                 }
             }
         }

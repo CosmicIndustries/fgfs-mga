@@ -3,6 +3,9 @@
 
 
 
+## 2026-12-23: far wildlife is drawn at the size the eye would see, not smaller than a pixel
+A real 15 cm bird a few hundred metres off is a dark dot a pilot sees; on a 1920-pixel screen it falls between pixels and vanishes. The add-on draws it at least 2 pixels long, never more than 6 times its size, and at its real size close in. Considered: leave it at real size (rejected: a real sight disappears because of the screen, not the world).
+
 ## 2026-12-23: the E6B's FROM SIM uses book cruise numbers until the plane is flying
 Before takeoff the sim's airspeed and fuel flow are 0 and a parked plane's track is noise, so they can't plan a flight. The book 75% cruise TAS and fuel flow are what a pilot puts in a paper E6B on the ground, so FROM SIM uses them (each with its source in the fleet table) until the wheels are off and TAS is at least 30 kt, then the sim's own numbers. The course comes from the flight plan, else the departure runway, never from the ground track. Planes with no published cruise figure get no invented one: TAS stays 0 and the page asks for it.
 
