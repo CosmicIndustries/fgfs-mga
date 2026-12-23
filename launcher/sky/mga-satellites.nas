@@ -313,7 +313,10 @@ var limiting_magnitude = func(sun_angle_rad, alt_m, darksky) {
 var LEVELS = 8;
 # FlightGear leaves out models beyond about the visibility (bench, Dec 17: 50 km visibility drew a point at 40 km,
 # not 60; 16 km drew 10 km, not 20), so the point sits at 40% of the visibility, 1 to 30 km out.
-var point_distance = func { return math.max(1000, math.min(30000, 0.4 * (getprop("/environment/visibility-m") or 16000))); }
+# 2026-12-23: the board (ALS) hazes models by distance like terrain, so a point 6 km out in a 16 km evening sky
+# faded into the sky there (bench shows no haze). Stars aren't hazed, so the point sits close (300 m to 1.5 km),
+# where the haze is next to nothing; the scale below keeps its size on screen the same.
+var point_distance = func { return math.max(300, math.min(1500, 0.1 * (getprop("/environment/visibility-m") or 16000))); }
 var sats = [];
 var slots = [];
 var scan_i = 0;
@@ -405,9 +408,9 @@ var place = func(slot, s, cx) {
   var nmag = (cx.cutoff - v[0]) / (cx.cutoff + 1.46);          # as stars.cxx: 0 at the cutoff, 1 at Sirius
   var lvl = math.ceil(math.min(1, nmag * cx.factor) * LEVELS);
   slot.level.setIntValue(math.max(1, math.min(LEVELS, lvl)));
-  # about two pixels across (like the fgfs-mga stars), up to three for the brightest
+  # about three pixels across (4x anti-aliasing softens a 2 px point to nothing), up to four for the brightest
   var px_rad = (getprop("/sim/current-view/field-of-view") or 55) * D2R_ / (getprop("/sim/startup/xsize") or 1280);
-  var px = (getprop("/environment/mga-satellites/size-px") or 2.0) + math.max(0, math.min(1, -v[0] / 3));
+  var px = (getprop("/environment/mga-satellites/size-px") or 3.0) + math.max(0, math.min(1, -v[0] / 3));
   slot.scale.setDoubleValue(dist * px_rad * px * 0.5);
   s.vis = v;
   return 1;

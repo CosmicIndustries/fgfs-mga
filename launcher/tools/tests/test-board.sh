@@ -105,7 +105,7 @@ out="$("$FG" board mark 2 problem no strip on the MFD 2>&1)"; has "$out" "proble
 out="$("$FG" board checks 2>&1)"; has "$out" "(2 of $NCHK done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
 out="$("$FG" board report 2>&1)"; has "$out" "- Warrior pattern lesson: pass" "report: pass"
 has "$out" "- Seminole NXi: twin engine strip, radar, flight bag: problem (no strip on the MFD)" "report: problem and note"
-has "$out" "- Cabri G2 hover (you watch, no flying): not flown" "report: not flown"
+has "$out" "- Cabri G2 light on the skids (you watch, no flying): not flown" "report: not flown"
 out="$("$FG" board fly 99 2>&1)"; has "$out" "no check '99'" "unknown check refused"
 "$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "(0 of $NCHK done)" "reset clears results"
 

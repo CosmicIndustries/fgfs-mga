@@ -1,5 +1,10 @@
 # Decisions
 
+## 2026-12-23: the Cabri check stops light on the skids and flies the pedals
+The hands-off lift-off couldn't work: with the pedals centred the torque spins any single-rotor helicopter once the skids get light, and with no pilot on the cyclic it can't hover. Light on the skids is a real training exercise and it shows the thing the check is for (which pedal the rotor's torque needs) without leaving the ground. A full hover hold was not chosen: the cloud bench can't fly YASim helicopters off the ground, so it couldn't be tested before the board.
+
+## 2026-12-23: satellite points close to the eye, not out at the visibility
+Stars aren't hazed, models are. A point 1 km out is hazed almost not at all and looks the same size. The cost: under a low cloud deck a point close in could draw in front of a cloud it should be behind; the night-sky check runs under a clear sky.
 ## 2026-12-23: "all map types" means every slot ALS model-combined reads
 FlightGear 2024.1 has no PBR (its `model-pbr.eff` is a stub), so the map types are the ALS ones: normal + specular, dirt, gloss/reflection, light, environment, and occlusion through the grain slot (texture 7, mixed toward black). Separate metalness/roughness, height and displacement maps were not made, since nothing in this renderer would read them. Occlusion is baked from the model's own geometry, like the wear, so no outside asset or licence is involved. The paint's base gloss was kept low (reflection-correction -0.15) after the first bench look showed full clear-coat gloss mixing the grey sky cube into white paint.
 ## 2026-12-23: fgfs-mga's own airport data is always first in the scenery list
