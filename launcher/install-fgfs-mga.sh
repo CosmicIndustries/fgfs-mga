@@ -241,7 +241,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.9.1"
+VERSION="1.10.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -285,6 +285,7 @@ OSM_LAYERS="auto"                   # FlightGear's OSM 3D scenery (osm2city) lay
                                     #   in balanced/training/high), all, off, or a list: buildings,roads,pylons,
                                     #   details,trees. FlightGear 2024.1 ships with all of them off.
 OSM_RING=1                          # --osm-download: tiles each way around the airport (1 = 3x3 tiles)
+LIDAR_KM=6                          # --buildings: measure heights from USGS lidar this far around the start
 PHOTOSCENERY=1                      # turn on the photoscenery overlay when Scenery-Addons/Orthophotos exists
 SKY=1                               # fgfs-mga sky overlay: above 20,000 ft the haze thins with the air and the
                                     #   ground past the drawn scenery shows through it (0 = FlightGear's own sky)
@@ -1563,7 +1564,7 @@ osm_download() {
   [[ "$lat" =~ ^-?[0-9.]+$ && "$lon" =~ ^-?[0-9.]+$ ]] || { warn "--osm-download: no position for $AIRPORT; skipped"; return 0; }
   OSM_LAT="$lat"; OSM_LON="$lon"
   if (( DRY )); then say "would first download scenery: python3 $tool $lat $lon $OSM_RING"; return 0; fi
-  say "fgfs-mga: downloading scenery and OSM 3D models around $lat $lon ($(( (2*OSM_RING+1)**2 )) tiles; tiles already here are kept)"
+  say "fgfs-mga: downloading scenery and OSM 3D models around $lat $lon ($(( (2*OSM_RING+1)**2 )) tiles; checks each one and downloads only what changed)"
   python3 "$tool" "$lat" "$lon" "$OSM_RING" || warn "--osm-download: some tiles didn't download (see ~/.local/share/fgfs-mga/terrasync.log); TerraSync will keep trying in flight"
 }
 (( OSM_DL || BLD_FILL )) && osm_download
@@ -1574,9 +1575,12 @@ buildings_fill() {
   [[ -f "$tool" ]] || { warn "--buildings: fgfs-mga-buildings isn't installed (run install.sh)"; return 0; }
   [[ -n "${OSM_LAT:-}" ]] || { warn "--buildings: no position; skipped"; return 0; }
   fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
-  if (( DRY )); then say "would then add buildings: python3 $tool build $OSM_LAT $OSM_LON $OSM_RING --if-needed"; return 0; fi
+  if (( DRY )); then say "would then add buildings: python3 $tool build $OSM_LAT $OSM_LON $OSM_RING --if-needed (lidar heights within $LIDAR_KM km)"; return 0; fi
   python3 "$tool" fetch "$OSM_LAT" "$OSM_LON" "$OSM_RING" \
     || { warn "--buildings: the building download didn't work (see above); flying with the OpenStreetMap buildings only"; return 0; }
+  # measured heights from USGS lidar near the start (reader from install.sh: fgfs-mga-buildings install-lidar)
+  python3 "$tool" lidar "$OSM_LAT" "$OSM_LON" "$LIDAR_KM" --if-needed \
+    || warn "--buildings: no lidar heights this time (see above); using the FAA and Microsoft heights"
   python3 "$tool" build "$OSM_LAT" "$OSM_LON" "$OSM_RING" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
     || warn "--buildings: build failed (see above); flying without the extra buildings"
 }
