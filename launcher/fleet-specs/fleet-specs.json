@@ -50,6 +50,12 @@
         "high": 10,
         "source": "MGA Warrior checklist (2025), Landing: 70 KIAS on final; ACS +10/-5"
       },
+      "cruise": {
+        "power": "75%",
+        "ktas": 124,
+        "gph": 10.0,
+        "source": "Piper PA-28-161 Warrior II POH figures as listed in FGData's README.pa28-161: 75% power at 8,000 ft, 124 KTAS, 10.0 gph (checked 2026-12-23)"
+      },
       "tpa_agl_ft": 1000,
       "lesson": "warrior-pattern"
     },
@@ -94,6 +100,12 @@
         "high": 10,
         "source": "MGA Archer checklist (09012025), Landing: 70 KIAS on final (65 short/soft field); ACS +10/-5"
       },
+      "cruise": {
+        "power": "75%",
+        "ktas": 125,
+        "gph": 11.0,
+        "source": "MGA Archer POH packet: 75% cruise 125 KTAS (aircraft/fleet-round/README.md); MGA Archer Performance Estimation Packet, Fig. 5-25: 75% power, best economy, 11.0 gph (checked 2026-12-23)"
+      },
       "tpa_agl_ft": 1000
     },
     {
@@ -137,6 +149,12 @@
         "low": -5,
         "high": 10,
         "source": "MGA Arrow checklist, Landing: 70 KIAS on final (its before-landing list trims for 75); ACS +10/-5"
+      },
+      "cruise": {
+        "power": "75%",
+        "ktas": 137,
+        "gph": 11.0,
+        "source": "MGA Arrow packet: 75% cruise 137 KTAS (aircraft/fleet-round/README.md); MGA Arrow Systems Packet, cruise calculation at 75% power: 11 gph (checked 2026-12-23)"
       },
       "tpa_agl_ft": 1000
     },
@@ -186,6 +204,12 @@
         "high": 10,
         "window_low_ft": 200,
         "source": "MGA Seminole checklist, Normal Landing: above 88 KIAS until landing is assured; graded 500 ft to 200 ft above the runway; ACS +10/-5"
+      },
+      "cruise": {
+        "power": "75%",
+        "ktas": 162,
+        "gph": 19.2,
+        "source": "MGA Seminole packet: 162 KTAS at 75% (aircraft/fleet-round/README.md); MGA Seminole Systems Packet, speed-power chart (POH Fig. 5-27): 75% power, economy mixture, 19.2 gph for both engines (checked 2026-12-23)"
       },
       "tpa_agl_ft": 1000
     },

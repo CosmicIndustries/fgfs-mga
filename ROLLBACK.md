@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the E6B FROM SIM fix (mga-efb 1.1.1) | `75f7224` | `main` whose FROM SIM gave TAS 0 on the ground; then reinstall with `bash install.sh` |
 | Before random objects off under OSM buildings (fgfs-mga 1.10.5) | `7bacc10` | `main` with FlightGear's random apartment blocks |
 | Before tree marks and the tall-building report (fgfs-mga 1.10.4) | `b863b46` | `main` that used Microsoft's estimate under trees |
 | Before single-return lidar roofs (fgfs-mga 1.10.3) | `5e5e100` | `main` that read pine tops as roofs |

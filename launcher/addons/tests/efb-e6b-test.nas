@@ -47,5 +47,30 @@ near("TAS from CAS", tasFromCas(100, densityAltitude(8000, isaTempC(8000)).sigma
 # pressure altitude: 1,300 ft indicated with 30.12 set -> 1,100 ft
 near("pressure altitude", pressureAltitude(1300, 30.12), 1100, 1e-6);
 
+# FROM SIM before takeoff (the board check of 2026-12-23: Archer on the ground at KEZM gave TAS 0, course 298
+# from a parked plane's drift, and only the crosswind warning): book cruise numbers, course from the runway.
+var book = {ktas: 125, gph: 11.0, power: "75%"};
+var g = chooseInputs({airborne: 0, tas: 0.2, gs: 0.1, track: 298, ffSim: 0.0, fpCourse: nil, rwyHdg: 193.4, rwyName: "20", acHdg: 192.8, book: book});
+yes("ground: not flying", !g.flying);
+near("ground: book TAS", g.tas, 125, 1e-9); yes("ground: TAS source", g.src.tas == "book 75% cruise");
+near("ground: book fuel flow", g.ff, 11.0, 1e-9); yes("ground: fuel source", g.src.ff == "book 75% cruise");
+near("ground: runway course", g.crs, 193.4, 1e-9); yes("ground: course source", g.src.crs == "runway 20");
+# the 3 kt wind that made the warning fire now gives an answer
+var gw = windTriangle(g.crs, g.tas, 270, 3);
+yes("ground: wind triangle solves", gw != nil); near("ground: GS", gw.gs, 124.3, 0.2);
+# a flight plan beats the runway
+var p = chooseInputs({airborne: 0, tas: 0, gs: 0, track: 0, ffSim: 0, fpCourse: 341, rwyHdg: 193, rwyName: "20", acHdg: 193, book: book});
+near("plan course", p.crs, 341, 1e-9); yes("plan source", p.src.crs == "flight plan leg");
+# no book numbers: TAS stays 0 and says so, fuel flow from the engines, course from the heading
+var n = chooseInputs({airborne: 0, tas: 0, gs: 0, track: 10, ffSim: 1.2, fpCourse: nil, rwyHdg: nil, rwyName: nil, acHdg: -10, book: nil});
+near("no book TAS", n.tas, 0, 1e-9); yes("no book TAS source", n.src.tas == "no book cruise speed: set it");
+near("no book fuel", n.ff, 1.2, 1e-9); near("heading course wraps", n.crs, 350, 1e-9); yes("heading source", n.src.crs == "aircraft heading");
+# flying: the sim's own numbers and the ground track
+var f2 = chooseInputs({airborne: 1, tas: 118, gs: 110, track: 87, ffSim: 9.6, fpCourse: nil, rwyHdg: 193, rwyName: "20", acHdg: 80, book: book});
+yes("flying", f2.flying); near("flying TAS", f2.tas, 118, 1e-9); near("flying fuel", f2.ff, 9.6, 1e-9);
+near("flying track", f2.crs, 87, 1e-9); yes("flying sources", f2.src.tas == "sim now" and f2.src.crs == "ground track");
+# a slow taxi with the wheels up is not flying (TAS under 30 kt): book numbers again
+yes("slow is not flying", !chooseInputs({airborne: 1, tas: 12, gs: 12, track: 0, ffSim: 3, fpCourse: nil, rwyHdg: nil, rwyName: nil, acHdg: 0, book: book}).flying);
+
 print("efb-e6b-test: ", checks, " checks, ", fails, " failed");
 if (fails) die("efb-e6b-test failed");

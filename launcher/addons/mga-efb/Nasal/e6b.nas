@@ -69,3 +69,32 @@ var hmm = func(h) {
     var m = int(h * 60 + 0.5);
     return sprintf("%d:%02d", int(m / 60), math.mod(m, 60));
 };
+
+# What FROM SIM fills in, and where each value came from (2026-12-23). s holds what the sim says now:
+#   airborne (no wheel on the ground), tas, gs (kt), track (deg true), ffSim (gph, all engines),
+#   fpCourse (deg true of the flight plan's current or first leg, or nil), rwyHdg / rwyName (the runway the
+#   flight started on, or nil), acHdg (deg true), book (nil or {ktas, gph, power} from the fleet table).
+# Flying (off the ground and at least 30 kt true) the sim's own airspeed and fuel flow are the answer. Before
+# takeoff they are 0, so the book cruise numbers stand in, and the course comes from the flight plan, else
+# the runway, never from a ground track that a parked plane doesn't have.
+var FLYING_KT = 30;
+var chooseInputs = func(s) {
+    var book = s.book;
+    var flying = (s.airborne and s.tas != nil and s.tas >= FLYING_KT);
+    var r = {flying: flying, src: {}};
+    if (flying) {
+        r.tas = s.tas; r.src.tas = "sim now";
+        r.ff = s.ffSim; r.src.ff = "engines now";
+    } else {
+        if (book != nil and book.ktas != nil and book.ktas > 0) { r.tas = book.ktas; r.src.tas = "book " ~ book.power ~ " cruise"; }
+        else { r.tas = 0; r.src.tas = "no book cruise speed: set it"; }
+        if (book != nil and book.gph != nil and book.gph > 0) { r.ff = book.gph; r.src.ff = "book " ~ book.power ~ " cruise"; }
+        else { r.ff = s.ffSim; r.src.ff = "engines now"; }
+    }
+    if (s.fpCourse != nil) { r.crs = s.fpCourse; r.src.crs = "flight plan leg"; }
+    elsif (flying and s.gs != nil and s.gs >= 20) { r.crs = s.track; r.src.crs = "ground track"; }
+    elsif (!flying and s.rwyHdg != nil) { r.crs = s.rwyHdg; r.src.crs = "runway " ~ (s.rwyName or "heading"); }
+    else { r.crs = s.acHdg; r.src.crs = "aircraft heading"; }
+    r.crs = norm360(r.crs);
+    return r;
+};

@@ -336,18 +336,19 @@
     },
     {
       "id": "efb-e6b",
-      "rev": 1,
+      "rev": 2,
       "title": "Flight bag E6B calculator",
       "args": [
         "archer"
       ],
       "look": [
         "Ctrl-E opens the flight bag; tap E6B",
-        "Tap FROM SIM: the boxes fill and heading, ground speed and time come out",
-        "DENSITY ALT: the density altitude shows; THIS AIRCRAFT: the Archer's Vy 76, Vx 64 and the 520 ft/min gear limit with their sources",
+        "On the ground, tap FROM SIM: true course = the runway you're on (or your flight plan's first leg), true airspeed 125 kt and fuel flow 11.0 gph; heading, ground speed and time come out",
+        "The grey line at the bottom says where each value came from: book 75% cruise, runway or flight plan leg",
+        "DENSITY ALT: the density altitude shows; THIS AIRCRAFT: the Archer's Vy 76, Vx 64, 75% cruise 125 KTAS at 11.0 gph and the 520 ft/min gear limit",
         "The steppers change a box and the answers follow"
       ],
-      "from": "flight calculator (mga-efb 1.1.0)",
+      "from": "flight calculator (mga-efb 1.1.1: FROM SIM on the ground)",
       "covers": [
         "launcher/addons/mga-efb"
       ]

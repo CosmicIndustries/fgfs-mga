@@ -16,6 +16,10 @@
         <vx-kias type="double">63.0</vx-kias>
         <final-kias type="double">70.0</final-kias>
         <limit-sink-fpm type="double">514.0</limit-sink-fpm>
+        <cruise-ktas type="double">124.0</cruise-ktas>
+        <cruise-gph type="double">10.0</cruise-gph>
+        <cruise-power type="string">75%</cruise-power>
+        <cruise-source type="string">Piper PA-28-161 Warrior II POH figures as listed in FGData's README.pa28-161: 75% power at 8,000 ft, 124 KTAS, 10.0 gph (checked 2026-12-23)</cruise-source>
     </aircraft>
     <aircraft>
         <key type="string">archer</key>
@@ -30,6 +34,10 @@
         <vx-kias type="double">64.0</vx-kias>
         <final-kias type="double">70.0</final-kias>
         <limit-sink-fpm type="double">520.0</limit-sink-fpm>
+        <cruise-ktas type="double">125.0</cruise-ktas>
+        <cruise-gph type="double">11.0</cruise-gph>
+        <cruise-power type="string">75%</cruise-power>
+        <cruise-source type="string">MGA Archer POH packet: 75% cruise 125 KTAS (aircraft/fleet-round/README.md); MGA Archer Performance Estimation Packet, Fig. 5-25: 75% power, best economy, 11.0 gph (checked 2026-12-23)</cruise-source>
     </aircraft>
     <aircraft>
         <key type="string">arrow</key>
@@ -45,6 +53,10 @@
         <vx-kias type="double">78.0</vx-kias>
         <final-kias type="double">70.0</final-kias>
         <limit-sink-fpm type="double">529.0</limit-sink-fpm>
+        <cruise-ktas type="double">137.0</cruise-ktas>
+        <cruise-gph type="double">11.0</cruise-gph>
+        <cruise-power type="string">75%</cruise-power>
+        <cruise-source type="string">MGA Arrow packet: 75% cruise 137 KTAS (aircraft/fleet-round/README.md); MGA Arrow Systems Packet, cruise calculation at 75% power: 11 gph (checked 2026-12-23)</cruise-source>
     </aircraft>
     <aircraft>
         <key type="string">seminole</key>
@@ -60,6 +72,10 @@
         <vmc-kias type="double">56.0</vmc-kias>
         <final-kias type="double">88.0</final-kias>
         <limit-sink-fpm type="double">563.0</limit-sink-fpm>
+        <cruise-ktas type="double">162.0</cruise-ktas>
+        <cruise-gph type="double">19.2</cruise-gph>
+        <cruise-power type="string">75%</cruise-power>
+        <cruise-source type="string">MGA Seminole packet: 162 KTAS at 75% (aircraft/fleet-round/README.md); MGA Seminole Systems Packet, speed-power chart (POH Fig. 5-27): 75% power, economy mixture, 19.2 gph for both engines (checked 2026-12-23)</cruise-source>
     </aircraft>
     <aircraft>
         <key type="string">seneca</key>
