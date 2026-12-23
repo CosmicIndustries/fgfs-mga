@@ -74,6 +74,12 @@ def main():
         r0 = run("32.2139", "-83.1276")
         check(r0.returncode == 0 and "1 tile(s) (w084n32)" in r0.stdout, "no RING: only the tile around the point")
         check(run("32.2", "-83.1", "9").returncode == 2, "RING over 3 refused")
+        import time as _t
+        t0 = _t.time()
+        r = subprocess.run([sys.executable, TOOL, "32.2139", "-83.1276", "1"], capture_output=True, text=True,
+                           env=dict(env, FGFS_MGA_TS_WS20="http://127.0.0.1:9/", FGFS_MGA_TS_O2C="http://127.0.0.1:9/"))
+        check(r.returncode == 1 and "skipping the rest" in r.stdout and _t.time() - t0 < 40,
+              "no network: gives up on the server after the first tile, not 63 times (%.0f s)" % (_t.time() - t0))
         httpd.shutdown()
     print("ALL PASSED" if not fails else "%d FAILED" % fails)
     return 1 if fails else 0

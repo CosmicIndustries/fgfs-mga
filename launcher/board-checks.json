@@ -394,7 +394,7 @@
         "--timeofday=noon"
       ],
       "look": [
-        "Before the sim opens the terminal downloads the 9 tiles, then (first time only) Microsoft's Georgia building footprints (about 300 MB) and the FAA obstacle file, and builds the buildings; it ends with a line like \"added N buildings ... heights: FAA DOF (measured) n, default ...\"",
+        "Before the sim opens the terminal downloads the 9 tiles, then (first time only) Microsoft's building footprints for the map squares around Eastman and the FAA obstacle file, and builds the buildings; it ends with a line like \"added N buildings ... heights: FAA DOF (measured) n, Microsoft height estimate n, default ...\". If a download is refused it says so once and the sim starts with the OpenStreetMap buildings",
         "Over Eastman nearly every house, barn and store you'd see from the air is there now, not only the ones OpenStreetMap had",
         "Houses are one storey with hipped or gabled roofs; nothing floats or sinks, and no building stands twice in the same place",
         "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number",
