@@ -201,7 +201,7 @@ for f in "$HERE"/launcher/tools/*; do
   case "$f" in *.c) continue ;; esac
   place_or_die "$f" "$TOOLS/${f##*/}" 755
 done
-for f in fgfs-mga-arcgis fgfs-mga-terrasync; do place_or_die "$HERE/launcher/src/$f" "$TOOLS/$f" 755; done
+for f in fgfs-mga-arcgis fgfs-mga-terrasync fgfs-mga-buildings; do place_or_die "$HERE/launcher/src/$f" "$TOOLS/$f" 755; done
 place_or_die "$HERE/launcher/tools/aeonwave-output-test.c" "$HOME/.local/share/aeonwave/aeonwave-output-test.c"
 
 say "== launcher add-on (start state, crash reset, auto mixture)"

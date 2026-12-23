@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before Eastman buildings from public records (fgfs-mga 1.9.0) | `6726503` | `main` before `fgfs-mga-buildings`; or delete `~/.fgfs/fgfs-mga-scenery/Buildings` |
 | Before the Seminole belly fix (fleet detail) | `cdd5e0d` | `main` before the Seneca normal map was taken off and its wear kept off stretched and shared texture areas |
 | Before OSM 3D scenery (fgfs-mga 1.8.0) | `cb81e4e` | `main` before the OSM layers were switched on; or set `OSM_LAYERS=off` in the config |
 | Before wildlife round 2 (small birds, mga-wildlife 1.1.0) | `a72e0e7` | `main` before branch `wildlife-r2`; undo with `git revert <commit>` (add-on files, `board-checks.json` wildlife rev 2) |

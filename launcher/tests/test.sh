@@ -276,8 +276,13 @@ out="$(fgfs-mga --osm-download --lat 32.2 --lon -83.18 -n 2>&1)"; has "$out" "fg
 mkdir -p "$MS/NavData/apt"; printf '%s\n' I "1200 Version" "1    304 0 0 KEZM Heart of Georgia Regl" \
   "100 30.48 1 0 0.25 0 2 0 02 32.20500000 -83.12900000 0 0 2 0 0 0 20 32.22400000 -83.12600000 0 0 2 0 0 0" "99" > "$MS/NavData/apt/fgfs-mga-KEZM.dat"
 out="$(fgfs-mga --osm-download -n 2>&1)"; has "$out" "fgfs-mga-terrasync 32.20500000 -83.12900000 1" "--osm-download around the airport (its first runway end)"
-rm -rf "$MS" "$TS_TOOL"
+out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "fgfs-mga-buildings isn't installed" "--buildings without the tool says so"
+BLD_TOOL="${TS_TOOL%/*}/fgfs-mga-buildings"; install -m 755 "$ROOT/src/fgfs-mga-buildings" "$BLD_TOOL"
+out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "would first download scenery" "--buildings fetches the OSM tiles first (overlap check, ground)"
+has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --if-needed" "--buildings builds the 3x3 tiles around the airport"
+rm -rf "$MS" "$TS_TOOL" "$BLD_TOOL"
 python3 -I "$ROOT/tests/test_terrasync_ring.py" >/dev/null 2>&1 && ok "ring download of the 9 tiles around KEZM (tests/test_terrasync_ring.py)" || bad "ring download: run python3 tests/test_terrasync_ring.py"
+python3 -I "$ROOT/tests/test_buildings.py" >/dev/null 2>&1 && ok "building footprints, overlap and public-record heights (tests/test_buildings.py)" || bad "buildings: run python3 tests/test_buildings.py"
 out="$(fgfs-mga fast seminole --runway 20 --fps --prop:/foo=1 -n 2>&1)"
 has "$out" "--aircraft=SenecaII" "fleet name"; has "$out" "--fog-fastest" "preset fast"; has "$out" "--prop:/foo=1" "pass-through flag"
 # fleet round 4: graphics flags, Cabri G2, MGA livery on the stand-ins
