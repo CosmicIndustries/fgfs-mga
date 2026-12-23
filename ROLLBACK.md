@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before fleet detail map types (AO, gloss, glow) | `e058aab` | `main` before the occlusion, gloss and light maps and `fleet-detail` check rev 2 |
 | Before the KEZM ramp start fix (fgfs-mga 1.7.1) | `6bc1b8d` | `main` before the own airport data was put first in every scenery list |
 | Before the wildlife add-on | `83dabba` | `main` before `mga-wildlife` (branch `wildlife-in-sim`) |
 | Before fleet detail (fgfs-mga 1.7.0) | `e1e5564` | `main` with board checks round 2, KEZM scenery and career mode, before worn fleet textures and `--detail` |
