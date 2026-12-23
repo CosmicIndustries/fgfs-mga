@@ -48,17 +48,18 @@
     },
     {
       "id": "cabri",
-      "rev": 3,
-      "title": "Cabri G2 hover (you watch, no flying)",
+      "rev": 4,
+      "title": "Cabri G2 light on the skids (you watch, no flying)",
       "args": [
         "cabri",
         "--",
         "--telnet=5502"
       ],
       "look": [
-        "Hands off the controls: on-screen lines say what the helper does (engine start, collective up, lift-off)",
+        "Hands off the controls: on-screen lines say what the helper does (engine start, collective up, pedals)",
+        "The helper raises the collective until the skids are light and holds the heading with the pedals, like a pilot; it never lifts off, then lowers the collective",
         "After about 2 minutes this window shows a line starting PASS or PROBLEM",
-        "PASS means the nose swung left with the pedals centred (the real Cabri needs right pedal)",
+        "PASS means it took right pedal to hold the nose straight (the real Cabri's rotor turns clockwise, so it needs right pedal)",
         "No warning about weight over 1,370 lb (that was the R22's limit)"
       ],
       "from": "PR #22",
@@ -66,7 +67,8 @@
         "aircraft/cabri-g2/tests/hover_check.py",
         "5502",
         "1543",
-        "cw"
+        "cw",
+        "light"
       ]
     },
     {
@@ -108,7 +110,7 @@
     },
     {
       "id": "night-sky",
-      "rev": 3,
+      "rev": 4,
       "title": "Night sky: satellites (evening)",
       "args": [
         "warrior",
@@ -222,7 +224,11 @@
       "id": "wildlife",
       "rev": 1,
       "title": "Birds where they live",
-      "args": ["warrior", "--", "--timeofday=noon"],
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=noon"
+      ],
       "look": [
         "A Wildlife menu is in the menu bar; Wildlife settings shows the sliders and counts",
         "Fly low over Eastman town: the sparrow count goes up; over the pines it drops to 0",

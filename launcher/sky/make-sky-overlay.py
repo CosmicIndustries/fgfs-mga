@@ -189,7 +189,7 @@ def satellite_files():
                    + "numsurf 8\n" + "".join("SURF 0x10\nmat %d\nrefs 3\n%d 0 0\n%d 0 0\n%d 0 0\n" % ((lv - 1,) + f) for f in faces)
                    + "kids 0\n")
     mats = "".join('MATERIAL "dot%d" rgb 0 0 0  amb 0 0 0  emis %.4f %.4f %.4f  spec 0 0 0  shi 0  trans 0\n'
-                   % ((lv,) + (lv / SAT_LEVELS,) * 3) for lv in range(1, SAT_LEVELS + 1))
+                   % ((lv,) + (0.35 + 0.65 * lv / SAT_LEVELS,) * 3) for lv in range(1, SAT_LEVELS + 1))   # 2026-12-23: floor 0.35, the dimmest were dark grey on the board's evening sky
     files["Models/mga-satellite/dot.ac"] = ("AC3Db\n" + mats + "OBJECT world\nkids %d\n" % SAT_LEVELS + "".join(obj))
     for n in range(SAT_SLOTS):
         base = "/environment/mga-satellites/slot[%d]" % n

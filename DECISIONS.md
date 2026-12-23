@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-23: the Cabri check stops light on the skids and flies the pedals
+The hands-off lift-off couldn't work: with the pedals centred the torque spins any single-rotor helicopter once the skids get light, and with no pilot on the cyclic it can't hover. Light on the skids is a real training exercise and it shows the thing the check is for (which pedal the rotor's torque needs) without leaving the ground. A full hover hold was not chosen: the cloud bench can't fly YASim helicopters off the ground, so it couldn't be tested before the board.
+
+## 2026-12-23: satellite points close to the eye, not out at the visibility
+Stars aren't hazed, models are. A point 1 km out is hazed almost not at all and looks the same size. The cost: under a low cloud deck a point close in could draw in front of a cloud it should be behind; the night-sky check runs under a clear sky.
+
 ## 2026-12-18: wildlife lives where it lives, at real densities, not around the aircraft
 The first version spawned flocks and swarms near the aircraft, mostly ahead of it. The user asked for "real populations not just swarm the plane". Animals now live at fixed places in the world: 250 m cells with seeded sites, occupied by habitat density, so towns have sparrows, forests and the sea none, and a flock is in the same place on the next pass. The house sparrow density is derived from a measured state total (Virginia Bird Atlas, 256,000 breeding birds) split by land cover; no area census was found for midge swarms or hawker dragonflies, so theirs are marked estimates. The test swarm and flock that cross the takeoff path live only in the bench probe (`tests/wildlife-probe/demo.nas`), never in the add-on. The board check therefore shows what's really there: sparrows over Eastman by day, and in December no swarms or splats. Alternative rejected: Georgia's statewide number (not found in a readable source this round).
 

@@ -2,6 +2,15 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (board checks round 3: Cabri light on the skids, satellites through the evening haze, branch `cabri-light-skids`)
+Mandatory Change Documentation Protocol record. Rollback point before this work: the `main` this branch merges into (see ROLLBACK.md).
+- Board run at 06aa6c8, 6bc1b8d and e058aab: "Cabri G2 hover (you watch, no flying): problem (crashes intoground on lift)"; e058aab: "Night sky: satellites (evening): problem (i still dont see them visually)".
+- Cabri: a bench trace (`fgfs-mga cabri -- --telnet=5502`, collective up 0.02 a step, pedals centred) showed heading 90 -> 89 -> 84 -> 72 -> 45 -> 326 deg between 22% and 32% collective: the rotor's torque spins the helicopter on its skids once they get light, then it rolls over (roll -43 deg) and the FDM stops. The helper kept the pedals centred, which no pilot does.
+  - `aircraft/cabri-g2/tests/hover_check.py` gains a `light` mode: the collective comes up 1% every 0.6 s while the helper holds the heading with the pedals (PD on heading, 0.03 per deg plus 0.003 per deg/s, a slow trim of 0.02 per deg-second, pedal moves at most 0.1 per 0.1 s), stops once the skid compression is half of its resting value or a skid leaves the ground, holds 4 s, then lowers the collective. It never lifts off. Verdict: PASS when it took pedal the right way for the rotor (`cw`: right pedal), the heading stayed within 20 deg, rotor within 40 rpm of 530, no lift, roll under 15 deg. Pedal direction checked on the bench first: rudder +0.5 turned the nose right 29 deg in 1.5 s, -0.5 left 39 deg.
+  - `launcher/board-checks.json`: `cabri` rev 4, title "Cabri G2 light on the skids", watch helper `hover_check.py 5502 1543 cw light`, new look lines.
+- Satellites: the bench draws no haze, but the board's ALS hazes models with distance; points sat 0.4 x visibility out (6.4 km in the check's 16 km sky) and the dimmest were dark grey. `launcher/sky/mga-satellites.nas`: points 300 m to 1.5 km out (0.1 x visibility), the scale keeps their size on screen; default size 3 px (was 2; 4x anti-aliasing softens a 2 px point). `launcher/sky/make-sky-overlay.py`: dot emission 0.35 + 0.65 x level/8 (was level/8). `night-sky` rev 4.
+- Tests: see SYSTEM_STATE.md, board checks round 3.
+
 ## 2026-12-18 (wildlife in the sim: mga-wildlife add-on, branch `wildlife-in-sim`)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `83dabba` (`main`).
 - At the user's ask ("what about wildlife and other stuff", then "use real populations not just swarm the plane"), new add-on `launcher/addons/mga-wildlife` 1.0.0, loaded by default (`ADDONS` in `launcher/src/fgfs-mga` and `launcher/src/install-body.sh` gain `mga-wildlife` after `mga-career`; installer regenerated with `launcher/build.sh`; `install.sh` installs it to `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wildlife/` without its `tools/` and `tests/`).
