@@ -281,8 +281,8 @@ BLD_TOOL="${TS_TOOL%/*}/fgfs-mga-buildings"; install -m 755 "$ROOT/src/fgfs-mga-
 out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "would first download scenery" "--buildings fetches the OSM tiles first (overlap check, ground)"
 has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --if-needed" "--buildings builds the 3x3 tiles around the airport"
 rm -rf "$MS" "$TS_TOOL" "$BLD_TOOL"
-python3 -I "$ROOT/tests/test_terrasync_ring.py" >/dev/null 2>&1 && ok "ring download of the 9 tiles around KEZM (tests/test_terrasync_ring.py)" || bad "ring download: run python3 tests/test_terrasync_ring.py"
-python3 -I "$ROOT/tests/test_buildings.py" >/dev/null 2>&1 && ok "building footprints, overlap and public-record heights (tests/test_buildings.py)" || bad "buildings: run python3 tests/test_buildings.py"
+if o="$(python3 -I "$ROOT/tests/test_terrasync_ring.py" 2>&1)"; then ok "ring download of the 9 tiles around KEZM (tests/test_terrasync_ring.py)"; else bad "ring download: run python3 tests/test_terrasync_ring.py"; tail -15 <<<"$o"; fi
+if o="$(python3 -I "$ROOT/tests/test_buildings.py" 2>&1)"; then ok "building footprints, overlap and public-record heights (tests/test_buildings.py)"; else bad "buildings: run python3 tests/test_buildings.py"; tail -15 <<<"$o"; fi
 out="$(fgfs-mga fast seminole --runway 20 --fps --prop:/foo=1 -n 2>&1)"
 has "$out" "--aircraft=SenecaII" "fleet name"; has "$out" "--fog-fastest" "preset fast"; has "$out" "--prop:/foo=1" "pass-through flag"
 # fleet round 4: graphics flags, Cabri G2, MGA livery on the stand-ins
