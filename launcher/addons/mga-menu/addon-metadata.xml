@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-menu: the MGA add-on menus grouped, and Back to menu (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-menu</identifier>
+        <name type="string">MGA menu bar</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">Puts the add-on menus under a few clear menus and adds Back to menu.</short-description>
+        <long-description type="string">Each add-on adds its own menu to the menu bar, so a full fgfs-mga setup has a dozen or more. This add-on moves them, item for item, under five menus (MGA, Training, Avionics, World, ATC and radio; anything else under Add-ons) and adds MGA &gt; Back to menu, which ends the flight and goes back to where it was started from: the Board window, or FlightGear's launcher.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">gui</tag>
+        </tags>
+    </addon>
+</PropertyList>
