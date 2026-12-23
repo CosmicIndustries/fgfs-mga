@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (Board window hides checks that passed, branch `board-hide-passed`)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `b073aab` (`main`).
+- The user, with the board results at cdd5e0d: "why do we hold on to passing ones?"
+- `launcher/tools/fgfs-mga-board`: a check that passed drops off the list. It comes back when a file under its new `covers` paths changed after the commit it passed at, or when its `rev` is bumped; a check without `covers` stays hidden until its rev is bumped. A problem result stays on the list, unless a pass was recorded at a later commit. The window gains "Show passed checks too (N)"; `fgfs-mga board checks --all` lists them as text. The report puts every pass that still holds on one line ("Still passed, nothing they cover changed") and says "not flown since its files changed (passed at X)" for one that came back.
+- `launcher/board-checks.json`: `covers` for 19 of 21 checks (the 4x anti-aliasing frame-rate check and OSM 3D have none: frame rate depends on nearly everything, so only a rev bump brings it back); new `confirmed` list with the 11 passes the user reported at cdd5e0d (Warrior pattern, Seminole NXi, Archer G1000, Zlin and 182S paint, Arrow gear horn, 4x AA frame rate, R22 autorotation, Macon ILS 5, KEZM ramp start, worn Archer), so the board doesn't ask for them again even where its own results file is older.
+- Tests: `launcher/tools/tests/test-board.sh` 57 passed (new: a pass drops off, `--all` lists it, a covered file change brings it back, an unrelated change doesn't, a confirmed pass is hidden, one at another rev isn't, a later problem outranks it); `test_board_window.py` 9 checks (hidden count, the Show switch); `launcher/tests/test.sh` all passed. With an empty results file, the real list at this commit shows 10 to fly and 11 passed.
+
 ## 2026-12-23 (fleet detail: Seminole belly and wing undersides fixed)
 - **Why:** the user's board screenshots of the MGA Seminole at KEZM, seen from below: belly and wing undersides near-black and smudged.
 - **Before:** rollback point `cdd5e0d` (`main`).

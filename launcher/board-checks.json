@@ -1,5 +1,5 @@
 {
-  "_about": "The 2-minute board checks shown by `fgfs-mga board`. Each check flies through fgfs-mga with `args`. Bump `rev` when a change needs the check flown again; a result counts only for the rev it was flown at. Add new checks at the end.",
+  "_about": "The 2-minute board checks shown by `fgfs-mga board`. Each check flies through fgfs-mga with `args`. Bump `rev` when a change needs the check flown again; a result counts only for the rev it was flown at. Add new checks at the end. A check that passed is hidden from the list until a file under its `covers` paths changes after the commit it passed at (or its rev is bumped); a check with no `covers` stays hidden until its rev is bumped. `confirmed` lists passes the user reported in chat, by commit and rev.",
   "checks": [
     {
       "id": "warrior-lesson",
@@ -15,7 +15,12 @@
         "Ctrl-L opens the landing monitor",
         "After you land, a new recording is in ~/.fgfs/Export/fdlas/"
       ],
-      "from": "PRs #17, #20, #24"
+      "from": "PRs #17, #20, #24",
+      "covers": [
+        "launcher/addons/mga-lessons",
+        "launcher/addons/mga-checklist",
+        "launcher/addons/mga-logbook"
+      ]
     },
     {
       "id": "seminole-nxi",
@@ -31,7 +36,13 @@
         "Ctrl-Y opens the radar (Radar > practice cell)",
         "Ctrl-E opens the flight bag"
       ],
-      "from": "PR #21"
+      "from": "PR #21",
+      "covers": [
+        "aircraft/fleet-round/built/SenecaII",
+        "aircraft/fleet-round/tools",
+        "launcher/addons/mga-wxradar",
+        "launcher/addons/mga-efb"
+      ]
     },
     {
       "id": "archer-g1000",
@@ -44,7 +55,11 @@
         "Both G1000 screens come on by themselves (no switch needed in this sim)",
         "The left strip of the right-hand screen shows the engine, CHT included"
       ],
-      "from": "PR #27"
+      "from": "PR #27",
+      "covers": [
+        "aircraft/fleet-round/built/PA28",
+        "aircraft/fleet-round/tools/round3/g500"
+      ]
     },
     {
       "id": "cabri",
@@ -69,6 +84,9 @@
         "1543",
         "cw",
         "light"
+      ],
+      "covers": [
+        "aircraft/cabri-g2"
       ]
     },
     {
@@ -81,7 +99,10 @@
       "look": [
         "The Zlin wears the MGA N0MGA paint"
       ],
-      "from": "PR #22"
+      "from": "PR #22",
+      "covers": [
+        "aircraft/liveries"
+      ]
     },
     {
       "id": "c182-livery",
@@ -93,7 +114,10 @@
       "look": [
         "The 182S wears the MGA N0MGA paint"
       ],
-      "from": "PR #22"
+      "from": "PR #22",
+      "covers": [
+        "aircraft/liveries"
+      ]
     },
     {
       "id": "arrow-horn",
@@ -106,7 +130,10 @@
         "Gear up, throttle back: the gear horn sounds",
         "Only if FlightGear has sound on the board; if it's silent, mark it a problem and say so"
       ],
-      "from": "PR #18"
+      "from": "PR #18",
+      "covers": [
+        "aircraft/real-sounds"
+      ]
     },
     {
       "id": "night-sky",
@@ -126,7 +153,10 @@
         "When a tip names one, look that way: a small point a little brighter than the stars, moving slowly. Press V for the outside view if the roof is in the way",
         "None named in 2 minutes can be normal"
       ],
-      "from": "PR #23"
+      "from": "PR #23",
+      "covers": [
+        "launcher/sky"
+      ]
     },
     {
       "id": "aa-framerate",
@@ -154,7 +184,10 @@
         "Starts on the ground; the lesson and its coach (Ctrl-D) open",
         "No flying needed: quit once the coach shows. Flying the autorotation needs a helicopter pilot"
       ],
-      "from": "PR #24"
+      "from": "PR #24",
+      "covers": [
+        "launcher/addons/mga-lessons"
+      ]
     },
     {
       "id": "ils-lesson",
@@ -170,7 +203,10 @@
         "The lesson starts with NAV1 already on 109.5 and the course set to 054 (set for you)",
         "No flying needed: quit once the coach shows"
       ],
-      "from": "PR #24"
+      "from": "PR #24",
+      "covers": [
+        "launcher/addons/mga-lessons"
+      ]
     },
     {
       "id": "kezm-ramp",
@@ -187,7 +223,10 @@
         "The launcher window's Location page lists GA1, GA2, GA3 and New Ramp Start 94 to 99 as KEZM parking",
         "The first start after the update may sit on loading navigation data for a minute or two, once"
       ],
-      "from": "scenery round"
+      "from": "scenery round",
+      "covers": [
+        "world/airports"
+      ]
     },
     {
       "id": "career-bigfoot",
@@ -206,7 +245,10 @@
         "Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay",
         "Your career stays on; Career > Pause career turns it off"
       ],
-      "from": "career mode"
+      "from": "career mode",
+      "covers": [
+        "launcher/addons/mga-career"
+      ]
     },
     {
       "id": "fleet-detail",
@@ -223,7 +265,10 @@
         "Darker creases at the wing roots and under the wing (occlusion); a soft shine on clean paint, none on dirty paint",
         "Lights on (battery, beacon, nav, strobe): the fin glows red around the beacon, wingtips glow red left and green right"
       ],
-      "from": "fleet detail (aircraft/fleet-detail)"
+      "from": "fleet detail (aircraft/fleet-detail)",
+      "covers": [
+        "aircraft/fleet-detail/built/PA28"
+      ]
     },
     {
       "id": "wildlife",
@@ -241,7 +286,11 @@
         "No midge swarms or splats on a December day: right for the season",
         "Frame rate about the same as in the frame-rate check"
       ],
-      "from": "wildlife add-on"
+      "from": "wildlife add-on",
+      "covers": [
+        "launcher/addons/mga-wildlife",
+        "aircraft/wildlife"
+      ]
     },
     {
       "id": "fleet-lesson",
@@ -258,7 +307,10 @@
         "Land if there is time (or just roll and stop): the landing monitor (Ctrl-L) shows the sink as a share of the 182's 542 ft/min gear limit",
         "No Nasal error popup"
       ],
-      "from": "lessons per plane (fleet-specs)"
+      "from": "lessons per plane (fleet-specs)",
+      "covers": [
+        "launcher/addons/mga-lessons"
+      ]
     },
     {
       "id": "radar-live",
@@ -277,7 +329,10 @@
         "Rain echo fills the screen near you (yellow to red), weaker farther out",
         "Radar menu > Show the instructor's cells: the line turns amber SIMULATED and the rain goes away; Show FlightGear's weather brings it back"
       ],
-      "from": "radar real weather (mga-wxradar 1.1.0)"
+      "from": "radar real weather (mga-wxradar 1.1.0)",
+      "covers": [
+        "launcher/addons/mga-wxradar"
+      ]
     },
     {
       "id": "efb-e6b",
@@ -292,7 +347,10 @@
         "DENSITY ALT: the density altitude shows; THIS AIRCRAFT: the Archer's Vy 76, Vx 64 and the 520 ft/min gear limit with their sources",
         "The steppers change a box and the answers follow"
       ],
-      "from": "flight calculator (mga-efb 1.1.0)"
+      "from": "flight calculator (mga-efb 1.1.0)",
+      "covers": [
+        "launcher/addons/mga-efb"
+      ]
     },
     {
       "id": "tailwheel-lesson",
@@ -309,7 +367,11 @@
         "Land three-point or on the mains: the debrief does not fail you for a tail-low touchdown, and shows the sink against the Citabria's 469 ft/min gear limit",
         "No Nasal error popup"
       ],
-      "from": "lessons per plane (fleet-specs)"
+      "from": "lessons per plane (fleet-specs)",
+      "covers": [
+        "launcher/addons/mga-lessons",
+        "aircraft/fleet-round/built/Cosmic-Citabria"
+      ]
     },
     {
       "id": "osm3d-eastman",
@@ -337,7 +399,7 @@
         "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number; to compare, fly the same with --osm buildings",
         "No error popups"
       ],
-            "from": "OSM 3D (osm2city) round"
+      "from": "OSM 3D (osm2city) round"
     },
     {
       "id": "fleet-detail-seminole",
@@ -352,7 +414,30 @@
         "No dark smears along the belly and no dark patch under a wing; dust on the wings, soot behind the exhausts on top",
         "No error popups"
       ],
-      "from": "fleet detail (aircraft/fleet-detail)"
+      "from": "fleet detail (aircraft/fleet-detail)",
+      "covers": [
+        "aircraft/fleet-detail/built/SenecaII"
+      ]
+    }
+  ],
+  "confirmed": [
+    {
+      "commit": "cdd5e0d",
+      "date": "2026-12-23",
+      "note": "passes the user reported from the board in chat",
+      "checks": {
+        "warrior-lesson": 1,
+        "seminole-nxi": 1,
+        "archer-g1000": 1,
+        "zlin-livery": 1,
+        "c182-livery": 1,
+        "arrow-horn": 1,
+        "aa-framerate": 1,
+        "r22-autorotation": 2,
+        "ils-lesson": 2,
+        "kezm-ramp": 2,
+        "fleet-detail": 2
+      }
     }
   ]
 }

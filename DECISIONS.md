@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-23: a passed board check comes back only when the files it covers change
+Hiding passes cuts the list to what still needs flying. Watching each check's own folders, not the whole repo, keeps unrelated rounds from bringing everything back; the cost is that a check depending on a file outside its `covers` won't come back by itself, so those changes still bump `rev`. Passes the user reports in chat go in `confirmed` in the repo, because Claude can't write the board's own results file.
+
 ## 2026-12-23: no normal map on the Seminole; clean paint where the texture layout is stretched or shared
 The stock SenecaII mesh does not give ALS usable tangents, so its normal map shaded the undersides near-black on the board and crashed the bench. Scratches and chips still show in the dirt masks, which need no tangents; dropping the relief is better than wrong lighting. Where the stock layout squeezes the belly into a sliver or makes the top and bottom of a wing share texture, wear tied to one place would be wrong on one side, so the bake leaves those texels clean (a little dust allowed) instead of guessing. Fixed in the aircraft package only; the stock model's UVs and the livery are untouched.
 
