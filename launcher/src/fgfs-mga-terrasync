@@ -142,10 +142,22 @@ def sync_tarball(server, kind, ten, one):
         f.write(data)
     os.replace(path + ".part", path)
     with tarfile.open(path, "r:xz") as tf:
-        for m in tf.getmembers():   # stay inside the tile folder
+        members = tf.getmembers()
+        for m in members:   # stay inside the tile folder
             if m.name.startswith("/") or ".." in m.name.split("/") or not (m.isfile() or m.isdir()):
                 raise RuntimeError("unexpected path in " + name)
-        tf.extractall(dest)
+        # Unpack by hand: extractall's behaviour differs between Python versions (filters, permissions);
+        # this writes plain folders and files only, the same everywhere (Python 3.11 on the board).
+        for m in members:
+            target = os.path.join(dest, *m.name.split("/"))
+            if m.isdir():
+                os.makedirs(target, exist_ok=True)
+                continue
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            src = tf.extractfile(m)
+            with open(target + ".part", "wb") as f:
+                f.write(src.read())
+            os.replace(target + ".part", target)
     log(f"{kind}/{ten}/{one}: unpacked")
     return 1
 
