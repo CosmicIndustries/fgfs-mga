@@ -38,6 +38,8 @@ add `mga-career` there.
 from you; the report gives a spot and says he's within 2 nm of it. *Where's the sighting?* gives
 the bearing and distance from where you are, and the time left (60 minutes).
 
+- When you're within 1.5 nm of him and below 2,000 ft above the ground, the farmer who called it in
+  talks you on by radio every 30 seconds: his clock position from your nose and how far.
 - He's 2.7 m (about 9 ft) tall and walks at a person's pace, turning now and then and steering
   clear of water. Fly at him below 300 ft and within 250 m and he runs.
 - **Ctrl-O takes a photo**, from the cockpit view only (V changes views). Zoom the view like a
@@ -54,6 +56,10 @@ the bearing and distance from where you are, and the time left (60 minutes).
   and zoom.
 - The Skymaster is the best camera ship: slow, high wing, and you can see down past the engine
   out front.
+
+For a quick look without flying (the board check), add
+`-- --prop:/sim/mga-career/bigfoot/close=true` to `fgfs-mga --bigfoot`: he stands about 150 ft
+ahead, just right of the nose, and a photo from the cockpit view without zooming is clear.
 
 ## Files
 

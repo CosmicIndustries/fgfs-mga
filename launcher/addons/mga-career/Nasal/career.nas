@@ -26,12 +26,19 @@ var utcStamp = func {
              getprop("/sim/time/real/hour"), getprop("/sim/time/real/minute"), getprop("/sim/time/real/second")];
     return sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", r[0] or 0, r[1] or 0, r[2] or 0, r[3] or 0, r[4] or 0, r[5] or 0);
 };
+# one-shot timer (maketimer rather than settimer, which FlightGear's add-on loader discourages)
+var later = func(secs, f) { var t = maketimer(secs, f); t.singleShot = 1; t.start(); return t; };
+
 var tell = func(msg, secs = 6) {
     logprint(LOG_ALERT, "mga-career: ", msg);
+    careerN.setValue("last-tip", msg);
     if (setting("popups", 1)) gui.popupTip(msg, secs);
 };
 
 # --------------------------------------------------------------- rates
+
+# for a rates file copied before these settings existed
+var BIGFOOT_DEFAULTS = {"spotter-nm": 1.5, "spotter-agl-ft": 2000, "spotter-interval-s": 30};
 
 var loadRates = func {
     # loadxml needs a node in the global tree (a detached node's path is "", the root)
@@ -66,8 +73,9 @@ var loadRates = func {
     var b = n.getNode("bigfoot", 1);
     foreach (var k; ["height-m", "spawn-min-nm", "spawn-max-nm", "hint-radius-nm", "walk-mps", "run-mps",
                      "spook-m", "spook-agl-ft", "clear-fraction", "blurry-fraction", "clear-pay",
-                     "blurry-pay", "centre-bonus", "time-limit-min"])
-        r.bigfoot[k] = num(b, k, nil);
+                     "blurry-pay", "centre-bonus", "time-limit-min", "spotter-nm", "spotter-agl-ft",
+                     "spotter-interval-s"])
+        r.bigfoot[k] = num(b, k, contains(BIGFOOT_DEFAULTS, k) ? BIGFOOT_DEFAULTS[k] : nil);
     rates = r;
 };
 
@@ -234,7 +242,7 @@ var place = func(id, tries = 0) {
     var lat = o.getValue("lat"); var lon = o.getValue("lon");
     var elev = geo.elevation(lat, lon);
     if (elev == nil) {   # scenery not loaded there yet
-        if (tries < 60) settimer(func place(id, tries + 1), 5);
+        if (tries < 60) later(5, func place(id, tries + 1));
         return;
     }
     if (contains(models, id) and models[id] != nil) models[id].remove();
@@ -308,10 +316,10 @@ var init = func(path) {
     }, 0, 1);
     setlistener("/sim/signals/exit", func { billFlight("simulator closed"); saveState(); }, 0, 0);
     var once = func placeOwned();
-    if (getprop("/sim/signals/fdm-initialized")) settimer(once, 3);
+    if (getprop("/sim/signals/fdm-initialized")) later(3, once);
     else {
         var l = setlistener("/sim/signals/fdm-initialized", func(n) {
-            if (n.getBoolValue()) { removelistener(l); settimer(once, 3); }
+            if (n.getBoolValue()) { removelistener(l); later(3, once); }
         }, 0, 0);
     }
     logprint(LOG_INFO, "mga-career: ", enabled() ? "career on, balance " ~ money(balance()) : "career off (Career menu to start)",

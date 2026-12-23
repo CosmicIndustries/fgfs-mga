@@ -5,9 +5,12 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Point | Commit | What it is |
 |---|---|---|
 | Before board checks round 3 (Cabri light on the skids, satellite haze) | `bf5e8e2` | `main` before branch `cabri-light-skids`; undo with `git revert -m 1 <merge>` |
+| Before fleet detail map types (AO, gloss, glow) | `e058aab` | `main` before the occlusion, gloss and light maps and `fleet-detail` check rev 2 |
+| Before the KEZM ramp start fix (fgfs-mga 1.7.1) | `6bc1b8d` | `main` before the own airport data was put first in every scenery list |
 | Before the wildlife add-on | `83dabba` | `main` before `mga-wildlife` (branch `wildlife-in-sim`) |
 | Before fleet detail (fgfs-mga 1.7.0) | `e1e5564` | `main` with board checks round 2, KEZM scenery and career mode, before worn fleet textures and `--detail` |
 | Before board checks round 2 | `d120117` | `main` before the satellite dot fix, the Board window's fly-through-tool and reopen, and the Cabri weight limit |
+| Before the Bigfoot fix (mga-career 0.1.1) | `e5c4198` | `main` with mga-career 0.1.0 |
 | Before career mode | `aee06df` | `main` before `mga-career`, `--career`/`--bigfoot` and the `career-bigfoot` check |
 | Before the board check fixes | `dba2c47` | `main` with the Board window, before the Cosmic-G500 folder copy, the G1000 publisher fallback, satellite tips and the reworked checks |
 | Before the scenery round (KEZM airport data) | `d120117` | `main` with the Board window and its fixes, before `world/airports` and `--ramp` |

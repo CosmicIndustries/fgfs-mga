@@ -37,7 +37,20 @@ var start = func {
     var lon0 = getprop("/position/longitude-deg");
     var spot = nil;
     var tl = bfN.getValue("test-lat");
+    var close = bfN.getValue("close") ? 1 : 0;
+    var hdg0 = getprop("/orientation/heading-deg") or 0;
     if (tl != nil) spot = [tl, bfN.getValue("test-lon")];
+    elsif (close) {
+        # the 2-minute board check: standing on the ground 45 m out, 8 deg right of the nose, in plain
+        # sight through the windshield (at 20 deg the Warrior's compass hid him) and close enough for a
+        # clear photo without zooming. close-m and close-deg change it.
+        var cm = bfN.getValue("close-m") or 45;
+        var cd = bfN.getValue("close-deg");
+        if (cd == nil) cd = 8;
+        spot = moveLatLon(lat0, lon0, hdg0 + cd, cm);
+        bfN.setValue("test-stand", 1);
+        bfN.setValue("test-hdg", math.fmod(hdg0 + cd + 540, 360));
+    }
     else {
         for (var i = 0; i < 40 and spot == nil; i += 1) {
             var d = (B("spawn-min-nm") + rand() * (B("spawn-max-nm") - B("spawn-min-nm"))) * NM;
@@ -49,15 +62,21 @@ var start = func {
             spot = moveLatLon(lat0, lon0, rand() * 360, B("spawn-min-nm") * NM);
         }
     }
-    var off = bfN.getValue("test-lat") != nil ? [spot[0], spot[1]] :
+    var off = (bfN.getValue("test-lat") != nil or close) ? [spot[0], spot[1]] :
               moveLatLon(spot[0], spot[1], rand() * 360, rand() * 0.75 * B("hint-radius-nm") * NM);
     hunt = {lat: spot[0], lon: spot[1], hdg: bfN.getValue("test-hdg") or rand() * 360, elev: nil,
             hintLat: off[0], hintLon: off[1], model: nil, t0: getprop("/sim/time/elapsed-sec") or 0,
             nextTurn: 0, running: 0, photos: [], best: nil, ruckus: RUCKUS[int(rand() * size(RUCKUS))],
-            moved: 0, stand: bfN.getValue("test-stand") ? 1 : 0, startedUtc: utcStamp()};
+            moved: 0, stand: bfN.getValue("test-stand") ? 1 : 0, startedUtc: utcStamp(), nextCall: 0, close: close};
     bfN.setValue("active", 1);
     status("searching");
     updateModel();
+    if (close) {
+        tell(sprintf("Bigfoot sighting! He %s, and now he's standing on the grass about %d ft away, at your %d o'clock. Ctrl-O takes his photo from the cockpit.",
+                     hunt.ruckus, (bfN.getValue("close-m") or 45) * M2FT, clockOf(bearingDeg(lat0, lon0, hunt.lat, hunt.lon), hdg0)), 14);
+        bfTimer.start();
+        return;
+    }
     var msg = sprintf("Bigfoot sighting! He %s. Reported within %.0f nm of a spot %.0f nm %s of you. Get a clear photo from the cockpit.",
                       hunt.ruckus, B("hint-radius-nm"), distM(lat0, lon0, hunt.hintLat, hunt.hintLon) / NM,
                       dirWord(bearingDeg(lat0, lon0, hunt.hintLat, hunt.hintLon)));
@@ -111,13 +130,22 @@ var tick = func(dt) {
     var away = distM(hunt.lat, hunt.lon, lat, lon);
     var agl = getprop("/position/altitude-agl-ft") or 9999;
     bfN.setValue("distance-m", away);
-    var spooked = away < B("spook-m") and agl < B("spook-agl-ft");
+    var spooked = !hunt.stand and away < B("spook-m") and agl < B("spook-agl-ft");
     if (spooked and !hunt.running) {
         hunt.running = 1;
         status("running");
         logprint(LOG_INFO, "mga-career: Bigfoot spooked at ", int(away), " m");
     }
     if (hunt.running and away > 3 * B("spook-m")) { hunt.running = 0; status("searching"); }
+    # A spotter on the ground (the farmer who called it in) talks you onto him once you're close and
+    # low enough to see a 9-ft figure: where he is on your clock and how far.
+    if (!hunt.close and away < B("spotter-nm") * NM and agl < B("spotter-agl-ft") and t >= hunt.nextCall) {
+        hunt.nextCall = t + B("spotter-interval-s");
+        var c = clockOf(bearingDeg(lat, lon, hunt.lat, hunt.lon), getprop("/orientation/heading-deg") or 0);
+        tell(sprintf("Spotter on the radio: %s at your %d o'clock, about %s.%s",
+                     hunt.running ? "he's running" : "he's in the open", c, spokenDist(away),
+                     away < 600 ? " Zoom in (x) and take the shot (Ctrl-O)." : ""), 8);
+    }
     if (hunt.stand) { updateModel(); return; }
     if (hunt.running) hunt.hdg = bearingDeg(lat, lon, hunt.lat, hunt.lon);   # straight away from you
     elsif (t >= hunt.nextTurn) {
@@ -169,7 +197,9 @@ var photo = func {
     var hfov = getprop("/sim/current-view/field-of-view") or 55;
     var aspect = (getprop("/sim/startup/ysize") or 768) / (getprop("/sim/startup/xsize") or 1024);
     var pic = picture(eye, att, offs, hfov, aspect, target, h);
-    var blocked = pic.in_frame ? blockedByGround(eye, target) : 0;
+    # the ground is in the way only when it hides his head, so a hump in a flat field doesn't spoil a
+    # shot taken from the ramp
+    var blocked = pic.in_frame ? blockedByGround(eye, [hunt.lat, hunt.lon, hunt.elev + 0.9 * h]) : 0;
     var g = gradePhoto(pic, blocked, {clear_fraction: B("clear-fraction"), blurry_fraction: B("blurry-fraction"),
                                      clear_pay: B("clear-pay"), blurry_pay: B("blurry-pay"), centre_bonus: B("centre-bonus")});
     if (setting("screenshots", 1)) fgcommand("screen-capture");

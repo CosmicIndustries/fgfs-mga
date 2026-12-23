@@ -174,7 +174,7 @@
     },
     {
       "id": "kezm-ramp",
-      "rev": 1,
+      "rev": 2,
       "title": "KEZM ramp start, taxiways and tower radio",
       "args": [
         "warrior",
@@ -182,6 +182,7 @@
       ],
       "look": [
         "You start parked on the ramp near the terminal (New Ramp Start 97), not on the runway",
+        "The ATC box names the field \"Heart of Georgia Regl\" (fgfs-mga's data), not \"HEART OF GEORGIA RGNL\" (FlightGear's old data)",
         "COM1 shows 124.55 (KEZM tower/CTAF), COM2 124.20",
         "The launcher window's Location page lists GA1, GA2, GA3 and New Ramp Start 94 to 99 as KEZM parking",
         "The first start after the update may sit on loading navigation data for a minute or two, once"
@@ -190,24 +191,26 @@
     },
     {
       "id": "career-bigfoot",
-      "rev": 1,
+      "rev": 2,
       "title": "Career mode and the Bigfoot hunt (no flying)",
       "args": [
         "warrior",
         "--career",
-        "--bigfoot"
+        "--bigfoot",
+        "--",
+        "--prop:/sim/mga-career/bigfoot/close=true"
       ],
       "look": [
-        "A tip says your career is on with $500, then a Bigfoot sighting tip names a spot and a direction (about 5 s after the sim is ready)",
-        "Ctrl-Q opens the Career window: balance, the hangar and the house with how far you are, and the hunt",
-        "Career > Where's the sighting? gives a bearing and distance; Ctrl-O takes a photo and says what it got (from the ramp: not in the picture)",
-        "Career > Call off the hunt ends it with no pay. Your career stays on; Career > Pause career turns it off"
+        "About 5 s after the sim is ready, a tip: your career is on with $500, then a Bigfoot sighting that says he's standing about 150 ft away at your 12 o'clock",
+        "From the cockpit view (V changes views), he stands on the ground just right of the nose: a brown, 9-ft figure. Close the Welcome window if it's in the way",
+        "Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay",
+        "Your career stays on; Career > Pause career turns it off"
       ],
       "from": "career mode"
     },
     {
       "id": "fleet-detail",
-      "rev": 1,
+      "rev": 2,
       "title": "Worn, detailed Archer (fleet detail)",
       "args": [
         "archer",
@@ -216,7 +219,9 @@
       "look": [
         "Outside view (V): soot from the exhaust under the cowl, oil streaks on the belly, scuffs on the right wing walk and step, chipped leading edges",
         "Note the frame rate at KEZM in daylight; about the same as the frame-rate check is a pass",
-        "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)"
+        "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)",
+        "Darker creases at the wing roots and under the wing (occlusion); a soft shine on clean paint, none on dirty paint",
+        "Lights on (battery, beacon, nav, strobe): the fin glows red around the beacon, wingtips glow red left and green right"
       ],
       "from": "fleet detail (aircraft/fleet-detail)"
     },

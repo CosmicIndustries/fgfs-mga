@@ -1,5 +1,7 @@
 # Test-only driver for mga-career on the bench (career-bench-test.sh). GPL-2.0-or-later.
 # While the bench pattern pilot flies, this:
+#   0. starts the board check's close sighting (45 m away, 8 deg right) and expects a clear photo
+#      looking straight ahead without zooming, which ends that hunt;
 #   1. starts a Bigfoot hunt with him standing 3 nm east of the field and takes a photo from the ramp
 #      (expects no pay: too far, hidden or out of the picture);
 #   2. on downwind, 900 ft AGL or more, puts him on the ground ahead so he's 50 deg below the eye,
@@ -42,6 +44,22 @@ var main = func(addon) {
         if (step == 0 and t - t0 > 8) {
             check("career is on", C.enabled());
             check("start balance from the test rates file", C.balance() == 50000, C.money(C.balance()));
+            # the board check's close sighting: on the ground 80 m out at 1 o'clock
+            setprop("/sim/mga-career/bigfoot/close", 1);
+            C.start();
+            step = 10;
+        } elsif (step == 10 and C.hunt != nil and C.hunt.elev != nil) {
+            var d = C.distM(getprop("/position/latitude-deg"), getprop("/position/longitude-deg"), C.hunt.lat, C.hunt.lon);
+            check("close sighting 45 m away", math.abs(d - 45) < 3, sprintf("%.0f m", d));
+            check("close sighting model in the scene", modelWith("bigfoot.ac") != nil);
+            setprop("/sim/current-view/heading-offset-deg", 0);
+            setprop("/sim/current-view/pitch-offset-deg", 0);
+            setprop("/sim/current-view/field-of-view", 55);
+            var g = C.photo();
+            check("close sighting: photo looking straight ahead is clear", g != nil and g.grade == "clear",
+                  g == nil ? "no photo" : g.grade ~ ": " ~ g.why);
+            check("close sighting ended with the clear photo", C.hunt == nil);
+            setprop("/sim/mga-career/bigfoot/close", 0);
             var lat = getprop("/position/latitude-deg"); var lon = getprop("/position/longitude-deg");
             var p = C.moveLatLon(lat, lon, 90, 3 * 1852);
             setprop("/sim/mga-career/bigfoot/test-lat", p[0]);
@@ -49,7 +67,7 @@ var main = func(addon) {
             setprop("/sim/mga-career/bigfoot/test-stand", 1);
             C.start();
             step = 1;
-        } elsif (step == 1 and C.hunt != nil and C.hunt.elev != nil) {
+        } elsif (step == 1 and C.hunt != nil and C.hunt.elev != nil and C.hunt.model != nil) {
             check("Bigfoot model in the scene", modelWith("bigfoot.ac") != nil);
             var g = C.photo();
             check("photo from the ramp pays nothing", g != nil and g.cents == 0, g == nil ? "no photo" : g.grade ~ ": " ~ g.why);
@@ -64,6 +82,11 @@ var main = func(addon) {
             # aim the eye 50 deg below the horizon, whatever the nose is doing
             var down = -50 - pitch;
             say(sprintf("downwind %d ft AGL, Bigfoot %d m ahead, pitch %.1f", agl * M2FT, agl / math.tan(50 * C.D2R), pitch));
+            # let the spotter talk us on before the shots
+            C.hunt.nextCall = 0;
+            C.tick(0.01);
+            check("spotter called his clock position", find("Spotter on the radio", getprop("/sim/mga-career/last-tip") or "") >= 0,
+                  getprop("/sim/mga-career/last-tip") or "");
             shot("looking ahead", 0, 55, "not-in-frame");
             shot("looking down at 30 deg zoom", down, 30, "blurry");
             shot("looking down at 12 deg zoom", down, 12, "clear");
