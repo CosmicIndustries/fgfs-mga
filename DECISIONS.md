@@ -2,6 +2,10 @@
 
 
 
+
+## 2026-12-23: lidar roofs from single returns only
+The Georgia 2017 survey leaves many tree tops unclassified, so "not ground, not vegetation" isn't enough to find a roof. A solid roof returns the laser pulse once, while a canopy splits it into several returns; on the real Eastman data the outlines that measured over 18 m almost all had few single returns and lots of vegetation. So roofs are single-return points, and an outline where they are too few is left to the next height source rather than guessed. Microsoft's image-based height has the same tree problem, so over 12 m on a house-size outline it is not used.
+
 ## 2026-12-23: the launcher tells Red Griffin ATC each fleet plane's type
 Red Griffin ATC stores one aircraft type for every plane, so after a twin it treated the Warrior as a twin (faster pattern and approach speeds). The fix stays on our side: the launcher writes the type for the fleet plane being flown into Red Griffin's own settings file, from the engine counts in our fleet specs, and leaves Red Griffin's code alone. Helicopters and the single-engine turboprop ag planes get "Small single engine", the closest of Red Griffin's types to their real pattern speeds.
 

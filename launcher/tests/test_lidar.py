@@ -36,15 +36,17 @@ def rect(cx, cy, w, d):
 
 
 def write_laz(path, pts):
-    """pts: list of (x, y, z, class) in mercator metres, written with the reader under test"""
+    """pts: list of (x, y, z, class[, number of returns]) in mercator metres, written with the reader under test"""
     code = r'''
 import sys, json, numpy as np, laspy
-pts = np.array(json.load(open(sys.argv[2])), dtype=float)
+pts = np.array([p + [1] * (5 - len(p)) for p in json.load(open(sys.argv[2]))], dtype=float)
 h = laspy.LasHeader(point_format=6, version="1.4")
 h.scales = [0.01, 0.01, 0.01]; h.offsets = [pts[:, 0].min(), pts[:, 1].min(), 0]
 las = laspy.LasData(h)
 las.x, las.y, las.z = pts[:, 0], pts[:, 1], pts[:, 2]
 las.classification = pts[:, 3].astype(np.uint8)
+las.number_of_returns = pts[:, 4].astype(np.uint8)
+las.return_number = np.ones(len(pts), dtype=np.uint8)
 las.write(sys.argv[1])
 '''
     jp = path + ".json"
@@ -87,6 +89,7 @@ def main():
            "points": 0, "span": 128, "version": "1.0.0", "srs": {"authority": "EPSG", "horizontal": "3857"}, "schema": []}
     json.dump(ept, open(os.path.join(proj, "ept.json"), "w"))
     house_c = (x0, y0); field_c = (x0 + 60 * k, y0 + 60 * k); tree_c = (x0 + 12 * k, y0)
+    shaded_c = (x0 - 60 * k, y0 - 60 * k)               # a house under tall pines: the lidar sees the trees
     pts = []
     for i in range(-30, 31, 2):                         # ground at 100 m all around, 2 m apart
         for j in range(-30, 31, 2):
@@ -101,6 +104,14 @@ def main():
     for i in range(-2, 3):                              # a 15 m tree just east of it (vegetation, class 5)
         for j in range(-2, 3):
             pts.append([tree_c[0] + i * k, tree_c[1] + j * k, 115.0, 5])
+    for i in range(-5, 6):                              # pine tops 22 m up over the shaded house: split returns
+        for j in range(-4, 5):
+            pts.append([shaded_c[0] + i * k, shaded_c[1] + j * k, 122.0, 1, 3])
+            pts.append([shaded_c[0] + i * k + 0.3 * k, shaded_c[1] + j * k, 112.0, 5, 3])
+    for i in range(-12, 13, 2):
+        for j in range(-12, 13, 2):
+            if abs(i) > 6 or abs(j) > 5:
+                pts.append([shaded_c[0] + i * k, shaded_c[1] + j * k, 100.0, 2])
     for n in range(3):                                  # noise high above the house: must not count
         pts.append([x0 + n * k, y0, 160.0, 7])
     root = "0-0-0-0"; d6 = "6-%d-%d-0" % (ci >> 2, cj >> 2); d8 = "8-%d-%d-0" % (ci, cj)
@@ -124,7 +135,7 @@ def main():
     env.update(FGFS_MGA_LIDAR_INDEX=base + "resources.geojson")
     fpd = os.path.join(tmp, "cache", "footprints"); os.makedirs(fpd)
     with gzip.open(os.path.join(fpd, "032003223-part-0.csv.gz"), "wt") as f:
-        for ring in (rect(*house_c, 12, 10), rect(*field_c, 10, 10)):
+        for ring in (rect(*house_c, 12, 10), rect(*field_c, 10, 10), rect(*shaded_c, 12, 10)):
             f.write(json.dumps({"type": "Feature", "properties": {"height": -1},
                                 "geometry": {"type": "Polygon", "coordinates": [ring]}}) + "\n")
 
@@ -136,6 +147,8 @@ def main():
     check(len(rows) == 1 and abs(float(rows[0][2]) - 7.0) < 0.15,
           "house measured at 7 m: roof minus ground, the tree and the noise left out (%s)" % (rows or p.stdout[-300:]))
     check("1 without enough points" in p.stdout or "1 not standing" in p.stdout, "the empty field gets no lidar height")
+    check("1 roofs hidden by trees" in p.stdout,
+          "a house under 22 m pines gets no lidar height (tree tops aren't a roof; board, Dec 23: towers)")
     p = subprocess.run([sys.executable, "-I", TOOL, "lidar", str(lat0), str(lon0), "1", "--if-needed"], env=env, capture_output=True, text=True)
     check(p.returncode == 0 and "nothing to do" in p.stdout, "--if-needed: same survey, same footprints: not measured again")
     # a new version of the survey (USGS re-processed it): measured again, old tiles dropped
@@ -144,7 +157,7 @@ def main():
     os.utime(os.path.join(proj, "ept.json"), (time.time() + 5, time.time() + 5))
     p = subprocess.run([sys.executable, "-I", TOOL, "lidar", str(lat0), str(lon0), "1", "--if-needed"], env=env, capture_output=True, text=True)
     vers = [d for d in os.listdir(os.path.join(tmp, "cache", "lidar", "TEST_Survey_2019")) if d.startswith("v-")]
-    check(p.returncode == 0 and "lidar heights for 1 of 2" in p.stdout and len(vers) == 1,
+    check(p.returncode == 0 and "lidar heights for 1 of 3" in p.stdout and len(vers) == 1,
           "live: a newer version of the survey is measured again and the old tiles go (%s)" % vers)
     httpd.shutdown(); httpd.server_close()
     p = subprocess.run([sys.executable, "-I", TOOL, "lidar", str(lat0), str(lon0), "1", "--if-needed"], env=env, capture_output=True, text=True)

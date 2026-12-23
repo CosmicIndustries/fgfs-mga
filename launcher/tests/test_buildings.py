@@ -83,12 +83,13 @@ def main():
         mesh_e, mesh_n = e0 + 900, n0
         feats.append(house(m, loc, mesh_e, mesh_n, 40, 30, 0))       # OpenStreetMap has it (mesh)
         est_ring = house(m, loc, e0 + 1000, n0, 25, 18, 0)              # Microsoft estimates 7.5 m
+        tree_ring = house(m, loc, e0 + 1100, n0, 14, 10, 0)             # Microsoft says 21 m for a house: a tree
         feats.append(house(m, loc, e0, n0 + 17000, 16, 11, 0))      # 17 km north, same tile: beyond 15 km, left out
         fp = os.path.join(t, "footprints")                               # Microsoft's layout: .csv.gz, one feature a line
         os.makedirs(fp)
         with gzip.open(os.path.join(fp, "032003223-part-0.csv.gz"), "wt") as f:
-            for ring in feats + [est_ring]:
-                f.write(json.dumps({"type": "Feature", "properties": {"height": 7.5 if ring is est_ring else -1.0, "confidence": 0.9},
+            for ring in feats + [est_ring, tree_ring]:
+                f.write(json.dumps({"type": "Feature", "properties": {"height": 7.5 if ring is est_ring else 21.0 if ring is tree_ring else -1.0, "confidence": 0.9},
                                     "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in ring]]}}) + "\n")
         faa_lon, faa_lat = loc.lonlat(e0 + 500, n0)
         dof = os.path.join(t, "13-GA.Dat")
@@ -124,13 +125,14 @@ def main():
         p = subprocess.run(cmd, env=env, capture_output=True, text=True)
         check(p.returncode == 0, "build runs" + ("" if p.returncode == 0 else ": " + p.stdout + p.stderr))
         stats = json.load(open(os.path.join(out, "Buildings", "fgfs-mga-buildings.json")))
-        check(stats["buildings"] == 43, "43 buildings added (40 houses, FAA one, heights-file one, Microsoft-estimate one): %d" % stats["buildings"])
+        check(stats["buildings"] == 44, "44 buildings added (40 houses, FAA one, heights-file one, Microsoft-estimate one, tree-height house): %d" % stats["buildings"])
         check(stats["skipped_osm"] == 2, "2 left out that OpenStreetMap has (list row and mesh): %d" % stats["skipped_osm"])
         check(stats["skipped_small"] == 1, "1 too small left out")
         hs = stats["height_sources"]
         check(hs.get("FAA DOF (measured)") == 1 and hs.get("Dodge County assessor (3 stories)") == 1
               and hs.get("Microsoft height estimate (aerial imagery)") == 1
-              and hs.get("default (no public height)") == 40, "height sources: FAA 1, assessor 1, Microsoft 1, default 40 (%s)" % hs)
+              and hs.get("default (no public height)") == 41,
+              "height sources: FAA 1, assessor 1, Microsoft 1, default 41 (a 21 m Microsoft height on a house-size outline is a tree) (%s)" % hs)
         d = os.path.join(out, "Buildings", "w090n30", "w084n32")
         stg = open(os.path.join(d, "%d.stg" % b.index)).read()
         check("BUILDING_LIST mga-footprints-%d.txt OSMBuildings %.6f %.6f 0.00" % (b.index, alon, alat) in stg, "STG names the list, inside its own tile")
