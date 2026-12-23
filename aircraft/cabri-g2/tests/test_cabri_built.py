@@ -42,3 +42,11 @@ def test_cabri_weight_limit():
     import xml.etree.ElementTree as ET, pathlib
     t = ET.parse(pathlib.Path(__file__).resolve().parents[1] / "built/R22/Cabri-G2-set.xml")
     assert t.find("limits/MTOW").text.strip() == "1543"
+
+
+def test_cabri_starts_with_hover_cyclic_trim():
+    """A joystick centres itself; the Cabri hovers with the cyclic right and aft, so it starts trimmed there."""
+    import xml.etree.ElementTree as ET, pathlib
+    t = ET.parse(pathlib.Path(__file__).resolve().parents[1] / "built/R22/Cabri-G2-set.xml")
+    assert float(t.find("controls/flight/aileron-trim").text) == 0.24     # right: clockwise rotor
+    assert float(t.find("controls/flight/elevator-trim").text) == -0.18   # aft

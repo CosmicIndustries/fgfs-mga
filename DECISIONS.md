@@ -3,6 +3,9 @@
 
 
 
+## 2026-12-23: helicopters start with the cyclic trimmed to the hover
+A real R22 or Cabri cyclic has no centring spring: it stays where the pilot leaves it, and in the hover that is off centre (R22 29% left and 22% aft, Cabri 24% right and 18% aft, measured with a pilot model on the bench). A joystick springs back to its centre, so a pilot who relaxes the stick in FlightGear puts in a large cyclic input; the R22 then rolls over in about a second. Starting with the cyclic trim at the hover value puts the joystick's centre where the real stick would rest, and leaves the flight model as it is: the helicopter still wanders off slowly hands-off, as a real one does (2 to 3 deg in 3 s on the bench). Rejected: changing the rotor or adding stability (that would be "Disney"), and trimming the pedals (the hover pedal depends on power and would turn the helicopter on the ground). The R22's trim is set by the launcher because its set file is FGAddon's; the Cabri's is in its own set file. The Cabri skid check runs with the sticks off (`--input off`), because on these helicopters the throttle lever is the collective and a stick's lever overrides the helper.
+
 ## 2026-12-23: lidar roofs from single returns only
 The Georgia 2017 survey leaves many tree tops unclassified, so "not ground, not vegetation" isn't enough to find a roof. A solid roof returns the laser pulse once, while a canopy splits it into several returns; on the real Eastman data the outlines that measured over 18 m almost all had few single returns and lots of vegetation. So roofs are single-return points, and an outline where they are too few is left to the next height source rather than guessed. Microsoft's image-based height has the same tree problem, so over 12 m on a house-size outline it is not used.
 

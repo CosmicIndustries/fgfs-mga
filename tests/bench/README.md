@@ -75,3 +75,24 @@ The pattern speeds default to the PA-28-161 book numbers; set them for another a
 79 KIAS, downwind 90 KIAS within about 80 ft of 1000 ft AGL, touchdown at 52 KIAS and 300 fpm, 1 m from the
 centreline (second run), stopped 290 m later. The path wobble on final (a small level-off near 150 ft) is the
 script's simple power-for-path loop, not the aircraft.
+
+## Helicopters (`tests/bench/heli/`)
+
+YASim helicopters need a steady frame rate: with the full picture this bench draws about 4 frames per second, and
+at that rate the R22 and Cabri break up at lift-off. Start them with the pilot add-on, then turn the view to the
+sky and stop drawing models, clouds and the aircraft (27 to 35 fps on 4 cores). Don't hide the terrain with its
+draw-mask: the gear loses the ground and the flight model goes NaN.
+
+```bash
+fgfs-mga r22 --input off -- --addon="$PWD/tests/bench/heli/pilot-addon" --telnet=5401   # or: cabri
+# once loaded, over telnet: set /sim/current-view/pitch-offset-deg 89, and false for
+# /sim/rendering/draw-mask/models, /clouds and /aircraft
+python3 -I tests/bench/heli/release_check.py 5401 "$FG_HOME"
+```
+
+The add-on (`/bench/*` properties) is a simple pilot model run every frame: attitude and ground speed with the
+cyclic, heading with the pedals, height with the collective; it logs one row per frame to the file named in
+`/bench/file` (inside `$FG_HOME/Export`). `release_check.py` starts the engine, lets it lift off and hover for
+40 s, then centres the stick and lets go of the cyclic for 10 s, which is what a spring-centred joystick does when
+the pilot relaxes. It prints the hover cyclic and PASS when roll and pitch move less than 15 deg in the next 3 s.
+On 2026-12-23: R22 with the launcher's hover trim 2 and 2 deg, without it 71 and 22 deg (rolled over); Cabri 2 and 3.

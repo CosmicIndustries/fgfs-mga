@@ -110,7 +110,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.10.4"
+VERSION="1.10.5"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1243,6 +1243,16 @@ if [[ -n "$AC_DIR" && -f "$AC_DIR/Models/Liveries/MGA-N0MGA.xml" ]]; then
   livery_given=0
   for a in "${PASS[@]}"; do case "$a" in --livery=*|--prop:*/sim/model/livery/*) livery_given=1 ;; esac; done
   (( livery_given )) || ARGS+=("--prop:/sim/model/livery/name=MGA Aviation N0MGA")
+fi
+# R22: start with the cyclic trimmed to the hover. A real cyclic has no centring spring and stays where it is left;
+# a joystick springs back to centre, and FGAddon's R22 hovers with the cyclic 29% left and 22% aft (cloud bench
+# pilot model, 2026-12-23), so a centred stick rolls it right at about 60 deg/s and it flips in about a second.
+# With this trim the stick's centre is the hover cyclic; the flight model is unchanged. The Cabri G2 overlay sets its
+# own in Cabri-G2-set.xml. --prop:/controls/flight/aileron-trim=... or elevator-trim=... given after -- wins.
+if [[ "$AC_ID" == R22 ]]; then
+  trim_given=0
+  for a in "${PASS[@]}"; do case "$a" in --prop:*/controls/flight/aileron-trim=*|--prop:*/controls/flight/elevator-trim=*) trim_given=1 ;; esac; done
+  (( trim_given )) || ARGS+=(--prop:/controls/flight/aileron-trim=-0.29 --prop:/controls/flight/elevator-trim=-0.22)
 fi
 # Fleet detail (aircraft/fleet-detail): fly the -detail model that Models/Detail/models.txt lists for this aircraft.
 if (( DETAIL )) && [[ -n "$AC_DIR" && -n "$AC_ID" && -f "$AC_DIR/Models/Detail/models.txt" ]]; then
