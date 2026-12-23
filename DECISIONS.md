@@ -183,6 +183,9 @@ With live weather FlightGear makes the upper winds by turning and scaling the ME
 ## 2026-12-17: winds aloft fill FlightGear's five aloft entries around the aircraft
 FlightGear reads its aloft table once at start, so the number of entries can't grow afterwards. The five entries hold the five forecast levels around the aircraft's altitude and move as it climbs or descends; between two forecast levels FlightGear interpolates linearly, which is how the forecast is read anyway. Stations: the nearest three within 250 nm, inverse distance squared on the wind vector. FlightGear's own rate limit on wind changes (0.5 ft/s per second per component, `Environment/interpolator.xml`) still smooths what the aircraft feels.
 
+## 2026-12-23: the evening sky stays near-black on screen
+FlightGear draws the sky with the sun 10 degrees down at a few levels out of 255, with or without the fgfs-mga sky overlay, and measured twilight brightness says that is right for a screen shown at a daylight exposure. Brightening it would show the dark-adapted eye's view, which no other part of the sim does, so the board check's text was corrected instead of the sky.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.

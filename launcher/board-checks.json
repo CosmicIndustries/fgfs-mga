@@ -137,7 +137,7 @@
     },
     {
       "id": "night-sky",
-      "rev": 4,
+      "rev": 5,
       "title": "Night sky: satellites (evening)",
       "args": [
         "warrior",
@@ -148,7 +148,7 @@
         "--prop:bool:/environment/mga-satellites/announce=true"
       ],
       "look": [
-        "Starts after sunset under a clear sky (dark blue, first stars)",
+        "Starts about 50 minutes after sunset, sun 10 degrees down, clear sky: on screen the sky is close to black with stars, and only low in the west (to your left) a faint glow. That is right: the dark blue you'd see outside comes from your eyes adapting, which a screen can't copy",
         "A tip says how many satellites loaded (needs the internet at launch)",
         "When a tip names one, look that way: a small point a little brighter than the stars, moving slowly. Press V for the outside view if the roof is in the way",
         "None named in 2 minutes can be normal"
