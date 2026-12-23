@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hover_check.py PORT GROSS_LB [cw|ccw]: lift-off and hover check for a YASim helicopter in a running FlightGear (telnet PORT).
+"""hover_check.py PORT GROSS_LB [cw|ccw] [light]: lift-off and hover check for a YASim helicopter in a running FlightGear (telnet PORT).
 
 Starts the engine (R22 autostart), waits for the rotor at speed, loads the helicopter to GROSS_LB (full fuel, the
 rest on the seats), then raises the collective slowly with cyclic centred until the skids leave the ground, and
@@ -14,6 +14,10 @@ above) it also prints a plain verdict line: the nose has to swing the way that r
 import json, socket, sys, time
 port, gross = int(sys.argv[1]), float(sys.argv[2])
 turn = sys.argv[3] if len(sys.argv) > 3 else ""
+# "light" (2026-12-22): stop "light on the skids", just short of lift-off, instead of lifting. With the controls
+# held still no helicopter hovers for long (on the board the Cabri lifted, drifted and rolled into the ground),
+# while light on the skids the rotor's torque already turns the nose, as instructors show students.
+light = len(sys.argv) > 4 and sys.argv[4] == "light"
 t_wait = time.time()
 while True:
     try:
@@ -59,6 +63,60 @@ time.sleep(2)
 w = get("/yasim/gross-weight-lbs")
 say("Rotor at %d rpm. Raising the collective slowly." % rpm_idle)
 coll = 0.0; lift = None
+rest_agl = get("/position/altitude-agl-ft")
+def comp(): return sum(get("/gear/gear[%d]/compression-norm" % i) for i in range(4))
+if light:
+    # A pilot holds the heading with the pedals as the collective comes up; with the pedals left centred the
+    # rotor's torque spins the helicopter on its skids once they get light, and then it tips over (bench trace
+    # 2026-12-23: heading 90 -> 326 deg in 1 s at 30% collective, then a roll-over). So the helper flies the pedals.
+    rest = comp(); hdg_ref = get("/orientation/heading-deg"); light_at = None; ped = 0.0; err_max = 0.0
+    trim = 0.0
+    def hold(dt, n):                                    # PD on heading plus a slow trim, like a pilot's feet
+        global ped, err_max, trim
+        prev = None; peds = []
+        for _ in range(n):
+            err = (get("/orientation/heading-deg") - hdg_ref + 540) % 360 - 180      # + = nose right of start
+            rate = 0.0 if prev is None else (err - prev) / dt
+            prev = err; err_max = max(err_max, abs(err))
+            trim = max(-1.0, min(1.0, trim - 0.02 * err * dt))
+            want_ped = trim - 0.03 * err - 0.003 * rate
+            ped = max(-1.0, min(1.0, ped + max(-0.1, min(0.1, want_ped - ped))))   # feet move smoothly
+            setp("/controls/flight/rudder", round(ped, 3)); peds.append(ped); time.sleep(dt)
+        return sum(peds) / len(peds)
+    while coll < 1.0:
+        coll = round(coll + 0.01, 3); setp("/controls/engines/engine/throttle", 1 - coll); hold(0.1, 6)
+        if wow() < 4 or comp() <= 0.5 * rest or get("/position/altitude-agl-ft") > rest_agl + 0.5:
+            light_at = coll; break
+    res = {"gross_lb": round(w, 1), "fuel_gal": round(sum(caps), 1), "rotor_rpm_ground": round(rpm_idle, 1)}
+    if light_at is None:
+        res.update(light=False, rotor_rpm=round(get("/rotors/main/rpm"), 1))
+    else:
+        say("Light on the skids. Holding the heading with the pedals.")
+        ped_avg = hold(0.1, 40)
+        res.update(light=True, light_collective=light_at, rotor_rpm_light=round(get("/rotors/main/rpm"), 1),
+                   pedal_to_hold_heading=round(ped_avg, 2), heading_err_max_deg=round(err_max, 1),
+                   agl_ft=round(get("/position/altitude-agl-ft") - rest_agl, 1),
+                   roll_deg=round(get("/orientation/roll-deg"), 1))
+    while coll > 0:                                     # collective down again, pedals still flying
+        coll = round(max(0.0, coll - 0.05), 3); setp("/controls/engines/engine/throttle", 1 - coll); hold(0.1, 3)
+    setp("/controls/flight/rudder", 0)
+    print(json.dumps(res), flush=True)
+    say("Skid check done; collective is down. You can quit.")
+    if turn in ("cw", "ccw"):
+        if not res.get("light"):
+            print("PROBLEM: it never got light on the skids at full collective (rotor %s rpm)" % res.get("rotor_rpm"), flush=True)
+        elif res["rotor_rpm_light"] < 100 or abs(res["agl_ft"]) > 20 or abs(res["roll_deg"]) > 15:
+            print("PROBLEM: the helicopter left the ground, tipped or came apart (rotor %d rpm, %.0f ft up, roll %.0f deg)"
+                  % (res["rotor_rpm_light"], res["agl_ft"], res["roll_deg"]), flush=True)
+        else:
+            want = 1 if turn == "cw" else -1          # a clockwise rotor needs right pedal (+), counter-clockwise left
+            pd = res["pedal_to_hold_heading"]
+            ok = pd * want > 0.02 and res["heading_err_max_deg"] < 20 and abs(res["rotor_rpm_light"] - 530) < 40
+            print("%s: light on the skids at %d%% collective, rotor %d rpm; it took %d%% %s pedal to hold the heading "
+                  "(within %.0f deg); the real one needs %s pedal" % ("PASS" if ok else "PROBLEM", round(light_at * 100),
+                  res["rotor_rpm_light"], round(abs(pd) * 100), "right" if pd > 0 else "left", res["heading_err_max_deg"],
+                  "right" if turn == "cw" else "left"), flush=True)
+    sys.exit(0)
 while coll < 1.0:
     coll = round(coll + 0.01, 3); setp("/controls/engines/engine/throttle", 1 - coll); time.sleep(0.6)
     if wow() == 0:
