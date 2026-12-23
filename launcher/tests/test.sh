@@ -268,6 +268,13 @@ has "$out" "osm-buildings=true" "OSM buildings flag on"; has "$out" "osm buildin
 out="$(fgfs-mga fast -n 2>&1)"; has "$out" "scenery-path-suffix\[2\]/enabled=true" "fast: OSM buildings on"; has "$out" "scenery-path-suffix\[1\]/enabled=false" "fast: OSM roads off (frame rate)"
 out="$(fgfs-mga high -n 2>&1)"; last="$(tr ' ' '\n' <<<"$out" | grep -E -- '--(en|dis)able-random-buildings' | tail -1)"
 [[ "$last" == --disable-random-buildings ]] && ok "high: random buildings off under OSM buildings" || bad "high: random buildings still on with OSM buildings ($last)"
+for pr in balanced high; do
+  out="$(fgfs-mga $pr -n 2>&1)"; objs="$(tr ' ' '\n' <<<"$out" | grep -E -- '--(en|dis)able-random-objects' | sort -u | tr '\n' ' ')"
+  if [[ "$objs" == "--disable-random-objects " ]]; then ok "$pr: random objects (made-up apartment blocks) off under OSM buildings"
+  else bad "$pr: random objects not off once with OSM buildings ($objs)"; fi
+done
+out="$(fgfs-mga high -n --no-osm 2>&1)"; objs="$(tr ' ' '\n' <<<"$out" | grep -E -- '--(en|dis)able-random-objects' | tr '\n' ' ')"
+[[ "$objs" == "--enable-random-objects " ]] && ok "high --no-osm: random objects stay as the preset has them" || bad "high --no-osm: random objects changed ($objs)"
 out="$(fgfs-mga --no-osm -n 2>&1)"; hasnt "$out" "\\]/enabled=true" "--no-osm: every OSM layer off"; hasnt "$out" ", osm " "--no-osm: no OSM in the summary"
 out="$(fgfs-mga --osm buildings,roads -n 2>&1)"; has "$out" "scenery-path-suffix\[1\]/enabled=true" "--osm LIST: roads on"; has "$out" "scenery-path-suffix\[0\]/enabled=false" "--osm LIST: pylons off"
 out="$(fgfs-mga --osm=bogus -n 2>&1)"; has "$out" "unknown layer(s): bogus" "--osm: unknown layer refused"

@@ -235,3 +235,6 @@ Added to the launcher's default add-on list so every flight is recorded. A `~/.c
 - "Actual NXi": FlightGear's FG1000 is the original G1000. The NXi additions Garmin lists were checked one by one; built: HSI map (MAP/HSI > LAYOUT > HSI MAP, as in the NXi Cockpit Reference Guide 190-02178-03), runway distance remaining, COM station name. Not built: VSD terrain profile, procedure preview, charts, animated NEXRAD, coupled visual approach, SurfaceWatch, Flight Stream.
 - Keys: none. Ctrl-Q was the last free Ctrl key and career mode (mga-career, 2026-12-18) took it with Ctrl-O, so the lightbar's A/B is a button on the bar and a menu item, and the GTN opens from its menu.
 - Swath widths (AT-502B 65 ft, AT-802 80 ft, others 50-70 ft) are starting points, not book figures; the pilot sets the job's width.
+
+## 2026-12-23: FlightGear's random objects off whenever OSM buildings are drawn
+Random objects are FlightGear's made-up buildings by land class (apartment blocks and offices on Urban, farm sheds on crops). With real buildings from OpenStreetMap, Microsoft, lidar and the FAA they stood among real houses as 8 storey towers. Kept to real data ("whatever is real ... is a yes", "dont make it disney world"). Trade-off: where OpenStreetMap has few buildings, far from the 15 km fill, the land looks emptier. `--no-osm` keeps the preset's own setting.

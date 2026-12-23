@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (FlightGear's random objects off under OSM buildings; FAA line every launch, fgfs-mga 1.10.5)
+- **Why:** board run at 7bacc10 printed "ours over 15 m: 0" and "OpenStreetMap's own buildings over 15 m within 15 km: 0", yet an 8 storey tower still stood in Eastman. The FAA obstacle line was also missing.
+- **Cause:** FlightGear's random objects. With `--enable-random-objects` (balanced and high presets) FlightGear scatters apartment blocks and glass offices on Urban land (fgdata 2024.1 `Materials/base/urban-buildings.xml`: big-apartment, cube-apartment, medium-apartment, glass offices, one per 100,000 m2), plus town and farm buildings on other land classes. None of them are real. The FAA step ran but printed nothing when the FAA file was unchanged.
+- **Change:** `launcher/src/fgfs-mga`: whenever OSM buildings are drawn, random objects are turned off along with random buildings (a preset with OSM off keeps its own setting). `launcher/src/fgfs-mga-buildings`: every launch prints "FAA obstacle file[ unchanged]: N obstacles near the start, M of them buildings". Board check `osm3d-eastman` rev 8.
+- **Tests:** `test.sh` 281 (adds: random objects off once in balanced and high with OSM buildings; left as the preset has them with `--no-osm`). `test_buildings.py` 31 (FAA line when unchanged).
+- **Rollback:** reset to `7bacc10`.
+
 ## 2026-12-23 (no image-based heights under trees; tall buildings named at launch, fgfs-mga 1.10.4)
 - **Why:** board screenshots at b863b46: two 9 to 10 storey towers still stand among Eastman's houses.
 - **Cause found on our side:** an outline the lidar sees covered by trees got no lidar height and then fell to Microsoft's image-based estimate, which sees the same trees; the earlier guard only covered outlines under 300 m². Whether the two towers are ours or OpenStreetMap's own (osm2city's, from TerraSync) can't be read from the screenshots, and TerraSync's OSM files can't be fetched from the sandbox.
