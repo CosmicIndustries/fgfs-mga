@@ -41,6 +41,7 @@ def rasterise(tris, uvs, R):
     pos = np.zeros((R, R, 3), np.float32)
     nrm = np.zeros((R, R, 3), np.float32)
     tid = np.full((R, R), -1, np.int32)
+    shared = np.zeros((R, R), bool)      # two faces that point different ways share these texels
     px = uvs[:, :, 0] * R - 0.5
     py = (1.0 - uvs[:, :, 1]) * R - 0.5
     fn = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
@@ -67,10 +68,14 @@ def rasterise(tris, uvs, R):
             continue
         P = tris[t]
         p = a[..., None] * P[0] + b[..., None] * P[1] + c[..., None] * P[2]
+        had = tid[y0:y1 + 1, x0:x1 + 1] >= 0
+        clash = m & had & ((nrm[y0:y1 + 1, x0:x1 + 1] @ fn[t]) < 0.3)
+        shared[y0:y1 + 1, x0:x1 + 1] |= clash
         sub_pos = pos[y0:y1 + 1, x0:x1 + 1]
         sub_pos[m] = p[m]
         nrm[y0:y1 + 1, x0:x1 + 1][m] = fn[t]
         tid[y0:y1 + 1, x0:x1 + 1][m] = t
+    rasterise.shared = shared
     return pos, nrm, tid
 
 
@@ -300,7 +305,30 @@ def bake(spec, acdir, R, seed=7):
     soot = np.clip(soot, 0, 1) * cover
     grime = np.clip(grime, 0, 1) * cover
     chips = np.clip(chips, 0, 1) * cover
-    return dict(tris=tris, pos=pos, nrm=nrm, cover=cover, soot=soot, grime=grime, chips=chips, height=height * cover)
+    quiet = np.zeros((R, R), np.float32)
+    if spec.get("uv_guard"):
+        # Some stock models map the belly as a thin sliver of a side view, or let the top and bottom of a wing
+        # share one patch of texture. Wear baked at a 3D place smears along the sliver or shows on both sides,
+        # so it is left out there (the paint stays clean rather than wrong).
+        e1 = tris[:, 1] - tris[:, 0]; e2 = tris[:, 2] - tris[:, 0]
+        a3 = 0.5 * np.linalg.norm(np.cross(e1, e2), axis=1)
+        u1 = (uvs[:, 1] - uvs[:, 0]) * R; u2 = (uvs[:, 2] - uvs[:, 0]) * R
+        a2 = 0.5 * np.abs(u1[:, 0] * u2[:, 1] - u1[:, 1] * u2[:, 0])
+        dens = a2 / np.maximum(a3, 1e-9)
+        ok = a3 > 1e-6
+        ref = np.median(np.repeat(dens[ok], np.clip((a2[ok] / max(a2[ok].mean(), 1e-9)).astype(int) + 1, 1, 50)))
+        squeezed = np.zeros((R, R), bool)
+        squeezed[cover] = dens[tid[cover]] < spec.get("uv_guard_ratio", 0.2) * ref
+        q = (squeezed | rasterise.shared).astype(np.float32)
+        q = np.clip(box_blur(q, max(2, R // 512)) * 2.0, 0, 1) * cover
+        quiet = q
+        keep = 1.0 - q
+        # even dust is true of both sides, so some grime stays; soot, scuffs and chips are tied to one place
+        soot, grime, chips, height = soot * keep, grime * (keep + 0.4 * q), chips * keep, height * keep
+        print(f"  uv guard: {squeezed[cover].mean() * 100:.1f}% stretched, {rasterise.shared[cover].mean() * 100:.1f}% shared"
+              " texels kept clean", flush=True)
+    return dict(tris=tris, pos=pos, nrm=nrm, cover=cover, soot=soot, grime=grime, chips=chips, height=height * cover,
+                quiet=quiet)
 
 
 # ----------------------------------------------------------------------------- ambient occlusion
@@ -419,6 +447,8 @@ def main():
             ar = spec.get("ao_size", 1024)
             ao, aoc = bake_ao(b["tris"], b["pos"], b["nrm"], cov, min(512, ar))
             ao = smooth(0.08, 0.85, ao) * spec.get("ao_strength", 0.75)
+            stq = R // ao.shape[0]
+            ao = ao * (1.0 - b["quiet"][::stq, ::stq][:ao.shape[0], :ao.shape[1]])
             ao = dilate(ao, aoc, 8)
             ao = np.asarray(Image.fromarray((ao * 255).astype(np.uint8)).resize((ar, ar), Image.BICUBIC), np.uint8)
             z = np.zeros_like(ao)
@@ -432,9 +462,13 @@ def main():
                 own = np.asarray(own.resize((lr, lr), Image.LANCZOS), np.float32) / 255.0
                 ch = spec.get("light_keep_channel", 0)
                 lm[..., ch] = np.maximum(lm[..., ch], own[..., ch])
+            lm = lm * (1.0 - b["quiet"][::stp, ::stp])[..., None]
             lm = dilate(lm, cov[::stp, ::stp], 6)
             Image.fromarray((lm * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(a.out_dir, stem + "-light.png"), optimize=True)
 
+        if spec.get("normal_map", True) is False:
+            print(f"  no normal map for this atlas (spec normal_map false)", flush=True)
+            continue
         det = normal_from_height(b["height"], spec.get("bump", 1.2))
         if spec.get("base_normal"):
             bn = Image.open(os.path.join(a.aircraft_dir, spec["base_normal"])).convert("RGB")

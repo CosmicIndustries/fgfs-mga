@@ -37,7 +37,7 @@ empty placeholder in 2024.1). These are all the maps that shader reads, and what
 | Map | Slot | What is in it |
 |---|---|---|
 | Colour (albedo) | texture 0 | the livery's own paint (MGA N0MGA or any other), unchanged |
-| Normal + specular | texture 2, RGB + alpha | panel lines (the model's own normal map) plus scratch grooves, chip edges and dings; alpha = specular (dirty, sooty, scratched paint shines less) |
+| Normal + specular | texture 2, RGB + alpha | panel lines (the model's own normal map) plus scratch grooves, chip edges and dings; alpha = specular (dirty, sooty, scratched paint shines less) Not on the Seminole: its stock mesh gives the shader no usable tangents, so its scratches and chips are in the dirt masks only |
 | Light map (glow) | texture 3, four channels | glow on the skin around the beacon (R), red nav light (G), green nav light (B) and strobes (A), each switched by the light's own property; the PA28's own beacon glow kept; the R22 keeps its own |
 | Dirt + gloss | texture 4, RGB + alpha | soot, grime and bare metal/primer masks; alpha = reflection (gloss) map: clear-coat paint a little, chips more, dirty paint hardly at all |
 | Environment | texture 5 | the aircraft's own sky cube map |
@@ -85,3 +85,11 @@ Licence: GPL-2.0-or-later like the aircraft they go on (PA28: Josh Davidson / Oc
 Dreyer; R22: Syd Adams, Maik Justus, Heiko Schulz). The wear is generated from the models' geometry; no outside
 textures or photos are used. The R22 mask keeps the R22's own reflection map in its alpha channel; the PA28 normal
 map includes the PA28's own normal map.
+
+## Stretched and shared texture areas (`uv_guard`)
+
+Some stock models squeeze part of the skin (the Seminole's belly) into a thin sliver of texture, or let the top and
+bottom of a wing share one patch. Wear baked at one 3D place would smear along the sliver or show on both sides.
+With `"uv_guard": true` in a spec, the bake leaves those texels clean (soot, chips, scratch depth, occlusion and glow
+left out; 40% of the dust kept) and prints how much of the atlas that was.
+

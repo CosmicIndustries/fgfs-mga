@@ -337,7 +337,22 @@
         "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number; to compare, fly the same with --osm buildings",
         "No error popups"
       ],
-      "from": "OSM 3D (osm2city) round"
+            "from": "OSM 3D (osm2city) round"
+    },
+    {
+      "id": "fleet-detail-seminole",
+      "rev": 1,
+      "title": "Worn Seminole seen from below (fleet detail)",
+      "args": [
+        "seminole",
+        "--fps"
+      ],
+      "look": [
+        "Outside view (V), turn the view to look up at the belly and under the wings: grey shaded paint, not near-black",
+        "No dark smears along the belly and no dark patch under a wing; dust on the wings, soot behind the exhausts on top",
+        "No error popups"
+      ],
+      "from": "fleet detail (aircraft/fleet-detail)"
     }
   ]
 }
