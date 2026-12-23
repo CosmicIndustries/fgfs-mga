@@ -6,6 +6,8 @@
       "ac": "Models/SenecaII.ac",
       "atlas": "d-gear.png",
       "out": "SenecaII-fuselage",
+      "uv_guard": true,
+      "normal_map": false,
       "preview_base": "Models/Liveries/N301SE/d-gear.png",
       "oil": [
         {
@@ -215,6 +217,8 @@
       "ac": "Models/SenecaII.ac",
       "atlas": "WingProp.png",
       "out": "SenecaII-wings",
+      "uv_guard": true,
+      "normal_map": false,
       "preview_base": "Models/Liveries/N301SE/WingProp.png",
       "exhaust": [
         {
