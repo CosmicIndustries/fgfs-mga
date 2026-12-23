@@ -22,6 +22,11 @@ A tablet window with the pages a pilot keeps on an iPad, read from FlightGear's 
   and the landing gear's design sink rate (14 CFR 23.473(d) or 27.725), from `data/fleet-specs.xml`.
 - **FROM SIM** fills the boxes from the aircraft now (track or route leg, TAS, wind, OAT, altimeter, fuel flow,
   distance left on the route). Every box has steppers, so it works as a plain E6B on the ground too.
+  Before takeoff (from 1.1.1) the plane isn't moving, so its airspeed and fuel flow are 0: FROM SIM then puts the
+  book 75% cruise speed and fuel flow from `data/fleet-specs.xml` there (Warrior, Archer, Arrow, Seminole), and the
+  course from the flight plan's first leg, else the runway you started on, else the heading. A line at the
+  bottom says where each value came from; a box you change with the steppers says "set by hand". A plane with no
+  book cruise speed gets TAS 0 and "Set a true airspeed", not the crosswind warning.
 
 It only reads: it never changes the flight plan, the radios or the aircraft. Nothing is downloaded; charts and
 PDF documents are not in it yet. Inspired by what MSFS tablets such as Sky4Sim offer; no code or artwork from

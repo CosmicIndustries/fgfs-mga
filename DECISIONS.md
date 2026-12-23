@@ -3,6 +3,9 @@
 
 
 
+## 2026-12-23: the E6B's FROM SIM uses book cruise numbers until the plane is flying
+Before takeoff the sim's airspeed and fuel flow are 0 and a parked plane's track is noise, so they can't plan a flight. The book 75% cruise TAS and fuel flow are what a pilot puts in a paper E6B on the ground, so FROM SIM uses them (each with its source in the fleet table) until the wheels are off and TAS is at least 30 kt, then the sim's own numbers. The course comes from the flight plan, else the departure runway, never from the ground track. Planes with no published cruise figure get no invented one: TAS stays 0 and the page asks for it.
+
 ## 2026-12-23: lidar roofs from single returns only
 The Georgia 2017 survey leaves many tree tops unclassified, so "not ground, not vegetation" isn't enough to find a roof. A solid roof returns the laser pulse once, while a canopy splits it into several returns; on the real Eastman data the outlines that measured over 18 m almost all had few single returns and lots of vegetation. So roofs are single-return points, and an outline where they are too few is left to the next height source rather than guessed. Microsoft's image-based height has the same tree problem, so over 12 m on a house-size outline it is not used.
 

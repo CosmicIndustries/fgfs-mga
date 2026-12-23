@@ -220,23 +220,38 @@ var pageTimer = func(g) {
 
 var E6 = nil;          # the calculator's namespace (Nasal/e6b.nas), set in main
 var fleet = nil;       # this aircraft's entry in data/fleet-specs.xml, or nil
-var calc = {sub: 0, v: nil, reserve: 30};
+var calc = {sub: 0, v: nil, reserve: 30, src: nil};
 
 var vtrue = func {
     var t = getprop("/instrumentation/airspeed-indicator/true-speed-kt");
     if (t == nil) t = getprop("/fdm/jsbsim/velocities/vtrue-kts");
     return t;
 };
-# Every input from the sim as it is now.
+# The runway the flight started on, from the launch settings: {hdg (true), name} or nil.
+var startRunway = func {
+    var apt = getprop("/sim/presets/airport-id"); var rw = getprop("/sim/presets/runway");
+    if (apt == nil or apt == "" or rw == nil or rw == "") return nil;
+    var info = call(airportinfo, [apt], nil, nil, var err = []);
+    if (info == nil or !contains(info.runways, rw)) return nil;
+    return {hdg: info.runways[rw].heading, name: rw};
+};
+# The flight plan's current leg, or its first leg before takeoff: course in degrees true, or nil.
+var planCourse = func {
+    var fp = call(flightplan, [], nil, nil, var err = []);
+    if (fp == nil or fp.getPlanSize() < 2) return nil;
+    var i = fp.current;
+    if (i == nil or i < 1) i = 1;
+    if (i >= fp.getPlanSize()) return nil;
+    var wp = fp.getWP(i);
+    return (wp == nil) ? nil : wp.leg_bearing;
+};
+# Every input from the sim as it is now. Before takeoff the plane isn't moving, so its airspeed and fuel flow
+# are 0 and its "track" is noise: E6.chooseInputs puts the book cruise numbers and the flight plan or runway
+# course there instead, and calc.src says where each value came from.
 var calcFromSim = func {
     var vn = getprop("/velocities/speed-north-fps") or 0; var ve = getprop("/velocities/speed-east-fps") or 0;
+    var gs = math.sqrt(vn * vn + ve * ve) * 0.592484;
     var trk = math.mod(math.atan2(ve, vn) * 180 / math.pi + 360, 360);
-    var crs = trk;
-    var fp = call(flightplan, [], nil, nil, var err = []);
-    if (fp != nil and fp.getPlanSize() >= 2 and fp.current >= 1 and fp.current < fp.getPlanSize()) {
-        var wp = fp.getWP(fp.current);
-        if (wp != nil and wp.leg_bearing != nil) crs = wp.leg_bearing;
-    }
     var ff = 0;
     foreach (var e; props.globals.getNode("/engines", 1).getChildren("engine")) ff += (e.getValue("fuel-flow-gph") or 0);
     var pa = getprop("/instrumentation/altimeter/pressure-alt-ft");
@@ -249,11 +264,23 @@ var calcFromSim = func {
     var oat = getprop("/environment/temperature-degc"); if (oat == nil) oat = 15;
     var tas = vtrue();
     if (tas == nil) tas = E6.tasFromCas(cas, E6.densityAltitude(pa, oat).sigma) or 0;
+    var air = 1;
+    foreach (var gr; props.globals.getNode("/gear", 1).getChildren("gear"))
+        if (gr.getValue("wow")) air = 0;
+    var book = nil;
+    if (fleet != nil and fleet.getValue("cruise-ktas") != nil)
+        book = {ktas: fleet.getValue("cruise-ktas"), gph: fleet.getValue("cruise-gph"), power: fleet.getValue("cruise-power") or ""};
+    var rw = startRunway();
+    var hdg = getprop("/orientation/heading-deg") or 0;
+    var pick = E6.chooseInputs({airborne: air, tas: tas, gs: gs, track: trk, ffSim: ff, fpCourse: planCourse(),
+                                rwyHdg: rw == nil ? nil : rw.hdg, rwyName: rw == nil ? nil : rw.name, acHdg: hdg, book: book});
     var dist = getprop("/autopilot/route-manager/distance-remaining-nm") or 0;
-    calc.v = {crs: math.round(crs), tas: math.round(tas), wdir: math.round(getprop("/environment/wind-from-heading-deg") or 0),
+    calc.v = {crs: math.round(pick.crs), tas: math.round(pick.tas), wdir: math.round(getprop("/environment/wind-from-heading-deg") or 0),
               wspd: math.round(getprop("/environment/wind-speed-kt") or 0), dist: dist > 0.5 ? math.round(dist * 10) / 10 : 50,
-              ff: math.round(ff * 10) / 10, pa: math.round(pa / 10) * 10, oat: math.round(oat), cas: math.round(cas),
-              rwy: math.round(getprop("/orientation/heading-deg") or 0)};
+              ff: math.round(pick.ff * 10) / 10, pa: math.round(pa / 10) * 10, oat: math.round(oat), cas: math.round(cas),
+              rwy: math.round(rw != nil ? rw.hdg : hdg)};
+    calc.src = pick.src;
+    calc.src.dist = dist > 0.5 ? "flight plan" : "50 NM default, no plan";
 };
 var CALC_FIELDS = [
     # sub-page 0: wind and fuel
@@ -270,6 +297,7 @@ var stepCb = func(key, d, wrap) {
         if (wrap != nil) v = math.mod(v + wrap, wrap);
         elsif (v < 0) v = 0;
         calc.v[key] = math.round(v * 10) / 10;
+        if (calc.src != nil) calc.src[key] = "set by hand";
         show(page);
     };
 };
@@ -312,7 +340,8 @@ var pageCalc = func(g) {
     if (calc.sub == 0) {
         var w = E6.windTriangle(v.crs, v.tas, v.wdir, v.wspd);
         var y2 = 120;
-        if (w == nil) { text(g, 330, y2, 14, "The crosswind is stronger than", AMBER); text(g, 330, y2 + 20, 14, "your airspeed: no heading holds it.", AMBER); }
+        if (v.tas <= 0) { text(g, 330, y2, 14, "Set a true airspeed: this plane has no", AMBER); text(g, 330, y2 + 20, 14, "book cruise speed and isn't flying.", AMBER); }
+        elsif (w == nil) { text(g, 330, y2, 14, "The crosswind is stronger than", AMBER); text(g, 330, y2 + 20, 14, "your airspeed: no heading holds it.", AMBER); }
         else {
             row(g, y2, "Wind correction", sprintf("%+.0f deg %s", w.wca, w.wca >= 0 ? "R" : "L")); y2 += 24;
             row(g, y2, "Heading true / mag", sprintf("%03d / %03d", math.round(w.th), math.round(math.mod(w.th - vr + 360, 360)))); y2 += 24;
@@ -331,6 +360,9 @@ var pageCalc = func(g) {
                 row(g, y2, "Needed / on board", sprintf("%.1f / %.1f gal", tf.total, onb), tf.total > onb ? AMBER : GREEN); y2 += 24;
             }
         }
+        if (calc.src != nil)
+            text(g, 16, H - 30, 11, sprintf("TAS: %s; fuel: %s; course: %s; distance: %s; wind: sim now",
+                 calc.src.tas or "?", calc.src.ff or "?", calc.src.crs or "?", calc.src.dist or "?"), GREY);
         text(g, 16, H - 14, 11, "Reserve: 14 CFR 91.151 (30 min day, 45 min night; tap to switch). Magnetic uses the sim's variation here.", GREY);
     } else {
         var da = E6.densityAltitude(v.pa, v.oat);
@@ -371,6 +403,12 @@ var calcAircraft = func(g) {
         var m = mtow - wt;
         text(g, 16, y, 15, m >= 0 ? sprintf("%d lb under the maximum", m) : sprintf("%d lb OVER the maximum", -m), m >= 0 ? GREEN : AMBER, "left-baseline", FONT_B);
         y += 26;
+    }
+    var ck = fleet.getValue("cruise-ktas");
+    if (ck != nil) {
+        var cg = fleet.getValue("cruise-gph");
+        text(g, 16, y, 14, sprintf("Cruise, %s power (book)", fleet.getValue("cruise-power") or "?"), GREY);
+        text(g, 600, y, 15, cg == nil ? sprintf("%d KTAS", ck) : sprintf("%d KTAS, %.1f gph", ck, cg), WHITE, "right-baseline", MONO); y += 22;
     }
     var lim = fleet.getValue("limit-sink-fpm");
     if (lim != nil) {
@@ -459,7 +497,8 @@ var main = func(addon) {
     var wheels = maketimer(1.0, watchWheels);
     setlistener("/sim/signals/fdm-initialized", func(n) { if (n.getBoolValue()) wheels.start(); }, 1, 0);
     globals["mgaEfb"] = {toggle: toggle, open: open, close: close, show: show, next: next,
-                         calcSub: func(i) { calc.sub = i; show(6); }, calcValues: func { return calc.v; }};
+                         calcSub: func(i) { calc.sub = i; show(6); }, calcValues: func { return calc.v; },
+                         calcFromSim: func { calcFromSim(); show(6); }, calcSources: func { return calc.src; }};
     # Writing /sim/mga-efb/toggle from outside (instructor panel, httpd) works like Ctrl-E.
     setlistener(stateN.getNode("toggle", 1), func toggle(), 0, 1);
     note("ready (Ctrl-E)");
