@@ -268,6 +268,28 @@ def read_heights_csv(path, box):
     return out
 
 
+def read_tree_marks(path, box):
+    """Footprints the lidar saw covered by trees (lon, lat): no image-based height for them."""
+    w, s_, e, n = box
+    out = []
+    for line in open(path, encoding="utf-8"):
+        p = [x.strip() for x in line.split(",")]
+        if len(p) >= 3 and p[2] == "trees":
+            try:
+                lon, lat = float(p[0]), float(p[1])
+            except ValueError:
+                continue
+            if w <= lon <= e and s_ <= lat <= n:
+                out.append((lon, lat))
+    return out
+
+
+def plausible_estimate(est, area):
+    """Microsoft's height comes from imagery and picks up trees too: a house-size or small outline is
+    not 12 m tall in rural Georgia, nor a mid-size one 20 m (board, Dec 23: towers among the houses)."""
+    return not ((est > 12 and area < 1000) or (est > 20 and area < 2500))
+
+
 # ---------------------------------------------------------------- what OpenStreetMap already has
 class Occupied:
     """Ground already covered by an OpenStreetMap building, on a 2 m grid in lon/lat-anchored metres."""
@@ -308,6 +330,9 @@ def _open_text(path):
     return gzip.open(path, "rt") if path.endswith(".gz") else open(path)
 
 
+OSM_TALL = []        # (height m, lon, lat, kind) of OpenStreetMap's own buildings over 15 m, for the report
+
+
 def read_osm_buildings(occ, tiles):
     """OSM buildings in TerraSync's Buildings layer: BUILDING_LIST rows (exact boxes) and mesh models
     (.ac, .gltf, .glb: every face's extent). Returns how many we saw."""
@@ -342,6 +367,12 @@ def _osm_list(occ, path, alon, alat):
         if w <= 0:
             w = d = 12.0
         ae, an = y, -x
+        try:
+            hh = float(p[7]) + (float(p[8]) if len(p) > 8 else 0.0)
+        except ValueError:
+            hh = 0.0
+        if hh > 15:
+            OSM_TALL.append((hh,) + anchor.lonlat(ae, an) + ("list",))
         be, bn = math.sin(math.radians(r)), math.cos(math.radians(r))
         we, wn = math.sin(math.radians(r + 90)), math.cos(math.radians(r + 90))
         corners = []
@@ -422,6 +453,10 @@ def _osm_mesh(occ, path, lon, lat, hdg):
         e, n = y, -x                                    # model frame: x south, y east
         e, n = e * c + n * s, -e * s + n * c            # STG heading turns the model clockwise
         pts.append(occ.local.en(*anchor.lonlat(e, n)))
+    if verts:
+        zs = [v[2] for v in verts]
+        if max(zs) - min(zs) > 15:
+            OSM_TALL.append((max(zs) - min(zs), lon, lat, "model " + os.path.basename(path)))
     for f in faces:
         xs = [pts[i][0] for i in f if i < len(pts)]; ys = [pts[i][1] for i in f if i < len(pts)]
         if len(xs) >= 3 and (max(xs) - min(xs)) > 0.5 and (max(ys) - min(ys)) > 0.5:
@@ -577,6 +612,7 @@ def build(lat, lon, ring, footprints_path, dof_path, heights_paths, fg_root, sce
             heights += [(x, y, h, src, 2) for x, y, h, src in read_dof(dof_path, box)]
         if os.path.exists(LIDAR_CSV):                    # roof minus ground from USGS lidar, measured per building
             heights += [(x, y, h, src, 1) for x, y, h, src in read_heights_csv(LIDAR_CSV, box)]
+            heights += [(x, y, None, "lidar: trees", 1) for x, y in read_tree_marks(LIDAR_CSV, box)]
         for hp in heights_paths:                         # your own file (assessor stories) comes first
             heights += [(x, y, h, src, 0) for x, y, h, src in read_heights_csv(hp, box)]
         hidx = {}
@@ -618,16 +654,25 @@ def build(lat, lon, ring, footprints_path, dof_path, heights_paths, fg_root, sce
                 seed = int(hashlib.md5(("%.6f%.6f" % (cx, cy)).encode()).hexdigest()[:8], 16)
                 h, src = None, "default (no public height)"
                 best_rank = 9
+                under_trees = False
                 for key in [(int(cx * 1000) + dx, int(cy * 1000) + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]:
                     for hlon, hlat, hh, hs, rank in hidx.get(key, []):
-                        if rank < best_rank and point_in_poly(*local.en(hlon, hlat), en):
-                            h, src, best_rank = hh, hs, rank
-                if h is None and est is not None and not (area < 300 and est > 12):
-                    h, src = est, "Microsoft height estimate (aerial imagery)"   # a house-size outline over 12 m is a tree
+                        if point_in_poly(*local.en(hlon, hlat), en):
+                            if hh is None:
+                                under_trees = True
+                            elif rank < best_rank:
+                                h, src, best_rank = hh, hs, rank
+                if h is None and est is not None and not under_trees and plausible_estimate(est, area):
+                    h, src = est, "Microsoft height estimate (aerial imagery)"
+                if h is None and under_trees:
+                    src = "default (lidar: roof hidden by trees)"
                 if h is None:
                     kind, facade, pitch, shape, levels = default_shape(area, short_len, seed)
                 else:
                     kind, facade, pitch, shape, levels = shape_for_height(area, short_len, h, seed)
+                top = h if h is not None else facade + pitch
+                if top > 15:
+                    made.setdefault("tall", []).append([round(top, 1), round(cx, 5), round(cy, 5), src])
                 key = ("FAA DOF (measured)" if src.startswith("FAA DOF") else
                        LIDAR_SOURCE if src.startswith("USGS 3DEP lidar") else src)
                 made["height_sources"][key] = made["height_sources"].get(key, 0) + 1
@@ -1026,7 +1071,7 @@ def cmd_lidar(lat, lon, km, if_needed):
     if str((ept.get("srs") or {}).get("horizontal")) != "3857":
         say("lidar %s isn't in web mercator; skipping it" % name)
         return 3
-    stamp = "# around %.3f %.3f %.1f km depth %d %s v-%s single-return roofs" % (lat, lon, km, LIDAR_DEPTH, name, version)
+    stamp = "# around %.3f %.3f %.1f km depth %d %s v-%s single-return roofs, tree marks" % (lat, lon, km, LIDAR_DEPTH, name, version)
     if if_needed and os.path.exists(LIDAR_CSV):
         with open(LIDAR_CSV) as f:
             first = f.readline().strip()
@@ -1146,6 +1191,8 @@ def cmd_lidar(lat, lon, km, if_needed):
         above = ins & ~np.isin(C, (2, 7, 9, 18))       # something stands there (roof or tree), not open ground
         if above.sum() >= 6 and roof.sum() < max(6, 0.2 * ins.sum()):
             trees += 1                                  # roof hidden by trees, or not a solid roof
+            if point_in_poly(*merc(cx, cy), m):         # noted, so the build won't take an image-based height either
+                out.append("%.7f,%.7f,trees,USGS 3DEP lidar %s: roof hidden by trees" % (cx, cy, name))
             continue
         if roof.sum() < 6:
             few += 1
@@ -1173,7 +1220,7 @@ def cmd_lidar(lat, lon, km, if_needed):
         if d.startswith("v-") and d != "v-" + version and not failed:
             shutil.rmtree(os.path.join(proot, d), ignore_errors=True)
     say("lidar heights for %d of %d footprints (%d not standing in the lidar, %d roofs hidden by trees, %d without enough points%s)"
-        % (len(out), len(fps), low, trees, few, ", %d tiles missing" % len(failed) if failed else ""))
+        % (len(out) - sum(1 for o in out if ",trees," in o), len(fps), low, trees, few, ", %d tiles missing" % len(failed) if failed else ""))
     return 0
 
 
@@ -1285,6 +1332,15 @@ def main(argv):
     say("added %d buildings in %s; left out %d that OpenStreetMap already has (%d OSM buildings seen), %d too small"
         % (made["buildings"], ", ".join(made["tiles"]) or "no tile", made["skipped_osm"], made["osm_seen"], made["skipped_small"]))
     say("heights: " + ", ".join("%s %d" % kv for kv in sorted(made["height_sources"].items())))
+    tall = sorted(made.get("tall", []), reverse=True)
+    say("ours over 15 m: %d%s" % (len(tall), "; tallest " + "; ".join("%.0f m at %.4f %.4f (%s)" % (t[0], t[2], t[1], t[3]) for t in tall[:3]) if tall else ""))
+    c = Local(lon, lat)
+    near = sorted([t for t in OSM_TALL if sum(v * v for v in c.en(t[1], t[2])) <= (km * 1000) ** 2], reverse=True)
+    made["osm_tall"] = [[round(t[0], 1), round(t[1], 5), round(t[2], 5), t[3]] for t in near[:20]]
+    say("OpenStreetMap's own buildings over 15 m within %.0f km: %d%s" % (km, len(near), "; tallest " + "; ".join(
+        "%.0f m at %.4f %.4f (%s)" % (t[0], t[2], t[1], t[3]) for t in near[:3]) if near else ""))
+    with open(os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json"), "w") as f:
+        json.dump(made, f, indent=1)
     return 0
 
 

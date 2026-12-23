@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before tree marks and the tall-building report (fgfs-mga 1.10.4) | `b863b46` | `main` that used Microsoft's estimate under trees |
 | Before single-return lidar roofs (fgfs-mga 1.10.3) | `5e5e100` | `main` that read pine tops as roofs |
 | Before Red Griffin's aircraft type per fleet plane (fgfs-mga 1.10.2) | `29a3735` | `main`; Red Griffin's type can then be set by hand in its Settings |
 | Before the 15 km building area and FAA zip fix (fgfs-mga 1.10.1) | `9e61ba8` | `main` that built the whole 3 x 3 degrees and lost the FAA file |
