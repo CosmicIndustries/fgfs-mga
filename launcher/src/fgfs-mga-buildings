@@ -622,8 +622,8 @@ def build(lat, lon, ring, footprints_path, dof_path, heights_paths, fg_root, sce
                     for hlon, hlat, hh, hs, rank in hidx.get(key, []):
                         if rank < best_rank and point_in_poly(*local.en(hlon, hlat), en):
                             h, src, best_rank = hh, hs, rank
-                if h is None and est is not None:
-                    h, src = est, "Microsoft height estimate (aerial imagery)"
+                if h is None and est is not None and not (area < 300 and est > 12):
+                    h, src = est, "Microsoft height estimate (aerial imagery)"   # a house-size outline over 12 m is a tree
                 if h is None:
                     kind, facade, pitch, shape, levels = default_shape(area, short_len, seed)
                 else:
@@ -1026,7 +1026,7 @@ def cmd_lidar(lat, lon, km, if_needed):
     if str((ept.get("srs") or {}).get("horizontal")) != "3857":
         say("lidar %s isn't in web mercator; skipping it" % name)
         return 3
-    stamp = "# around %.3f %.3f %.1f km depth %d %s v-%s" % (lat, lon, km, LIDAR_DEPTH, name, version)
+    stamp = "# around %.3f %.3f %.1f km depth %d %s v-%s single-return roofs" % (lat, lon, km, LIDAR_DEPTH, name, version)
     if if_needed and os.path.exists(LIDAR_CSV):
         with open(LIDAR_CSV) as f:
             first = f.readline().strip()
@@ -1119,14 +1119,15 @@ def cmd_lidar(lat, lon, km, if_needed):
             failed.append(k)
             continue
         x = np.asarray(las.x); y = np.asarray(las.y); z = np.asarray(las.z); c = np.asarray(las.classification)
+        nr = np.asarray(las.number_of_returns)
         ci = ((x - bx0) / width * cells).astype(np.int64); cj = ((y - by0) / width * cells).astype(np.int64)
         code = ci * (cells + 1) + cj
         for (i, j) in {(int(a), int(b)) for a, b in zip(*np.unique(np.stack([ci, cj]), axis=1))} & want:
             m = code == i * (cells + 1) + j
-            per.setdefault((i, j), []).append((x[m], y[m], z[m], c[m]))
+            per.setdefault((i, j), []).append((x[m], y[m], z[m], c[m], nr[m]))
     for key, parts in per.items():
-        per[key] = tuple(np.concatenate([p[n] for p in parts]) for n in range(4))
-    out, low, few = [], 0, 0
+        per[key] = tuple(np.concatenate([p[n] for p in parts]) for n in range(5))
+    out, low, few, trees = [], 0, 0, 0
     for ring, (cx, cy), m in fps:
         xs = [p[0] for p in m]; ys = [p[1] for p in m]
         c0 = cell(min(xs) - pad, min(ys) - pad); c1 = cell(max(xs) + pad, max(ys) + pad)
@@ -1134,12 +1135,18 @@ def cmd_lidar(lat, lon, km, if_needed):
         if not parts:
             few += 1
             continue
-        X, Y, Z, C = (np.concatenate([p[n] for p in parts]) for n in range(4))
+        X, Y, Z, C, NR = (np.concatenate([p[n] for p in parts]) for n in range(5))
         near = (X >= min(xs) - pad) & (X <= max(xs) + pad) & (Y >= min(ys) - pad) & (Y <= max(ys) + pad)
-        X, Y, Z, C = X[near], Y[near], Z[near], C[near]
+        X, Y, Z, C, NR = X[near], Y[near], Z[near], C[near], NR[near]
         ins = _in_poly_np(np, X, Y, m)
-        roof = ins & ~np.isin(C, NOT_ROOF)
+        # A roof sends the pulse back once; a tree top over the house splits it into several returns.
+        # Board, Dec 23: taking every point not marked ground or tree made pine tops into 6 to 8 storey towers.
+        roof = ins & ~np.isin(C, NOT_ROOF) & (NR <= 1)
         gnd = (C == 2) & ~ins
+        above = ins & ~np.isin(C, (2, 7, 9, 18))       # something stands there (roof or tree), not open ground
+        if above.sum() >= 6 and roof.sum() < max(6, 0.2 * ins.sum()):
+            trees += 1                                  # roof hidden by trees, or not a solid roof
+            continue
         if roof.sum() < 6:
             few += 1
             continue
@@ -1165,8 +1172,8 @@ def cmd_lidar(lat, lon, km, if_needed):
     for d in os.listdir(proot):                         # tiles of an older version of this survey
         if d.startswith("v-") and d != "v-" + version and not failed:
             shutil.rmtree(os.path.join(proot, d), ignore_errors=True)
-    say("lidar heights for %d of %d footprints (%d not standing in the lidar, %d without enough points%s)"
-        % (len(out), len(fps), low, few, ", %d tiles missing" % len(failed) if failed else ""))
+    say("lidar heights for %d of %d footprints (%d not standing in the lidar, %d roofs hidden by trees, %d without enough points%s)"
+        % (len(out), len(fps), low, trees, few, ", %d tiles missing" % len(failed) if failed else ""))
     return 0
 
 
