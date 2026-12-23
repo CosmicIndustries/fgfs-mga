@@ -2,6 +2,15 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (career mode: Bigfoot never showed on the board check)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `e5c4198` (`main`).
+- User's board results (Dec 18, Dec 23 at `6bc1b8d` and `e058aab`): career worked, "i didnt see bigfoot". Three causes, all fixed in `mga-career` 0.1.1:
+  1. `--bigfoot` never started a hunt: FlightGear 2024.1's add-on loader replaces `settimer()` in `addon-main.nas` with a no-op ("Unsupported settimer() call ... Use maketimer() instead" in the log), so the delayed start never ran. Now a one-shot `maketimer`; `career.nas` uses the same (`later()`) for placing buildings.
+  2. Started from the menu, he is 4 to 12 nm away, which a no-flying check can't see. New `/sim/mga-career/bigfoot/close` (with `close-m`, default 45, and `close-deg`, default 8): he stands on the ground in front of you; the board check uses it (`career-bigfoot` rev 2).
+  3. A first try at 80 m, 20 deg right, was hidden behind the Warrior's compass in a drawn bench screenshot; 45 m at 8 deg is in plain sight (screenshot of the drawn sim checked).
+- Real hunts: a spotter (the farmer who called it in) gives his clock position and distance every 30 s once you're within 1.5 nm and below 2,000 ft AGL (`spotter-*` in `career-rates.xml`, defaults kept for older copies). He no longer runs while standing for the close sighting. A photo counts as blocked only when the ground hides his head, so a hump in the ground between doesn't spoil a ramp shot.
+- Tests: `career-core-test.nas` 67 checks (clock positions, spoken distances added); bench flight now starts with the close sighting (45 m, clear photo looking ahead, dead centre) and checks the spotter call on downwind; all PASS. Drawn bench run through `fgfs-mga warrior --career --bigfoot -- --prop:/sim/mga-career/bigfoot/close=true`: the hunt started on its own and he was visible from the cockpit.
+
 ## 2026-12-23 (fleet detail: every map type the shader takes)
 - **Why:** the user asked "add all map types" on the fleet detail work.
 - **Before:** rollback point `e058aab` (`main`). The fleet already had normal + specular (texture 2) and dirt masks (texture 4 RGB).

@@ -28,11 +28,13 @@ var main = func(addon) {
         if (size(e)) logprint(LOG_ALERT, "mga-career: ", e[0], " at ", e[1] or "?", ":", e[2] or "?");
         return r;
     };
-    var auto = func { if (getprop("/sim/mga-career/bigfoot/autostart")) m.act(m.start); };
-    if (getprop("/sim/signals/fdm-initialized")) settimer(auto, 5);
+    # FlightGear 2024's add-on loader turns settimer() in this file into a no-op, so a one-shot maketimer
+    var autoTimer = maketimer(5, func { if (getprop("/sim/mga-career/bigfoot/autostart")) m.act(m.start); });
+    autoTimer.singleShot = 1;
+    if (getprop("/sim/signals/fdm-initialized")) autoTimer.start();
     else {
         var l = setlistener("/sim/signals/fdm-initialized", func(n) {
-            if (n.getBoolValue()) { removelistener(l); settimer(auto, 5); }
+            if (n.getBoolValue()) { removelistener(l); autoTimer.start(); }
         }, 0, 0);
     }
 };

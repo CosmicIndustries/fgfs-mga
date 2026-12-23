@@ -1,6 +1,6 @@
 # System state
 
-_Last updated 2026-12-23 (fleet detail map types: occlusion, gloss and glow maps)._
+_Last updated 2026-12-23 (mga-career 0.1.1: Bigfoot shows on the board check)._
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `c7ea0cb` (cloud test bench). Earlier: `82f0353` (launcher round), `20e08ae` (docs files), `603ec5f` (2026-12-13).
@@ -20,7 +20,7 @@ _Last updated 2026-12-23 (fleet detail map types: occlusion, gloss and glow maps
 ## Open work
 - Wildlife (2026-12-18): `mga-wildlife` 1.0.0, loaded by default: house sparrows, midge swarms and hawker dragonflies at real habitat densities, windshield splats, strike record under `/sim/mga-wildlife/strike` for package 15. Board step: Update in the Board window, then the `wildlife` check (noon, fly low over Eastman, watch the frame rate). Not yet on the board.
 - Board checks at `d120117`: 9 of 11 pass; Cabri hover and night sky reworked again on 2026-12-18 (fly both after the next Board update, from a freshly opened Board window).
-- Career mode (2026-12-18): `mga-career` 0.1.0 (ledger, Hobbs rental, hangar and house, Bigfoot photo hunt). Board step: Update in the Board window, then the `career-bigfoot` check. Next in package 8: dogfights (biplanes, everyone parachutes) and competitions.
+- Career mode (2026-12-18): `mga-career` 0.1.0 (ledger, Hobbs rental, hangar and house, Bigfoot photo hunt). Board step: Update in the Board window, then the `career-bigfoot` check (rev 2: he stands 150 ft ahead; 0.1.0's `--bigfoot` never started a hunt). Next in package 8: dogfights (biplanes, everyone parachutes) and competitions.
 - Scenery round (2026-12-17): KEZM ground network, ramp spots and tower/ground frequencies in `world/airports`, installed to `~/.fgfs/fgfs-mga-scenery`; `fgfs-mga --ramp`. Board step: Update in the Board window, then the `kezm-ramp` check (rev 2 since 2026-12-23: fgfs-mga 1.7.1 puts the own airport data first even when the config sets `FG_SCENERY_DIRS`; that config skip was why the board started on the runway). Forest canopy tools on draft PR #16 (bench loads them; not yet seen drawn). World streaming beyond FlightGear's own tiles not started.
 - Board checks of 2026-12-17 (first results, `dba2c47`): 6 pass (Warrior lesson, Seminole NXi, Zlin, 182S, Arrow horn, 4x AA frame rate). Reworked after the user's results: Cabri hover (helper flies it), night sky (evening, tips), R22 lesson (opens only), Macon ILS (radios set); fly those four again after the next Board update. The Archer G1000 went dark after the 1.6.0 Board update (missing `GenericEISPublisher-PA28.nas`); the next Board update copies the folder.
 - Fleet round 4 (PR #22, merged 2026-12-17): board 2-minute checks still to do: `bash aircraft/cabri-g2/install-cabri.sh` then `fgfs-mga cabri` (hover with right pedal, rotor near 530 rpm); `bash aircraft/liveries/install-mga-liveries.sh` then `fgfs-mga zlin` and `fgfs-mga c182`; frame rate of balanced with 4x anti-aliasing at KEZM in daylight.
