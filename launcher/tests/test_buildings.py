@@ -3,7 +3,7 @@
 TerraSync (list row and mesh), an FAA obstacle record and a heights file; a stand-in fgelev answers 25 m.
 Checks the overlap rule, the height order (file, FAA, default), the FlightGear files, and that a second
 build replaces only its own files."""
-import importlib.util, json, math, os, subprocess, sys, tempfile
+import gzip, http.server, importlib.util, json, math, os, subprocess, sys, tempfile, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL = os.path.join(HERE, "..", "src", "fgfs-mga-buildings")
@@ -82,11 +82,13 @@ def main():
         feats.append(house(m, loc, osm_e, osm_n, 14, 10, 0))         # OpenStreetMap has it (list row)
         mesh_e, mesh_n = e0 + 900, n0
         feats.append(house(m, loc, mesh_e, mesh_n, 40, 30, 0))       # OpenStreetMap has it (mesh)
-        fp = os.path.join(t, "fp.geojsonl")
-        with open(fp, "w") as f:
-            for ring in feats:
-                f.write(json.dumps({"type": "Feature", "properties": {},
-                                    "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in ring]]}}) + ",\n")
+        est_ring = house(m, loc, e0 + 1000, n0, 25, 18, 0)              # Microsoft estimates 7.5 m
+        fp = os.path.join(t, "footprints")                               # Microsoft's layout: .csv.gz, one feature a line
+        os.makedirs(fp)
+        with gzip.open(os.path.join(fp, "032003223-part-0.csv.gz"), "wt") as f:
+            for ring in feats + [est_ring]:
+                f.write(json.dumps({"type": "Feature", "properties": {"height": 7.5 if ring is est_ring else -1.0, "confidence": 0.9},
+                                    "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in ring]]}}) + "\n")
         faa_lon, faa_lat = loc.lonlat(e0 + 500, n0)
         dof = os.path.join(t, "13-GA.Dat")
         with open(dof, "w") as f:
@@ -121,12 +123,13 @@ def main():
         p = subprocess.run(cmd, env=env, capture_output=True, text=True)
         check(p.returncode == 0, "build runs" + ("" if p.returncode == 0 else ": " + p.stdout + p.stderr))
         stats = json.load(open(os.path.join(out, "Buildings", "fgfs-mga-buildings.json")))
-        check(stats["buildings"] == 42, "42 buildings added (40 houses, FAA one, heights-file one): %d" % stats["buildings"])
+        check(stats["buildings"] == 43, "43 buildings added (40 houses, FAA one, heights-file one, Microsoft-estimate one): %d" % stats["buildings"])
         check(stats["skipped_osm"] == 2, "2 left out that OpenStreetMap has (list row and mesh): %d" % stats["skipped_osm"])
         check(stats["skipped_small"] == 1, "1 too small left out")
         hs = stats["height_sources"]
         check(hs.get("FAA DOF (measured)") == 1 and hs.get("Dodge County assessor (3 stories)") == 1
-              and hs.get("default (no public height)") == 40, "height sources: FAA 1, assessor 1, default 40 (%s)" % hs)
+              and hs.get("Microsoft height estimate (aerial imagery)") == 1
+              and hs.get("default (no public height)") == 40, "height sources: FAA 1, assessor 1, Microsoft 1, default 40 (%s)" % hs)
         d = os.path.join(out, "Buildings", "w090n30", "w084n32")
         stg = open(os.path.join(d, "%d.stg" % b.index)).read()
         check("BUILDING_LIST mga-footprints-%d.txt OSMBuildings %.6f %.6f 0.00" % (b.index, alon, alat) in stg, "STG names the list, inside its own tile")
@@ -143,6 +146,45 @@ def main():
         check(p.returncode == 0 and "nothing to do" in p.stdout, "--if-needed: an unchanged build is skipped")
         p = subprocess.run([sys.executable, TOOL, "build", "32.2", "-83.18", "9"], env=env, capture_output=True, text=True)
         check(p.returncode == 2, "RING over 3 refused")
+
+        # ---- downloads: a stand-in of Microsoft's two hosts and the FAA, served locally
+        srv = os.path.join(t, "srv"); os.makedirs(os.path.join(srv, "new", "UnitedStates"))
+        qk = m.quadkey(lon0, lat0)
+        gz = os.path.join(srv, "new", "UnitedStates", "part-1.csv.gz")
+        with gzip.open(gz, "wt") as f:
+            f.write(json.dumps({"type": "Feature", "properties": {"height": -1},
+                                "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in feats[0]]]}}) + "\n")
+        h = http.server.SimpleHTTPRequestHandler
+        class H(h):
+            def log_message(self, *a): pass
+            def do_GET(self):
+                if self.path.startswith("/gone/"):
+                    self.send_error(409, "Public access is not permitted on this storage account.")
+                    return
+                return h.do_GET(self)
+        httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), lambda *a, **k: H(*a, directory=srv, **k))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base = "http://127.0.0.1:%d/" % httpd.server_port
+        open(os.path.join(srv, "new", "dataset-links.csv"), "w").write(
+            "Location,QuadKey,Url,Size,UploadDate\nUnitedStates,%s,%snew/UnitedStates/part-1.csv.gz,1KB,2026-08-13\n"
+            "Canada,%s,%sgone/x.csv.gz,1KB,2026-08-13\n" % (qk.lstrip("0"), base, qk, base))
+        env2 = dict(env, FGFS_MGA_BUILDINGS_CACHE=os.path.join(t, "cache2"),
+                    FGFS_MGA_FOOTPRINTS_INDEX=base + "gone/dataset-links.csv " + base + "new/dataset-links.csv",
+                    FGFS_MGA_DOF_URL=base + "gone/DOF.ZIP")
+        # the first index refuses (409, like the old Georgia link) at once, then the stand-in current one
+        mod = TOOL
+        t0 = time.time()
+        p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"], env=env2, capture_output=True, text=True)
+        took = time.time() - t0
+        got = os.listdir(os.path.join(t, "cache2", "footprints")) if os.path.isdir(os.path.join(t, "cache2", "footprints")) else []
+        check(p.returncode == 0 and len(got) == 1, "fetch: refused index skipped, footprints for the map square downloaded (%s)" % (p.stdout[-300:] if p.returncode else got))
+        check("trying again" not in p.stdout and took < 20, "fetch: HTTP 409 stops at once, no retry loop (%.1f s)" % took)
+        check("FAA obstacle file not downloaded" in p.stdout, "fetch: FAA refusal is reported and the build goes on without it")
+        env3 = dict(env2, FGFS_MGA_BUILDINGS_CACHE=os.path.join(t, "cache3"))
+        p = subprocess.run([sys.executable, mod, "fetch", str(lat0), str(lon0), "0"],
+                           env=dict(env3, FGFS_MGA_FOOTPRINTS_LOCATION="Nowhere"), capture_output=True, text=True)
+        check(p.returncode == 3 and "has no Nowhere footprints" in p.stdout, "fetch: nothing to download is a clear failure (exit 3)")
+        httpd.shutdown()
     print("ALL PASSED" if not fails else "%d FAILED" % fails)
     return 1 if fails else 0
 

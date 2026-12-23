@@ -92,8 +92,9 @@
 #                           (single mapped trees). LAYERS = all, or a list like buildings,roads. Default:
 #                           buildings in fast, all in the other presets. TerraSync fetches them as you fly.
 #       --buildings         after --osm-download, add real buildings OpenStreetMap doesn't have yet: Microsoft's
-#                           US building footprints (ODbL), heights from public records (FAA obstacle file),
-#                           on FlightGear's own ground (fgfs-mga-buildings; first time downloads ~300 MB)
+#                           Global ML Building Footprints (CDLA Permissive 2.0), heights from public records
+#                           (FAA obstacle file) or Microsoft's estimate, on FlightGear's own ground
+#                           (fgfs-mga-buildings; the first time downloads the map squares around you)
 #       --osm-download      first fetch the OSM 3D scenery for the tiles around the airport (OSM_RING tiles
 #                           each way; 1 = the 9 tiles around KEZM: Eastman, Cochran, Macon, Dublin, McRae)
 #       --aa N              anti-aliasing: 0 (off), 2, 4 or 8 samples (default: the preset's; balanced/training/high 4)
@@ -109,7 +110,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.9.0"
+VERSION="1.9.1"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1443,8 +1444,8 @@ buildings_fill() {
   [[ -n "${OSM_LAT:-}" ]] || { warn "--buildings: no position; skipped"; return 0; }
   fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
   if (( DRY )); then say "would then add buildings: python3 $tool build $OSM_LAT $OSM_LON $OSM_RING --if-needed"; return 0; fi
-  [[ -f "$HOME/.cache/fgfs-mga/buildings/Georgia.geojson.zip" ]] || python3 "$tool" fetch \
-    || { warn "--buildings: download failed; flying without the extra buildings"; return 0; }
+  python3 "$tool" fetch "$OSM_LAT" "$OSM_LON" "$OSM_RING" \
+    || { warn "--buildings: the building download didn't work (see above); flying with the OpenStreetMap buildings only"; return 0; }
   python3 "$tool" build "$OSM_LAT" "$OSM_LON" "$OSM_RING" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
     || warn "--buildings: build failed (see above); flying without the extra buildings"
 }
