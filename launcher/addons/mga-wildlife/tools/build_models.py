@@ -35,7 +35,7 @@ SRC = REPO / "aircraft" / "wildlife" / "models"
 OUT = ADDON / "Models"
 
 SLOTS = {"sparrow": 48, "dragonfly": 8, "swarm": 10}
-RANGE_M = {"sparrow": 900, "dragonfly": 120, "swarm": 60}   # sparrow: drawn as a dot out to 900 m (eye-scale)
+RANGE_M = {"sparrow": 550, "dragonfly": 120, "swarm": 60}   # sparrow: a dot out to about where the eye loses it (eye-scale)
 SPARROW_X = 0.62
 SPARROW_BODY_YZ = 0.7
 SPARROW_KEEP_YZ = ("SparrowWing", "SparrowPrimary", "TailFeather")

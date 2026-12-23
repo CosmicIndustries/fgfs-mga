@@ -272,7 +272,7 @@
     },
     {
       "id": "wildlife",
-      "rev": 3,
+      "rev": 4,
       "title": "Birds where they live",
       "args": [
         "warrior",
@@ -280,10 +280,10 @@
         "--timeofday=noon"
       ],
       "look": [
-        "World > Wildlife settings (under the Wildlife heading) opens the window: sliders, Small birds flying near you, and the air temperature, wind and weather (live or set) the animals go by",
-        "From the cockpit on the runway: small dark dots of birds moving low over the grass, a few hundred metres out (from the outside view they show as dots too)",
-        "Fly low over Eastman, then over the pines: birds over both, above the treetops in the pines",
-        "Midge swarms: none below about 6 C or in a breeze over about 3 m/s; on a mild, calm December noon one now and then is real (winter midges). Note the temperature the window shows",
+        "World > Wildlife settings (under the Wildlife heading) opens the window: Small birds flying near you, Nearest small bird (distance and which way), and the temperature, wind and weather the animals go by",
+        "Press Test flock 50 m ahead: from the cockpit, 8 small brown birds flying across in front of the plane, a few metres up (this is the check that the birds draw at all)",
+        "Then look where Nearest small bird points: at 300 m or more a bird is a small dark dot at most, easy to miss, as in real life",
+        "Midge swarms: none below about 6 C or in a breeze over about 3 m/s; on a mild, calm December noon one now and then is real (winter midges)",
         "Frame rate about the same as in the frame-rate check"
       ],
       "from": "wildlife add-on",

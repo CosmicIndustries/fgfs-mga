@@ -2,6 +2,17 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (wildlife: find the birds, mga-wildlife 1.2.1)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `0453d93` (`main`). Branch `wildlife-r3`.
+- Board run at aef9eb9 (KEZM runway 20, noon): window showed 34 small birds, 0 midges, 18 C, wind 3.6 m/s, weather "live asked for, no report"; no bird seen in two outside views (zoomed: no dots over the grass).
+- Bench drew the scene for the first time (software graphics, `GALLIUM_DRIVER=softpipe`; the faster llvmpipe now stops with "Illegal instruction" on the bench's new machine): from the Warrior's cockpit a test flock shows as black dots against the sky. So the birds draw; over grass from above, a dot a few hundred metres off is lost against the ground, as in real life.
+- Wildlife window: "Nearest small bird" (distance, which way, above or below) and a "Test flock 50 m ahead" button (8 birds placed once in front, for checking they draw; not part of the real population).
+- Eye-scale tuned to the eye: drawn to 550 m (was 900 m), at most 4 times real size (was 6); past about 500 m a 15 cm bird is under about 1 minute of arc.
+- Board check `wildlife` rev 3 -> 4: test flock first, then the nearest bird.
+- Slow frames: a frame that holds several 0.1 s steps now gives each step the aircraft where it was at that step, so hits with swarms and birds are checked along the whole path flown in the frame (before, only its last 0.1 s, repeated). Found on the bench at 1 frame a second, where no splats landed; with the fix 2 landed.
+- Tests: contract 13 OK, Nasal kernel all passed, board tool 56 passed; bench pattern `wl20` at 1 frame a second (software graphics): add-on loaded, 48 birds at most, no speed/acceleration/ground faults, no Nasal errors, 2 splats; the placed test swarm was missed because the bench autopilot drifted 11 m beside it on the takeoff roll at that frame rate (logged), not an add-on fault.
+- Seen, not changed here: FlightGear on the board asks for live weather but gets no report (its METAR source), so it flies set weather; the launcher owns that.
+
 ## 2026-12-23 (Bigfoot beside the runway, brown instead of black, mga-career 0.1.2)
 - **Why:** board run of `career-bigfoot` rev 2 (Dec 23): the hunt started and the photo paid $1,500, but Bigfoot showed as a flat black shape and stood on runway 20's numbers while the tip said he was on the ground.
 - **Cause:** the fur colours (dark brown, about 0.25) went black when backlit under ALS. The close sighting picked a spot a fixed 45 m ahead and 8 deg right with no look at the ground, so on a runway it landed on the pavement. A ground-material test alone can't fix it: at PHNL the whole airport surface reads as paved.
