@@ -14,8 +14,13 @@ spec = importlib.util.spec_from_loader("board", loader); board = importlib.util.
 
 app, w, QtWidgets, QtCore = board.window()
 checks = board.load_checks(str(REPO))
-assert w.rows.count() == len(checks) + 1, w.rows.count()           # one card per check + stretch
-assert "0 of %d done" % len(checks) in w.head.text()
+bd = board.load_board(str(REPO))
+def hidden(): return sum(1 for c in checks if board.standing(str(REPO), board.load_state(), c, bd.get("confirmed"))[0] == "passed")
+h0 = hidden()
+assert w.rows.count() == len(checks) - h0 + 1, (w.rows.count(), h0)    # a card per check still to fly + stretch
+assert (not h0) or ("%d passed and hidden" % h0) in w.head.text(), w.head.text()
+w.show_all.setChecked(True); assert w.rows.count() == len(checks) + 1, w.rows.count()   # "Show passed checks too"
+w.show_all.setChecked(False); assert w.rows.count() == len(checks) - h0 + 1
 QtWidgets.QMessageBox.question = staticmethod(lambda *a, **k: QtWidgets.QMessageBox.Yes)
 w.fly(checks[0])
 loop = QtCore.QEventLoop(); QtCore.QTimer.singleShot(5000, loop.quit)
@@ -26,10 +31,10 @@ st = json.load(open(tmp + "/share/board-checks-state.json"))
 assert st["warrior-lesson"]["result"] == "pass", st
 QtWidgets.QInputDialog.getText = staticmethod(lambda *a, **k: ("strip blank", True))
 w.mark(checks[1], "problem")
-assert "1 of" not in w.head.text() and "2 of %d done" % len(checks) in w.head.text(), w.head.text()
+assert w.rows.count() == len(checks) - hidden() + 1 and board.standing(str(REPO), board.load_state(), checks[1], bd.get("confirmed"))[0] == "problem"
 w.copy_report()
 clip = QtWidgets.QApplication.clipboard().text()
-assert "Warrior pattern lesson: pass" in clip and "problem (strip blank)" in clip, clip
+assert "Still passed, nothing they cover changed" in clip and "Warrior pattern lesson" in clip and "problem (strip blank)" in clip, clip
 # the Cabri check's helper starts beside the sim, through the board copy's own tool (not this window's code)
 QtWidgets.QMessageBox.question = staticmethod(lambda *a, **k: QtWidgets.QMessageBox.Cancel)
 w.log.clear()
@@ -38,4 +43,4 @@ loop = QtCore.QEventLoop(); QtCore.QTimer.singleShot(8000, loop.quit)
 w.proc.finished.connect(lambda *a: QtCore.QTimer.singleShot(50, loop.quit)); loop.exec() if hasattr(loop, "exec") else loop.exec_()
 app.processEvents()
 assert "hover_check.py 5502 1543 cw" in w.log.toPlainText() and "stand-in fgfs-mga cabri" in w.log.toPlainText(), w.log.toPlainText()
-print("Board window: 7 checks passed")
+print("Board window: 9 checks passed")
