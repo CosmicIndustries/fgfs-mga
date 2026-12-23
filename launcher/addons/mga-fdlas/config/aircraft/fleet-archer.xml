@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FDLAS aircraft profile: Piper PA-28-181 Archer (MGA). Written by launcher/fleet-specs/make_fleet_files.py from
+     fleet-specs.json; do not edit by hand. The detection settings only decide where an event starts
+     and ends. The reference limit is the type's landing-gear design sink rate (14 CFR 23.473(d)
+     or 27.725), shown beside your landing. GPL-2.0-or-later. -->
+<PropertyList>
+    <name type="string">Piper PA-28-181 Archer (MGA)</name>
+    <match type="string">PA28-181</match>
+    <match type="string">pa28-181</match>
+    <gear><index type="int">0</index><role type="string">nose</role><column type="string">wow_0</column></gear>
+    <gear><index type="int">1</index><role type="string">main</role><column type="string">wow_1</column></gear>
+    <gear><index type="int">2</index><role type="string">main</role><column type="string">wow_2</column></gear>
+    <detect>
+        <min-airborne-s type="double">5.0</min-airborne-s>
+        <bounce-window-s type="double">6.0</bounce-window-s>
+        <roll-start-gs-kt type="double">3.0</roll-start-gs-kt>
+        <takeoff-throttle type="double">0.6</takeoff-throttle>
+        <rollout-end-gs-kt type="double">10.0</rollout-end-gs-kt>
+        <taxi-min-gs-kt type="double">2.0</taxi-min-gs-kt>
+        <taxi-max-gs-kt type="double">30.0</taxi-max-gs-kt>
+        <oscillation-q-dps type="double">3.0</oscillation-q-dps>
+        <oscillation-p-dps type="double">5.0</oscillation-p-dps>
+    </detect>
+    <reference>
+        <limit-sink-fpm type="double">520.0</limit-sink-fpm>
+        <limit-sink-source type="string">14 CFR 23.473(d): V = 4.4 (W/S)^0.25 = 4.4 x (2550 lb / 170 sq ft)^0.25 = 8.66 ft/s, 520 ft/min. Weight: MGA Archer checklist (09012025): maneuvering speed table at 2,550 lb (max weight). Wing area: PA-28 tapered wing, same as the PA-28-161 (Flying, May 1990: 170 sq ft). Certification basis: CAR 3 / 14 CFR 23 (TCDS 2A13).</limit-sink-source>
+    </reference>
+</PropertyList>

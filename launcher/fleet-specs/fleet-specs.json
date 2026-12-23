@@ -1,0 +1,678 @@
+{
+  "_about": "Published numbers for every plane in fgfs-mga's fleet, one place for the lessons (mga-lessons), the landing monitor (mga-fdlas) and the flight bag calculator (mga-efb). make_fleet_files.py writes their files from this one; edit here, then run it. Every number carries its source. null means no published figure was found: the lesson then grades you against your own steady value, and the calculator says the figure is missing. Speeds are KIAS unless a source gives CAS in mph, which is converted and said so. Weights in lb, wing areas in sq ft. GPL-2.0-or-later.",
+  "version": 1,
+  "checked": "2026-12-23",
+  "landing_rule": {
+    "airplane": "14 CFR 23.473(d) (also CAR 3 and CS-23): the gear is designed for a limit descent velocity V = 4.4 (W/S)^0.25 ft/s, at least 7 and at most 10 ft/s, W = maximum weight (lb), S = wing area (sq ft). A touchdown sink rate above it is past what the landing gear was designed for: a hard landing, which the maintenance manual says to inspect for.",
+    "airplane_source": "14 CFR 23.473(d), text via risingup.com/fars/info/part23-473-FAR.shtml (checked 2026-12-23); same formula in EASA CS-23 23.473.",
+    "helicopter": "14 CFR 27.725(a): limit drop test from 13 in (or a lesser height, not under 8 in, equal to the greatest probable sinking speed in normal power-off landings). 13 in is a contact velocity of 8.35 ft/s (501 ft/min); a type tested from a lower height has a lower limit, which is not published.",
+    "helicopter_source": "14 CFR 27.725(a), eCFR (checked 2026-12-23)."
+  },
+  "aircraft": [
+    {
+      "key": "warrior",
+      "title": "Piper PA-28-161 Warrior",
+      "fleet": [
+        "warrior"
+      ],
+      "match": [
+        "PA28-161",
+        "pa28-161",
+        "pa28-warrior"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tricycle",
+        "nose": 0,
+        "mains": [
+          1,
+          2
+        ],
+        "source": "FGAddon PA28 r21935 (gear 0 nose, 1 and 2 mains); mga-fdlas profile pa28"
+      },
+      "mtow_lb": 2440,
+      "mtow_source": "PA-28-161 POH, Section 2 (2,440 lb normal category)",
+      "wing_area_sqft": 170,
+      "wing_source": "Flying, May 1990, PA-28-161 Cadet specifications (170 sq ft, same wing as the Warrior)",
+      "basis": "CAR 3 / 14 CFR 23 (TCDS 2A13)",
+      "vy": {
+        "kias": 79,
+        "source": "MGA Warrior checklist (2025): Vy 79 KIAS"
+      },
+      "vx": {
+        "kias": 63,
+        "source": "MGA Warrior checklist (2025): Vx 63 KIAS"
+      },
+      "final": {
+        "kias": 70,
+        "low": -5,
+        "high": 10,
+        "source": "MGA Warrior checklist (2025), Landing: 70 KIAS on final; ACS +10/-5"
+      },
+      "tpa_agl_ft": 1000,
+      "lesson": "warrior-pattern"
+    },
+    {
+      "key": "archer",
+      "title": "Piper PA-28-181 Archer (MGA)",
+      "fleet": [
+        "archer",
+        "archer-trainer"
+      ],
+      "match": [
+        "PA28-181",
+        "pa28-181"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tricycle",
+        "nose": 0,
+        "mains": [
+          1,
+          2
+        ],
+        "source": "same FGAddon PA28 folder as the Warrior"
+      },
+      "mtow_lb": 2550,
+      "mtow_source": "MGA Archer checklist (09012025): maneuvering speed table at 2,550 lb (max weight)",
+      "wing_area_sqft": 170,
+      "wing_source": "PA-28 tapered wing, same as the PA-28-161 (Flying, May 1990: 170 sq ft)",
+      "basis": "CAR 3 / 14 CFR 23 (TCDS 2A13)",
+      "vy": {
+        "kias": 76,
+        "source": "MGA Archer checklist (09012025): Vy 76 KIAS"
+      },
+      "vx": {
+        "kias": 64,
+        "source": "MGA Archer checklist (09012025): Vx 64 KIAS"
+      },
+      "final": {
+        "kias": 70,
+        "low": -5,
+        "high": 10,
+        "source": "MGA Archer checklist (09012025), Landing: 70 KIAS on final (65 short/soft field); ACS +10/-5"
+      },
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "arrow",
+      "title": "Piper PA-28R-201 Arrow (MGA)",
+      "fleet": [
+        "arrow"
+      ],
+      "match": [
+        "PA28R-201",
+        "pa28r-201",
+        "PA28R"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "retractable": true,
+      "gear": {
+        "type": "tricycle",
+        "nose": 0,
+        "mains": [
+          1,
+          2
+        ],
+        "source": "same FGAddon PA28 folder as the Warrior"
+      },
+      "mtow_lb": 2750,
+      "mtow_source": "MGA Arrow checklist: maneuvering speed table at 2,750 lb (max weight)",
+      "wing_area_sqft": 170,
+      "wing_source": "PA-28 tapered wing (Flying, May 1990: 170 sq ft)",
+      "basis": "14 CFR 23 (TCDS 2A13)",
+      "vy": {
+        "kias": 90,
+        "source": "MGA Arrow checklist: Vy 90 KIAS gear up (78 gear down)"
+      },
+      "vx": {
+        "kias": 78,
+        "source": "MGA Arrow checklist: Vx 78 KIAS gear up (72 gear down)"
+      },
+      "final": {
+        "kias": 70,
+        "low": -5,
+        "high": 10,
+        "source": "MGA Arrow checklist, Landing: 70 KIAS on final (its before-landing list trims for 75); ACS +10/-5"
+      },
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "seminole",
+      "title": "Piper PA-44-180 Seminole (MGA)",
+      "fleet": [
+        "seminole",
+        "seminole-nxi"
+      ],
+      "match": [
+        "PA44-180",
+        "pa44"
+      ],
+      "kind": "airplane",
+      "engines": 2,
+      "retractable": true,
+      "gear": {
+        "type": "tricycle",
+        "nose": 0,
+        "mains": [
+          1,
+          2
+        ],
+        "source": "fgfs-mga aircraft/fleet-round/built/SenecaII/PA44-180-jsbsim.xml (NOSE, LEFT_MAIN, RIGHT_MAIN)"
+      },
+      "mtow_lb": 3800,
+      "mtow_source": "MGA Seminole checklist: maneuvering speed at 3,800 lb (max weight); TCDS A19SO",
+      "wing_area_sqft": 183.8,
+      "wing_source": "Piper PA-44 specifications (183.8 sq ft, via Wikipedia's Seminole page)",
+      "basis": "14 CFR 23 (TCDS A19SO)",
+      "vy": {
+        "kias": 88,
+        "source": "MGA Seminole checklist: Vy 88 KIAS (Vyse 88, blue line; Vmc 56)"
+      },
+      "vx": {
+        "kias": 82,
+        "source": "MGA Seminole checklist: Vx 82 KIAS"
+      },
+      "vmc": {
+        "kias": 56,
+        "source": "MGA Seminole checklist: Vmc 56 KIAS"
+      },
+      "final": {
+        "kias": 88,
+        "low": -5,
+        "high": 10,
+        "window_low_ft": 200,
+        "source": "MGA Seminole checklist, Normal Landing: above 88 KIAS until landing is assured; graded 500 ft to 200 ft above the runway; ACS +10/-5"
+      },
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "seneca",
+      "title": "Piper PA-34-200T Seneca II",
+      "fleet": [
+        "seneca"
+      ],
+      "match": [
+        "SenecaII",
+        "seneca"
+      ],
+      "kind": "airplane",
+      "engines": 2,
+      "retractable": true,
+      "gear": {
+        "type": "tricycle",
+        "nose": 0,
+        "mains": [
+          1,
+          2
+        ],
+        "source": "FGAddon SenecaII (JSBSim): same model folder and gear order as the Seminole (PA44-180): nose 0, mains 1 and 2"
+      },
+      "mtow_lb": 4570,
+      "mtow_source": "PA-34-200T: 4,570 lb takeoff (Wikipedia's Seneca page, from Piper data)",
+      "wing_area_sqft": 208.7,
+      "wing_source": "Piper PA-34 specifications (208.7 sq ft, via Wikipedia)",
+      "basis": "14 CFR 23 (TCDS A7SO)",
+      "vy": {
+        "kias": 89,
+        "source": "PA-34-200T normal procedures checklist (Angel Aviation, 2020): Vy 89, Vyse 89, Vmc 66 KIAS"
+      },
+      "vx": {
+        "kias": 76,
+        "source": "same checklist: Vx 76 KIAS"
+      },
+      "vmc": {
+        "kias": 66,
+        "source": "same checklist: Vmc 66 KIAS"
+      },
+      "final": null,
+      "final_note": "No approach speed in the checklist found; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "citabria",
+      "title": "American Champion 7ECA Citabria (MGA)",
+      "fleet": [
+        "citabria"
+      ],
+      "match": [
+        "citabria"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tailwheel",
+        "mains": [
+          0,
+          1
+        ],
+        "tail": 2,
+        "source": "fgfs-mga Cosmic-Citabria citabria-yasim.xml (gear 0 and 1 mains, 2 tail)"
+      },
+      "mtow_lb": 1650,
+      "mtow_source": "MGA's 1997 7ECA, 1,650 lb gross (fgfs-mga fleet round 3, from MGA's Tailwheel Guide and the FAA registry)",
+      "wing_area_sqft": 165,
+      "wing_source": "American Champion Citabria specifications (165 sq ft, via Wikipedia)",
+      "basis": "CAR 3 (TCDS A-759)",
+      "vy": {
+        "kias": 67,
+        "source": "MGA Tailwheel Guide: best rate of climb 77 mph CAS (67 kt)"
+      },
+      "final": null,
+      "final_note": "MGA's guide gives no approach speed; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "decathlon",
+      "title": "American Champion 8KCAB Super Decathlon (MGA)",
+      "fleet": [
+        "decathlon"
+      ],
+      "match": [
+        "decathlon"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tailwheel",
+        "mains": [
+          0,
+          1
+        ],
+        "tail": 2,
+        "source": "fgfs-mga Cosmic-Decathlon decathlon-yasim.xml (gear 0 and 1 mains, 2 tail)"
+      },
+      "mtow_lb": 1950,
+      "mtow_source": "MGA Tailwheel Guide: max gross 1,950 lb normal category (1,800 acrobatic)",
+      "wing_area_sqft": 169.1,
+      "wing_source": "American Champion Decathlon specifications (via Wikipedia)",
+      "basis": "CAR 3 / 14 CFR 23 (TCDS A21CE)",
+      "vy": null,
+      "vy_note": "MGA's guide lists no Vy for the Super Decathlon; graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No approach speed in MGA's guide; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "zlin",
+      "title": "Zlin Z-50LX",
+      "fleet": [
+        "zlin"
+      ],
+      "match": [
+        "z50",
+        "Zlin"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tailwheel",
+        "source": "FGAddon Zlin-50lx (see fleet-gear-check.md)"
+      },
+      "mtow_lb": 1587,
+      "mtow_source": "Zlin Z-50L: 720 kg max takeoff (via Wikipedia)",
+      "wing_area_sqft": 134.5,
+      "wing_source": "Zlin Z-50: 12.50 m2 (via Wikipedia)",
+      "basis": "Czech type certificate (not FAA Part 23); the Part 23 formula is used as the reference",
+      "vy": null,
+      "vy_note": "No published Vy found; graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No published approach speed found; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "c182",
+      "title": "Cessna 182S Skylane",
+      "fleet": [
+        "c182"
+      ],
+      "match": [
+        "c182s",
+        "c182t"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tricycle",
+        "nose": 0,
+        "mains": [
+          1,
+          2
+        ],
+        "source": "FGAddon c182s r21935 JSBSim contacts NOSE, LEFT_MAIN, RIGHT_MAIN (gear 0, 1, 2)"
+      },
+      "mtow_lb": 3100,
+      "mtow_source": "Cessna 182S Pilot's Checklist: maneuvering speed at 3,100 lb (max weight)",
+      "wing_area_sqft": 174,
+      "wing_source": "Cessna 182S specifications (174 sq ft, via Wikipedia)",
+      "basis": "14 CFR 23 (TCDS 3A13)",
+      "vy": {
+        "kias": 80,
+        "source": "Cessna 182S Pilot's Checklist (ln-edb.com copy): best rate of climb 80 KIAS at sea level"
+      },
+      "vx": {
+        "kias": 63,
+        "source": "same checklist: best angle 63 KIAS at sea level"
+      },
+      "final": {
+        "kias": 65,
+        "low": -5,
+        "high": 5,
+        "source": "Cessna 182S Pilot's Checklist, Normal Approach: 60-70 KIAS flaps FULL (the band is the book's range)"
+      },
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "c182rg",
+      "title": "Cessna R182 Skylane RG",
+      "fleet": [
+        "c182rg"
+      ],
+      "match": [
+        "c182rg"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "retractable": true,
+      "gear": {
+        "type": "tricycle",
+        "nose": 0,
+        "mains": [
+          1,
+          2
+        ],
+        "source": "FGAddon c182rg r21935 JSBSim contacts NOSE, LEFT_MAIN, RIGHT_MAIN (gear 0, 1, 2)"
+      },
+      "mtow_lb": 3100,
+      "mtow_source": "Cessna R182: 3,100 lb max takeoff (same weight as the fixed-gear 182; TCDS 3A13)",
+      "wing_area_sqft": 174,
+      "wing_source": "Cessna 182 wing, 174 sq ft (via Wikipedia)",
+      "basis": "14 CFR 23 (TCDS 3A13)",
+      "vy": null,
+      "vy_note": "No R182 POH page was read for this file; graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No R182 POH page was read for this file; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "pa18",
+      "title": "Piper PA-18-150 Super Cub",
+      "fleet": [
+        "pa18"
+      ],
+      "match": [
+        "PA-18",
+        "pa18"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tailwheel",
+        "tail": 0,
+        "mains": [
+          1,
+          2
+        ],
+        "source": "FGAddon J3Cub r21935 J3Cub.xml contacts TAIL, LEFT_MAIN, RIGHT_MAIN (gear 0, 1, 2)"
+      },
+      "mtow_lb": 1750,
+      "mtow_source": "PA-18-150: 1,750 lb (via Wikipedia)",
+      "wing_area_sqft": 178.5,
+      "wing_source": "PA-18: 178.5 sq ft (via Wikipedia)",
+      "basis": "CAR 3 (TCDS 1A2)",
+      "vy": null,
+      "vy_note": "No POH page was read for this file; graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No POH page was read for this file; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "c337",
+      "title": "Cessna 337 Skymaster",
+      "fleet": [
+        "c337"
+      ],
+      "match": [
+        "Cessna337",
+        "c337"
+      ],
+      "kind": "airplane",
+      "engines": 2,
+      "retractable": true,
+      "gear": {
+        "type": "tricycle",
+        "nose": 0,
+        "mains": [
+          1,
+          2
+        ],
+        "source": "FGAddon Cessna337 r21935 Cessna337-JSBSim.xml contacts NOSE, LEFT_MAIN, RIGHT_MAIN (gear 0, 1, 2)"
+      },
+      "mtow_lb": 4400,
+      "mtow_source": "Cessna 337 (Super Skymaster): 4,400 lb (via Wikipedia; later models up to 4,630)",
+      "wing_area_sqft": 201,
+      "wing_source": "Cessna 337: 201 sq ft (via Wikipedia)",
+      "basis": "14 CFR 23 (TCDS A6CE)",
+      "vy": null,
+      "vy_note": "No POH page was read for this file; graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No POH page was read for this file; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "dromader",
+      "title": "PZL M-18 Dromader",
+      "fleet": [
+        "dromader"
+      ],
+      "match": [
+        "Dromader"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tailwheel",
+        "source": "FGAddon Dromader/Dromader.xml (JSBSim r21935): LEFT_MAIN, RIGHT_MAIN, TAIL",
+        "mains": [
+          0,
+          1
+        ],
+        "tail": 2
+      },
+      "mtow_lb": 9259,
+      "mtow_source": "M-18 Dromader: 4,200 kg max takeoff (via Wikipedia)",
+      "wing_area_sqft": 430,
+      "wing_source": "M-18: 40 m2 (via Wikipedia)",
+      "basis": "Polish type certificate, FAA restricted category; the Part 23 formula is used as the reference",
+      "vy": null,
+      "vy_note": "No flight manual page was read for this file; graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No flight manual page was read for this file; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "agcat",
+      "title": "Grumman G-164 Ag Cat",
+      "fleet": [
+        "agcat"
+      ],
+      "match": [
+        "G-164",
+        "g164"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tailwheel",
+        "source": "FGAddon G-164/G-164A.xml (JSBSim r21935): LEFT_MAIN, RIGHT_MAIN, TAIL",
+        "mains": [
+          0,
+          1
+        ],
+        "tail": 2
+      },
+      "mtow_lb": 7020,
+      "mtow_source": "G-164B turbine Ag Cat: 7,020 lb (via Wikipedia's specifications; piston G-164 models are lighter)",
+      "wing_area_sqft": 392.7,
+      "wing_source": "G-164B: 392.7 sq ft (via Wikipedia)",
+      "basis": "CAR 8 / restricted category (TCDS 1A16); the Part 23 formula is used as the reference",
+      "vy": null,
+      "vy_note": "No flight manual page was read for this file; graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No flight manual page was read for this file; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "at502b",
+      "title": "Air Tractor AT-502B",
+      "fleet": [
+        "at502b"
+      ],
+      "match": [
+        "at502"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "turbine": true,
+      "gear": {
+        "type": "tailwheel",
+        "mains": [
+          0,
+          1
+        ],
+        "tail": 2,
+        "source": "fgfs-mga Cosmic-AT502B at502b-yasim.xml (gear 0 and 1 mains, 2 tail)"
+      },
+      "mtow_lb": 10480,
+      "mtow_source": "AT-502: 10,480 lb max takeoff (via Wikipedia's AT-502 specifications)",
+      "wing_area_sqft": 288,
+      "wing_source": "AT-502: 288.0 sq ft (via Wikipedia)",
+      "basis": "14 CFR 23 / restricted category (TCDS A9SW); Part 23 formula",
+      "vy": null,
+      "vy_note": "No Air Tractor POH figures were found (same as fleet round 3); graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No Air Tractor POH figures were found; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1500,
+      "tpa_source": "AIM 4-3-3: large and turbine-powered airplanes fly the pattern at 1,500 ft AGL"
+    },
+    {
+      "key": "at802",
+      "title": "Air Tractor AT-802",
+      "fleet": [
+        "at802"
+      ],
+      "match": [
+        "at802"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "turbine": true,
+      "gear": {
+        "type": "tailwheel",
+        "mains": [
+          0,
+          1
+        ],
+        "tail": 2,
+        "source": "fgfs-mga Cosmic-AT802 at802-yasim.xml (gear 0 and 1 mains, 2 tail)"
+      },
+      "mtow_lb": 16000,
+      "mtow_source": "AT-802: 16,000 lb max takeoff (via Wikipedia)",
+      "wing_area_sqft": 401,
+      "wing_source": "AT-802: 401.0 sq ft (via Wikipedia)",
+      "basis": "14 CFR 23 / restricted category (TCDS A19SW); Part 23 formula",
+      "vy": null,
+      "vy_note": "No Air Tractor POH figures were found; graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No Air Tractor POH figures were found; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1500,
+      "tpa_source": "AIM 4-3-3: large and turbine-powered airplanes fly the pattern at 1,500 ft AGL"
+    },
+    {
+      "key": "an2",
+      "title": "Antonov An-2",
+      "fleet": [
+        "an2"
+      ],
+      "match": [
+        "an2"
+      ],
+      "kind": "airplane",
+      "engines": 1,
+      "gear": {
+        "type": "tailwheel",
+        "source": "FGAddon an2/an2.xml (JSBSim r21935): LEFT_MAIN, RIGHT_MAIN, TAIL",
+        "mains": [
+          0,
+          1
+        ],
+        "tail": 2
+      },
+      "mtow_lb": 12125,
+      "mtow_source": "An-2: 5,500 kg max takeoff (Wikipedia lists 5,440 kg gross; 5,500 kg is the usual maximum)",
+      "wing_area_sqft": 769.8,
+      "wing_source": "An-2: 71.52 m2 (via Wikipedia)",
+      "basis": "Soviet type certificate (not FAA Part 23); the Part 23 formula is used as the reference",
+      "vy": null,
+      "vy_note": "No flight manual page was read for this file; graded on holding your own steady climb speed.",
+      "final": null,
+      "final_note": "No flight manual page was read for this file; graded on holding your own steady final speed.",
+      "tpa_agl_ft": 1000
+    },
+    {
+      "key": "r22",
+      "title": "Robinson R22",
+      "fleet": [
+        "r22"
+      ],
+      "match": [
+        "R22"
+      ],
+      "kind": "helicopter",
+      "gear": {
+        "type": "skids",
+        "source": "FGAddon R22"
+      },
+      "basis": "14 CFR 27",
+      "lesson": "r22-autorotation"
+    },
+    {
+      "key": "cabri",
+      "title": "Guimbal Cabri G2 (on the R22 airframe)",
+      "fleet": [
+        "cabri"
+      ],
+      "match": [
+        "Cabri"
+      ],
+      "kind": "helicopter",
+      "gear": {
+        "type": "skids",
+        "source": "fgfs-mga aircraft/cabri-g2 overlay on FGAddon R22"
+      },
+      "basis": "EASA CS-27 / FAA 14 CFR 27",
+      "lesson_note": "No lesson yet: the Cabri overlay's rotor speed scale has not been checked against the Cabri flight manual."
+    },
+    {
+      "key": "r44",
+      "title": "Robinson R44 Raven",
+      "fleet": [
+        "r44"
+      ],
+      "match": [
+        "raven",
+        "R44"
+      ],
+      "kind": "helicopter",
+      "gear": {
+        "type": "skids",
+        "source": "FGAddon R44"
+      },
+      "basis": "14 CFR 27",
+      "lesson_note": "No lesson yet: FlightGear's R44 runs its rotor at 495 RPM where the real 100% is 400 RPM, so its percent scale can't be set without flying it (DECISIONS.md, 2026-12-17)."
+    }
+  ]
+}

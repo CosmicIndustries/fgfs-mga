@@ -1,8 +1,10 @@
 # mga-fdlas live detector: a light, in-flight version of the FDLAS event logic, for the
 # landing monitor only. The reference analysis is the Python fdlas package (Open-FOQA), run on
 # the recorded .jsonl afterwards; the two use the same event definitions and profile settings.
-# Severity is shown as numbers and compared with your own landings this session. There is no
-# hard-landing limit: none has been validated. GPL-2.0-or-later.
+# Severity is shown as numbers and compared with your own landings this session. Where the
+# aircraft's profile carries the type's landing-gear design limit (14 CFR 23.473(d) from its
+# published weight and wing area, or 27.725 for helicopters), the sink rate is also shown as a
+# share of that limit. Nothing is written to the aircraft. GPL-2.0-or-later.
 
 var G0 = 9.80665;
 var FPM = 196.850394;      # m/s -> ft/min
@@ -140,6 +142,11 @@ var live = {
         p.setBoolValue("nose-first", ld.noseFirst);
         p.setBoolValue("nose-with-mains", ld.noseSame);
         p.setBoolValue("touch-and-go", touchAndGo);
+        var lim = (profile == nil or !contains(profile, "limitSink")) ? nil : profile.limitSink;
+        ld.limitSink = lim;
+        ld.limitPct = (lim == nil or ld.sink == nil) ? nil : ld.sink * FPM / lim * 100;
+        p.setValue("limit-sink-fpm", lim);
+        p.setValue("sink-pct-of-limit", ld.limitPct);
         logprint(LOG_INFO, sprintf("mga-fdlas: landing peak %.2f g, sink %s ft/min, bounces %d",
                  ld.peakNz or 0, ld.sink == nil ? "?" : sprintf("%.0f", ld.sink * FPM), ld.bounces));
     },

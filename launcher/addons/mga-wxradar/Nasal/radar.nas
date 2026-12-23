@@ -1,8 +1,10 @@
-# mga-wxradar: weather-radar screen (fgfs-mga, GPL-2.0-or-later), 2026-12-17.
+# mga-wxradar: weather-radar screen (fgfs-mga, GPL-2.0-or-later), 2026-12-17, live weather 2026-12-23.
 #
 # A 120-degree radar picture (PPI) drawn on a Canvas. The antenna sweeps left and right one 2-degree line at a
-# time (about 3 s a side) and each line is worked out by solver.nas from the instructor's storm cells. Every
-# screen says SIMULATED: the returns come from the cells, never from FlightGear's own clouds or rain.
+# time (about 3 s a side). Two sources (/instrumentation/mga-wxradar/source):
+#   live (default)  FlightGear's own rain and snow, worked out by live.nas: Advanced Weather's rain volumes
+#                   (the storms and showers you can see), or with basic weather the METAR rain around you.
+#   synthetic       the instructor's storm cells, worked out by solver.nas; the screen says SIMULATED.
 # Controls (properties under /instrumentation/mga-wxradar, also on the Radar menu and the window's buttons):
 #   mode OFF / STBY / WX, range-nm 10 20 40 80, tilt-deg -15..+15, gain-db -10..+10 (0 = calibrated).
 # Cells: /instrumentation/mga-wxradar/scenario/cell[n] (cell-id, latitude-deg, longitude-deg, radius-m,
@@ -37,6 +39,7 @@ var initProps = func {
     if (root.getValue("range-nm") == nil) root.setIntValue("range-nm", 40);
     if (root.getValue("tilt-deg") == nil) root.setDoubleValue("tilt-deg", 0.0);
     if (root.getValue("gain-db") == nil) root.setDoubleValue("gain-db", 0.0);
+    if (root.getValue("source") == nil) root.setValue("source", "live");
     root.setValue("status", "no cells");
 };
 
@@ -115,7 +118,7 @@ var buildUI = func(c) {
     ui.sweep = g.createChild("path").setColor(0.7, 1, 0.7).setStrokeLineWidth(1.5);
     ui.head = text(g, 10, 20, 15, "left-baseline", "", 1, [0.4, 1, 0.4]);
     ui.state = text(g, W - 10, 20, 14, "right-baseline", "");
-    ui.syn = text(g, 10, 42, 13, "left-baseline", "SIMULATED: instructor storm cells, not real weather", 0, [1, 0.75, 0.2]);
+    ui.syn = text(g, 10, 42, 13, "left-baseline", "", 0, [1, 0.75, 0.2]);
     ui.cells = text(g, W - 10, 42, 13, "right-baseline", "");
     ui.legend = g.createChild("group");
     var lx = 10;
@@ -135,7 +138,7 @@ var drawRadial = func(i, cells, cfg, px_per_m) {
     grp.removeAllChildren();
     var ang = -SPAN + i * STEP;
     cfg.az_offset_deg = ang;
-    var gates = scanAzimuth(cells, cfg);
+    var gates = (root.getValue("source") == "synthetic") ? scanAzimuth(cells, cfg) : scanLive(cells, cfg);
     var gain = num(root.getValue("gain-db")) or 0;
     var runLevel = -1; var runStart = 0;
     var flush = func(lv, r0, r1) {
@@ -186,7 +189,21 @@ var tick = func {
     }
     ui.stby.setText(""); ui.echoes.show(); ui.sweep.show();
     # a new set of cells and aircraft position at each end of the sweep, like a real antenna's refresh
-    if (cached == nil or radial == 0 or radial == nrad - 1) cached = localCells();
+    if (cached == nil or radial == 0 or radial == nrad - 1) {
+        if (root.getValue("source") == "synthetic") {
+            cached = localCells();
+            ui.syn.setText("SIMULATED: instructor storm cells, not real weather");
+            ui.syn.setColor(1, 0.75, 0.2);
+        } else {
+            var lv = liveRegions(rng * NM);
+            cached = lv.regions;
+            root.setValue("status", lv.note);
+            root.setValue("live-source", lv.source);
+            root.setIntValue("live-regions", size(lv.regions));
+            ui.syn.setText("LIVE: FlightGear's " ~ lv.source ~ " (rain and snow; clouds alone give no echo)");
+            ui.syn.setColor(0.4, 1, 0.4);
+        }
+    }
     ui.cells.setText(root.getValue("status") or "");
     var cfg = cfgNow();
     drawRadial(radial, cached, cfg, R / cfg.max_range_m);
@@ -229,7 +246,7 @@ var clear = func { if (ui != nil) foreach (var g; ui.radials) g.removeAllChildre
 
 var open = func {
     if (win != nil) return;
-    win = canvas.Window.new([W, H], "dialog").set("title", "Weather radar (simulated) - Ctrl-Y hides");
+    win = canvas.Window.new([W, H], "dialog").set("title", "Weather radar - Ctrl-Y hides");
     win.del = func { if (timer != nil) timer.stop(); call(canvas.Window.del, [], me); win = nil; ui = nil; root.setBoolValue("visible", 0); };
     cv = win.createCanvas().set("background", "#000000ff");
     cv.setColorBackground(0, 0, 0, 1);
@@ -260,10 +277,14 @@ var practiceCell = func {
     c.setDoubleValue("reflectivity-dbz", 45);
     c.setDoubleValue("attenuation-db-per-km", 2);
     c.setValue("hydrometeor", "rain");
-    cached = nil;
-    note("practice cell " ~ (n + 1) ~ " placed 15 NM ahead");
+    root.setValue("source", "synthetic");
+    cached = nil; clear();
+    note("practice cell " ~ (n + 1) ~ " placed 15 NM ahead (radar switched to instructor cells)");
 };
 var clearCells = func { cellsN.removeChildren("cell"); cached = nil; clear(); };
+# Back to FlightGear's own weather, or over to the instructor's cells.
+var useLive = func { root.setValue("source", "live"); cached = nil; clear(); note("showing FlightGear's weather"); };
+var useSynthetic = func { root.setValue("source", "synthetic"); cached = nil; clear(); note("showing the instructor's cells"); };
 
 # Loads a scenario file (PropertyList XML from tools/scenario_to_xml.py) into the scenario node.
 var loadScenario = func(path) {
@@ -276,6 +297,7 @@ var loadScenario = func(path) {
     if ((n.getValue("source") or "") != "synthetic") { logprint(LOG_ALERT, "mga-wxradar: ", path, " is not a synthetic scenario"); return 0; }
     cellsN.removeAllChildren();
     props.copy(n, cellsN);
+    root.setValue("source", "synthetic");
     cached = nil;
     note("loaded " ~ path ~ " (" ~ size(cellsN.getChildren("cell")) ~ " cells)");
     return 1;

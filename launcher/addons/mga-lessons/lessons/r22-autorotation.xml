@@ -13,11 +13,12 @@
 
      FlightGear's R22 (FGAddon, YASim): /rotors/main/rpm is real rotor RPM (530 = 104 % when
      governed); the engine drives the rotor only while /engines/engine/clutch-engaged is true.
-     Touchdown and sink rate are shown, not graded (same rule as FDLAS: no hard-landing limits).
+     The touchdown sink rate is graded against the landing gear's design limit (14 CFR 27.725, 13-inch
+     limit drop, 501 ft/min); the other touchdown numbers are shown, not graded.
      Simulated flight, not a substitute for a flight instructor. GPL-2.0-or-later. -->
 <PropertyList>
     <id type="string">r22-autorotation</id>
-    <version type="int">1</version>
+    <version type="int">2</version>
     <title type="string">R22 straight-in autorotation</title>
     <type type="string">autorotation</type>
     <aircraft-match type="string">R22</aircraft-match>
@@ -33,6 +34,10 @@
         <flare-agl-ft type="double">40</flare-agl-ft>
         <level-agl-ft type="double">8</level-agl-ft>
     </autorotation>
+    <spec>
+        <aircraft type="string">Robinson R22</aircraft>
+        <limit-sink-fpm type="double">501</limit-sink-fpm>
+    </spec>
     <criteria>
         <criterion>
             <id type="string">glide-airspeed</id>
@@ -142,11 +147,14 @@
         </criterion>
         <criterion>
             <id type="string">touchdown-sink</id>
-            <label type="string">Sink rate at touchdown</label>
-            <kind type="string">report</kind>
+            <label type="string">Sink rate at touchdown under 501 ft/min (skid design limit)</label>
+            <kind type="string">event</kind>
             <metric type="string">touchdown-sink-fpm</metric>
             <unit type="string">ft/min</unit>
-            <source type="string">Shown, not graded: no hard-landing limit (fgfs-mga FDLAS rule).</source>
+            <max type="double">501</max>
+            <weight type="double">10</weight>
+            <when-measured type="bool">true</when-measured>
+            <source type="string">14 CFR 27.725(a): the landing gear's limit drop test is from 13 inches (or less, not under 8 inches, if that matches the greatest probable sinking speed in a power-off landing), a contact speed of 8.35 ft/s, 501 ft/min. Robinson's own test height isn't published, so the R22's real limit may be lower. Only graded when the lesson ends at a touchdown (a power recovery has none).</source>
         </criterion>
     </criteria>
 </PropertyList>

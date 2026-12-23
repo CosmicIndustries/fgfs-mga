@@ -10,6 +10,18 @@ A tablet window with the pages a pilot keeps on an iPad, read from FlightGear's 
 | WEATHER | The METAR the sim uses (it says whether it is a downloaded report or the sim's own setting) and wind, temperature, QNH and visibility where you are. |
 | AIRCRAFT | Fuel per tank and total, gross weight and CG from the flight model (with a reminder that its datum may differ from the POH). |
 | TIMER | A stopwatch, and lift-off, landing and air time from the wheels. |
+| E6B | A flight calculator in three parts (below). |
+
+## E6B (from 1.1.0)
+- **WIND + FUEL**: true course, TAS, wind direction and speed give heading, wind correction angle, ground speed,
+  headwind and crosswind; distance and fuel flow give time and fuel, plus the 14 CFR 91.151 reserve (30 minutes
+  by day, 45 by night; tap to switch).
+- **DENSITY ALT + RUNWAY**: pressure altitude from field elevation and altimeter setting, density altitude from
+  pressure altitude and OAT (ISA 1976), and TAS from CAS.
+- **THIS AIRCRAFT**: the type's book speeds (Vy, Vx, Vmc, final) with their source, gross weight against MTOW,
+  and the landing gear's design sink rate (14 CFR 23.473(d) or 27.725), from `data/fleet-specs.xml`.
+- **FROM SIM** fills the boxes from the aircraft now (track or route leg, TAS, wind, OAT, altimeter, fuel flow,
+  distance left on the route). Every box has steppers, so it works as a plain E6B on the ground too.
 
 It only reads: it never changes the flight plan, the radios or the aircraft. Nothing is downloaded; charts and
 PDF documents are not in it yet. Inspired by what MSFS tablets such as Sky4Sim offer; no code or artwork from

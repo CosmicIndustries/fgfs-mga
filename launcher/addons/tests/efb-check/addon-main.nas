@@ -16,9 +16,14 @@ var main = func(addon) {
       return;
     }
     var p = step - 2;
-    if (p < 6) {
+    if (p < 7) {
       mgaEfb.show(p);
       print(sprintf("EFBCHECK page %d %s draws %d", p, getprop("/sim/mga-efb/page"), getprop("/sim/mga-efb/draws") or 0));
+    } elsif (p < 9) {
+      mgaEfb.calcSub(p - 6);
+      var v = mgaEfb.calcValues();
+      print(sprintf("EFBCHECK e6b sub %d crs %s tas %s wind %s/%s pa %s oat %s draws %d", p - 6, v.crs, v.tas, v.wdir, v.wspd, v.pa, v.oat,
+                    getprop("/sim/mga-efb/draws") or 0));
     } else {
       print("EFBCHECK done");
       t.stop();

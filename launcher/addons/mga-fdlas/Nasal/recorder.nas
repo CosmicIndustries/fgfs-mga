@@ -10,7 +10,7 @@
 var FT = 0.3048;
 var KT = 0.514444;
 var D2R = math.pi / 180;
-var ADAPTER = "mga-fdlas 0.1.0";
+var ADAPTER = "mga-fdlas 0.2.0";
 
 var fdlasN = props.globals.getNode("/sim/fdlas", 1);
 var profile = nil;          # {key, name, gear: [{index, role}], detect: {...}}
@@ -59,6 +59,10 @@ var readProfile = func(path) {
         append(out.gear, {index: g.getValue("index"), role: g.getValue("role"), column: g.getValue("column")});
     var d = n.getNode("detect");
     if (d != nil) foreach (var c; d.getChildren()) out.detect[c.getName()] = c.getValue();
+    # the type's published landing-gear design limit (fleet profiles, from launcher/fleet-specs)
+    var r = n.getNode("reference");
+    out.limitSink = r == nil ? nil : r.getValue("limit-sink-fpm");
+    out.limitSource = r == nil ? "" : (r.getValue("limit-sink-source") or "");
     return out;
 };
 
@@ -74,17 +78,20 @@ var pickProfile = func(base) {
     }
     var want = fdlasN.getValue("profile") or "";
     if (want != "" and contains(all, want)) return all[want];
+    # the longest matching prefix wins, so the Archer's own profile beats the broader PA-28 one
     var id = string.lc(getprop("/sim/aircraft") or "");
+    var best = nil; var bestLen = 0;
     foreach (var k; sort(keys(all), cmp)) {
         foreach (var m; all[k].match) {
             var lm = string.lc(m);
-            if (size(id) >= size(lm) and substr(id, 0, size(lm)) == lm) return all[k];
+            if (size(id) >= size(lm) and substr(id, 0, size(lm)) == lm and size(lm) > bestLen) { best = all[k]; bestLen = size(lm); }
         }
     }
+    if (best != nil) return best;
     if (contains(all, "generic")) return all["generic"];
     return {key: "generic", name: "Generic aircraft", match: [],
             gear: [{index: 0, role: "main"}, {index: 1, role: "main"}, {index: 2, role: "main"}],
-            detect: {}};
+            detect: {}, limitSink: nil, limitSource: ""};
 };
 
 var setting = func(name, dflt) {
