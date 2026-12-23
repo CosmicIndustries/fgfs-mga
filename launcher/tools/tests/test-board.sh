@@ -71,7 +71,7 @@ cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/CosmicNXi.nas" "$REPO/aircr
   && ok "CosmicNXi.nas came with the folder" || bad "CosmicNXi.nas not copied"
 has "$out" "R22 not installed" "Cabri step says the R22 is missing"
 has "$(cat "$HOME/.config/fgfs-mga/config")" 'ADDONS="mga-logbook Logbook mga-checklist' "mga-logbook goes first in the user's ADDONS"
-has "$(cat "$HOME/.config/fgfs-mga/config")" 'mga-lessons mga-career mga-wildlife"   # my list' "new add-ons appended, comment kept"
+has "$(cat "$HOME/.config/fgfs-mga/config")" 'mga-lessons mga-career mga-wildlife mga-menu"   # my list' "new add-ons appended, comment kept"
 has "$(cat "$HOME/.config/fgfs-mga/config")" 'PILOT=Test' "rest of the config kept"
 [[ -f "$HOME/.config/fgfs-mga/config.bak-$DAY" ]] && ok "config backed up" || bad "no config backup"
 has "$out" "Not done by this button" "says what still needs a rebuild"
