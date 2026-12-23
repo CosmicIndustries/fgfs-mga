@@ -51,6 +51,10 @@ def file_sha1(path):
         return None
 
 
+class Unreachable(Exception):
+    """The server couldn't be reached at all (no network, DNS, refused connection)."""
+
+
 def ring_points(lat, lon, ring):
     """One point inside each 1x1 tile of the (2*ring+1)^2 block around lat/lon, nearest tile first."""
     la0, lo0 = math.floor(lat), math.floor(lon)
@@ -89,9 +93,11 @@ def sync_dir(server, kind, ten, one):
     rel = f"{kind}/{ten}/{one}"
     try:
         idx = get(server + rel + "/.dirindex")
-    except Exception as e:
-        log(f"{rel}: none on the server ({e.__class__.__name__})")
+    except urllib.error.HTTPError as e:
+        log(f"{rel}: none on the server (HTTP {e.code})")
         return 0
+    except Exception as e:
+        raise Unreachable(f"{rel}: {e.__class__.__name__}")
     dest = os.path.join(ROOT, kind, ten, one)
     os.makedirs(dest, exist_ok=True)
     n = 0
@@ -120,9 +126,11 @@ def sync_tarball(server, kind, ten, one):
     rel = f"{kind}/{ten}"
     try:
         idx = get(server + rel + "/.dirindex")
-    except Exception as e:
-        log(f"{rel}: none on the server ({e.__class__.__name__})")
+    except urllib.error.HTTPError as e:
+        log(f"{rel}: none on the server (HTTP {e.code})")
         return 0
+    except Exception as e:
+        raise Unreachable(f"{rel}: {e.__class__.__name__}")
     want = [(t, n, h) for (t, n, h) in parse_index(idx) if t == "t" and n == one + ".txz"]
     if not want:
         log(f"{kind}/{ten}/{one}: none on the server")
@@ -184,15 +192,25 @@ def main():
     total, failed = 0, []
     jobs = [(sync_dir, WS20, k) for k in ("Terrain", "Objects")] + \
            [(sync_tarball, O2C, k) for k in ("Buildings", "Roads", "Pylons", "Trees", "Details")]
+    unreachable = set()
     for ten, one in tiles:
         for fn, server, kind in jobs:
+            if server in unreachable:
+                failed.append(f"{kind}/{one}")
+                continue
             try:
                 total += fn(server, kind, ten, one)
+            except Unreachable as e:
+                # no network or the server is down: don't wait on every tile, fly with what's here
+                log(f"can't reach {server} ({e}); skipping the rest from it")
+                unreachable.add(server)
+                failed.append(f"{kind}/{one}")
             except Exception as e:
                 log(f"{kind}/{ten}/{one}: failed ({e})")
                 failed.append(f"{kind}/{one}")
     if failed:
-        log(f"DONE with gaps: {total} new file(s) or tile pack(s) for {names}; {', '.join(failed)} failed, press Download again to retry.")
+        what = ", ".join(failed) if len(failed) <= 8 else f"{len(failed)} folders"
+        log(f"DONE with gaps: {total} new file(s) or tile pack(s) for {names}; {what} failed, press Download again to retry.")
         return 1
     log(f"DONE: {total} new file(s) or tile pack(s) for {names}. Restart FlightGear to see them.")
     return 0

@@ -281,8 +281,15 @@ BLD_TOOL="${TS_TOOL%/*}/fgfs-mga-buildings"; install -m 755 "$ROOT/src/fgfs-mga-
 out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "would first download scenery" "--buildings fetches the OSM tiles first (overlap check, ground)"
 has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --if-needed" "--buildings builds the 3x3 tiles around the airport"
 # a refused building download must not stop the flight (board, Dec 23: the old Georgia link answered 409 forever)
-mkdir -p "$T/emptysrv"; python3 -m http.server 0 --bind 127.0.0.1 --directory "$T/emptysrv" > "$T/srv.log" 2>&1 & SRV=$!
-for _ in $(seq 50); do PORT=$(grep -o 'port [0-9]*' "$T/srv.log" | grep -o '[0-9]*'); [[ -n "$PORT" ]] && break; sleep 0.1; done
+# a local server that answers 404 to everything; it writes its port to a file once it listens
+python3 -c 'import http.server,sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self): self.send_error(404)
+    def log_message(self,*a): pass
+s=http.server.HTTPServer(("127.0.0.1",0),H); open(sys.argv[1]+".tmp","w").write(str(s.server_port))
+import os; os.replace(sys.argv[1]+".tmp",sys.argv[1]); s.serve_forever()' "$T/srv.port" & SRV=$!
+PORT=""; for _ in $(seq 100); do [[ -s "$T/srv.port" ]] && PORT="$(cat "$T/srv.port")" && break; sleep 0.1; done
+[[ -n "$PORT" ]] || bad "stub server for the refused-download check did not start"
 cp "$HOME/.config/fgfs-mga/config" "$T/config.osm"; echo "OSM_RING=0" >> "$HOME/.config/fgfs-mga/config"
 out="$(FGFS_MGA_TS_WS20="http://127.0.0.1:$PORT/" FGFS_MGA_TS_O2C="http://127.0.0.1:$PORT/" FGFS_MGA_FOOTPRINTS_INDEX="http://127.0.0.1:$PORT/dataset-links.csv" \
   FGFS_MGA_DOF_URL="http://127.0.0.1:$PORT/DOF.ZIP" timeout 60 fgfs-mga --buildings 2>&1)"
