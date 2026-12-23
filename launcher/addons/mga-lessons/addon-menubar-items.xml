@@ -13,6 +13,10 @@
                 <binding><command>nasal</command><script>mgaLessons.toggle();</script></binding>
             </item>
             <item>
+                <label>Traffic pattern for this aircraft</label>
+                <binding><command>nasal</command><script>mgaLessons.startById("pattern");</script></binding>
+            </item>
+            <item>
                 <label>Warrior traffic pattern</label>
                 <binding><command>nasal</command><script>mgaLessons.startById("warrior-pattern");</script></binding>
             </item>

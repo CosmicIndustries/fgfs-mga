@@ -8,14 +8,14 @@
     <addon>
         <identifier type="string">org.cosmicindustries.mga-fdlas</identifier>
         <name type="string">FDLAS recorder and landing monitor</name>
-        <version type="string">0.1.0</version>
+        <version type="string">0.2.0</version>
         <authors>
             <author>
                 <name type="string">Cosmic Industries LLC</name>
             </author>
         </authors>
         <short-description type="string">Records each flight as FDLAS telemetry and shows live G, rates and your last takeoff and landing.</short-description>
-        <long-description type="string">Reads the property tree only (it never changes the aircraft) and writes canonical FDLAS v0.1 records, one JSON line per sample, to $FG_HOME/Export/fdlas/. Ctrl-L shows the landing monitor: live normal, longitudinal and lateral specific force, pitch, roll and yaw rates, and a summary of the last takeoff and landing compared with your own landings this session. The full analysis runs afterwards with the fdlas tool from the Open-FOQA repository. Simulated data, not a measurement of a real aircraft.</long-description>
+        <long-description type="string">Reads the property tree only (it never changes the aircraft) and writes canonical FDLAS v0.1 records, one JSON line per sample, to $FG_HOME/Export/fdlas/. Ctrl-L shows the landing monitor: live normal, longitudinal and lateral specific force, pitch, roll and yaw rates, and a summary of the last takeoff and landing, its sink rate as a share of the type's landing-gear design limit (14 CFR 23.473 / 27.725, from the fleet table), and how it compares with your own landings this session. The full analysis runs afterwards with the fdlas tool from the Open-FOQA repository. Simulated data, not a measurement of a real aircraft.</long-description>
         <license>
             <designation type="string">GPL-2.0-or-later</designation>
         </license>

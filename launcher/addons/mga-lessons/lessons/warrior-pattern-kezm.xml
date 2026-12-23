@@ -9,10 +9,10 @@
      criterion says where its number comes from. GPL-2.0-or-later. -->
 <PropertyList>
     <id type="string">warrior-pattern</id>
-    <version type="int">1</version>
+    <version type="int">2</version>
     <title type="string">Warrior traffic pattern (KEZM)</title>
     <type type="string">pattern</type>
-    <brief type="string">Take off, fly one left-hand pattern at 1,000 ft AGL and make a full-stop landing on the same runway. Vy 79 KIAS in the climb, 70 KIAS on final, touch down on or up to 400 ft past the aiming point markers.</brief>
+    <brief type="string">Take off, fly one left-hand pattern at 1,000 ft AGL and make a full-stop landing on the same runway. Vy 79 KIAS in the climb, 70 KIAS on final, touch down on or up to 400 ft past the aiming point markers, below the gear's 514 ft/min design sink rate.</brief>
     <airport type="string">KEZM</airport>
     <!-- aircraft ids this lesson is meant for (prefix match on /sim/aircraft); others get a warning, not a block -->
     <aircraft-match type="string">pa28-161</aircraft-match>
@@ -31,6 +31,18 @@
         <!-- the visual approach path the coach and the path item use; KEZM 2 and 20 have 3.00-deg PAPIs -->
         <glidepath-deg type="double">3.0</glidepath-deg>
     </pattern>
+    <!-- the Warrior's wheels in FGAddon's PA28 (gear 0 nose, 1 and 2 mains) and its landing-gear design
+         sink rate, from launcher/fleet-specs/fleet-specs.json -->
+    <gear>
+        <type type="string">tricycle</type>
+        <nose type="int">0</nose>
+        <main type="int">1</main>
+        <main type="int">2</main>
+    </gear>
+    <spec>
+        <aircraft type="string">Piper PA-28-161 Warrior</aircraft>
+        <limit-sink-fpm type="double">514.0</limit-sink-fpm>
+    </spec>
 
     <criteria>
         <criterion>
@@ -166,12 +178,22 @@
             <source type="string">FAA-S-ACS-6C PA.IV.B: longitudinal axis aligned with and over the runway centerline. Shown, not graded (no number in the ACS).</source>
         </criterion>
         <criterion>
-            <id type="string">sink-rate</id>
-            <label type="string">Sink rate at touchdown</label>
-            <kind type="string">report</kind>
+            <id type="string">landing-rate</id>
+            <label type="string">Sink rate at touchdown under 514 ft/min (gear design limit)</label>
+            <kind type="string">event</kind>
             <metric type="string">touchdown-sink-fpm</metric>
             <unit type="string">ft/min</unit>
-            <source type="string">Shown only. No hard-landing limit is applied (same rule as FDLAS: none has been validated).</source>
+            <max type="double">514.0</max>
+            <weight type="double">10.0</weight>
+            <source type="string">14 CFR 23.473(d): V = 4.4 (W/S)^0.25 = 4.4 x (2440 lb / 170 sq ft)^0.25 = 8.56 ft/s, 514 ft/min. Weight: PA-28-161 POH, Section 2 (2,440 lb normal category). Wing area: Flying, May 1990, PA-28-161 Cadet specifications (170 sq ft, same wing as the Warrior). Certification basis: CAR 3 / 14 CFR 23 (TCDS 2A13). Sink rate from the FDLAS landing monitor when it is loaded.</source>
+        </criterion>
+        <criterion>
+            <id type="string">landing-rate-share</id>
+            <label type="string">Sink rate as a share of the gear design limit</label>
+            <kind type="string">report</kind>
+            <metric type="string">touchdown-sink-pct-of-limit</metric>
+            <unit type="string">%</unit>
+            <source type="string">Shown only: touchdown sink rate / the design limit above.</source>
         </criterion>
         <criterion>
             <id type="string">bounces</id>

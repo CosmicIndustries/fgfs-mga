@@ -11,7 +11,7 @@ var M2FT = 3.2808399;
 var NM2FT = 6076.115;
 var R2D = 180 / math.pi;
 var D2R = math.pi / 180;
-var ENGINE = "mga-lessons 0.1.0";
+var ENGINE = "mga-lessons 0.2.0";
 
 var lessonsN = props.globals.getNode("/sim/mga-lessons", 1);
 var defs = {};          # id -> lesson definition
@@ -40,7 +40,8 @@ var readLesson = func(path) {
     var d = {id: id, path: path, version: n.getValue("version") or 1, title: n.getValue("title") or id,
              type: n.getValue("type") or "pattern", brief: n.getValue("brief") or "",
              airport: n.getValue("airport") or "", match: [], criteria: [],
-             pattern: {direction: "left", tpa: 1000, aim: 1000, glidepath: 3.0},
+             pattern: {direction: "left", tpa: 1000, aim: 1000, glidepath: 3.0, finalLow: 50, finalHigh: 500},
+             gear: nil, spec: {limitSink: nil, aircraft: ""},
              hold: {duration: 600, alt: 0, hdg: 0, ias: 0},
              auto: {rpmProp: "/rotors/main/rpm", rpm100: 0, aim: 500, flare: 40, level: 8, powerOff: []},
              xc: {alt: 0, gs: 100, departNm: 2, descentNm: 10, passNm: 1, land: 1, wps: []},
@@ -54,6 +55,20 @@ var readLesson = func(path) {
         d.pattern.aim = p.getValue("aim-point-ft");
         if (d.pattern.aim == nil) d.pattern.aim = 1000;
         d.pattern.glidepath = p.getValue("glidepath-deg") or 3.0;
+        if (p.getValue("final-window-low-ft") != nil) d.pattern.finalLow = p.getValue("final-window-low-ft");
+        if (p.getValue("final-window-high-ft") != nil) d.pattern.finalHigh = p.getValue("final-window-high-ft");
+    }
+    # The plane's own wheels (fleet lessons): which /gear/gear[n] is the nose or tail wheel and which are the mains.
+    var gn = n.getNode("gear");
+    if (gn != nil) {
+        d.gear = {type: gn.getValue("type") or "tricycle", nose: gn.getValue("nose"), tail: gn.getValue("tail"), mains: []};
+        foreach (var m; gn.getChildren("main")) append(d.gear.mains, m.getValue());
+    }
+    # Published numbers the coach quotes (fleet lessons, written by launcher/fleet-specs/make_fleet_files.py)
+    var sp = n.getNode("spec");
+    if (sp != nil) {
+        d.spec.limitSink = sp.getValue("limit-sink-fpm");
+        d.spec.aircraft = sp.getValue("aircraft") or "";
     }
     var h = n.getNode("hold");
     if (h != nil) {
@@ -109,6 +124,7 @@ var readLesson = func(path) {
             high: c.getValue("high") or 0, passFraction: c.getValue("pass-fraction") or 0.9,
             min: c.getValue("min"), max: c.getValue("max"),
             weight: c.getValue("weight") == nil ? 1 : c.getValue("weight"),
+            whenMeasured: c.getValue("when-measured") ? 1 : 0,
             graded: (kind == "report") ? 0 : (graded == nil ? 1 : (graded ? 1 : 0)),
             source: c.getValue("source") or ""});
     }
@@ -135,6 +151,7 @@ var scanDir = func(dir) {
 var loadLessons = func(base) {
     defs = {}; order = [];
     scanDir(base ~ "/lessons");
+    scanDir(base ~ "/lessons/fleet");      # one pattern lesson per fleet plane (launcher/fleet-specs)
     scanDir(exportDir() ~ "/lessons");
     lessonsN.setIntValue("count", size(order));
     forindex (var i; order) lessonsN.getNode("list", 1).getChild("lesson", i, 1).setValue(order[i]);
@@ -154,15 +171,45 @@ var readState = func {
     var noseIdx = setting("nose-gear", 0);
     var mainA = setting("main-gear-a", 1);
     var mainB = setting("main-gear-b", 2);
+    var gd = (st != nil) ? st.def.gear : nil;
+    if (gd != nil) {
+        # a fleet lesson knows its plane's wheels; for a tailwheel plane "nose" is the tail wheel
+        noseIdx = gd.type == "tailwheel" ? (gd.tail == nil ? -1 : gd.tail) : (gd.nose == nil ? -1 : gd.nose);
+        if (size(gd.mains) >= 2) { mainA = gd.mains[0]; mainB = gd.mains[1]; }
+    }
     var az = getprop("/accelerations/pilot/z-accel-fps_sec");
     return {t: t, ias: ias, gs: gsKt, hdg: hdg, hdgMag: getprop("/orientation/heading-magnetic-deg") or hdg,
             track: gsKt > 2 ? math.atan2(ve, vn) * R2D : hdg,
             altFt: getprop("/position/altitude-ft") or 0, agl: getprop("/position/altitude-agl-ft") or 0,
             vsFpm: (getprop("/velocities/vertical-speed-fps") or 0) * 60,
             roll: getprop("/orientation/roll-deg") or 0, pitch: getprop("/orientation/pitch-deg") or 0,
-            nose: g(noseIdx), mains: g(mainA) or g(mainB), anyWow: g(0) or g(1) or g(2) or g(3) or g(4) or g(5),
+            nose: noseIdx < 0 ? 0 : g(noseIdx), mains: g(mainA) or g(mainB), anyWow: g(0) or g(1) or g(2) or g(3) or g(4) or g(5),
             nz: az == nil ? nil : -az / 32.174,
             pos: geo.aircraft_position()};
+};
+
+# Length of the longest of the lesson's aircraft-match prefixes that /sim/aircraft starts with (0: none).
+var matchLength = func(d) {
+    var id = string.lc(getprop("/sim/aircraft") or "");
+    var best = 0;
+    foreach (var m; d.match) {
+        var lm = string.lc(m);
+        if (size(id) >= size(lm) and substr(id, 0, size(lm)) == lm and size(lm) > best) best = size(lm);
+    }
+    return best;
+};
+
+# The pattern lesson written for the plane you're flying: the most specific match wins, so the Archer
+# gets its own lesson rather than the Warrior's broader "pa28" one. nil when none matches.
+var lessonForAircraft = func(type = "pattern") {
+    var best = nil; var bestLen = 0;
+    foreach (var id; order) {
+        var d = defs[id];
+        if (d.type != type) continue;
+        var l = matchLength(d);
+        if (l > bestLen) { best = id; bestLen = l; }
+    }
+    return best;
 };
 
 var aircraftMatches = func(d) {
@@ -231,6 +278,11 @@ var say = func(text, secs = 3) {
 
 var start = func(id) {
     if (st != nil) stop("replaced");
+    if (id == "pattern" or id == "fleet") {
+        var pick = lessonForAircraft("pattern");
+        if (pick == nil) { gui.popupTip("mga-lessons: no pattern lesson is written for " ~ (getprop("/sim/aircraft") or "this aircraft"), 5); return; }
+        id = pick;
+    }
     if (!contains(defs, id)) { gui.popupTip("mga-lessons: no lesson called " ~ id, 4); return; }
     var d = defs[id];
     st = {def: d, phase: "armed", t0: getprop("/sim/time/elapsed-sec") or 0, lastS: nil,
@@ -310,8 +362,10 @@ var patternTick = func(s, dt) {
             setMetric("runway", rw.icao ~ " " ~ rw.id);
             if (d.airport != "" and string.uc(d.airport) != string.uc(rw.icao))
                 append(st.notes, "Flown at " ~ rw.icao ~ " runway " ~ rw.id ~ " instead of " ~ d.airport ~ ".");
-            phaseTo("takeoff", sprintf("Runway %s: climb at Vy, pattern altitude %d ft MSL (%d AGL), %s traffic",
-                    rw.id, math.round(st.tpaFt / 10) * 10, d.pattern.tpa, d.pattern.direction));
+            var vy = critTarget("climb", "ias-kt", nil);
+            phaseTo("takeoff", sprintf("Runway %s: climb at %s, pattern altitude %d ft MSL (%d AGL), %s traffic",
+                    rw.id, vy == nil ? "your best-rate speed" : sprintf("Vy %d KIAS", vy),
+                    math.round(st.tpaFt / 10) * 10, d.pattern.tpa, d.pattern.direction));
         }
         return;
     }
@@ -334,7 +388,7 @@ var patternTick = func(s, dt) {
     # climb window: 200 ft above the field to 300 ft below pattern altitude, while climbing
     if ((st.phase == "departure" or st.phase == "crosswind") and above >= 200 and above <= d.pattern.tpa - 300 and s.vsFpm > 0) {
         addSample("climb:ias-kt", s.ias, dt);
-        coachBand("Climb", s.ias, critTarget("climb", "ias-kt", 79), "kt");
+        coachBand("Climb", s.ias, liveTarget("climb", "ias-kt"), "kt");
     }
     if (st.phase == "departure") {
         # the turn starts where the track first leaves the runway heading by 15 deg toward the
@@ -362,10 +416,15 @@ var patternTick = func(s, dt) {
         if (x <= st.aimM and !st.abeam) { st.abeam = 1; say("Abeam the aim point: power back, start the descent", 3); }
         if (math.abs(r) < 135 and sgn * r < 0) phaseTo("base");
     } elsif (st.phase == "base") {
-        if (math.abs(r) < 30) { phaseTo("final", "Final: 70 KIAS, aim for the 1,000-ft markers"); st.lowest = above; }
+        if (math.abs(r) < 30) {
+            var vf = critTarget("final", "ias-kt", nil);
+            phaseTo("final", sprintf("Final: %s, aim %s", vf == nil ? "hold a steady approach speed" : sprintf("%d KIAS", vf),
+                    d.pattern.aim == 1000 ? "for the 1,000-ft markers" : sprintf("%d ft past the threshold", d.pattern.aim)));
+            st.lowest = above;
+        }
     } elsif (st.phase == "final") {
         if (st.lowest == nil or above < st.lowest) st.lowest = above;
-        if (above <= 500 and above >= 50) {
+        if (above <= d.pattern.finalHigh and above >= d.pattern.finalLow) {
             addSample("final:ias-kt", s.ias, dt);
             # angle above the aim point, against a 3-degree visual path (KEZM's PAPIs are 3.00 deg)
             var dist = st.aimM - x;
@@ -373,7 +432,7 @@ var patternTick = func(s, dt) {
             if (pathDev != nil) addSample("final:path-dev-deg", pathDev, dt);
             lessonsN.setValue("live/path-dev-deg", pathDev == nil ? 0 : pathDev);
             var fc = critBand("final", "ias-kt");
-            var sc = bandCue("Final", s.ias, critTarget("final", "ias-kt", 70), fc == nil ? -5 : fc.low, fc == nil ? 10 : fc.high, "kt", nil);
+            var sc = bandCue("Final", s.ias, liveTarget("final", "ias-kt"), fc == nil ? -5 : fc.low, fc == nil ? 10 : fc.high, "kt", nil);
             if (sc == nil and pathDev != nil and above >= 150) sc = pathCue(pathDev, dist * M2FT);
             cue(sc);
             if (above <= 300 and !contains(st.metrics, "final-300-centerline-ft")) setMetric("final-300-centerline-ft", y * M2FT);
@@ -384,9 +443,11 @@ var patternTick = func(s, dt) {
             stop("go-around");
             return;
         }
-        if (s.nose and !s.mains and !contains(st.metrics, "nose-wheel-first")) setMetric("nose-wheel-first", 1);
-        if (s.mains) {
+        if (s.nose and !s.mains and (d.gear == nil or d.gear.type != "tailwheel") and !contains(st.metrics, "nose-wheel-first")) setMetric("nose-wheel-first", 1);
+        var tailwheel = d.gear != nil and d.gear.type == "tailwheel";
+        if (s.mains or (tailwheel and s.nose)) {
             if (!contains(st.metrics, "nose-wheel-first")) setMetric("nose-wheel-first", 0);
+            if (tailwheel) setMetric("tail-wheel-first", (s.nose and !s.mains) ? 1 : 0);
             touchdown(s, x, y);
             phaseTo("rollout");
         }
@@ -424,7 +485,11 @@ var touchdown = func(s, x, y) {
     setMetric("touchdown-ias-kt", s.ias);
     setMetric("touchdown-pitch-deg", s.pitch);
     var past = (x - st.aimM) * M2FT;
-    say(sprintf("Touchdown %d ft %s the aim point", math.abs(past), past >= 0 ? "past" : "short of"), 3);
+    var sk = n ? -sink / n : nil;
+    var lim = st.def.spec.limitSink;
+    say(sprintf("Touchdown %d ft %s the aim point%s", math.abs(past), past >= 0 ? "past" : "short of",
+                sk == nil ? "" : (lim == nil ? sprintf(", %d ft/min", sk) :
+                                  sprintf(", %d ft/min (%d%% of the gear's %d ft/min design limit)", sk, sk / lim * 100, lim))), 4);
 };
 
 # use FDLAS's landing numbers when its monitor is loaded (same landing, finer sampling)
@@ -445,6 +510,22 @@ var takeFdlas = func {
 var critTarget = func(phase, metric, dflt) {
     foreach (var c; st.def.criteria) if (c.phase == phase and c.metric == metric and c.target != nil) return c.target;
     return dflt;
+};
+# What the coach compares you with: the criterion's fixed number, or for a "your own steady value"
+# criterion the median of what you've flown in that window so far (after 10 s of samples).
+var liveTarget = func(phase, metric) {
+    foreach (var c; st.def.criteria) {
+        if (c.phase != phase or c.metric != metric or c.kind != "band") continue;
+        if (c.target != nil) return c.target;
+        if (c.targetFrom == "median") {
+            var key = phase ~ ":" ~ metric;
+            if (!contains(st.series, key)) return nil;
+            var vals = []; var tsum = 0;
+            foreach (var x; st.series[key]) { append(vals, x[0]); tsum += x[1]; }
+            return tsum >= 10 ? median(vals) : nil;
+        }
+    }
+    return nil;
 };
 var critBand = func(phase, metric) {
     foreach (var c; st.def.criteria) if (c.phase == phase and c.metric == metric and c.kind == "band" and c.graded) return c;
@@ -975,6 +1056,11 @@ var finish = func {
         st.metrics["bounces"] = st.bounces;
         st.metrics["touchdown-peak-g"] = st.peakNz;
     }
+    # landing rate against the plane's gear design limit (fleet lessons carry it in <spec>)
+    if (d.spec.limitSink != nil and contains(st.metrics, "touchdown-sink-fpm") and st.metrics["touchdown-sink-fpm"] != nil) {
+        st.metrics["limit-sink-fpm"] = d.spec.limitSink;
+        st.metrics["touchdown-sink-pct-of-limit"] = st.metrics["touchdown-sink-fpm"] / d.spec.limitSink * 100;
+    }
     var results = [];
     foreach (var c; d.criteria) {
         var r = {id: c.id, label: c.label, kind: c.kind, graded: c.graded, unit: c.unit, weight: c.weight,
@@ -996,7 +1082,8 @@ var finish = func {
         } else {
             var v = contains(st.metrics, c.metric) ? st.metrics[c.metric] : nil;
             r.value = v; r.min = c.min; r.max = c.max;
-            if (c.kind == "event") { var e = evalEvent(v, c.min, c.max); r.pass = e.pass; r.score = e.score; }
+            if (c.kind == "event" and v == nil and c.whenMeasured) { r.graded = 0; r.pass = 1; r.score = nil; }
+            elsif (c.kind == "event") { var e = evalEvent(v, c.min, c.max); r.pass = e.pass; r.score = e.score; }
             else { r.pass = 1; r.score = nil; }
         }
         append(results, r);

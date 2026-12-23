@@ -17,12 +17,20 @@ add `mga-lessons` there.
 - **Lessons** menu, or **Ctrl-D** for the coach window. The menu starts the Warrior pattern, the
   straight-and-level drill, the R22 autorotation or the Macon ILS directly; *Next lesson* and *Start selected* reach every lesson,
   including your own.
-- At launch: `fgfs-mga --lesson warrior-pattern` (or `straight-and-level`, or
+- At launch: `fgfs-mga --lesson warrior-pattern` (or `pattern` for the traffic pattern of whichever fleet
+  aircraft you fly, or `straight-and-level`, or
   `warrior-xc-kezm-kmcn`, or `warrior-ils-kmcn`, or `fgfs-mga r22 --lesson r22-autorotation`).
 - **Warrior pattern**: start anywhere on the field. The lesson begins when you roll down a runway
   and uses that runway: take off, climb at Vy, turn crosswind, fly downwind at 1,000 ft above the
   field, base, final at 70 KIAS, full-stop landing. A go-around ends the lesson without a landing
   grade; a touch-and-go grades the landing up to the touchdown.
+- **Traffic pattern for this aircraft** (Lessons menu, or `--lesson pattern`): the same pattern lesson
+  for each airplane in the MGA fleet table (Archer, Arrow, Seminole, Seneca, Citabria, Super Decathlon, Zlin,
+  182S, 182RG, Super Cub, Skymaster, Dromader, Ag Cat, AT-502B, AT-802, An-2), picked by the aircraft you're
+  in. Each uses that type's published Vy and final speed, its gear layout (tailwheel types are graded on a
+  wheel landing or three-point touchdown, not "main wheels first"), and its landing gear's design sink rate.
+  Where no checklist page gives a speed, the lesson grades you against your own steady speed and says so.
+  The two ag airplanes use a 1,500 ft pattern (AIM 4-3-3, large and turbine aircraft).
 - **Straight-and-level**: start it in cruise. It takes your altitude (nearest 100 ft), heading
   (nearest 5 deg) and speed (nearest 5 kt) as targets for 10 minutes.
 - **Cross-country, KEZM to KMCN**: take off from Eastman and fly to Macon over Cochran Airport
@@ -70,7 +78,12 @@ Warrior pattern (`lessons/warrior-pattern-kezm.xml`):
 | On a 3-degree path to the aim point (500 to 50 ft) | +/-0.5 deg, coached and shown, not graded | KEZM 2 and 20 have 3.00-deg PAPIs; the ACS asks for a stabilized approach but gives no path number |
 | Touchdown point | on, or up to 400 ft past, the aim point (the 1,000-ft aiming point markings) | ACS normal approach and landing |
 | Main wheels first | nose wheel touches last | ACS: proper pitch attitude at touchdown |
-| Side drift, centerline offset, sink rate, bounces, peak g | shown, not graded | The ACS asks for no side drift and the centerline but gives no number; no hard-landing limit is used (same rule as FDLAS) |
+| Landing rate (sink rate at touchdown) | at most 514 ft/min | 14 CFR 23.473(d): the landing gear's limit descent velocity, 4.4 (W/S)^0.25 ft/s with the Warrior's 2,440 lb and 170 sq ft |
+| Side drift, centerline offset, bounces, peak g | shown, not graded | The ACS asks for no side drift and the centerline but gives no number |
+
+The landing rate is the gear's certification design value, the sink the gear is built to take at maximum
+weight. It is a ceiling, not a good landing; a normal landing is far softer. The result also gives the sink
+rate as a share of it.
 
 KEZM is runways 2/20, both left traffic, field elevation 303 ft (FAA data via AirNav, effective
 26 Nov 2026), so pattern altitude is 1,300 ft MSL. The lesson works at any runway you take off
@@ -119,7 +132,8 @@ R22 autorotation (`lessons/r22-autorotation.xml`):
 | Rotor speed in the glide | 97 to 110% | R22 POH Sec. 3; ACS-15 PH.VI.B.S8 (rotor within normal limits) |
 | Lowest and highest rotor speed, entry to the end | 90% to 110% | R22 POH Sec. 2 rotor speed limits, power off (459 to 561 RPM, so 100% = 510 RPM) |
 | Distance from the landing point at touchdown or hover | 200 ft | ACS-15 PH.VI.B.S12 |
-| Entry height, airspeed at the flare, ground speed at 8 ft, pitch, nose off the track, rotor at the end, sink rate | shown, not graded | POH flare and touchdown steps; no hard-landing limit (FDLAS rule) |
+| Sink rate at touchdown (when you touch down) | at most 501 ft/min | 14 CFR 27.725(a): 13-inch drop, 8.35 ft/s |
+| Entry height, airspeed at the flare, ground speed at 8 ft, pitch, nose off the track, rotor at the end | shown, not graded | POH flare and touchdown steps |
 
 In FlightGear's R22 the rotor speed is `/rotors/main/rpm` (530 RPM, 104%, when governed) and the
 engine drives the rotor only while `/engines/engine/clutch-engaged` is true, which is how the
@@ -170,7 +184,16 @@ replace the built-in one) and the numbers, then *Lessons > Reload lesson files*.
   RPM, one or more `power-off-when` property/value pairs, the landing point past the threshold
   and the flare and level-off heights. For another helicopter, take these from its flight manual
   and its FlightGear model.
-- `graded` false keeps an item visible without counting it. Put the number's origin in `source`.
+- `graded` false keeps an item visible without counting it. `when-measured` true grades an event only when
+  it happened (a power recovery has no touchdown sink). Put the number's origin in `source`.
+- Landing rate: an `event` on `touchdown-sink-fpm` with a `max` (criterion id `landing-rate`) and a
+  `report` on `touchdown-sink-pct-of-limit` (% of the gear's limit). A `<spec>` block gives `<aircraft>` and `<limit-sink-fpm>`,
+  and a `<gear>` block gives `<type>` (`tricycle` or `tailwheel`), `<nose>` or `<tail>` and `<main>` indexes
+  into `/gear/gear[n]` (these override the settings below). A pattern block may set `final-window-high-ft` and
+  `final-window-low-ft`.
+- The fleet lessons in `lessons/fleet/` are written by `launcher/fleet-specs/make_fleet_files.py` from
+  `launcher/fleet-specs/fleet-specs.json` (each speed, weight and wing area with its source). Change the JSON
+  and run the script; `--check` fails when the files are out of date.
 
 ## Results (for the debrief and career mode)
 

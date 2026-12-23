@@ -13,6 +13,14 @@
                 <binding><command>nasal</command><script>mgaWxRadar.toggle();</script></binding>
             </item>
             <item>
+                <label>Show FlightGear's weather (live)</label>
+                <binding><command>nasal</command><script>mgaWxRadar.useLive();</script></binding>
+            </item>
+            <item>
+                <label>Show the instructor's cells (simulated)</label>
+                <binding><command>nasal</command><script>mgaWxRadar.useSynthetic();</script></binding>
+            </item>
+            <item>
                 <label>Put a practice storm cell 15 NM ahead</label>
                 <binding><command>nasal</command><script>mgaWxRadar.practiceCell();</script></binding>
             </item>

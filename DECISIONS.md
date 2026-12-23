@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12-23: landing rate is graded against the gear's certification sink rate
+The user asked for lessons "integrate with landing rate and fdlas". The earlier rule (no hard-landing limit, because none had been validated) is replaced by one published number per type: the limit descent velocity the landing gear is certified for, 14 CFR 23.473(d) for airplanes (V = 4.4 (W/S)^0.25 ft/s at maximum weight, kept between 7 and 10 ft/s; the same in EASA CS-23) and 14 CFR 27.725(a) for helicopters (13-inch drop, 8.35 ft/s, 501 ft/min). It is computed from each type's published MTOW and wing area in `launcher/fleet-specs/fleet-specs.json`, each with its source. It is a ceiling, not a good landing: the lessons and FDLAS say so, and FDLAS still compares each landing with the pilot's own. Rejected: a softer "good landing" number (no published source gives one for these types), and per-type POH "hard landing" inspection triggers (not public for most of the fleet).
+
+## 2026-12-23: fleet lessons are generated from one specs table
+Each airplane's pattern lesson and FDLAS profile is written by `make_fleet_files.py` from `fleet-specs.json`, so a speed or weight changes in one place with its source, and `--check` (contract test) fails when the files are stale. Speeds are graded only where a checklist page was read (MGA Warrior, Archer, Arrow and Seminole checklists, the Angel Aviation Seneca II checklist, a C182S checklist, MGA's tailwheel packet for the Citabria); elsewhere the target is the pilot's own steady speed and the lesson says so. Gear order comes from each model's own flight-model file, not from guesses; tailwheel types grade the touchdown on the mains or the tail wheel, not "main wheels first". The AT-502B and AT-802 use a 1,500 ft pattern (AIM 4-3-3 for large and turbine aircraft). No lesson yet for the Cabri and R44 (the R22 autorotation lesson carries the 27.725 limit).
+
+## 2026-12-23: the radar shows FlightGear's own rain and snow (supersedes 2026-12-17)
+The user asked to "fix radar to use real clouds". The 2026-12-17 rule (instructor cells only, never FlightGear's weather) is replaced: by default the radar reads FlightGear's weather each sweep, Advanced Weather's rain and snow effect volumes when it runs, else basic weather's `rain-norm`/`snow-norm` up to the lowest broken or overcast layer. Only precipitation echoes, as on a real X-band weather radar; a cloud with no rain gives nothing. Conversion uses published relations (NWS rain intensity classes, Marshall-Palmer Z-R, ITU-R P.838-3 attenuation); the snow anchors are our estimate and marked so. The add-on still only reads: it changes no weather. Instructor cells remain, marked SIMULATED, and switching between the two is one menu item. FlightGear's own C++ radar echoes are compiled out in 2024.1.7 and its basic-weather cloud positions aren't exposed, so this is the closest real picture available without changing FlightGear.
+
+## 2026-12-23: the E6B reads the sim but never sets it
+The flight bag's calculator can fill its boxes from the aircraft (FROM SIM) and every box can be changed by hand; nothing it computes is written back to the aircraft, the route or the radios. Fuel reserve follows 14 CFR 91.151 (30 minutes day VFR, 45 night); density altitude uses the ISA 1976 atmosphere.
 ## 2026-12-23: the Cabri check stops light on the skids and flies the pedals
 The hands-off lift-off couldn't work: with the pedals centred the torque spins any single-rotor helicopter once the skids get light, and with no pilot on the cyclic it can't hover. Light on the skids is a real training exercise and it shows the thing the check is for (which pedal the rotor's torque needs) without leaving the ground. A full hover hold was not chosen: the cloud bench can't fly YASim helicopters off the ground, so it couldn't be tested before the board.
 
@@ -83,6 +94,7 @@ The stock FG1000 publisher sends one engine and its fuel page subtracts engine 0
 The strip colours only limits from the engine's published numbers (Lycoming O-360). Manifold pressure, EGT and bus volts have no band, rather than an invented one.
 
 ## 2026-12-17: the in-sim radar uses the Python reference's maths and only instructor cells
+_Superseded on 2026-12-23: the radar now shows FlightGear's own rain and snow by default (see above); the instructor-cell part still holds._
 `mga-wxradar` ports `aircraft/weather/radar.py` line by line and is checked against it gate by gate, so the cockpit picture and the training reference agree. It never turns FlightGear's clouds or `rain-norm` into echoes (same rule as the reference), says SIMULATED on every screen, and is a window, because most MGA trainers have no onboard radar.
 
 ## 2026-12-17: Garmin families are layout and capability profiles, not copied screens
@@ -113,6 +125,7 @@ FlightGear already ships a textured Earth (Earthview). fgfs-mga places it the sa
 SimGear's stars.cxx decides star brightness from the sun's height only and hands the GPU no magnitudes, so no overlay can show stars by day; it needs a C++ change, which this sky round does not make.
 
 ## 2026-12-17: lessons are data files graded on published standards
+_Sink rate is graded since 2026-12-23 against the gear's certification limit (see above)._
 Each lesson is an XML file with its phases, targets and tolerances, and every graded number carries its source (FAA-S-ACS-6C, AIM 4-3-3, MGA's 2025 Warrior checklist). Where no source gives a number (side drift, centerline offset, sink rate, downwind speed) the value is shown but not graded, or the target is the pilot's own steady value; there is no hard-landing limit, the same rule as FDLAS. A sampled item passes at 90% of the time in tolerance: that share is our setting, so a brief excursion that is corrected at once doesn't fail the item. New lessons (autorotation, cross-country, approaches) are new files plus, where needed, a new lesson type in the engine.
 
 ## 2026-12-17: one result schema for the debrief and career mode
@@ -138,6 +151,7 @@ FlightGear reads its aloft table once at start, so the number of entries can't g
 The FlightGear recorder for FDLAS is an add-on in this repo (it runs in FlightGear and installs with `fgfs-mga`). The analysis is the `fdlas` Python package in CosmicIndustries/Open-FOQA. The add-on writes that package's v0.1 telemetry records and keeps only a small live detector for the cockpit monitor.
 
 ## 2026-12-17: the FDLAS add-on is read-only and has no hard-landing limit
+_The limit part is superseded on 2026-12-23 (gear certification sink rate, see above); read-only still holds._
 It never writes aircraft properties (a contract test checks this). Landings are shown as numbers and compared only with the pilot's own landings that session.
 
 ## 2026-12-17: Ctrl-L for the landing monitor

@@ -50,11 +50,15 @@ var build = func {
     ui.l1 = col(text(12, 202, 13), WHITE);
     ui.l2 = col(text(12, 222, 13), WHITE);
     ui.l3 = col(text(12, 242, 13), GREEN);
-    ui.th = col(text(12, 270, 13, "left-baseline", FONT_B).setText("LAST TAKEOFF"), WHITE);
-    ui.t1 = col(text(12, 290, 13), WHITE);
-    ui.t2 = col(text(12, 310, 13), WHITE);
-    col(text(12, MH - 30, 11).setText("Simulated data. No hard-landing limit is applied: landings are"), GREY);
-    col(text(12, MH - 14, 11).setText("compared only with your own landings this session."), GREY);
+    ui.l4 = col(text(12, 260, 12), GREY);
+    ui.th = col(text(12, 284, 13, "left-baseline", FONT_B).setText("LAST TAKEOFF"), WHITE);
+    ui.t1 = col(text(12, 304, 13), WHITE);
+    ui.t2 = col(text(12, 324, 13), WHITE);
+    var lim = (profile == nil or !contains(profile, "limitSink")) ? nil : profile.limitSink;
+    col(text(12, MH - 30, 11).setText(lim == nil ? "Simulated data. No design limit is known for this aircraft: landings are"
+                                                 : sprintf("Simulated data. %s gear design limit: %d ft/min sink at touchdown", profile.name, lim)), GREY);
+    col(text(12, MH - 14, 11).setText(lim == nil ? "compared only with your own landings this session."
+                                                 : "(14 CFR 23.473 / 27.725 from published weight and wing area)."), GREY);
     fdlasN.setBoolValue("monitor-visible", 1);
 };
 
@@ -80,6 +84,12 @@ var refresh = func {
         ui.l2.setText(sprintf("Touchdown %s   pitch %s   side %s   %s",
             fmt(L.ias, "%.0f KIAS", MPS2KT), fmt(L.pitch, "%.1f deg", R2D), fmt(L.peakNy, "%.2f g"),
             L.noseFirst ? "NOSE WHEEL FIRST" : (L.noseSame ? "nose with mains" : "mains first")));
+        if (!contains(L, "limitPct") or L.limitPct == nil) ui.l4.setText("");
+        else {
+            ui.l4.setText(sprintf("Sink %d%% of the gear's %d ft/min design limit%s", L.limitPct, L.limitSink,
+                                  L.limitPct > 100 ? ": HARD LANDING, past what the gear is built for" : ""));
+            col(ui.l4, L.limitPct > 100 ? AMBER : (L.limitPct > 75 ? WHITE : GREEN));
+        }
         if (L.compared == 0) { ui.l3.setText("First landing this session: nothing to compare with yet."); col(ui.l3, GREY); }
         else {
             ui.l3.setText(sprintf("Firmer than %d of your %d other landings this session", L.rougherThan, L.compared));

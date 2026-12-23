@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Source-level contracts for the mga-wxradar and mga-efb add-ons (2026-12-17)."""
 import json
+import os
 import pathlib
+import shutil
 import re
 import subprocess
 import sys
@@ -41,11 +43,46 @@ class ReadOnly(unittest.TestCase):
     def test_radar_writes_only_its_own_branch(self):
         self.assertNotRegex(RADAR, r'setprop\(\s*"/(?!instrumentation/mga-wxradar)')
 
-    def test_radar_never_reads_sim_clouds_or_rain_as_echoes(self):
+    def test_synthetic_solver_never_reads_sim_weather(self):
+        # The instructor-cell path (solver.nas, checked against aircraft/weather/radar.py) stays synthetic and
+        # labelled; FlightGear's weather is read only by live.nas (2026-12-23, the user asked for real clouds).
         code = "\n".join(l.split("#", 1)[0] for l in (RADAR + SOLVER).splitlines())
-        for forbidden in ("rain-norm", "snow-norm", "/environment/clouds"):
+        for forbidden in ("rain-norm", "snow-norm", "/environment/clouds", "effectVolumeArray"):
             self.assertNotIn(forbidden, code)
         self.assertIn("SIMULATED", RADAR)
+
+    def test_live_weather_is_read_only_and_default(self):
+        live = (ADDONS / "mga-wxradar/Nasal/live.nas").read_text()
+        code = "\n".join(l.split("#", 1)[0] for l in live.splitlines())
+        self.assertNotRegex(code, r"setprop\(|\.set(Value|DoubleValue|IntValue|BoolValue)\(")
+        self.assertNotIn("fgcommand(", code)
+        self.assertIn("effectVolumeArray", code)
+        self.assertIn("/environment/rain-norm", code)
+        self.assertIn('root.setValue("source", "live")', RADAR)
+        self.assertIn("scanLive(", RADAR)
+        self.assertIn("LIVE: FlightGear", RADAR)
+
+    def test_live_solver_unit_tests(self):
+        tests = ADDONS / "tests"
+        nr = shutil.which("nasal-run") or os.environ.get("NASAL_RUN")
+        if not nr:
+            self.skipTest("nasal-run not built (tests/nasal-run.c)")
+        for test, mod in (("wxradar-live-test.nas", "mga-wxradar/Nasal/live.nas"), ("efb-e6b-test.nas", "mga-efb/Nasal/e6b.nas")):
+            r = subprocess.run([nr, str(tests / "nasal-fg-prelude.nas"), str(ADDONS / mod), str(tests / test)],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class Calculator(unittest.TestCase):
+    def test_e6b_page_and_fleet_data(self):
+        self.assertIn('"E6B"', EFB)
+        self.assertIn("pageCalc", EFB)
+        self.assertIn('/data/fleet-specs.xml', EFB)
+        e6b = (ADDONS / "mga-efb/Nasal/e6b.nas").read_text()
+        code = "\n".join(l.split("#", 1)[0] for l in e6b.splitlines())
+        self.assertNotIn("getprop(", code)          # pure maths, unit-tested outside FlightGear
+        self.assertNotIn("setprop(", code)
+        self.assertTrue((ADDONS / "mga-efb/data/fleet-specs.xml").exists())
 
 
 class Keys(unittest.TestCase):

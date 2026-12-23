@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before lessons per plane, live-weather radar and the E6B | `82c8340` | `main` before branch `fleet-lessons-radar-e6b` (mga-lessons 0.2.0, mga-fdlas 0.2.0, mga-wxradar 1.1.0, mga-efb 1.1.0, fleet specs) |
 | Before board checks round 3 (Cabri light on the skids, satellite haze) | `bf5e8e2` | `main` before branch `cabri-light-skids`; undo with `git revert -m 1 <merge>` |
 | Before fleet detail map types (AO, gloss, glow) | `e058aab` | `main` before the occlusion, gloss and light maps and `fleet-detail` check rev 2 |
 | Before the KEZM ramp start fix (fgfs-mga 1.7.1) | `6bc1b8d` | `main` before the own airport data was put first in every scenery list |
@@ -113,3 +114,8 @@ bash install.sh --undo   # puts back the files that install replaced; files it c
                          # (the mga-logbook add-on, the new checklists) move into the backup folder
 ```
 Your Logbook data (`~/.fgfs/Export/Addons/org.flightgear.addons.logbook/logbook.sqlite`) is never written by these changes. Flights logged with `--pilot` keep that name in their Callsign column.
+
+## Undo lessons per plane, live-weather radar and the E6B (2026-12-23)
+- Revert the merge on `main` (`git revert -m 1 <merge commit>`), or check out `82c8340`'s copies of `launcher/addons/mga-lessons`, `mga-fdlas`, `mga-wxradar`, `mga-efb`, `launcher/board-checks.json` and `launcher/addons/tests`, and delete `launcher/fleet-specs/`.
+- On the board: Board window > Update after the revert puts the old add-ons back in `~/.fgfs/FlightGear-2024.1-Addons-MGA/`. Lesson results and FDLAS recordings already written stay; they are only data.
+- Radar only: Radar menu > Show the instructor's cells gives the old behaviour without any revert.

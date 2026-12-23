@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Flight bag calculator data, written by launcher/fleet-specs/make_fleet_files.py from
+     fleet-specs.json (checked 2026-12-23). Do not edit by hand. GPL-2.0-or-later. -->
+<PropertyList>
+    <aircraft>
+        <key type="string">warrior</key>
+        <title type="string">Piper PA-28-161 Warrior</title>
+        <match type="string">PA28-161</match>
+        <match type="string">pa28-161</match>
+        <match type="string">pa28-warrior</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">2440.0</mtow-lb>
+        <wing-area-sqft type="double">170.0</wing-area-sqft>
+        <mtow-source type="string">PA-28-161 POH, Section 2 (2,440 lb normal category)</mtow-source>
+        <vy-kias type="double">79.0</vy-kias>
+        <vx-kias type="double">63.0</vx-kias>
+        <final-kias type="double">70.0</final-kias>
+        <limit-sink-fpm type="double">514.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">archer</key>
+        <title type="string">Piper PA-28-181 Archer (MGA)</title>
+        <match type="string">PA28-181</match>
+        <match type="string">pa28-181</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">2550.0</mtow-lb>
+        <wing-area-sqft type="double">170.0</wing-area-sqft>
+        <mtow-source type="string">MGA Archer checklist (09012025): maneuvering speed table at 2,550 lb (max weight)</mtow-source>
+        <vy-kias type="double">76.0</vy-kias>
+        <vx-kias type="double">64.0</vx-kias>
+        <final-kias type="double">70.0</final-kias>
+        <limit-sink-fpm type="double">520.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">arrow</key>
+        <title type="string">Piper PA-28R-201 Arrow (MGA)</title>
+        <match type="string">PA28R-201</match>
+        <match type="string">pa28r-201</match>
+        <match type="string">PA28R</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">2750.0</mtow-lb>
+        <wing-area-sqft type="double">170.0</wing-area-sqft>
+        <mtow-source type="string">MGA Arrow checklist: maneuvering speed table at 2,750 lb (max weight)</mtow-source>
+        <vy-kias type="double">90.0</vy-kias>
+        <vx-kias type="double">78.0</vx-kias>
+        <final-kias type="double">70.0</final-kias>
+        <limit-sink-fpm type="double">529.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">seminole</key>
+        <title type="string">Piper PA-44-180 Seminole (MGA)</title>
+        <match type="string">PA44-180</match>
+        <match type="string">pa44</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">3800.0</mtow-lb>
+        <wing-area-sqft type="double">183.8</wing-area-sqft>
+        <mtow-source type="string">MGA Seminole checklist: maneuvering speed at 3,800 lb (max weight); TCDS A19SO</mtow-source>
+        <vy-kias type="double">88.0</vy-kias>
+        <vx-kias type="double">82.0</vx-kias>
+        <vmc-kias type="double">56.0</vmc-kias>
+        <final-kias type="double">88.0</final-kias>
+        <limit-sink-fpm type="double">563.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">seneca</key>
+        <title type="string">Piper PA-34-200T Seneca II</title>
+        <match type="string">SenecaII</match>
+        <match type="string">seneca</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">4570.0</mtow-lb>
+        <wing-area-sqft type="double">208.7</wing-area-sqft>
+        <mtow-source type="string">PA-34-200T: 4,570 lb takeoff (Wikipedia's Seneca page, from Piper data)</mtow-source>
+        <vy-kias type="double">89.0</vy-kias>
+        <vx-kias type="double">76.0</vx-kias>
+        <vmc-kias type="double">66.0</vmc-kias>
+        <limit-sink-fpm type="double">571.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">citabria</key>
+        <title type="string">American Champion 7ECA Citabria (MGA)</title>
+        <match type="string">citabria</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">1650.0</mtow-lb>
+        <wing-area-sqft type="double">165.0</wing-area-sqft>
+        <mtow-source type="string">MGA's 1997 7ECA, 1,650 lb gross (fgfs-mga fleet round 3, from MGA's Tailwheel Guide and the FAA registry)</mtow-source>
+        <vy-kias type="double">67.0</vy-kias>
+        <limit-sink-fpm type="double">469.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">decathlon</key>
+        <title type="string">American Champion 8KCAB Super Decathlon (MGA)</title>
+        <match type="string">decathlon</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">1950.0</mtow-lb>
+        <wing-area-sqft type="double">169.1</wing-area-sqft>
+        <mtow-source type="string">MGA Tailwheel Guide: max gross 1,950 lb normal category (1,800 acrobatic)</mtow-source>
+        <limit-sink-fpm type="double">486.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">zlin</key>
+        <title type="string">Zlin Z-50LX</title>
+        <match type="string">z50</match>
+        <match type="string">Zlin</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">1587.0</mtow-lb>
+        <wing-area-sqft type="double">134.5</wing-area-sqft>
+        <mtow-source type="string">Zlin Z-50L: 720 kg max takeoff (via Wikipedia)</mtow-source>
+        <limit-sink-fpm type="double">489.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">c182</key>
+        <title type="string">Cessna 182S Skylane</title>
+        <match type="string">c182s</match>
+        <match type="string">c182t</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">3100.0</mtow-lb>
+        <wing-area-sqft type="double">174.0</wing-area-sqft>
+        <mtow-source type="string">Cessna 182S Pilot's Checklist: maneuvering speed at 3,100 lb (max weight)</mtow-source>
+        <vy-kias type="double">80.0</vy-kias>
+        <vx-kias type="double">63.0</vx-kias>
+        <final-kias type="double">65.0</final-kias>
+        <limit-sink-fpm type="double">542.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">c182rg</key>
+        <title type="string">Cessna R182 Skylane RG</title>
+        <match type="string">c182rg</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">3100.0</mtow-lb>
+        <wing-area-sqft type="double">174.0</wing-area-sqft>
+        <mtow-source type="string">Cessna R182: 3,100 lb max takeoff (same weight as the fixed-gear 182; TCDS 3A13)</mtow-source>
+        <limit-sink-fpm type="double">542.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">pa18</key>
+        <title type="string">Piper PA-18-150 Super Cub</title>
+        <match type="string">PA-18</match>
+        <match type="string">pa18</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">1750.0</mtow-lb>
+        <wing-area-sqft type="double">178.5</wing-area-sqft>
+        <mtow-source type="string">PA-18-150: 1,750 lb (via Wikipedia)</mtow-source>
+        <limit-sink-fpm type="double">467.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">c337</key>
+        <title type="string">Cessna 337 Skymaster</title>
+        <match type="string">Cessna337</match>
+        <match type="string">c337</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">4400.0</mtow-lb>
+        <wing-area-sqft type="double">201.0</wing-area-sqft>
+        <mtow-source type="string">Cessna 337 (Super Skymaster): 4,400 lb (via Wikipedia; later models up to 4,630)</mtow-source>
+        <limit-sink-fpm type="double">571.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">dromader</key>
+        <title type="string">PZL M-18 Dromader</title>
+        <match type="string">Dromader</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">9259.0</mtow-lb>
+        <wing-area-sqft type="double">430.0</wing-area-sqft>
+        <mtow-source type="string">M-18 Dromader: 4,200 kg max takeoff (via Wikipedia)</mtow-source>
+        <limit-sink-fpm type="double">569.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">agcat</key>
+        <title type="string">Grumman G-164 Ag Cat</title>
+        <match type="string">G-164</match>
+        <match type="string">g164</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">7020.0</mtow-lb>
+        <wing-area-sqft type="double">392.7</wing-area-sqft>
+        <mtow-source type="string">G-164B turbine Ag Cat: 7,020 lb (via Wikipedia's specifications; piston G-164 models are lighter)</mtow-source>
+        <limit-sink-fpm type="double">543.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">at502b</key>
+        <title type="string">Air Tractor AT-502B</title>
+        <match type="string">at502</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">10480.0</mtow-lb>
+        <wing-area-sqft type="double">288.0</wing-area-sqft>
+        <mtow-source type="string">AT-502: 10,480 lb max takeoff (via Wikipedia's AT-502 specifications)</mtow-source>
+        <limit-sink-fpm type="double">600.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">at802</key>
+        <title type="string">Air Tractor AT-802</title>
+        <match type="string">at802</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">16000.0</mtow-lb>
+        <wing-area-sqft type="double">401.0</wing-area-sqft>
+        <mtow-source type="string">AT-802: 16,000 lb max takeoff (via Wikipedia)</mtow-source>
+        <limit-sink-fpm type="double">600.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">an2</key>
+        <title type="string">Antonov An-2</title>
+        <match type="string">an2</match>
+        <kind type="string">airplane</kind>
+        <mtow-lb type="double">12125.0</mtow-lb>
+        <wing-area-sqft type="double">769.8</wing-area-sqft>
+        <mtow-source type="string">An-2: 5,500 kg max takeoff (Wikipedia lists 5,440 kg gross; 5,500 kg is the usual maximum)</mtow-source>
+        <limit-sink-fpm type="double">526.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">r22</key>
+        <title type="string">Robinson R22</title>
+        <match type="string">R22</match>
+        <kind type="string">helicopter</kind>
+        <limit-sink-fpm type="double">501.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">cabri</key>
+        <title type="string">Guimbal Cabri G2 (on the R22 airframe)</title>
+        <match type="string">Cabri</match>
+        <kind type="string">helicopter</kind>
+        <limit-sink-fpm type="double">501.0</limit-sink-fpm>
+    </aircraft>
+    <aircraft>
+        <key type="string">r44</key>
+        <title type="string">Robinson R44 Raven</title>
+        <match type="string">raven</match>
+        <match type="string">R44</match>
+        <kind type="string">helicopter</kind>
+        <limit-sink-fpm type="double">501.0</limit-sink-fpm>
+    </aircraft>
+</PropertyList>

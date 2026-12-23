@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-lessons: traffic pattern in the Air Tractor AT-502B, written by launcher/fleet-specs/make_fleet_files.py
+     from fleet-specs.json. Do not edit by hand: change the table and run the script.
+     Every number says where it comes from. GPL-2.0-or-later. -->
+<PropertyList>
+    <id type="string">at502b-pattern</id>
+    <version type="int">1</version>
+    <title type="string">Air Tractor AT-502B: traffic pattern</title>
+    <type type="string">pattern</type>
+    <brief type="string">Take off, fly one left-hand pattern at 1,500 ft AGL and make a full-stop landing on the same runway. Hold a steady best-rate climb speed, a steady speed on final, touch down on or up to 400 ft past the aiming point markers, below the gear's 600 ft/min design sink rate.</brief>
+    <airport type="string">KEZM</airport>
+    <aircraft-match type="string">at502</aircraft-match>
+    <pattern>
+        <direction type="string">left</direction>
+        <tpa-agl-ft type="double">1500.0</tpa-agl-ft>
+        <aim-point-ft type="double">1000.0</aim-point-ft>
+        <glidepath-deg type="double">3.0</glidepath-deg>
+    </pattern>
+    <gear>
+        <type type="string">tailwheel</type>
+        <tail type="int">2</tail>
+        <main type="int">0</main>
+        <main type="int">1</main>
+    </gear>
+    <spec>
+        <aircraft type="string">Air Tractor AT-502B</aircraft>
+        <limit-sink-fpm type="double">600.0</limit-sink-fpm>
+    </spec>
+    <criteria>
+        <criterion>
+            <id type="string">climb-vy</id>
+            <label type="string">Steady best-rate climb speed</label>
+            <kind type="string">band</kind>
+            <phase type="string">climb</phase>
+            <metric type="string">ias-kt</metric>
+            <unit type="string">kt</unit>
+            <target-from type="string">median</target-from>
+            <low type="double">-10.0</low>
+            <high type="double">10.0</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">15.0</weight>
+            <source type="string">No Air Tractor POH figures were found (same as fleet round 3); graded on holding your own steady climb speed. FAA-S-ACS-6C asks for the appropriate airspeed +/-10 kt; the target is your own median speed in the window: 200 ft AGL to 300 ft below pattern altitude.</source>
+        </criterion>
+        <criterion>
+            <id type="string">crosswind-turn-altitude</id>
+            <label type="string">Crosswind turn within 300 ft of pattern altitude</label>
+            <kind type="string">event</kind>
+            <metric type="string">crosswind-turn-below-tpa-ft</metric>
+            <unit type="string">ft</unit>
+            <min type="double">-300.0</min>
+            <weight type="double">10.0</weight>
+            <source type="string">AIM 4-3-3: the departure climb continues to at least 1/2 mile beyond the departure end and within 300 ft of pattern altitude.</source>
+        </criterion>
+        <criterion>
+            <id type="string">crosswind-turn-distance</id>
+            <label type="string">Crosswind turn 1/2 mile past the runway</label>
+            <kind type="string">event</kind>
+            <metric type="string">crosswind-turn-past-end-ft</metric>
+            <unit type="string">ft</unit>
+            <min type="double">2640.0</min>
+            <weight type="double">5.0</weight>
+            <source type="string">AIM 4-3-3 (same paragraph): at least 1/2 mile (2,640 ft) beyond the departure end of the runway.</source>
+        </criterion>
+        <criterion>
+            <id type="string">downwind-altitude</id>
+            <label type="string">Pattern altitude on downwind</label>
+            <kind type="string">band</kind>
+            <phase type="string">downwind</phase>
+            <metric type="string">alt-above-field-ft</metric>
+            <unit type="string">ft</unit>
+            <target-from type="string">tpa</target-from>
+            <low type="double">-100.0</low>
+            <high type="double">100.0</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">25.0</weight>
+            <source type="string">FAA-S-ACS-6C PA.III.B.S5: maintain traffic pattern altitude +/-100 ft. Pattern altitude: AIM 4-3-3: large and turbine-powered airplanes fly the pattern at 1,500 ft AGL.</source>
+        </criterion>
+        <criterion>
+            <id type="string">downwind-airspeed</id>
+            <label type="string">Steady airspeed on downwind</label>
+            <kind type="string">band</kind>
+            <phase type="string">downwind</phase>
+            <metric type="string">ias-kt</metric>
+            <unit type="string">kt</unit>
+            <target-from type="string">median</target-from>
+            <low type="double">-10.0</low>
+            <high type="double">10.0</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">10.0</weight>
+            <source type="string">FAA-S-ACS-6C PA.III.B.S5: maintain the appropriate airspeed +/-10 kt. The target is your own median downwind speed.</source>
+        </criterion>
+        <criterion>
+            <id type="string">final-airspeed</id>
+            <label type="string">Steady approach speed on final</label>
+            <kind type="string">band</kind>
+            <phase type="string">final</phase>
+            <metric type="string">ias-kt</metric>
+            <unit type="string">kt</unit>
+            <target-from type="string">median</target-from>
+            <low type="double">-10.0</low>
+            <high type="double">10.0</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <weight type="double">15.0</weight>
+            <source type="string">No Air Tractor POH figures were found; graded on holding your own steady final speed. FAA-S-ACS-6C asks for the appropriate airspeed +/-10 kt; the target is your own median speed in the window: 500 ft to 50 ft above the runway.</source>
+        </criterion>
+        <criterion>
+            <id type="string">final-path</id>
+            <label type="string">On a 3-degree path to the aim point</label>
+            <kind type="string">band</kind>
+            <phase type="string">final</phase>
+            <metric type="string">path-dev-deg</metric>
+            <unit type="string">deg</unit>
+            <target type="double">0.0</target>
+            <low type="double">-0.5</low>
+            <high type="double">0.5</high>
+            <pass-fraction type="double">0.9</pass-fraction>
+            <graded type="bool">false</graded>
+            <source type="string">Coaching, not graded: the ACS asks for a stabilized approach but gives no path tolerance. KEZM runways 2 and 20 have 3.00-deg PAPIs.</source>
+        </criterion>
+        <criterion>
+            <id type="string">touchdown-point</id>
+            <label type="string">Touchdown on or past the aim point, within 400 ft</label>
+            <kind type="string">event</kind>
+            <metric type="string">touchdown-past-aim-ft</metric>
+            <unit type="string">ft</unit>
+            <min type="double">0.0</min>
+            <max type="double">400.0</max>
+            <weight type="double">15.0</weight>
+            <source type="string">FAA-S-ACS-6C, normal approach and landing: touch down within 400 ft beyond or on the specified point.</source>
+        </criterion>
+        <criterion>
+            <id type="string">landing-rate</id>
+            <label type="string">Sink rate at touchdown under 600 ft/min (gear design limit)</label>
+            <kind type="string">event</kind>
+            <metric type="string">touchdown-sink-fpm</metric>
+            <unit type="string">ft/min</unit>
+            <max type="double">600.0</max>
+            <weight type="double">10.0</weight>
+            <source type="string">14 CFR 23.473(d): V = 4.4 (W/S)^0.25 = 4.4 x (10480 lb / 288 sq ft)^0.25 = 10.81 ft/s (the rule's cap of 10 ft/s applies), 600 ft/min. Weight: AT-502: 10,480 lb max takeoff (via Wikipedia's AT-502 specifications). Wing area: AT-502: 288.0 sq ft (via Wikipedia). Certification basis: 14 CFR 23 / restricted category (TCDS A9SW); Part 23 formula. Sink rate from the FDLAS landing monitor when it is loaded.</source>
+        </criterion>
+        <criterion>
+            <id type="string">landing-rate-share</id>
+            <label type="string">Sink rate as a share of the gear design limit</label>
+            <kind type="string">report</kind>
+            <metric type="string">touchdown-sink-pct-of-limit</metric>
+            <unit type="string">%</unit>
+            <source type="string">Shown only: touchdown sink rate / the design limit above.</source>
+        </criterion>
+        <criterion>
+            <id type="string">touchdown-drift</id>
+            <label type="string">No side drift at touchdown</label>
+            <kind type="string">event</kind>
+            <metric type="string">touchdown-drift-deg</metric>
+            <unit type="string">deg</unit>
+            <max type="double">3.0</max>
+            <weight type="double">0.0</weight>
+            <graded type="bool">false</graded>
+            <source type="string">FAA-S-ACS-6C: no side drift. The ACS gives no number; shown, not graded.</source>
+        </criterion>
+        <criterion>
+            <id type="string">touchdown-centerline</id>
+            <label type="string">Distance from the centerline at touchdown</label>
+            <kind type="string">report</kind>
+            <metric type="string">touchdown-centerline-ft</metric>
+            <unit type="string">ft</unit>
+            <source type="string">FAA-S-ACS-6C: over the runway centerline. Shown, not graded (no number in the ACS).</source>
+        </criterion>
+        <criterion>
+            <id type="string">tail-first</id>
+            <label type="string">Tail wheel touched first</label>
+            <kind type="string">report</kind>
+            <metric type="string">tail-wheel-first</metric>
+            <unit type="string"></unit>
+            <source type="string">Shown only: three-point and wheel landings are both normal in a tailwheel airplane.</source>
+        </criterion>
+        <criterion>
+            <id type="string">bounces</id>
+            <label type="string">Bounces</label>
+            <kind type="string">report</kind>
+            <metric type="string">bounces</metric>
+            <unit type="string"></unit>
+            <source type="string">Shown only. From the FDLAS landing monitor when it is loaded.</source>
+        </criterion>
+        <criterion>
+            <id type="string">peak-g</id>
+            <label type="string">Peak normal g at touchdown</label>
+            <kind type="string">report</kind>
+            <metric type="string">touchdown-peak-g</metric>
+            <unit type="string">g</unit>
+            <source type="string">Shown only, from the FDLAS landing monitor when it is loaded.</source>
+        </criterion>
+    </criteria>
+</PropertyList>

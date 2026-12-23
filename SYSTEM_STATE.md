@@ -1,6 +1,6 @@
 # System state
 
-_Last updated 2026-12-23 (mga-career 0.1.1: Bigfoot shows on the board check)._
+_Last updated 2026-12-23 (lessons per plane, live-weather radar and E6B on branch `fleet-lessons-radar-e6b`)._
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `c7ea0cb` (cloud test bench). Earlier: `82f0353` (launcher round), `20e08ae` (docs files), `603ec5f` (2026-12-13).
@@ -18,6 +18,7 @@ _Last updated 2026-12-23 (mga-career 0.1.1: Bigfoot shows on the board check)._
 - `aircraft/` fleet aircraft and add-ons (`aircraft/liveries/` MGA paint for FGAddon stand-ins, `aircraft/cabri-g2/` Cabri G2 on the R22); `world/` scenery planning tools; `engen/` engine sound tools; `ffb-driver/`, `aeonwave/`, `audio-fix/`, `simgear/`, `flightgear-2024.1.7/` build and patch material; `tests/`.
 
 ## Open work
+- Lessons per plane, landing rate, live-weather radar, E6B (2026-12-23): mga-lessons 0.2.0 (fleet pattern lessons, `--lesson pattern`), mga-fdlas 0.2.0 (gear design sink limit), mga-wxradar 1.1.0 (FlightGear's own rain and snow), mga-efb 1.1.0 (E6B). Specs in `launcher/fleet-specs/`. Board step: Board window > Update, then the `fleet-lesson`, `tailwheel-lesson`, `radar-live` and `efb-e6b` checks. Speeds not on a read checklist page are graded against the pilot's own steady speed.
 - Board checks round 3 (2026-12-23, branch `cabri-light-skids`): Cabri check now stops light on the skids and holds the heading with the pedals (bench: PASS, 11% right pedal, heading within 1 deg, 528 rpm); satellite points moved in to 300 m to 1.5 km and brightened for the board's evening haze. Board step: Update in the Board window, then `cabri` (rev 4) and `night-sky` (rev 4). Tests: launcher `test.sh`, `test-board.sh`, `test_board_window.py`, `test_cabri_built.py`, sky overlay build, bench night-sky run.
 - Wildlife (2026-12-18): `mga-wildlife` 1.0.0, loaded by default: house sparrows, midge swarms and hawker dragonflies at real habitat densities, windshield splats, strike record under `/sim/mga-wildlife/strike` for package 15. Board step: Update in the Board window, then the `wildlife` check (noon, fly low over Eastman, watch the frame rate). Not yet on the board.
 - Board checks at `d120117`: 9 of 11 pass; Cabri hover and night sky reworked again on 2026-12-18 (fly both after the next Board update, from a freshly opened Board window).

@@ -242,6 +242,74 @@
         "Frame rate about the same as in the frame-rate check"
       ],
       "from": "wildlife add-on"
+    },
+    {
+      "id": "fleet-lesson",
+      "rev": 1,
+      "title": "Cessna 182S traffic pattern lesson (graded on landing rate)",
+      "args": [
+        "c182",
+        "--lesson",
+        "pattern"
+      ],
+      "look": [
+        "The lesson starts by itself; Ctrl-D opens the coach and names the 182S pattern",
+        "Take off: the coach's climb target is 80 KIAS (the 182S checklist's Vy)",
+        "Land if there is time (or just roll and stop): the landing monitor (Ctrl-L) shows the sink as a share of the 182's 542 ft/min gear limit",
+        "No Nasal error popup"
+      ],
+      "from": "lessons per plane (fleet-specs)"
+    },
+    {
+      "id": "radar-live",
+      "rev": 1,
+      "title": "Weather radar shows FlightGear's real rain",
+      "args": [
+        "seminole-nxi",
+        "fast",
+        "--",
+        "--disable-real-weather-fetch",
+        "--metar=KEZM 011200Z 18010KT 3SM +RA BKN015 OVC030 18/16 A2990"
+      ],
+      "look": [
+        "Starts in heavy rain under an overcast",
+        "Ctrl-Y, set WX: the bottom line is green and starts LIVE: FlightGear's basic weather",
+        "Rain echo fills the screen near you (yellow to red), weaker farther out",
+        "Radar menu > Show the instructor's cells: the line turns amber SIMULATED and the rain goes away; Show FlightGear's weather brings it back"
+      ],
+      "from": "radar real weather (mga-wxradar 1.1.0)"
+    },
+    {
+      "id": "efb-e6b",
+      "rev": 1,
+      "title": "Flight bag E6B calculator",
+      "args": [
+        "archer"
+      ],
+      "look": [
+        "Ctrl-E opens the flight bag; tap E6B",
+        "Tap FROM SIM: the boxes fill and heading, ground speed and time come out",
+        "DENSITY ALT: the density altitude shows; THIS AIRCRAFT: the Archer's Vy 76, Vx 64 and the 520 ft/min gear limit with their sources",
+        "The steppers change a box and the answers follow"
+      ],
+      "from": "flight calculator (mga-efb 1.1.0)"
+    },
+    {
+      "id": "tailwheel-lesson",
+      "rev": 1,
+      "title": "Citabria traffic pattern lesson (tailwheel landing)",
+      "args": [
+        "citabria",
+        "--lesson",
+        "pattern"
+      ],
+      "look": [
+        "The lesson starts by itself; Ctrl-D opens the coach and names the Citabria pattern",
+        "Climb target is 67 KIAS (Vy 77 mph from MGA's tailwheel packet)",
+        "Land three-point or on the mains: the debrief does not fail you for a tail-low touchdown, and shows the sink against the Citabria's 469 ft/min gear limit",
+        "No Nasal error popup"
+      ],
+      "from": "lessons per plane (fleet-specs)"
     }
   ]
 }
