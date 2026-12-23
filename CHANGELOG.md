@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (no image-based heights under trees; tall buildings named at launch, fgfs-mga 1.10.4)
+- **Why:** board screenshots at b863b46: two 9 to 10 storey towers still stand among Eastman's houses.
+- **Cause found on our side:** an outline the lidar sees covered by trees got no lidar height and then fell to Microsoft's image-based estimate, which sees the same trees; the earlier guard only covered outlines under 300 m². Whether the two towers are ours or OpenStreetMap's own (osm2city's, from TerraSync) can't be read from the screenshots, and TerraSync's OSM files can't be fetched from the sandbox.
+- **Change:** `launcher/src/fgfs-mga-buildings`: the lidar step now writes a "trees" mark for each outline whose roof is hidden by trees, and the build gives those outlines the default height, never Microsoft's estimate. Microsoft's estimate is also left out when it is over 12 m on an outline under 1,000 m² or over 20 m under 2,500 m². The build's report adds "ours over 15 m: N; tallest ..." and "OpenStreetMap's own buildings over 15 m within 15 km: N; tallest ..." with heights, positions and sources (also in `Buildings/fgfs-mga-buildings.json`), so a tall building can be traced to its source. Lidar results are measured again once (new stamp). Board check `osm3d-eastman` rev 7 asks for those two lines.
+- **Tests:** `test_lidar.py` 15 with `--install` (adds: a house under pines keeps the default height, not Microsoft's 9 m). `test_buildings.py` 31 (adds: the report names our tallest with its source, and an OSM 27 m tower).
+- **Rollback:** reset to `b863b46`.
+
 ## 2026-12-23 (lidar: tree tops no longer read as roofs, fgfs-mga 1.10.3)
 - **Why:** board screenshots at 5e5e100: several 6 to 8 storey towers among Eastman's houses. Eastman has none that tall.
 - **Cause:** the lidar step took every point inside a footprint that wasn't classified ground, vegetation or noise. In the 2017 survey many pine tops over houses are left unclassified (class 1), so a house under pines measured 20 to 40 m. Checked on the real survey over 3 x 3 km of Eastman: 110 of 2,512 outlines came out over 18 m, nearly all with few single returns and a lot of vegetation around them.

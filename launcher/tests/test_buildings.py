@@ -105,7 +105,9 @@ def main():
         os.makedirs(ts)
         # an OSM BUILDING_LIST row: front face middle south of the house, body to the north (r = 0)
         ae, an = osm_e, osm_n - 5
-        open(os.path.join(ts, "osm-list.txt"), "w").write("%.1f %.1f 30 0 0 14 10 3 2 2 0 1 0 0\n" % (-an, ae))
+        te, tn = e0 + 1300, n0 + 300                    # and an OSM tower, 27 m: the report names it
+        open(os.path.join(ts, "osm-list.txt"), "w").write("%.1f %.1f 30 0 0 14 10 3 2 2 0 1 0 0\n%.1f %.1f 30 0 2 20 20 27 0 0 0 1 0 0\n"
+                                                          % (-an, ae, -tn, te))
         me, mn = loc.en(*loc.lonlat(mesh_e, mesh_n))
         ac = ("AC3Db\nMATERIAL \"m\" rgb 1 1 1 amb 1 1 1 emis 0 0 0 spec 0 0 0 shi 0 trans 0\nOBJECT world\nkids 1\n"
               "OBJECT poly\nname \"b\"\nnumvert 4\n" +
@@ -126,6 +128,10 @@ def main():
         check(p.returncode == 0, "build runs" + ("" if p.returncode == 0 else ": " + p.stdout + p.stderr))
         stats = json.load(open(os.path.join(out, "Buildings", "fgfs-mga-buildings.json")))
         check(stats["buildings"] == 44, "44 buildings added (40 houses, FAA one, heights-file one, Microsoft-estimate one, tree-height house): %d" % stats["buildings"])
+        check("ours over 15 m: 1; tallest 37 m" in p.stdout and "FAA DOF" in p.stdout.split("ours over 15 m")[1].splitlines()[0],
+              "report: our tallest is the FAA building, with its source")
+        check("OpenStreetMap's own buildings over 15 m within 15 km: 1; tallest 27 m" in p.stdout,
+              "report: OpenStreetMap's own 27 m tower is named, so a tall one can be traced (board, Dec 23)")
         check(stats["skipped_osm"] == 2, "2 left out that OpenStreetMap has (list row and mesh): %d" % stats["skipped_osm"])
         check(stats["skipped_small"] == 1, "1 too small left out")
         hs = stats["height_sources"]

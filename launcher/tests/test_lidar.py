@@ -136,18 +136,19 @@ def main():
     fpd = os.path.join(tmp, "cache", "footprints"); os.makedirs(fpd)
     with gzip.open(os.path.join(fpd, "032003223-part-0.csv.gz"), "wt") as f:
         for ring in (rect(*house_c, 12, 10), rect(*field_c, 10, 10), rect(*shaded_c, 12, 10)):
-            f.write(json.dumps({"type": "Feature", "properties": {"height": -1},
+            f.write(json.dumps({"type": "Feature", "properties": {"height": 9.0 if ring == rect(*shaded_c, 12, 10) else -1},
                                 "geometry": {"type": "Polygon", "coordinates": [ring]}}) + "\n")
 
     # system python (no laspy) hands the command to the reader's own python
     p = subprocess.run([sys.executable, "-I", TOOL, "lidar", str(lat0), str(lon0), "1"], env=env, capture_output=True, text=True)
     csvp = os.path.join(tmp, "cache", "lidar-heights.csv")
-    rows = [l.split(",") for l in open(csvp).read().splitlines()[2:]] if os.path.exists(csvp) else []
+    allrows = [l.split(",") for l in open(csvp).read().splitlines()[2:]] if os.path.exists(csvp) else []
+    rows = [r for r in allrows if r[2] != "trees"]
     check(p.returncode == 0 and "TEST_Survey_2019" in p.stdout, "the newest survey over the point is used (2019, not 2010)")
     check(len(rows) == 1 and abs(float(rows[0][2]) - 7.0) < 0.15,
           "house measured at 7 m: roof minus ground, the tree and the noise left out (%s)" % (rows or p.stdout[-300:]))
     check("1 without enough points" in p.stdout or "1 not standing" in p.stdout, "the empty field gets no lidar height")
-    check("1 roofs hidden by trees" in p.stdout,
+    check("1 roofs hidden by trees" in p.stdout and sum(1 for r in allrows if r[2] == "trees") == 1,
           "a house under 22 m pines gets no lidar height (tree tops aren't a roof; board, Dec 23: towers)")
     p = subprocess.run([sys.executable, "-I", TOOL, "lidar", str(lat0), str(lon0), "1", "--if-needed"], env=env, capture_output=True, text=True)
     check(p.returncode == 0 and "nothing to do" in p.stdout, "--if-needed: same survey, same footprints: not measured again")
@@ -170,7 +171,10 @@ def main():
     os.chmod(fake, 0o755)
     benv = dict(env, FGELEV=fake, FGFS_MGA_SCENERY=os.path.join(tmp, "out"), FGFS_MGA_TERRASYNC=os.path.join(tmp, "TerraSync"))
     p = subprocess.run([sys.executable, "-I", TOOL, "build", str(lat0), str(lon0), "0"], env=benv, capture_output=True, text=True)
-    check(p.returncode == 0 and "USGS 3DEP lidar (measured) 1" in p.stdout, "build: the house takes its lidar height (%s)" % p.stdout.strip().splitlines()[-1:])
+    hl = [l for l in p.stdout.splitlines() if "heights:" in l]
+    check(p.returncode == 0 and "USGS 3DEP lidar (measured) 1" in p.stdout, "build: the house takes its lidar height (%s)" % hl)
+    check("default (lidar: roof hidden by trees) 1" in p.stdout,
+          "build: the house under pines keeps a default height, not Microsoft's image-based 9 m (%s)" % hl)
 
     # remove-lidar only removes a folder it made
     other = os.path.join(tmp, "not-ours"); os.makedirs(other)
