@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before board checks round 3 (Cabri light on the skids, satellite haze) | `bf5e8e2` | `main` before branch `cabri-light-skids`; undo with `git revert -m 1 <merge>` |
 | Before the wildlife add-on | `83dabba` | `main` before `mga-wildlife` (branch `wildlife-in-sim`) |
 | Before fleet detail (fgfs-mga 1.7.0) | `e1e5564` | `main` with board checks round 2, KEZM scenery and career mode, before worn fleet textures and `--detail` |
 | Before board checks round 2 | `d120117` | `main` before the satellite dot fix, the Board window's fly-through-tool and reopen, and the Cabri weight limit |
