@@ -280,6 +280,15 @@ out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "fgfs-mga-buildings isn't inst
 BLD_TOOL="${TS_TOOL%/*}/fgfs-mga-buildings"; install -m 755 "$ROOT/src/fgfs-mga-buildings" "$BLD_TOOL"
 out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "would first download scenery" "--buildings fetches the OSM tiles first (overlap check, ground)"
 has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --if-needed" "--buildings builds the 3x3 tiles around the airport"
+# a refused building download must not stop the flight (board, Dec 23: the old Georgia link answered 409 forever)
+mkdir -p "$T/emptysrv"; python3 -m http.server 0 --bind 127.0.0.1 --directory "$T/emptysrv" > "$T/srv.log" 2>&1 & SRV=$!
+for _ in $(seq 50); do PORT=$(grep -o 'port [0-9]*' "$T/srv.log" | grep -o '[0-9]*'); [[ -n "$PORT" ]] && break; sleep 0.1; done
+cp "$HOME/.config/fgfs-mga/config" "$T/config.osm"; echo "OSM_RING=0" >> "$HOME/.config/fgfs-mga/config"
+out="$(FGFS_MGA_TS_WS20="http://127.0.0.1:$PORT/" FGFS_MGA_TS_O2C="http://127.0.0.1:$PORT/" FGFS_MGA_FOOTPRINTS_INDEX="http://127.0.0.1:$PORT/dataset-links.csv" \
+  FGFS_MGA_DOF_URL="http://127.0.0.1:$PORT/DOF.ZIP" timeout 60 fgfs-mga --buildings 2>&1)"
+has "$out" "flying with the OpenStreetMap buildings only" "--buildings: a refused download says so"; has "$out" "FGFS(" "--buildings: FlightGear still starts after a refused download"
+hasnt "$out" "trying again" "--buildings: a refused download is not retried"
+cp "$T/config.osm" "$HOME/.config/fgfs-mga/config"; kill "$SRV" 2>/dev/null; wait "$SRV" 2>/dev/null
 rm -rf "$MS" "$TS_TOOL" "$BLD_TOOL"
 if o="$(python3 -I "$ROOT/tests/test_terrasync_ring.py" 2>&1)"; then ok "ring download of the 9 tiles around KEZM (tests/test_terrasync_ring.py)"; else bad "ring download: run python3 tests/test_terrasync_ring.py"; tail -15 <<<"$o"; fi
 if o="$(python3 -I "$ROOT/tests/test_buildings.py" 2>&1)"; then ok "building footprints, overlap and public-record heights (tests/test_buildings.py)"; else bad "buildings: run python3 tests/test_buildings.py"; tail -15 <<<"$o"; fi

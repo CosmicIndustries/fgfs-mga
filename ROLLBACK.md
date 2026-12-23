@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the building download fix (fgfs-mga 1.9.1) | `0077af2` | `main` with the dead Georgia link and endless retries |
 | Before Eastman buildings from public records (fgfs-mga 1.9.0) | `6726503` | `main` before `fgfs-mga-buildings`; or delete `~/.fgfs/fgfs-mga-scenery/Buildings` |
 | Before the Seminole belly fix (fleet detail) | `cdd5e0d` | `main` before the Seneca normal map was taken off and its wear kept off stretched and shared texture areas |
 | Before OSM 3D scenery (fgfs-mga 1.8.0) | `cb81e4e` | `main` before the OSM layers were switched on; or set `OSM_LAYERS=off` in the config |

@@ -1,5 +1,9 @@
 # Decisions
 
+
+## 2026-12-23: footprints from Microsoft's Global ML release, fetched by map square; refusals stop at once
+Microsoft closed public access to the old US-only release (HTTP 409). The Global ML Building Footprints release is the maintained one (2026 updates added US footprints and height estimates), its licence is CDLA Permissive 2.0, and it is split by level-9 quadkey, so the board downloads only the squares around the start instead of all of Georgia. Its height estimates come from imagery, not public records, so they rank below a heights file and the FAA's measured heights and above the size-based default, and the build report counts them separately. A server that refuses (4xx) is told once and the flight goes on with the OpenStreetMap buildings: a missing download must never stop the sim.
+
 ## 2026-12-23: a passed board check comes back only when the files it covers change
 Hiding passes cuts the list to what still needs flying. Watching each check's own folders, not the whole repo, keeps unrelated rounds from bringing everything back; the cost is that a check depending on a file outside its `covers` won't come back by itself, so those changes still bump `rev`. Passes the user reports in chat go in `confirmed` in the repo, because Claude can't write the board's own results file.
 
