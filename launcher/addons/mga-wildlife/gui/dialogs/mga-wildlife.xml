@@ -44,7 +44,7 @@
   <hrule/>
   <group>
     <layout>table</layout>
-    <text><row>0</row><col>0</col><halign>left</halign><label>Sparrows near you</label></text>
+    <text><row>0</row><col>0</col><halign>left</halign><label>Small birds flying near you</label></text>
     <text><row>0</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/sparrow</property></text>
     <text><row>1</row><col>0</col><halign>left</halign><label>Midge swarms</label></text>
     <text><row>1</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/swarm</property></text>

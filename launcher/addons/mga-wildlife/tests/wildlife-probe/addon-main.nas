@@ -39,8 +39,8 @@ var main = func(addon) {
                     var dts = tt - L.t;           # the add-on's own time between the two drawn positions
                     if (dts > 0) {
                         var v = L.c.direct_distance_to(c) / dts;
-                        # Drawn speed may exceed the step speed by up to accel x 0.1 s while a step's correction fades.
-                        var vmax = LIM[kind][0] + wind + LIM[kind][1] * 0.1 + 0.3;
+                        # Drawn speed may exceed the step speed by up to accel x step time while a step's correction fades.
+                        var vmax = LIM[kind][0] + wind + LIM[kind][1] * 0.2 + 0.3;   # 0.2 s steps for far flocks
                         if (v > worst.speed) worst.speed = v;
                         if (v > vmax) { bad.speed += 1; logprint(LOG_WARN, sprintf("wildlife-probe: %s %s at %.1f m/s (max %.1f)", kind, id, v, vmax)); }
                         L.c = c; L.t = tt;
@@ -53,7 +53,9 @@ var main = func(addon) {
                         if (L.kc != nil) {
                             var h = kt - L.kt;
                             var kv = L.kc.direct_distance_to(kc) / h;
-                            if (L.kv != nil and h > 0.05 and h < 0.15 and L.kh > 0.05 and L.kh < 0.15) {
+                            if (L.kv != nil and h > 0.05 and h < 0.25 and L.kh > 0.05 and L.kh < 0.25) {   # 0.1 s steps, 0.2 s for far flocks
+                                # Position integrates the step's new velocity, so kv is that velocity's size and
+                                # the change happened over this step, h (0.1 s, or 0.2 s for a far flock).
                                 var a = math.abs(kv - L.kv) / h;
                                 if (a > worst.accel) worst.accel = a;
                                 if (a > LIM[kind][1] * 1.05 + 0.05) {

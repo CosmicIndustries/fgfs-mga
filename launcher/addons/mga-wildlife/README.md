@@ -7,20 +7,24 @@ FDM or FlightGear's world is changed.
 ## In the sim
 
 Animals live at fixed places in the world at the density their habitat holds, whether or not you fly
-past: a town has sparrows, the airfield grass a few, a forest or the sea none. The world is cut into
-250 m cells with fixed sites drawn from each cell's position, so a flock is in the same place every time
-you come back. Only the ones within reach are flown (sparrows 700 m, swarms 300 m, dragonflies 200 m;
-a sparrow is about a pixel at 400 m); the rest stay as numbers.
+past. The world is cut into 250 m cells with fixed sites drawn from each cell's position, so a flock is
+in the same place every time you come back. Only the ones within reach are flown (small birds 500 m,
+swarms 300 m, dragonflies 200 m; a small bird is under a pixel past 400 m); the rest stay as numbers.
 
-- **House sparrows**: about 20 per km2 over towns and built-up land, 2 over farmland and open ground,
-  next to none in scrub and wetland, none over forest, water and runway pavement. These add up to the
-  Virginia Bird Atlas estimate of 256,000 breeding house sparrows in Virginia (95% interval
-  190,000-345,000) with Virginia's land cover. Flocks of 2 to 12 keep to a small home range (150 m),
-  2 to 25 m up, out from about civil dawn to just after sunset, fewer in strong wind, rain and hard
-  frost; at dusk flocks go to roost, never in front of you. They fly in the real wind, keep together
-  with the ambient flock rules, and try to get out of your way inside about 40 m. That distance doesn't
-  grow with your speed, so at takeoff and approach speeds many can't (as found for real birds and
-  vehicles: DeVault et al. 2015).
+- **Small birds** (drawn with the house sparrow model; `sparrow` in properties and code): about 40 per
+  km2 in the air over farmland, open ground and forest (above the treetops), 60 over towns and scrub,
+  50 over wetland, a few over open water and runway pavement. Derived from Rosenberg et al. 2019
+  (Science 366:120-124): about 7.2 billion breeding birds in the US and Canada, about 400 per km2 of
+  land, with an estimate that a small bird is in the air about a tenth of daylight; the split by
+  habitat is an estimate. Round 1 counted house sparrows alone (Virginia Bird Atlas, about 2.5 per
+  km2), which left the sky near KEZM empty on the board. Flocks of about 6 from April to July and 7 or
+  8 from August to March keep to a small home range (150 m), 2 to 25 m up (above the pines in forest),
+  out from about civil dawn to just after sunset, fewer in strong wind, rain and hard frost; at dusk
+  flocks go to roost, never in front of you. They fly in the real wind, keep together with the ambient
+  flock rules, and try to get out of your way inside about 40 m. That distance doesn't grow with your
+  speed, so at takeoff and approach speeds many can't (as found for real birds and vehicles: DeVault et
+  al. 2015). Up to 48 are flown at once; flocks more than 200 m from you are stepped 5 times a second
+  instead of 10 to keep the frame-rate cost down.
 - **Midge swarms**: columns of small insects holding station 1 to 6 m up, most over marsh and water's
   edge, then grass; mostly at dusk and dawn, only in light wind (they break up above about 3 to 4 m/s),
   only when it's warm enough (none below 6 C), few in winter. A December evening at KEZM at 10 C has
@@ -89,8 +93,8 @@ each bird flaps on its own. Rerun it after changing a source model.
 
 ## Evidence
 
-Measured or derived from measurements: the house sparrow total (Virginia Bird Atlas, above; how it is
-split between built land and farmland is an estimate), sparrow mass 24.6 g and takeoff wingbeat
+Measured or derived from measurements: the breeding-bird total (Rosenberg et al. 2019, above; the
+share in the air and the split by habitat are estimates), sparrow mass 24.6 g and takeoff wingbeat
 22.4 Hz, dragonfly 36 Hz and its wing phases (`aircraft/wildlife/species-profiles.json`).
 ENGINEERING ESTIMATES, marked in the code: midge swarm and dragonfly densities (no area census found),
 flock sizes, home range, speeds,

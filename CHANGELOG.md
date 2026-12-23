@@ -2,6 +2,16 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (wildlife round 2: birds you can see near KEZM, mga-wildlife 1.1.0)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `a72e0e7` (`main`). Branch `wildlife-r2`.
+- Board runs at 06aa6c8, 6bc1b8d and e058aab: "Birds where they live: problem (i see no birds)". Cause: round 1 counted house sparrows alone (Virginia Bird Atlas, 2 per km2 over open ground, 0 over forest), so the KEZM runway had about one flock of six within 700 m and the pines none. Nothing was wrong on the board side; the bench flies over Honolulu town, where house sparrows are dense.
+- `Nasal/wildlife.nas`: the `sparrow` kind is now small birds in the air (drawn with the house sparrow model; property names unchanged for package 15). Densities per km2: built 60, open 40, scrub 60, wet 50, forest 40 (flown above an 18 m canopy), water 5, barren 2, unknown 40, derived from Rosenberg et al. 2019 (about 7.2 billion breeding birds in the US and Canada, about 400 per km2) with an estimated tenth of them in the air. Flocks about 6 April-July, 7.5 August-March. Load reach 700 -> 500 m, unload 900 -> 650 m, slots 40 -> 48.
+- Frame cost: flocks more than 200 m from the aircraft are stepped every other step with a 0.2 s step (whole flocks together, each exactly 0.2 s after its last step); draw() blends from where each bird was drawn, so there are no jumps. The anchor is kept as plain numbers (geo.Coord method calls were run per bird per frame). populate() skips whole cells beyond a kind's reach and does no scenery lookups for kinds that are not out now. Ground pull-up allows for the 0.2 s step.
+- Probe (`tests/wildlife-probe`): accepts 0.2 s steps in the acceleration and speed checks. The add-on now publishes each step sample once with that step's time (the probe used to read a stale sample left in a reused slot).
+- Tests: `test_contract.py` 13 OK (new: at least 10 birds within 400 m over open ground, some over forest); `test_nasal.sh` all passed (kernel unchanged, still equal to ambient.py); full bench pattern `wl15` passed: up to 48 birds, speed 13.7 m/s worst, acceleration 8.0 m/s2 worst (limit 8), none below ground, 15 splats, update cost median 1.2 ms, worst 2.7 ms a frame. `launcher/tests/test.sh` 234 pass; `test-board.sh` 46 pass.
+- Board check `wildlife` rev 1 -> 2 (look from the runway first, then Eastman and the pines). Not yet flown on the board.
+- Seen, not mine: `launcher/addons/tests/test_wxradar_efb_contract.py::test_installer_and_default_list_carry_both` fails on `main` (expects `mga-gtn` in the default ADDONS).
+
 ## 2026-12-23 (lessons per plane, landing rate, live-weather radar, E6B; branch `fleet-lessons-radar-e6b`)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `82c8340` (`main`).
 - At the user's ask ("create lessons for each plane based on spec integrate with landing rate and fdlas, also fix radar to use real clouds also add a flight calculator").
