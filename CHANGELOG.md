@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-23 (Red Griffin ATC aircraft type per fleet plane, fgfs-mga 1.10.2)
+- **Why:** board screenshots at 29a3735: Red Griffin ATC titled the PA-28 Warrior flight "Aircraft: Small multi engine" (the Seneca flown just before is a twin). Red Griffin keeps one aircraft type for all planes in `~/.fgfs/Export/RedGriffinATC-config.xml`; a type picked once (or left from a twin) stays for every later plane.
+- **Change:** `launcher/src/fgfs-mga` 1.10.2: `rgatc_type` sets `aircraft-type` in that file before each launch of a fleet plane with Red Griffin on: "Small multi engine" for the Seminole, Seminole NXi, Seneca and Skymaster (the twins in `launcher/fleet-specs`), "Small single engine" for the rest. Other settings in the file are kept. Planes outside the fleet, the launcher window's own pick, `--no-addons`, and a first flight (no file yet: Red Griffin's Auto reads the plane's tags) are left alone. Board check `osm3d-eastman` rev 5 adds a look at Red Griffin's title.
+- **Buildings in the screenshots:** many more Eastman buildings, mostly one storey. The faded ones at 530 ft are in heavy rain and low cloud from the live weather; the 1,066 ft shot shows the houses standing on the ground. No change made for that.
+- **Tests:** `launcher/tests/test.sh` 277 (adds 5: Warrior set to single, other settings kept, Seneca set to multi, left alone without add-ons, launcher twins match fleet-specs). `test-board.sh` 56. Red Griffin 2.3.0's own code (settings.nas) checked: it reads `aircraft-type` from that file at start and only auto-detects when it says Auto.
+- **Rollback:** reset to `29a3735`.
+
 ## 2026-12-23 (board run fixes: FAA heights, 15 km building area, fgfs-mga 1.10.1)
 - **Why:** board run of `osm3d-eastman` rev 3 at 9e61ba8: (1) "FAA obstacle file updated" at 09:56, then "no FAA obstacle file; buildings get default heights" at 10:00; (2) the build loaded 2,480,759 footprints for the 3 x 3 degree tiles and had printed nothing more 20 minutes later. Lidar worked: 1,200 tiles, heights for 4,445 of 4,696 footprints within 6 km.
 - **Cause (1):** the FAA's daily zip holds one file for all states; the tool only looked for a Georgia file (`13-GA.Dat`) inside it, found none and wrote nothing.

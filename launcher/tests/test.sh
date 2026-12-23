@@ -394,6 +394,17 @@ python3 -m py_compile "$HOME/.local/share/fgfs-mga/tools/fgfs-mga-controls" && o
 grep -q 'Exec=.*fgfs-mga --launcher' "$AP/fgfs-mga.desktop" && ok "menu entry opens the launcher window" || bad "menu entry Exec";
 grep -q '^Exec=.*fgfs-mga controls gui$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=controls;' "$AP/fgfs-mga.desktop" && ok "menu entry has a Controls action" || bad "Controls action"
 o2="$(env -u DISPLAY fgfs-mga warrior 2>&1)"; has "$o2" "Controls check:" "start warns when the sticks aren't set up"; has "$o2" "FGFS(" "and still starts FlightGear"
+# Red Griffin ATC's aircraft type follows the fleet plane flown (board Dec 23: the Warrior showed "Small multi engine")
+mkdir -p "$HOME/.fgfs/Export"
+printf '<?xml version="1.0"?>\n<PropertyList>\n  <callsign type="string">N0MGA</callsign>\n  <aircraft-type type="string">Small multi engine</aircraft-type>\n</PropertyList>\n' > "$HOME/.fgfs/Export/RedGriffinATC-config.xml"
+rg="$(env -u DISPLAY fgfs-mga warrior 2>&1)"
+has "$rg" "Red Griffin ATC aircraft type: Small single engine" "Red Griffin: the Warrior is set to small single engine"
+grep -q '<aircraft-type type="string">Small single engine</aircraft-type>' "$HOME/.fgfs/Export/RedGriffinATC-config.xml" && grep -q 'N0MGA' "$HOME/.fgfs/Export/RedGriffinATC-config.xml" \
+  && ok "Red Griffin: its config file keeps its other settings" || bad "Red Griffin config: $(cat "$HOME/.fgfs/Export/RedGriffinATC-config.xml")"
+rg="$(env -u DISPLAY fgfs-mga seneca 2>&1)"; has "$rg" "Red Griffin ATC aircraft type: Small multi engine" "Red Griffin: the Seneca is set to small multi engine"
+rg="$(env -u DISPLAY fgfs-mga warrior --no-addons 2>&1)"; hasnt "$rg" "Red Griffin ATC aircraft type" "Red Griffin: left alone without add-ons"
+twins="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(sorted(f for a in d["aircraft"] if a.get("engines",1)>=2 for f in a["fleet"])))' "$ROOT/fleet-specs/fleet-specs.json")"
+[[ "$twins" == "c337 seminole seminole-nxi seneca" ]] && ok "Red Griffin: the launcher's twins match the fleet specs" || bad "fleet specs twins are: $twins"
 o2="$(fgfs-mga -n warrior 2>&1)"; [[ "$o2" != *"Controls check"* ]] && ok "dry run skips the controls check" || bad "dry run ran the check"
 o3="$(fgfs-mga -n 2>&1)"; hasnt "$o3" "fgfs-mga-ffb" "no force feedback when the Evo has no FF driver (FFB=auto)"
 o3="$(fgfs-mga --ffb -n 2>&1)"; has "$o3" "5630\,udp\,fgfs-mga-ffb" "--ffb sends FlightGear's data to the bridge"; has "$o3" "force feedback" "summary says force feedback is on"
