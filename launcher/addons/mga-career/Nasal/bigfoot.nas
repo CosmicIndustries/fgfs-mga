@@ -131,8 +131,13 @@ var start = func {
         var at3 = bfN.getValue("creepy-at-3am"); if (at3 == nil) at3 = 1;
         var ch = bfN.getValue("creepy-night-chance"); if (ch == nil) ch = 0.1;
         var tr = bfN.getValue("test-creepy-r");
-        hunt.creepy = creepyTonight(hourOf(getprop("/sim/time/local-time-string")),
-                                    getprop("/sim/time/sun-angle-rad"), tr != nil ? tr : rand(), at3, ch);
+        var hr = hourOf(getprop("/sim/time/local-time-string"));
+        var hwOnly = bfN.getValue("creepy-halloween-only"); if (hwOnly == nil) hwOnly = 1;
+        var ld = localDate(getprop("/sim/time/utc/year") or 2000, getprop("/sim/time/utc/month") or 1,
+                           getprop("/sim/time/utc/day") or 1, getprop("/sim/time/utc/day-seconds") or 0,
+                           getprop("/sim/time/local-offset") or 0);
+        var hw = !hwOnly or isHalloween(ld[0], ld[1], hr);
+        hunt.creepy = creepyTonight(hr, getprop("/sim/time/sun-angle-rad"), tr != nil ? tr : rand(), at3, ch, hw);
     }
     bfN.setValue("active", 1);
     status("searching");
