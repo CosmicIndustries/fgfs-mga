@@ -8,6 +8,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before deer, coyotes, frogs and real fences (mga-wildlife 1.3.0, fgfs-mga 1.11.1) | `ae3e61a` | `main`; undo with `git revert 8171fd4`, or fly with `--no-fences` and the ground-animal slider at 0 |
 | Before the history scrub (all branches) | private bundle `fg-career/backups/fgfs-mga-before-history-scrub-2026-12-24.bundle`, old `main` `e795c0f` | restoring it republishes the IP; only with the user's word |
 | Before the two private aircraft folders were taken off `main` | `5ddd808a` | `main` with `aircraft/skymaster-uvj` and `aircraft/cosmic-ag-docking-addons`; history was scrubbed, so these folders are no longer in this repository (the private repo has them) |
+| Before bird-song chips were turned down (mga-ambient 0.3.6) | `691e642` | `main` at mga-ambient 0.3.5; undo with `git revert <commit>` |
 | Before event clips passed over clinks (mga-ambient 0.3.5) | `0b2dce1` | `main` at mga-ambient 0.3.4; undo with `git revert <commit>` |
 | Before the ambient Level slider went to +30 dB and was kept (mga-ambient 0.3.4) | `18d54c5` | `main` with the slider at -20..+10 dB, reset each flight; undo with `git revert <commit>` |
 | Before the Warrior's stock wind and avionics fan were tidied | `5006634` | `main` where the stock PA28 wind played at 0 kt and the avionics fan at engine-like level; undo with `git revert <commit>` and on the board `bash aircraft/real-sounds/install.sh --undo` |

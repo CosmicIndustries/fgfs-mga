@@ -294,6 +294,39 @@ def denoise(seg, floor, frame=DENOISE_FRAME, hop=DENOISE_HOP):
     return out[frame:frame + len(seg)]
 
 
+# Sharp short calls (a cardinal's metallic chip in the background of a close-miked wren) jump out of a song
+# clip far more than they would from across a yard. They are kept, but a quick level limit relative to the
+# song around them turns down only what stands more than SOFTEN_ABOVE_DB over it, by at most SOFTEN_MAX_DB
+# (the user: "maybe not so loud?", Dec 24 2026). Sustained song is left as it is.
+SOFTEN_ABOVE_DB = 8.0
+SOFTEN_RATIO = 3.0
+SOFTEN_MAX_DB = 9.0
+
+
+def soften_transients(seg, rate=RATE):
+    """seg with sharp short peaks pulled down toward the level of the song around them (see SOFTEN_*)."""
+    seg = np.asarray(seg, dtype=np.float64)
+    n = len(seg)
+    if n < rate // 2:
+        return seg
+    fr = max(1, rate // 200)                                  # 5 ms frames
+    m = n // fr
+    e = np.sqrt(np.mean(seg[:m * fr].reshape(m, fr) ** 2, axis=1) + 1e-20)
+    short_db = 20 * np.log10(e)
+    k = 100                                                   # the song around it: median over 0.5 s,
+    pad = np.pad(short_db, k // 2, mode="edge")               # read every 50 ms and joined up
+    at = np.arange(0, m, 10)
+    local = np.interp(np.arange(m), at, [np.median(pad[i:i + k]) for i in at])
+    over = short_db - local - SOFTEN_ABOVE_DB
+    cut = np.clip(over * (1 - 1 / SOFTEN_RATIO), 0, SOFTEN_MAX_DB)
+    cut = np.maximum(cut, np.concatenate([[0], cut[:-1]]))    # catch the frame's onset too
+    for i in range(1, m):                                     # let go over about 30 ms
+        cut[i] = max(cut[i], cut[i - 1] - SOFTEN_MAX_DB / 6)
+    g = 10 ** (-cut / 20)
+    gs = np.interp(np.arange(n), np.arange(m) * fr + fr / 2, g)
+    return seg * gs
+
+
 def low_cut(x, hz, rate=RATE):
     """x with everything below hz removed (by spectrum, steep). The layer's own sound is all above it."""
     if not hz or hz <= 30:
@@ -438,7 +471,7 @@ def resample(seg, n):
     return np.fft.irfft(out, n) * (n / m)
 
 
-def make_clip(x, start_s, slot_s, rate=RATE, speed=1.0, floor=None):
+def make_clip(x, start_s, slot_s, rate=RATE, speed=1.0, floor=None, soften=False):
     """One clip: slot_s - GAP_S long, played `speed` times as fast as recorded, levelled and sine-faded."""
     n = int(round((slot_s - GAP_S) * rate))
     m = int(round(n * speed))
@@ -447,6 +480,8 @@ def make_clip(x, start_s, slot_s, rate=RATE, speed=1.0, floor=None):
         raise ValueError("clip runs past the end of the recording")
     if floor is not None:
         seg = denoise(seg, floor)
+    if soften:
+        seg = soften_transients(seg, rate)
     seg = resample(seg, n)
     seg *= 10 ** ((TARGET_DBA_FS - rms_db(a_weighted(seg, rate))) / 20)
     seg *= np.sin(np.pi * (np.arange(n) + 0.5) / n)   # sine fade over the whole clip
@@ -472,7 +507,7 @@ def cut(sources, dl, out, decoder=None):
     credits = ["# mga-ambient recordings", "",
                "Cut from Freesound (freesound.org) recordings, from their 128 kbps previews, by "
                "`tools/build_sounds.py`: mono, 32 kHz, high-passed at 30 Hz, levelled to the engine pack's "
-               "loudness and faded in and out over each clip; birds, dogs and voices have the recording's steady hiss turned down (by at most 15 dB); steady sounds (not birds) are also played up to 1.8 % "
+               "loudness and faded in and out over each clip; birds, dogs and voices have the recording's steady hiss turned down (by at most 15 dB); in bird song, sharp calls that jump far out of the song are turned down by up to 9 dB; steady sounds (not birds) are also played up to 1.8 % "
                "faster or slower per clip so a loop never repeats exactly. Only CC0 and CC BY recordings are used.", "",
                "| Layer | Recording | Recorded by | Licence | Parts used |", "|---|---|---|---|---|"]
     made = {}
@@ -508,7 +543,8 @@ def cut(sources, dl, out, decoder=None):
                 v = speeds[len(files)]
                 name = "%s-%d.wav" % (layer, len(files) + 1)
                 clip = (make_event_clip(x, st, spec["length_s"], floor=floor) if spec["kind"] == "event"
-                        else make_clip(x, st, spec["length_s"], speed=v, floor=floor))
+                        else make_clip(x, st, spec["length_s"], speed=v, floor=floor,
+                                       soften=spec.get("soften", spec["kind"] == "song")))
                 write_wav(os.path.join(out, name), clip)
                 files.append(name)
                 parts.append("%.1f-%.1f s%s" % (st, st + (spec["length_s"] - GAP_S) * v,

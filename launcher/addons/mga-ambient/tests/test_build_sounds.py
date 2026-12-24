@@ -148,6 +148,27 @@ class Choosing(unittest.TestCase):
         for s0 in st:
             self.assertFalse(s0 <= 34.0 <= s0 + 5.75, "the clinking window was used (%.2f)" % s0)
 
+    def test_sharp_chips_turned_down_not_cut(self):
+        """A sharp chip standing far over the song around it is turned down by several dB, still there;
+        the song itself is left as it is."""
+        rng = np.random.default_rng(3)
+        n = 6 * R
+        t = np.arange(n) / R
+        song = np.sin(2 * np.pi * (3000 + 500 * np.sin(2 * np.pi * 6 * t)) * t) * 0.02     # sustained warble
+        x = song + rng.normal(0, 1e-4, n)
+        k = int(0.015 * R)
+        chip = np.sin(2 * np.pi * 6000 * np.arange(k) / R) * np.hanning(k) * 0.4          # ~20 dB over the song
+        at = 3 * R
+        x[at:at + k] += chip
+        y = b.soften_transients(x)
+        self.assertEqual(len(y), n)
+        drop = b.rms_db(x[at:at + k]) - b.rms_db(y[at:at + k])
+        self.assertGreater(drop, 4, "chip turned down by %.1f dB" % drop)
+        self.assertLessEqual(drop, b.SOFTEN_MAX_DB + 0.5)
+        self.assertGreater(b.rms_db(y[at:at + k]) - b.rms_db(song[at:at + k]), 3, "chip still heard")
+        calm = slice(R, 2 * R)
+        self.assertLess(abs(b.rms_db(x[calm]) - b.rms_db(y[calm])), 0.3, "song untouched")
+
     def test_hiss_under_birdsong_gated_down(self):
         rng = np.random.default_rng(7)
         r = b.RATE

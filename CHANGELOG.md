@@ -2,6 +2,12 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (bird song: sharp chips turned down, kept; mga-ambient 0.3.6)
+- **Why:** the user found the clink in birds-song ("its in birds-song"). The wren recording (659224) lists a Northern Cardinal in the background, whose call is a sharp metallic chip; kept as a real bird, but the user asked "maybe not so loud?".
+- **Change:** `tools/build_sounds.py` `soften_transients()`: on song layers (`soften` in `sources.json` turns it on or off per layer), a quick level limit relative to the song around it (median of 5 ms levels over 0.5 s): what stands more than 8 dB over it is turned down at 3:1, by at most 9 dB, releasing over about 30 ms; sustained song is unchanged. Credits say so. The next Update cuts again.
+- **Tests:** `tests/test_build_sounds.py` 21 pass (new: a 6 kHz chip about 20 dB over a sustained warble is turned down 4-9.5 dB and still stands over the song; the song elsewhere changes under 0.3 dB; measured 8.5 dB down on 20 s, 0.03 s to run).
+- **Rollback:** revert this commit (back to 691e642).
+
 ## 2026-12-24 (ambient dogs and voices: no clips with a clink in them; mga-ambient 0.3.5)
 - **Why:** the user heard "this wierd clinking noise maybe dogg tags", "sometimes its quite and some times its inside y cabin". Dogs and voices play now and then at a random distance, so a clink inside one of their clips comes and goes, loud or faint. The voices recording the board kept (746444) is a crowd murmur, where glasses and cutlery are likely; a collar tag in a dog recording is the other likely source. Not yet confirmed by ear which one.
 - **Change:** `tools/build_sounds.py` `choose_events()`: a window whose sharpest 10 ms stands more than `EVENT_CLINK_DB` (11 dB) over its loudest quarter second is not used (a sharp short bark measured 8 dB, a 20 ms metal clink 14 dB). The next Update cuts again.
