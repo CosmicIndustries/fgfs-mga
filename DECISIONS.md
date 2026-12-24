@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: bug drop jobs fly the real programs where they are
+- Sterile insect release jobs sit over the real program areas (Los Angeles, Tampa Bay, Miami, the south Texas border) and are taken within 60 nm, so the pilot ferries there as the contract crews do; the release altitude, line spacing and density are the published ones, and what isn't published (screwworm spacing and altitude, all pay) is marked as an estimate. Beneficial insects are left out because no fixed-wing release program was found.
+
 ## 2026-12-24: farm subsidies show up as work and as the fuel credit, not as payments to the pilot
 - USDA programs (crop insurance, ARC/PLC, EQIP) pay farmers. In the career they drive the work that exists (EQIP practice 340 is why fall cover crop seeding is offered) and the pilot's real tax break is the Form 4136 farm fuel credit, taken by the In-game Revenue Service. Demand follows each crop's world price against its own 5-year average; that link is labelled an estimate. Pay uses the 2026 Iowa custom rate survey because Georgia publishes none. Prices come from FRED's keyless CSV (the IMF series), fetched at most once a day, with a saved copy when offline.
 

@@ -248,6 +248,12 @@ near("back-to-back passes cover the field", coverFrac(cov2), 1);
 var cov3 = newCover(F);
 for (var v = -190; v <= 200; v += 40) coverSwath(F, cov3, [-510, v], [510, v], 20);
 near("skipping every other swath covers about half", coverFrac(cov3), 0.5, 0.03);
+# a release block: 2 by 2 miles, lines a quarter mile apart, coarse cells
+var MI = 1609.344;
+var RB = {lat: 27.9, lon: -82.5, hdg: 0, L: 2 * MI, W: 2 * MI, du: 200, dv: 40};
+var rc = newCover(RB);
+for (var v = -RB.W / 2 + MI / 8; v < RB.W / 2; v += MI / 4) coverSwath(RB, rc, [-RB.L / 2 - 50, v], [RB.L / 2 + 50, v], MI / 4);
+near("eight lines a quarter mile apart cover a 2-mile block", coverFrac(rc), 1);
 var r1 = lcg(7); var r2 = lcg(7);
 eq("offers repeat for the same week", r1[1], r2[1]);
 eq("random in range", r1[1] >= 0 and r1[1] < 1, 1);

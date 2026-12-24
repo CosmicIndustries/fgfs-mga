@@ -103,6 +103,8 @@ need(k.get("tax-federal") and k["tax-federal"][0]["tax_year"] == 2026, "2026 fed
 need(k.get("tax-state") and k["tax-state"][0]["amount_cents"] < 0, "Georgia return")
 need(k.get("job") and k["job"][0]["amount_cents"] > 0 and k["job"][0]["acres_billed"] == k["job"][0]["field_acres"]
      and k["job"][0]["farm_avgas_gal"] > 0, "ag job billed with the fuel burned")
+need([j for j in k.get("job", []) if j.get("job") == "medfly-la" and j["flies_released"] > 0 and "farm_avgas_gal" not in j],
+     "bug drop job billed with the flies released (no farm fuel credit)")
 m = [json.loads(l) for l in open(sys.argv[2]) if l.strip()][-1]
 g = [p["grade"] for p in m["photos"]]
 print("  photos:", g, "paid", m["paid_cents"])

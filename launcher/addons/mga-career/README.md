@@ -127,6 +127,27 @@ Spray and seeding work in an ag aircraft with a hopper (AT-502B 500 gal, AT-802 
   the job's gallons per acre: stop on the ground and Reload the hopper. Ag job status says how much
   is covered, what's left in the hopper and where the field is.
 
+## Bug drop jobs (sterile insect releases)
+
+Real release programs, flown their way (sources and figures in `data/release-jobs.xml`):
+- **Sterile Medfly, Los Angeles Basin** (base Los Alamitos, KSLI): lines 1/4 mile apart at 2,000 ft
+  AGL (1,000-3,000), about 140 kt, 31,250 flies a square mile each release, a chilled box of about
+  6.4 million flies.
+- **Sterile Medfly, Tampa Bay and Miami port areas** (base Sarasota-Bradenton, KSRQ): lines 1/6 mile
+  apart at 1,400-1,700 ft AGL, boxes of about 7 million.
+- **Sterile New World screwworm, south Texas border** (base McAllen, KMFE, near the Moore Air Base
+  dispersal facility): about 2.5 million flies a flight; its line spacing and altitude aren't
+  published in the sources here, so the Los Angeles values stand in (an estimate).
+
+Each week each program offers one block of 4 to 64 square miles over its real area. Take it within
+60 nm (the job board says where to fly first). Fly evenly spaced lines inside the block at release
+altitude; the release machine (`/controls/ag/release`, auto-release on by default) meters the
+program's density out of the box, and nothing goes out when the air is below 0 C (the program
+doesn't release then). Load another box on the ground when it runs out. Pay is an estimate ($40 a
+square mile a release; no pay figure is published), billed in full at 95% of the block. These flights
+aren't farm work, so they get no farm fuel credit. Beneficial insects: US releases are by drone or on
+the ground now, and no fixed-wing program was found, so none is offered.
+
 ## The In-game Revenue Service (taxes)
 
 A game, not tax advice, and not the real IRS. Your career is run as a self-employed pilot's

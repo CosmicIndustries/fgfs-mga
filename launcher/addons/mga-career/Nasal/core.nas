@@ -330,11 +330,13 @@ var fieldCorner = func(f, su, sv) {           # su, sv = +-1
     return [f.lat + n / M_PER_DEG_LAT, f.lon + e / (M_PER_DEG_LAT * math.cos(f.lat * D2R))];
 };
 
-# Coverage: cells DU m along the field by DV m across; a cell is covered once a swath's width
-# has passed over its centre with the boom on.
+# Coverage: cells du m along the field by dv m across (f.du / f.dv, else 20 by 3); a cell is covered
+# once a swath's width has passed over its centre with the boom (or release machine) on.
 var COVER_DU = 20; var COVER_DV = 3;
+var cellU = func(f) { contains(f, "du") ? f.du : COVER_DU };
+var cellV = func(f) { contains(f, "dv") ? f.dv : COVER_DV };
 var newCover = func(f) {
-    var nu = int(f.L / COVER_DU) + 1; var nv = int(f.W / COVER_DV) + 1;
+    var nu = int(f.L / cellU(f)) + 1; var nv = int(f.W / cellV(f)) + 1;
     var c = setsize([], nu * nv);
     forindex (var i; c) c[i] = 0;
     return {nu: nu, nv: nv, cells: c, done: 0};
@@ -343,14 +345,15 @@ var newCover = func(f) {
 var coverSwath = func(f, cov, uv0, uv1, w) {
     var du = uv1[0] - uv0[0]; var dv = uv1[1] - uv0[1];
     var len = math.sqrt(du * du + dv * dv);
-    var steps = int(len / (COVER_DU / 2)) + 1;
+    var DU = cellU(f); var DV = cellV(f);
+    var steps = int(len / (DU / 2)) + 1;
     var added = 0;
     for (var k = 0; k <= steps; k += 1) {
         var u = uv0[0] + du * k / steps; var v = uv0[1] + dv * k / steps;
-        var iu = int((u + f.L / 2) / COVER_DU);
+        var iu = int((u + f.L / 2) / DU);
         if (u + f.L / 2 < 0 or iu >= cov.nu) continue;
-        var a = int(math.ceil((v - w / 2 + f.W / 2) / COVER_DV - 0.5));
-        var b = int(math.floor((v + w / 2 + f.W / 2) / COVER_DV - 0.5));
+        var a = int(math.ceil((v - w / 2 + f.W / 2) / DV - 0.5));
+        var b = int(math.floor((v + w / 2 + f.W / 2) / DV - 0.5));
         if (a < 0) a = 0; if (b >= cov.nv) b = cov.nv - 1;
         for (var iv = a; iv <= b; iv += 1) {
             var i = iu * cov.nv + iv;

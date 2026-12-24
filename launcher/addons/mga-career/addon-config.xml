@@ -11,6 +11,9 @@
             <ag>
                 <auto-boom type="bool">true</auto-boom>     <!-- open the boom over the field at application height, like an ag GPS flow controller -->
             </ag>
+            <release>
+                <auto type="bool">true</auto>             <!-- run the release machine inside the block at release altitude -->
+            </release>
             <bigfoot>
                 <autostart type="bool">false</autostart> <!-- start a Bigfoot hunt when the sim is ready -->
                 <close type="bool">false</close>         <!-- board check: beside the runway, close-side-deg left; else close-m ahead, close-deg right -->

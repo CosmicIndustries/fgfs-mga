@@ -17,7 +17,11 @@
 #      placed beside the airport, passes fed in one swath apart at 10 ft (half of them, then the fuel
 #      6 gal of fuel counted, then the rest), reloads when the hopper runs dry, the job billed in full
 #      with the fuel burned on its ledger line and the Form 4136 credit in the year's tax; a pass at
-#      300 ft covers nothing.
+#      300 ft covers nothing;
+#   6. a bug drop job: from Hawaii the nearest program is too far (refused, says where to fly); with the
+#      block put beside the field, lines a program spacing apart at 2,000 ft AGL fill it, boxes are
+#      reloaded, the block is billed in full and the flies released match the density; in air below
+#      0 C nothing is released.
 # Every check is a "career-driver: PASS/FAIL ..." line in the log; career-bench-test.sh reads them.
 
 var main = func(addon) {
@@ -204,6 +208,39 @@ var main = func(addon) {
             setprop("/sim/mga-career/test-date", "");
             setprop("/sim/mga-career/ag/test-hopper-gal", 0);
             setprop("/sim/mga-career/ag/test-fuel-gal", 0);
+            # bug drop jobs
+            var far = C.takeRelease();
+            check("release: too far from every program, refused", far == nil and C.rel == nil, getprop("/sim/mga-career/last-tip") or "");
+            var p2 = geo.aircraft_position();
+            var c2 = C.moveLatLon(p2.lat(), p2.lon(), 0, 6000);
+            setprop("/sim/mga-career/release/test-lat", c2[0]); setprop("/sim/mga-career/release/test-lon", c2[1]);
+            var r = C.takeRelease(0);
+            check("release: Los Angeles medfly job taken by number", r != nil and r.o.prog.id == "medfly-la",
+                  r == nil ? "none" : sprintf("%s %d sq mi, box %.1f M", r.o.prog.id, r.o.sqmi, r.box / 1e6));
+            if (r != nil) {
+                if (r.box == 0) r.box = r.o.prog["box-flies"];
+                var f = r.f; var boxes = 0;
+                # cold air first: nothing goes out
+                C.relSample(f.lat, f.lon, 2000, -5); var q0 = agPoint(f, 300, 0); C.relSample(q0[0], q0[1], 2000, -5);
+                check("release: none below 0 C", r.released == 0);
+                var v = -f.W / 2 + r.line / 2; var dir = 1;
+                while (C.rel != nil and v < f.W / 2 + r.line) {
+                    C.rel.last = nil;
+                    for (var u = -f.L / 2 - 100; u <= f.L / 2 + 100; u += 100) {
+                        var q = agPoint(f, dir * u, v);
+                        C.relSample(q[0], q[1], 2000, 15);
+                        if (C.rel == nil) break;
+                        if (C.rel.box <= 0) { C.rel.box = C.rel.o.prog["box-flies"]; C.rel.last = nil; boxes += 1; }
+                    }
+                    v += r.line; dir = -dir;
+                }
+                var want = r.o.sqmi * r.o.prog["per-sq-mi"];
+                check("release: block billed in full", C.rel == nil and getprop("/sim/mga-career/last/kind") == "job",
+                      (getprop("/sim/mga-career/last/memo") or "") ~ sprintf(", %d box reloads", boxes));
+                check("release: flies released match the density", r.released > 0.9 * want and r.released < 1.25 * want,
+                      sprintf("%.2f M of %.2f M", r.released / 1e6, want / 1e6));
+            }
+            setprop("/sim/mga-career/release/test-lat", 0);
             step = 9;
             say("done");
         }

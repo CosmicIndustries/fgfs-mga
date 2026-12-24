@@ -535,6 +535,29 @@
         "launcher/addons/mga-career/Nasal/ag.nas",
         "launcher/addons/mga-career/data/ag-jobs.xml"
       ]
+    },
+    {
+      "id": "career-bugdrop",
+      "rev": 1,
+      "title": "Career bug drop jobs: sterile Medfly release block near Sarasota (test career)",
+      "args": [
+        "warrior",
+        "--career-test",
+        "--airport",
+        "KSRQ"
+      ],
+      "look": [
+        "The Warrior starts at Sarasota-Bradenton (KSRQ) with the test career on (your own career is not touched)",
+        "Career > Bug drop jobs this week: a tip lists 4 release jobs (Los Angeles, Tampa Bay, Miami, south Texas) with block size, pay, millions of flies, line spacing, altitude and how far each is",
+        "Career > Take the nearest bug drop job: the Tampa Bay block is taken (about 40 nm away), with lines 1/6 mile apart at 1,550 ft AGL and a chilled box loaded",
+        "Optional: fly toward Tampa, climb to 1,400-1,700 ft AGL, and inside the block Career > Bug drop job status shows the covered share going up and the box emptying",
+        "Career > Call off the bug drop job (bill what's done): a tip with the square miles billed (none if you didn't release)"
+      ],
+      "from": "career",
+      "covers": [
+        "launcher/addons/mga-career/Nasal/release.nas",
+        "launcher/addons/mga-career/data/release-jobs.xml"
+      ]
     }
   ],
   "confirmed": [
