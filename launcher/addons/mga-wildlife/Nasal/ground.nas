@@ -249,7 +249,11 @@ var load_fences = func {
     if (path == nil or path == "") { fence_note = "no fence data this flight"; return; }
     var text = nil;
     call(func { text = io.readfile(path); }, [], nil, nil, var err = []);
-    if (text == nil or size(err)) { fence_note = "fence file not readable"; return; }
+    if (text == nil or size(err)) {
+        fence_note = "fence file not readable";
+        logprint(LOG_WARN, "mga-wildlife: fence file not readable: " ~ path ~ (size(err) ? " (" ~ err[0] ~ ")" : ""));
+        return;
+    }
     var n = 0;
     foreach (var line; split("\n", text)) {
         if (size(line) > 2 and substr(line, 0, 2) == "M ") {

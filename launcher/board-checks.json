@@ -321,7 +321,7 @@
     },
     {
       "id": "deer-fences",
-      "rev": 1,
+      "rev": 2,
       "title": "Deer, coyotes and real fences at dawn",
       "args": [
         "warrior",
@@ -330,7 +330,7 @@
       ],
       "look": [
         "While fgfs-mga starts, the terminal has a 'fgfs-mga-fences:' line: how many fence runs OpenStreetMap has within 5 km of KEZM and 'live' with today's date (or 'saved copy' and its date); paste that line",
-        "World > Wildlife settings: Deer out near you, Coyotes out near you and Frogs right around you show counts; at dawn near KEZM a few deer is real, coyotes may be 0 or 1; Fences says how many fence lines came from OpenStreetMap",
+        "World > Wildlife settings: Deer out near you, Coyotes out near you and Frogs right around you show counts; at dawn near KEZM a few deer is real, coyotes may be 0 or 1; Fences says how many fence lines came from OpenStreetMap (not 'fence file not readable'), and the launch log has no 'stat(): reading ... fences.txt denied' line",
         "Press Test deer 150 m ahead: three deer stand in front of the plane (grey-brown in winter, reddish in summer), lowering their heads to graze and looking up now and then, or walking with their legs in step; a buck carries antlers",
         "Add power and start the takeoff roll toward them: they lift their heads and stare, then gallop off, one may bolt across the runway; if you hit one, a 'Wildlife strike: white-tailed deer' tip says where",
         "Where Fences shows lines, look around the field edge: a fence is drawn only where OpenStreetMap maps one (see-through chain-link with posts, or posts and wires); no fence anywhere else",

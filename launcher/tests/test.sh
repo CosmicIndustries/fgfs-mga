@@ -326,6 +326,23 @@ out="$(fgfs-mga -n 2>&1)"; has "$out" "would take away site models made by an ol
 rm -f "$HOME/.fgfs/fgfs-mga-scenery/Objects/fgfs-mga-models.json"
 out="$(fgfs-mga --real-trees=99 -n 2>&1)"; has "$out" "KM is 0.2 to 15" "--real-trees=KM out of range is refused"
 out="$(fgfs-mga --real-trees -n 2>&1)"; has "$out" "would first download scenery" "--real-trees alone fetches the tiles it needs first"
+# Fences reach the wildlife add-on: FlightGear lets Nasal read only its own folders and --allow-nasal-read ones,
+# by real path, so the launcher hands over the cache's real path (the board's FlightGear refused a linked one).
+FEN_TOOL="$HOME/.local/share/fgfs-mga/tools/fgfs-mga-fences"; mkdir -p "${FEN_TOOL%/*}" "$T/fence-real"
+ln -sfn "$T/fence-real" "$T/fence-link"
+cat > "$FEN_TOOL" <<'PYEOF'
+import os
+c = os.environ["FGFS_MGA_FENCES_CACHE"]
+os.makedirs(c, exist_ok=True)
+open(os.path.join(c, "fences.txt"), "w").write("F fence 3.00 1 1 x 32.2 -83.1 32.21 -83.1\n")
+open(os.path.join(c, "source.txt"), "w").write("live test\n")
+PYEOF
+chmod +x "$FEN_TOOL"
+out="$(FGFS_MGA_FENCES_CACHE="$T/fence-link" fgfs-mga --airport KEZM --addons mga-wildlife 2>&1)"
+has "$out" "ARG --allow-nasal-read=$T/fence-real" "fences: FlightGear may read the fence cache (its real path)"
+has "$out" "ARG --prop:/sim/mga-wildlife/fence-file=$T/fence-real/fences.txt" "fences: the add-on gets the real path, not the link"
+rm -f "$FEN_TOOL"
+
 # a refused building download must not stop the flight (board, Dec 23: the old Georgia link answered 409 forever)
 # a local server that answers 404 to everything; it writes its port to a file once it listens
 python3 -c 'import http.server,sys
