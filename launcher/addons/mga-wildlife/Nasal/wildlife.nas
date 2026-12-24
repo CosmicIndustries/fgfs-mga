@@ -59,7 +59,7 @@ var SPECIES = {
     },
 };
 var BUDGET = kernel.Budget();
-var SLOT_COUNT = {"sparrow": 48, "dragonfly": 8, "swarm": 10, "deer": 16, "coyote": 4, "frog": 10, "tvulture": 20, "bvulture": 12, "hog": 16, "turkey": 20};   # = tools/build_models.py SLOTS
+var SLOT_COUNT = {"sparrow": 48, "dragonfly": 8, "swarm": 10, "deer": 16, "coyote": 4, "frog": 10, "tvulture": 20, "bvulture": 12, "hog": 16, "turkey": 20, "rabbit": 24, "egg": 6};   # = tools/build_models.py SLOTS
 var SPAWN_ABOVE_AGL_M = 800;    # above this you can't see a 0.16 m bird; nothing is kept
 
 # ---- Real populations --------------------------------------------------------------------------------
@@ -110,8 +110,8 @@ var anchor = nil;        # geo.Coord of the local frame origin
 var agents = [];         # kernel agents
 var info = {};           # id -> {kind, slot, group, home, ground_m, ...}
 var groups = {};         # group id -> {kind, home, heading, ground_m, next_ground}
-var slot_used = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}, "tvulture": {}, "bvulture": {}, "hog": {}, "turkey": {}};
-var slot_loaded = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}, "tvulture": {}, "bvulture": {}, "hog": {}, "turkey": {}};
+var slot_used = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}, "tvulture": {}, "bvulture": {}, "hog": {}, "turkey": {}, "rabbit": {}, "egg": {}};
+var slot_loaded = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}, "tvulture": {}, "bvulture": {}, "hog": {}, "turkey": {}, "rabbit": {}, "egg": {}};
 var next_id = 0;
 var t_spawn = 0;
 var timer = nil;

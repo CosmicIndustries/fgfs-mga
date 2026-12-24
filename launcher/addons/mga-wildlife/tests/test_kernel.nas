@@ -76,6 +76,14 @@ foreach (var tg; [[2026, 26], [2027, 25], [2028, 23], [2029, 22], [2030, 28], [2
 }
 check(!H.is_thanksgiving(2026, 12, 24), "Dec 24 is not Thanksgiving");
 check(H.weekday(2026, 12, 24) == 4, "Dec 24 2026 is a Thursday");
+# Western Easter Sunday (published dates): 2000 Apr 23, 2008 Mar 23, 2011 Apr 24, 2019 Apr 21, 2024 Mar 31,
+# 2025 Apr 20, 2026 Apr 5, 2027 Mar 28, 2038 Apr 25, 2285 Mar 22
+foreach (var ed; [[2000, 4, 23], [2008, 3, 23], [2011, 4, 24], [2019, 4, 21], [2024, 3, 31], [2025, 4, 20],
+                  [2026, 4, 5], [2027, 3, 28], [2038, 4, 25], [2285, 3, 22]]) {
+    check(H.is_easter(ed[0], ed[1], ed[2]), "Easter " ~ ed[0] ~ " is " ~ ed[1] ~ "/" ~ ed[2]);
+    check(H.weekday(ed[0], ed[1], ed[2]) == 0, "Easter " ~ ed[0] ~ " is a Sunday");
+    check(!H.is_easter(ed[0], ed[1], ed[2] - 7 > 0 ? ed[2] - 7 : 1), "a week before Easter " ~ ed[0] ~ " is not");
+}
 var ld = H.local_date(2026, 12, 25, 3600, -5 * 3600);
 check(ld[1] == 12 and ld[2] == 24, "01:00 UTC on Dec 25 is Dec 24 in Eastman");
 ld = H.local_date(2026, 12, 31, 82800, 3 * 3600);

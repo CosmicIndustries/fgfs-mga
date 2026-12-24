@@ -13,7 +13,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf -- "$tmp"' EXIT
 c++ -O2 -std=c++17 -I"$SG/include" "$repo/launcher/sky/tests/nasal-run.cxx" "$SG/lib/libSimGearCore.a" -lpthread -o "$tmp/nasal-run"
 python3 "$here/make_kernel_reference.py" "$tmp/ref.nas"
 # the holiday date helpers from ground.nas (they use only math), cut out so the rest needs no property tree
-sed -n '/^var DAYS_IN = /,/^var is_thanksgiving = /p' "$here/../Nasal/ground.nas" > "$tmp/holidays.nas"
+sed -n '/^var DAYS_IN = /,/^var is_easter = /p' "$here/../Nasal/ground.nas" > "$tmp/holidays.nas"
 out="$("$tmp/nasal-run" "math=$FGR/Nasal/math.nas" "string=$here/prelude.nas" \
   "mgaWildlife_kernel=$here/../Nasal/kernel.nas" "mgaWildlife_activity=$here/../Nasal/activity.nas" \
   "mgaWildlife_holidays=$tmp/holidays.nas" "ref=$tmp/ref.nas" "$here/test_kernel.nas")"

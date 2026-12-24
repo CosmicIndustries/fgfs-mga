@@ -40,6 +40,10 @@ var go = func {
                 a.state = "graze"; a.want_speed = 0; a.speed = 0; a.t_state = 600;
             }
     }
+    # Eastern cottontails: two feeding 150 m ahead, 25 m right of the centreline (none live in Hawaii).
+    var r = geo.Coord.new(c).apply_course_distance(hd, 150);
+    r.apply_course_distance(hd + 90, 25);
+    mgaWildlife.ground.place_test("rabbit", r.lat(), r.lon(), 2, math.mod(hd - 90, 360));
     # Vultures: one group of each circling 500 m ahead, 120 m up (none live where the bench flies).
     var v = geo.Coord.new(c).apply_course_distance(hd, 500);
     var gl = geodinfo(v.lat(), v.lon());
@@ -47,7 +51,7 @@ var go = func {
     mgaWildlife.soaring.place_test("tvulture", v.lat(), v.lon(), gh + 120);
     v.apply_course_distance(hd + 90, 300);
     mgaWildlife.soaring.place_test("bvulture", v.lat(), v.lon(), gh + 200);
-    logprint(LOG_ALERT, "wildlife-probe: test swarm 350 m, flock 600 m, deer 380 m and 450 m ahead, hogs 300 m, turkeys 250 m, vultures 500 m ahead");
+    logprint(LOG_ALERT, "wildlife-probe: test swarm 350 m, flock 600 m, deer 380 m and 450 m ahead, hogs 300 m, turkeys 250 m, rabbits 150 m, vultures 500 m ahead");
 };
 
 # Once after takeoff, about 60 m up: a turkey vulture gliding head-on into the climb-out, unaware of the

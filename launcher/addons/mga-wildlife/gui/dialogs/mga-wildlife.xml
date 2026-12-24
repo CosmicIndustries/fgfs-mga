@@ -74,6 +74,10 @@
     <text><row>12</row><col>1</col><label>0</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/cues/landing-light</property></text>
     <text><row>13</row><col>0</col><halign>left</halign><label>Engine power animals hear (0 to 1)</label></text>
     <text><row>13</row><col>1</col><label>0.00</label><format>%.2f</format><live>true</live><property>/sim/mga-wildlife/cues/engine-power</property></text>
+    <text><row>14</row><col>0</col><halign>left</halign><label>Eastern cottontails out near you</label></text>
+    <text><row>14</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/rabbit</property></text>
+    <text><row>15</row><col>0</col><halign>left</halign><label>Easter eggs beside the runway (Easter Sunday only)</label></text>
+    <text><row>15</row><col>1</col><label>0</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/holiday/eggs</property></text>
     <text><row>8</row><col>0</col><halign>left</halign><label>Turkey vultures up near you</label></text>
     <text><row>8</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/tvulture</property></text>
     <text><row>9</row><col>0</col><halign>left</halign><label>Black vultures up near you</label></text>
@@ -121,7 +125,7 @@
         var f = geo.Coord.new(geo.aircraft_position()).apply_course_distance(hd, 150);
         mgaWildlife.ground.place_test("deer", f.lat(), f.lon(), 3, math.mod(hd + 90, 360));
       ]]></script></binding></button>
-    <button><legend>Test hogs and turkeys</legend>
+    <button><legend>Test hogs, turkeys, rabbits</legend>
       <binding><command>nasal</command><script><![CDATA[
         # A check that hogs and turkeys draw: a sounder of five 150 m ahead and a flock of eight 120 m
         # ahead and 40 m to the right. Not part of the real population; they run, and some turkeys fly,
@@ -133,6 +137,10 @@
         var t = geo.Coord.new(c).apply_course_distance(hd, 120);
         t.apply_course_distance(hd + 90, 40);
         mgaWildlife.ground.place_test("turkey", t.lat(), t.lon(), 8, math.mod(hd - 90, 360));
+        # and two cottontails 60 m ahead, 15 m to the left (they freeze, then dart off in a zigzag)
+        var r = geo.Coord.new(c).apply_course_distance(hd, 60);
+        r.apply_course_distance(hd - 90, 15);
+        mgaWildlife.ground.place_test("rabbit", r.lat(), r.lon(), 2, math.mod(hd + 90, 360));
       ]]></script></binding></button>
     <button><legend>Test vultures 300 m ahead</legend>
       <binding><command>nasal</command><script><![CDATA[
