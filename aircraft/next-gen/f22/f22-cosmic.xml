@@ -250,11 +250,10 @@
 
         <channel name="Lateral">
 
-            <!-- Cosmic Dec 10 2026: 1 while JSBSim is trimming (it runs the model with time stopped, dt = 0).
-                 FlightGear trims every in-air start. While trimming, the stick, rudder and throttle go straight to the
-                 surfaces and engines, and the rate loops' integrators are held at 0. Before, the integrators wound up
-                 to their limits during the trim and stayed there, so the jet started with roll swings past 90 degrees
-                 and a -10 g kick for about 4 s. In flight this is 0 and changes nothing. -->
+            <!-- 1 only while JSBSim is actively trimming (simulation/dt is effectively zero).
+                 The F-22 set disables automatic startup trim because its fly-by-wire model has validated no-trim
+                 in-air initial conditions. If a user explicitly requests JSBSim trim, route pilot controls directly
+                 to the surfaces and hold the rate-loop integrators so the trim solver cannot wind them up. -->
             <switch name="fcs/trimming">
                 <default value="0"/>
                 <test value="1"> simulation/dt LT 0.000001 </test>

@@ -102,7 +102,7 @@ PGID_FILE="$TMP_DIR/test-pgid"
 setsid --wait bash -c 'echo "$" > "$1"; shift; exec "$@"' _ "$PGID_FILE" \
   timeout 125 fgfs-mga f22-cosmic fast --airport KEZM --no-addons --no-photoscenery \
   --no-terrasync --input off --no-ffb --no-memprotect --no-tune --window 1280x720 --disable-sound \
-  -- --in-air --altitude=3000 --mach=1.2 --heading=270 ${F22TEST_EXTRA:-} --prop:/sim/paths/screenshot-dir="$OUT" > "$OUT/run.log" 2>&1 &
+  -- --in-air --notrim --altitude=3000 --mach=1.2 --heading=270 ${F22TEST_EXTRA:-} --prop:/sim/paths/screenshot-dir="$OUT" > "$OUT/run.log" 2>&1 &
 TEST_PID=$!
 for _ in {1..50}; do
   [[ -s "$PGID_FILE" ]] && break
@@ -114,9 +114,20 @@ TEST_PGID="$(cat "$PGID_FILE")"
 deadline=$((SECONDS + 118))
 while (( SECONDS < deadline )); do
   if ! kill -0 "$TEST_PID" 2>/dev/null; then
+    set +e
     wait "$TEST_PID"
+    flightgear_rc=$?
+    set -e
     TEST_PID=""
-    echo "FlightGear ended before the observation window" >&2
+    echo "FlightGear ended before the observation window (exit code $flightgear_rc)" >&2
+    echo "F22_EARLY_EXIT rc=$flightgear_rc" > "$OUT/status"
+    if [[ -s "$OUT/run.log" ]]; then
+      echo "--- FlightGear startup log (last 100 lines) ---" >&2
+      tail -n 100 "$OUT/run.log" >&2
+      echo "--- end FlightGear startup log ---" >&2
+    else
+      echo "FlightGear produced no run.log at $OUT/run.log" >&2
+    fi
     exit 1
   fi
   sleep 1
