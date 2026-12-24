@@ -1,0 +1,34 @@
+{
+  "about": "Gigantopithecus blacki jaw and tooth targets for shaping the Bigfoot model's lower face. Only teeth and four partial mandibles are known; no skull. Measured values are marked measured with their source; values worked out from them are marked derived, with how.",
+  "lower_teeth_mm": {
+    "P3": [15.1, 20.3], "P4": [13.7, 20.3], "M1_2": [18.1, 20.8], "M3": [16.9, 19.6],
+    "note": "mesiodistal x buccolingual, species averages",
+    "status": "measured",
+    "source": "Zhang Y, Harrison T (2017) Gigantopithecus blacki: a giant ape from the Pleistocene of Asia revisited. Am J Phys Anthropol 162 Suppl 63:153-177, as tabulated in Wikipedia 'Gigantopithecus' (Teeth and jaws), read 2026-12-23"
+  },
+  "upper_teeth_mm": {
+    "P3": [20.3, 15.2], "P4": [15.2, 16.4], "M1_2": [19.8, 17.5], "M3": [20.3, 17.3],
+    "status": "measured", "source": "same as lower_teeth_mm"
+  },
+  "indices_x100": {
+    "bicanine_breadth_over_P4_M2_length": {"I": 89.7, "III": 99.3, "gorilla_male_mean": 129.9},
+    "max_symphysis_length_over_corpus_height_at_M2": {"I": 126.7, "II": 145.3, "III": 134.0, "gorilla_male_mean": 179.6},
+    "area_P4_M2_over_height_x_breadth_at_M2": {"I": 47.1, "II": 63.2, "III": 40.0, "gorilla_male_mean": 79.8},
+    "status": "measured (mandible dimensions from Woo 1962)",
+    "source": "Frayer DW (1973) Gigantopithecus and its relationship to Australopithecus. Am J Phys Anthropol 39:413-426, Table 1 (University of Michigan Deep Blue copy, read 2026-12-23)"
+  },
+  "derived_targets_mm": {
+    "cheek_tooth_row_P3_M3": {"value": 81.9, "how": "sum of lower P3, P4, M1, M2, M3 lengths (M1 and M2 both 18.1)"},
+    "P4_M2_length": {"value": 49.9, "how": "13.7 + 18.1 + 18.1"},
+    "bicanine_breadth": {"value": 49.5, "how": "P4_M2_length x 0.993 (Mandible III, the largest, taken as male)"},
+    "corpus_height_at_M2": {"value": 80, "range": [74, 86], "how": "Mandible III: area P4-M2 (1031 mm2) / 0.400 = height x breadth 2578 mm2; with an assumed corpus breadth of 30-35 mm (wider than the 20.8 mm M2 crown). Breadth is an assumption, not a published figure."},
+    "symphysis_length": {"value": 107, "how": "corpus height 80 x 1.34 (Mandible III)"},
+    "status": "derived"
+  },
+  "shape_notes": [
+    "Front of the jaw narrow for the cheek teeth: bicanine breadth about equal to P4-M2 length, where a male gorilla's is 1.3 times it (Frayer 1973).",
+    "Deep corpus with a short symphysis for its depth: symphysis length 1.27-1.45 x corpus height, a male gorilla 1.8 x (Frayer 1973).",
+    "Canines low and stout, worn like cheek teeth, no honing (Zhang and Harrison 2017).",
+    "Body height about 3 m and mass 200-300 kg are estimates from teeth and jaws (Zhang and Harrison 2017); the model keeps the 2.74 m (9 ft) already used."
+  ]
+}

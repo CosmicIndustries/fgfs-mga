@@ -171,7 +171,11 @@ var updateModel = func {
     posN.setValue("elevation-ft", hunt.elev * M2FT);
     posN.setValue("heading-deg", hunt.hdg);
     if (hunt.model == nil) {
-        var n = props.Node.new({path: basePath ~ "/Models/bigfoot.ac", name: "mga-career Bigfoot",
+        # bigfoot.ac is the realistic model (Blender-made, one texture); model=box takes the old
+        # box figure, model=creepy the first Blender pass, kept for a night hunt
+        var mk = bfN.getValue("model") or "";
+        var mf = mk == "box" ? "bigfoot-box.ac" : (mk == "creepy" ? "bigfoot-creepy.ac" : "bigfoot.ac");
+        var n = props.Node.new({path: basePath ~ "/Models/" ~ mf, name: "mga-career Bigfoot",
                                 "latitude-deg": hunt.lat, "longitude-deg": hunt.lon, "elevation-ft": hunt.elev * M2FT,
                                 "heading-deg": hunt.hdg, "pitch-deg": 0, "roll-deg": 0,
                                 "latitude-deg-prop": posN.getPath() ~ "/latitude-deg",

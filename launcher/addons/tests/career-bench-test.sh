@@ -46,7 +46,21 @@ unit() {
   else bad "ledger tool tests: $(tail -3 "$work/py.err")"; fi
   # the models in the add-on are the ones the generator makes
   python3 "$CAR/tools/make_models.py" "$work/models" >/dev/null
-  if diff -q "$work/models" "$CAR/Models" >/dev/null; then ok "models match make_models.py"; else bad "models differ from make_models.py"; fi
+  local mm=0 m
+  for m in "$work"/models/*.ac; do cmp -s "$m" "$CAR/Models/$(basename "$m")" || mm=1; done
+  (( mm )) && bad "models differ from make_models.py" || ok "models match make_models.py"
+  # the realistic Bigfoot: textured AC3D, texture next to it, polygon budget, 2.74 m tall
+  if python3 - "$CAR/Models/bigfoot.ac" <<'PY'
+import os, re, sys
+p = sys.argv[1]; t = open(p).read()
+tex = re.search(r'texture "([^"]+)"', t).group(1)
+assert os.path.isfile(os.path.join(os.path.dirname(p), tex)), "texture missing"
+nsurf = sum(int(n) for n in re.findall(r"numsurf (\d+)", t))
+assert 1000 < nsurf <= 20000, nsurf
+ys = [float(l.split()[1]) for l in t.split("numvert")[1].split("numsurf")[0].strip().split("\n")[1:]]
+assert abs(max(ys) - 2.74) < 0.03 and abs(min(ys)) < 0.01, (min(ys), max(ys))
+PY
+  then ok "realistic Bigfoot model: textured, under 20K faces, 2.74 m"; else bad "realistic Bigfoot model checks"; fi
 }
 
 flight() {

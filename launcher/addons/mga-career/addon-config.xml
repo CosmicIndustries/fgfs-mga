@@ -14,6 +14,7 @@
                 <close-m type="double">45</close-m>
                 <close-deg type="double">8</close-deg>
                 <close-side-deg type="double">16</close-side-deg>
+                <model type="string">realistic</model>      <!-- realistic (bigfoot.ac), box (bigfoot-box.ac) or creepy (bigfoot-creepy.ac) -->
             </bigfoot>
         </mga-career>
     </sim>
