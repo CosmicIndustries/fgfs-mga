@@ -367,11 +367,16 @@ EVENT_MIN_DB = 6.0               # an event stands at least this far over the re
 EVENT_EDGE_DB = 3.0              # and has died down at the clip's ends (not cut off mid-bark)
 
 
+EVENT_CLINK_DB = 11.0            # 10 ms peak over the loudest 0.25 s by more than this: a clink, not a bark or a word
+
+
 def choose_events(x, clip_s, count, band_hz, rate=RATE):
     """Start times (s) of up to `count` non-overlapping clip_s windows that each hold one clear event (a bark
     bout, a few words) well inside them: loudest in band_hz, quiet again at both ends, no clipping-loud bang."""
     hop = int(0.25 * rate)
-    lev = frame_db(a_weighted(x, rate), hop)
+    aw = a_weighted(x, rate)
+    lev = frame_db(aw, hop)
+    short = frame_db(aw, hop // 25)                     # 10 ms frames: a clink or a tap stands out here
     act = frame_db(band(x, band_hz[0], band_hz[1], rate), hop)
     w = int(round(clip_s / 0.25))
     if len(lev) < w:
@@ -383,6 +388,10 @@ def choose_events(x, clip_s, count, band_hz, rate=RATE):
         peak = float(np.max(act[s + e:s + w - e])) - med
         edges = float(max(np.max(act[s:s + e]), np.max(act[s + w - e:s + w]))) - med
         if peak < EVENT_MIN_DB or float(np.max(lev[s:s + w])) - lmed > 30:
+            continue
+        # a sharp clink (a collar tag, a glass, cutlery) in the window: its 10 ms peak stands far over the
+        # loudest quarter second, which a bark or a voice does not; such a window is not used
+        if float(np.max(short[s * 25:(s + w) * 25])) - float(np.max(lev[s:s + w])) > EVENT_CLINK_DB:
             continue
         scores.append((-peak + max(0.0, edges - EVENT_EDGE_DB), s))
     scores.sort()

@@ -2,6 +2,12 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (ambient dogs and voices: no clips with a clink in them; mga-ambient 0.3.5)
+- **Why:** the user heard "this wierd clinking noise maybe dogg tags", "sometimes its quite and some times its inside y cabin". Dogs and voices play now and then at a random distance, so a clink inside one of their clips comes and goes, loud or faint. The voices recording the board kept (746444) is a crowd murmur, where glasses and cutlery are likely; a collar tag in a dog recording is the other likely source. Not yet confirmed by ear which one.
+- **Change:** `tools/build_sounds.py` `choose_events()`: a window whose sharpest 10 ms stands more than `EVENT_CLINK_DB` (11 dB) over its loudest quarter second is not used (a sharp short bark measured 8 dB, a 20 ms metal clink 14 dB). The next Update cuts again.
+- **Tests:** `tests/test_build_sounds.py` 20 pass (new: of three bursts, the one with a 4 kHz clink beside it is passed over, the two clean ones are used).
+- **Rollback:** revert this commit (back to 0b2dce1).
+
 ## 2026-12-24 (ambient Level slider to +30 dB and kept between flights; mga-ambient 0.3.4)
 - **Why:** the user still sets the Level slider to +10 to hear the ambient layers, with good hearing ("i can hear an entire convo 30-40 ft away").
 - **Change:** `gui/dialogs/mga-ambient.xml`: Level slider -20 to +30 dB (was +10); its note says 0 is the real level next to the engine and the speakers set how loud that is. `addon-main.nas`: `trim-db` and `enabled` are marked userarchive, so FlightGear keeps them in its autosave file between flights. README says so. The levels at 0 are unchanged.

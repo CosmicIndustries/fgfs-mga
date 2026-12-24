@@ -131,6 +131,23 @@ class Choosing(unittest.TestCase):
         self.assertLess(abs(clip[0]) + abs(clip[-1]), 1e-3)
         self.assertEqual(b.speeds_for("event", 3), [1.0] * 3)          # real pitch
 
+    def test_events_pass_over_clinks(self):
+        """A burst with a sharp clink in it (a collar tag, a glass) is not used; clean bursts are."""
+        x = noise(90, level=-50)
+        t = np.arange(len(x)) / R
+        bark = sum(np.sin(2 * np.pi * h * 600 * t) for h in (1, 2, 3)) * 0.05
+        gate = np.zeros(len(x)); bl = int(0.6 * R)
+        for c in (12.0, 33.0, 61.0):
+            gate[int(c * R):int(c * R) + bl] = np.hanning(bl)
+        y = x + bark * gate
+        k = int(0.02 * R)                                                # a 20 ms clink at 4 kHz by the second bark
+        clink = np.sin(2 * np.pi * 4000 * np.arange(k) / R) * np.exp(-np.arange(k) / (0.004 * R)) * 0.6
+        y[int(34.0 * R):int(34.0 * R) + k] += clink
+        st = b.choose_events(y, 5.75, 6, (400, 3000))
+        self.assertEqual(len(st), 2, st)
+        for s0 in st:
+            self.assertFalse(s0 <= 34.0 <= s0 + 5.75, "the clinking window was used (%.2f)" % s0)
+
     def test_hiss_under_birdsong_gated_down(self):
         rng = np.random.default_rng(7)
         r = b.RATE
