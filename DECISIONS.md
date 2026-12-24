@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-24: the East Beach UFO is a variant of the stock `ufo` flight model, not a new FDM
+- The user's own point: "notice theres already in ingame ufo for camera work make a variant." FlightGear already ships a frictionless, inertia-less, no-engine FDM built exactly for camera/observation work; reusing it (`flight-model = ufo`) with our hull swapped in is both less code and a better fit for "camera work" than scripting a position loop by hand. This also means the craft is pilot-flown and free, not an autonomous replay of the sighting's recorded flight path.
+- Hull proportions and real-world scale are carried over from the `CosmicIndustries/Patents` repo's Three.js reconstruction rather than re-derived from the witness account a second time: that model's own witness-figure calibration (`CRAFT_SCALE = 2.4`) is the single source of truth for size, so the two reconstructions can't quietly drift apart.
+- Built with `fleet-round/src/fleetlib.py`'s existing primitives (unchanged) rather than a new geometry library, reusing a pipeline already proven elsewhere in this repo.
+- Follow-up the same day: this entry first named the private project that pipeline was proven on; reworded once the history scrub below enacted "that name stays out of this repo, quoted or not."
+
 ## 2026-12-24: history rewritten to take the user's IP out
 - The user chose to scrub history ("Scrub history", "All three"), reversing the earlier "move, don't rewrite" choice for the two private aircraft folders. All branches were rewritten so no public commit holds them; commit hashes from Nov 26 on changed and the docs were updated to match. The pre-push IP Ledger check now runs before every push so a rewrite isn't needed again.
 
