@@ -68,5 +68,18 @@ check(A.habitat_class("Airport") == "open", "the airfield infield is open ground
 check(A.habitat_class("Town") == "built", "town is built");
 check(A.habitat_class("SubUrban") == "built", "suburbs are built");
 
+# --- holidays: December 24 red noses, Thanksgiving turkeys -------------------------------------------
+var H = mgaWildlife_holidays;
+foreach (var tg; [[2026, 26], [2027, 25], [2028, 23], [2029, 22], [2030, 28], [2024, 28]]) {
+    check(H.is_thanksgiving(tg[0], 11, tg[1]), "Thanksgiving " ~ tg[0] ~ " is Nov " ~ tg[1]);
+    check(!H.is_thanksgiving(tg[0], 11, tg[1] - 7), "a week before Thanksgiving " ~ tg[0] ~ " is not");
+}
+check(!H.is_thanksgiving(2026, 12, 24), "Dec 24 is not Thanksgiving");
+check(H.weekday(2026, 12, 24) == 4, "Dec 24 2026 is a Thursday");
+var ld = H.local_date(2026, 12, 25, 3600, -5 * 3600);
+check(ld[1] == 12 and ld[2] == 24, "01:00 UTC on Dec 25 is Dec 24 in Eastman");
+ld = H.local_date(2026, 12, 31, 82800, 3 * 3600);
+check(ld[0] == 2027 and ld[1] == 1 and ld[2] == 1, "late Dec 31 UTC is New Year's Day east of Greenwich");
+
 if (fails) { print(fails, " failed"); die("tests failed"); }
 print("all passed");

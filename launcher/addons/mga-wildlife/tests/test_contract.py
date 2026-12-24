@@ -37,7 +37,7 @@ class Contract(unittest.TestCase):
     def test_slot_counts_match(self):
         row = re.search(r'SLOT_COUNT = \{([^}]*)\}', nasal("wildlife.nas"))[1]
         want = {k: int(v) for k, v in re.findall(r'"(\w+)": (\d+)', row)}
-        kinds = ("sparrow", "dragonfly", "swarm", "deer", "coyote", "frog")
+        kinds = ("sparrow", "dragonfly", "swarm", "deer", "coyote", "frog", "tvulture", "bvulture", "hog", "turkey")
         self.assertEqual(sorted(want), sorted(kinds))
         built = {k: len(list((ADDON / "Models" / "slots").glob(k + "-*.xml"))) for k in kinds}
         self.assertEqual(want, built)
@@ -65,9 +65,11 @@ class Contract(unittest.TestCase):
         g = nasal("ground.nas")
         probe = (ADDON / "tests" / "wildlife-probe" / "addon-main.nas").read_text()
         lim = {k: float(v) for k, v in re.findall(r"(\w+): ([\d.]+)", re.search(r"GLIM = \{([^}]*)\}", probe)[1])}
-        for kind in ("deer", "coyote"):
+        for kind in ("deer", "coyote", "hog"):
             block = g[g.index('"%s": {' % kind):]
             self.assertEqual(float(re.search(r"run: ([\d.]+)", block)[1]), lim[kind], kind)
+        self.assertEqual(lim["turkey"], 13.0)            # a flushed turkey flies at 13 m/s
+        self.assertIn("13.0 : sp.run", g)
 
     def test_fence_file_format_matches_tool(self):
         tool = (REPO / "launcher/src/fgfs-mga-fences").read_text()
@@ -161,6 +163,23 @@ class Contract(unittest.TestCase):
             self.assertEqual(got, set(range(32)), pre)
         self.assertIn('name "doe_0_coat"', deer)
         self.assertIn('name "buck_0_coat2"', deer)
+
+    def test_vultures_real_numbers(self):
+        # Stolen 2000: 0.80 turkey and 0.43 black vultures per km2 aloft; altitude classes 42/41/17 and
+        # 9.4/32.6/58 percent; the probe's speed limits are the airspeeds plus 1 m/s for climb or sink.
+        s = nasal("soaring.nas")
+        tv = s[s.index('"tvulture": {'):s.index('"bvulture": {')]
+        bv = s[s.index('"bvulture": {'):s.index("};", s.index('"bvulture": {'))]
+        self.assertIn("density: 0.80", tv)
+        self.assertIn("density: 0.43", bv)
+        self.assertIn("alt_p: [0.42, 0.41, 0.17]", tv)
+        self.assertIn("alt_p: [0.094, 0.326, 0.58]", bv)
+        probe = (ADDON / "tests" / "wildlife-probe" / "addon-main.nas").read_text()
+        for kind, block in (("tvulture", tv), ("bvulture", bv)):
+            speed = float(re.search(r"speed: ([\d.]+)", block)[1])
+            lim = float(re.search(kind + r": \[([\d.]+),", probe)[1])
+            self.assertEqual(lim, speed + 1.0, kind)
+        self.assertIn("var KINDS = [\"tvulture\", \"bvulture\"];", s)
 
 
 if __name__ == "__main__":

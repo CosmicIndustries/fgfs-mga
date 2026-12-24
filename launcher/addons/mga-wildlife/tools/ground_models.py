@@ -22,6 +22,7 @@ class Mesh:
         self.verts: list[tuple[float, float, float]] = []
         self.faces: list[tuple[int, list[int]]] = []      # (material index, vertex indices)
         self.kids: list[Mesh] = []
+        self.single_sided = False    # True: faces drawn from their front side only (SURF 0x10)
 
     def v(self, p) -> int:
         self.verts.append(tuple(p))
@@ -120,7 +121,7 @@ def write_ac(materials: list[tuple[str, tuple[float, float, float], float]], top
             out.append("%s %s %s" % (fmt(x), fmt(z), fmt(-y)))     # FG model frame -> AC y-up
         out.append("numsurf %d" % len(m.faces))
         for mat, idx in m.faces:
-            out.append("SURF 0x30")                                   # shaded, double-sided
+            out.append("SURF 0x10" if m.single_sided else "SURF 0x30")  # shaded; double-sided unless asked
             out.append("mat %d" % mat)
             out.append("refs %d" % len(idx))
             for i in idx:
