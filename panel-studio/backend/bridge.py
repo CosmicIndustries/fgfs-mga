@@ -2,6 +2,7 @@
 from copy import deepcopy
 from pathlib import Path
 import os
+import copy
 import json
 import re
 import hashlib
@@ -19,6 +20,13 @@ from .garmin_trainer import (
     DEFAULT_G5_STATE, DEFAULT_GNS530_STATE, DEFAULT_G1000_PFD_STATE, discover_garmin_trainer_assets,
     build_gma1347_scene, render_g5_data_url, render_gns530_data_url,
     render_g1000_pfd_data_url, render_g1000_eis_strip_data_url,
+)
+from .avionics_trainer import (
+    DEFAULT_NXI_STATE, DEFAULT_GTN_STATE, DEFAULT_LIGHTBAR_STATE,
+    render_nxi_data_url, render_gtn_data_url, render_lightbar_data_url,
+    nxi_press, nxi_turn_range, nxi_set_roll, nxi_set_com_standby, nxi_flip_com, nxi_softkeys, nxi_station,
+    nxi_range_nm, gtn_press, gtn_set_direct_entry, gtn_nearest, gtn_range_nm,
+    lightbar_action, lightbar_set_xtk, lightbar_xtk_text,
 )
 from .psir import AircraftProject, Component
 from .foundry_integration import (
@@ -213,6 +221,13 @@ class AppBridge(QObject):
         self._garmin_g5_image_url = ""
         self._garmin_gns_state = dict(DEFAULT_GNS530_STATE)
         self._garmin_gns_image_url = render_gns530_data_url(self._garmin_gns_state)
+        # Avionics round 2 trainers (drawn from scratch, always available).
+        self._nxi_state = copy.deepcopy(DEFAULT_NXI_STATE)
+        self._nxi_image_url = ""
+        self._gtn_state = copy.deepcopy(DEFAULT_GTN_STATE)
+        self._gtn_image_url = ""
+        self._lightbar_state = copy.deepcopy(DEFAULT_LIGHTBAR_STATE)
+        self._lightbar_image_url = ""
         self._garmin_g1000_pfd_state = dict(DEFAULT_G1000_PFD_STATE)
         self._garmin_g1000_pfd_image_url = ""
         self._garmin_g1000_eis_strip_url = ""
@@ -435,6 +450,39 @@ class AppBridge(QObject):
     @Property(str, notify=trainerChanged)
     def garminGnsImageUrl(self):
         return self._garmin_gns_image_url
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def nxiState(self):
+        state = dict(self._nxi_state)
+        state["softkeys"] = nxi_softkeys(self._nxi_state)
+        state["station"] = nxi_station(self._nxi_state.get("com_active", ""))
+        state["range_nm"] = nxi_range_nm(self._nxi_state)
+        return state
+
+    @Property(str, notify=trainerChanged)
+    def nxiImageUrl(self):
+        return self._nxi_image_url
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def gtnState(self):
+        state = dict(self._gtn_state)
+        state["nearest"] = gtn_nearest(self._gtn_state)
+        state["range_nm"] = gtn_range_nm(self._gtn_state)
+        return state
+
+    @Property(str, notify=trainerChanged)
+    def gtnImageUrl(self):
+        return self._gtn_image_url
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def lightbarState(self):
+        state = dict(self._lightbar_state)
+        state["xtk_text"] = lightbar_xtk_text(self._lightbar_state)
+        return state
+
+    @Property(str, notify=trainerChanged)
+    def lightbarImageUrl(self):
+        return self._lightbar_image_url
 
     @Property("QVariantMap", notify=trainerChanged)
     def garminG1000State(self):
@@ -979,7 +1027,7 @@ class AppBridge(QObject):
 
     @Slot(str)
     def selectGarminTrainerDevice(self, device_id: str):
-        supported = {"g5", "gns530", "g1000-pfd", "g1000-mfd", "gma1347"}
+        supported = {"g5", "gns530", "g1000-pfd", "g1000-mfd", "gma1347", "g1000-nxi", "gtn", "lightbar"}
         if device_id not in supported:
             self._set_status(f"Unknown Garmin trainer device · {device_id}")
             return
@@ -989,6 +1037,8 @@ class AppBridge(QObject):
             "g1000-pfd": self._garmin_trainer_assets.get("g1000Available", False),
             "g1000-mfd": self._garmin_trainer_assets.get("g1000Available", False),
             "gma1347": self._garmin_trainer_assets.get("gma1347Available", False),
+            # Drawn here from scratch: no installed artwork needed.
+            "g1000-nxi": True, "gtn": True, "lightbar": True,
         }
         if not availability.get(device_id, False):
             self._set_status(f"Required source artwork/model files not found · {device_id}")
@@ -998,6 +1048,12 @@ class AppBridge(QObject):
             self._render_g5_trainer()
         elif device_id == "g1000-pfd" and not self._garmin_g1000_pfd_image_url:
             self._render_g1000_pfd()
+        elif device_id == "g1000-nxi" and not self._nxi_image_url:
+            self._nxi_image_url = render_nxi_data_url(self._nxi_state)
+        elif device_id == "gtn" and not self._gtn_image_url:
+            self._gtn_image_url = render_gtn_data_url(self._gtn_state)
+        elif device_id == "lightbar" and not self._lightbar_image_url:
+            self._lightbar_image_url = render_lightbar_data_url(self._lightbar_state)
         elif device_id == "g1000-mfd" and not self._garmin_g1000_eis_strip_url:
             source = self._garmin_trainer_assets.get("g1000EisStrip", "")
             self._garmin_g1000_eis_strip_url = render_g1000_eis_strip_data_url(
@@ -1121,6 +1177,81 @@ class AppBridge(QObject):
         state["powered"] = not bool(state.get("powered", True))
         state["message"] = "GPS NAV" if state["powered"] else "POWER OFF"
         self._render_gns530_trainer()
+
+    # --- avionics round 2 trainers -------------------------------------------------
+    def _render_nxi(self):
+        self._nxi_image_url = render_nxi_data_url(self._nxi_state)
+        self.trainerChanged.emit()
+
+    def _render_gtn(self):
+        self._gtn_image_url = render_gtn_data_url(self._gtn_state)
+        self.trainerChanged.emit()
+
+    def _render_lightbar(self):
+        self._lightbar_image_url = render_lightbar_data_url(self._lightbar_state)
+        self.trainerChanged.emit()
+
+    @Slot(str)
+    def pressNxiSoftkey(self, label: str):
+        self._nxi_state = nxi_press(self._nxi_state, label)
+        self._render_nxi()
+
+    @Slot(int)
+    def turnNxiRange(self, direction: int):
+        self._nxi_state = nxi_turn_range(self._nxi_state, direction)
+        self._render_nxi()
+
+    @Slot(bool, float)
+    def setNxiRoll(self, on_runway: bool, remaining_ft: float):
+        self._nxi_state = nxi_set_roll(self._nxi_state, on_runway, remaining_ft)
+        self._render_nxi()
+
+    @Slot(str)
+    def setNxiComStandby(self, value: str):
+        self._nxi_state = nxi_set_com_standby(self._nxi_state, value)
+        self._render_nxi()
+
+    @Slot()
+    def flipNxiCom(self):
+        self._nxi_state = nxi_flip_com(self._nxi_state)
+        self._render_nxi()
+
+    @Slot()
+    def resetNxiTrainer(self):
+        self._nxi_state = copy.deepcopy(DEFAULT_NXI_STATE)
+        self._render_nxi()
+
+    @Slot(str)
+    def pressGtn(self, key: str):
+        self._gtn_state = gtn_press(self._gtn_state, key)
+        self._render_gtn()
+
+    @Slot(str)
+    def setGtnDirectEntry(self, ident: str):
+        self._gtn_state = gtn_set_direct_entry(self._gtn_state, ident)
+        self._render_gtn()
+
+    @Slot()
+    def resetGtnTrainer(self):
+        model = self._gtn_state.get("model", "750")
+        self._gtn_state = copy.deepcopy(DEFAULT_GTN_STATE)
+        self._gtn_state["model"] = model
+        self._render_gtn()
+
+    @Slot(str)
+    def lightbarAction(self, action: str):
+        self._lightbar_state = lightbar_action(self._lightbar_state, action)
+        self._render_lightbar()
+
+    @Slot(float)
+    def setLightbarXtk(self, xtk_ft: float):
+        self._lightbar_state = lightbar_set_xtk(self._lightbar_state, xtk_ft)
+        self._render_lightbar()
+
+    @Slot()
+    def resetLightbarTrainer(self):
+        self._lightbar_state = copy.deepcopy(DEFAULT_LIGHTBAR_STATE)
+        self._render_lightbar()
 
     @Slot()
     def resetGns530Trainer(self):

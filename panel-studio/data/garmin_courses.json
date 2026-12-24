@@ -380,7 +380,7 @@
     },
     {
       "id": "g1000-nxi-features",
-      "device": "g1000-pfd",
+      "device": "g1000-nxi",
       "title": "G1000 NXi: HSI Map, Runway Remaining and COM Station Name",
       "level": "Private Pilot · Avionics Familiarization (MGA Archer TX)",
       "description": "The NXi features added to the sim's G1000 for the Archer TX and the Seminole NXi: the Map/HSI softkey with the map inside the HSI, runway distance remaining on the takeoff and landing roll, and the COM station name beside the frequencies.",
@@ -391,7 +391,7 @@
       ],
       "sim": {
         "aircraft": "archer",
-        "notes": "In the sim: fgfs-mga archer. The features are independently written for FlightGear's FG1000; they are not Garmin software and the layout is not exact."
+        "notes": "In the sim: fgfs-mga archer (or seminole-nxi). In Panel Studio: Garmin avionics trainers > G1000 NXi PFD (Archer TX). The features are independently written for FlightGear's FG1000; they are not Garmin software and the layout is not exact."
       },
       "lessons": [
         {
@@ -435,6 +435,127 @@
           "expected": "The learner checks the station name before the first call on a new frequency.",
           "check": "The station name is blank after you tune a frequency. What do you do?",
           "answer": "Check the frequency against the chart or the airport page. Blank means the sim has no station on that frequency in range."
+        }
+      ]
+    },
+    {
+      "id": "gtn-nav-com-basics",
+      "device": "gtn",
+      "title": "GTN 750/650-style: Radios, Direct-To, Flight Plan and Nearest",
+      "level": "Private Pilot · Avionics Familiarization (MGA Arrow)",
+      "description": "The touch-screen nav/com fgfs-mga adds to the Arrow (mga-gtn add-on): tuning COM and NAV standby on the keypad and swapping, Direct-To, activating a flight-plan leg, Nearest, and the CDI source.",
+      "objective": "Tune and swap a COM and a NAV frequency, go direct to a waypoint, activate a leg in the flight plan, and pick GPS or VLOC on the CDI, checking the screen after each step.",
+      "prerequisites": [
+        "GNS 530 Controls and Frequency Management"
+      ],
+      "sim": {
+        "aircraft": "arrow",
+        "notes": "In the sim: fgfs-mga arrow, then GTN > Show / hide. In Panel Studio: Garmin avionics trainers > GTN 750 / 650-style (Arrow). Independently written for FlightGear; not Garmin software, no navigation database."
+      },
+      "lessons": [
+        {
+          "id": "gtn-tune-swap",
+          "title": "Tune and swap COM and NAV",
+          "goal": "Put a new frequency in standby with the keypad and swap it to active.",
+          "steps": [
+            "Tap COM STBY: the keypad opens for the COM standby.",
+            "Type 121.175 and tap ENTER: the standby shows 121.175.",
+            "Tap ⇄ COM: 121.175 is now active and the old active is in standby.",
+            "Tap NAV STBY, type 110.50, ENTER, then ⇄ NAV.",
+            "Try 140.000 on the COM keypad and read the message."
+          ],
+          "expected": "The learner tunes and swaps both radios and reads the active frequency back before using it.",
+          "check": "You typed a COM frequency and the standby did not change. Why?",
+          "answer": "The number is outside the COM band (118.000 to 136.990), so the box keeps the old standby and shows the range."
+        },
+        {
+          "id": "gtn-direct-to",
+          "title": "Direct-To and the map",
+          "goal": "Go direct to a waypoint and confirm the course on the map.",
+          "steps": [
+            "Tap DIRECT-TO.",
+            "Type KMCN and check the bearing and distance it shows.",
+            "Tap ACTIVATE: the map opens with a magenta line to KMCN.",
+            "Use RANGE + and RANGE − until KMCN is on the map.",
+            "Read DIRECT-TO KMCN, the bearing and the distance along the bottom."
+          ],
+          "expected": "The learner checks the identifier, bearing and distance before ACTIVATE and finds the waypoint on the map.",
+          "check": "What do you check before you tap ACTIVATE on Direct-To?",
+          "answer": "The whole identifier, and that the bearing and distance make sense for where you are. A wrong letter can be a real airport far away."
+        },
+        {
+          "id": "gtn-fpl-nearest-cdi",
+          "title": "Flight plan leg, Nearest and the CDI",
+          "goal": "Activate a flight-plan leg, go direct to the nearest airport, and switch the CDI between GPS and VLOC.",
+          "steps": [
+            "Tap FLIGHT PLAN and find the arrow on the active leg.",
+            "Activate the leg to KMCN: Direct-To is cancelled and the leg is magenta.",
+            "Tap NEAREST and pick an airport: the map opens direct to it.",
+            "Tap CDI: the strip shows VLOC; tap it again for GPS.",
+            "Say which needle the HSI follows in each case."
+          ],
+          "expected": "The learner can tell whether a direct-to or a leg is active and which source drives the CDI.",
+          "check": "You are flying an ILS on NAV1. Which CDI source do you want?",
+          "answer": "VLOC. On GPS the needle follows the GPS course, not the localizer."
+        }
+      ]
+    },
+    {
+      "id": "lightbar-ab-swaths",
+      "device": "lightbar",
+      "title": "Ag Swath Lightbar: A/B Line, Swaths and Width",
+      "level": "Agricultural Operations · Familiarization (AT-502B, AT-802)",
+      "description": "The swath guidance lightbar fgfs-mga adds to the Air Tractors (mga-lightbar add-on): marking the A/B line, flying toward the lights, stepping to the next swath at each turnaround, and setting the swath width for the job.",
+      "objective": "Mark A and B on the first pass, keep the light in the middle on each swath, step one swath width over at each turnaround, and set the width to the job's.",
+      "prerequisites": [
+        "Basic ag pattern and turnaround"
+      ],
+      "sim": {
+        "aircraft": "at502b",
+        "notes": "In the sim: fgfs-mga at502b (the bar opens by itself) or at802; Lightbar menu for the rest. In Panel Studio: Garmin avionics trainers > Ag swath lightbar (Air Tractor). A generic lightbar written for fgfs-mga, not any maker's unit."
+      },
+      "lessons": [
+        {
+          "id": "lightbar-mark-ab",
+          "title": "Mark the A/B line",
+          "goal": "Set the guidance line on the first pass.",
+          "steps": [
+            "At the start of the first pass, press A/B: the bar says A MARKED.",
+            "Fly the pass straight along the field edge.",
+            "At the end of the pass, press A/B again: B is marked and swath 1 is set.",
+            "In the sim, B has to be at least 100 m from A."
+          ],
+          "expected": "The learner marks A and B on a straight first pass, not in a turn.",
+          "check": "Why mark A and B on a straight pass and not during a turn?",
+          "answer": "Every later swath is drawn parallel to the A-B line. If A and B are marked in a turn, every swath after it is off in the same way."
+        },
+        {
+          "id": "lightbar-fly-to-lights",
+          "title": "Fly toward the lights",
+          "goal": "Read the bar and steer back onto the swath.",
+          "steps": [
+            "Move the cross-track slider right: lights come on to the right and the text reads R and the feet.",
+            "Steer toward the lights (here: slide back toward 0).",
+            "On the line the three middle lights are green and the text reads ON LINE.",
+            "Past about 20 ft off the outer lights turn red."
+          ],
+          "expected": "The learner says which way to steer from the side the lights are on, and how far from the feet shown.",
+          "check": "The lights are on to the left of the middle. Which way do you steer?",
+          "answer": "Left. The lights come on toward the side to steer to: fly toward the lights."
+        },
+        {
+          "id": "lightbar-next-swath-width",
+          "title": "Next swath and the job's width",
+          "goal": "Step one swath over at the turnaround and set the width for the job.",
+          "steps": [
+            "After a pass, press NEXT SWATH: the swath number goes up and the bar shows a full swath width to fly over.",
+            "Bring the light back to the middle on the new swath.",
+            "Set the width with W − and W + in 5 ft steps (AT-502B starts at 65 ft, AT-802 at 80 ft).",
+            "Press SPRAY to show SPRAY ON; press CLR to start a new field."
+          ],
+          "expected": "The learner sets the width before the first swath and steps one swath per turnaround.",
+          "check": "The swath width on the bar is wider than the product label's swath. What happens to the field?",
+          "answer": "The swaths are spaced too far apart, so strips between them get too little product. Set the width to the job's before the first swath."
         }
       ]
     }

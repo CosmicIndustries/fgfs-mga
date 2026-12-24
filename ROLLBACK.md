@@ -4,6 +4,10 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before Panel Studio 0.5.24 (NXi, GTN and lightbar trainers) | `c8a19fc` | `main` before the three trainer units; undo with `git revert <commit>` |
+| Before putting back the avionics round 2 pieces | `49176b6` | `main` after PR #30, #29 and the 1.7.1 ramp fix, before `mga-gtn`/`mga-lightbar` went back in the default ADDONS and the 3 checks went back |
+| Before avionics round 2 (fgfs-mga 1.7.0) | `d5dc4ec` | `main` before the NXi features, `mga-gtn`, `mga-lightbar` and the flight bag fix (merged as `857a28d`) |
+| Before the KEZM ramp start fix (fgfs-mga 1.7.1) | `effb76a` | `main` before the own airport data was put first in every scenery list |
 | Before the Quaternius deer and coyote (mga-wildlife 1.3.1) | `0e9c10f` | `main`; undo with `git revert <commit>` (brings back 1.3.0's home-made deer and coyote) |
 | Before deer, coyotes, frogs and real fences (mga-wildlife 1.3.0, fgfs-mga 1.11.1) | `ae3e61a` | `main`; undo with `git revert 8171fd4`, or fly with `--no-fences` and the ground-animal slider at 0 |
 | Before the history scrub (all branches) | private bundle `fg-career/backups/fgfs-mga-before-history-scrub-2026-12-24.bundle`, old `main` `e795c0f` | restoring it republishes the IP; only with the user's word |
@@ -72,6 +76,10 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
 | 2026-12-10 checkpoint | `16e6178` | Carrier respawn fix |
 
+## Undo avionics round 2 (fgfs-mga 1.7.0)
+- In the repo: `git revert 857a28d` (the squash merge of PR #30) and this restore commit, then `bash launcher/build.sh`.
+- On the board: `bash install.sh --undo`; put back the `~/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-YYYYMMDD` folder the Board window made (or just delete `CosmicNXi.nas` there and put back that folder's `glass.nas`). Remove `mga-gtn mga-lightbar` from a user `ADDONS=` line. The Seminole: copy `glass.nas` back from `SenecaII.bak-YYYYMMDD`.
+- Turn off only the NXi features: set `<nxi type="bool">false</nxi>` under `cosmic/glass` in the aircraft's set file.
 ## Undo the wildlife add-on
 - In the repo: `git revert <commit>` (the commit "Wildlife in the sim: mga-wildlife add-on ..."), then `bash launcher/build.sh`.
 - On the board without a revert: Wildlife > Wildlife settings > untick Wildlife on, or take `mga-wildlife` out of the `ADDONS=` line in `~/.config/fgfs-mga/config`. Remove the files with `rm -r ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wildlife`. Nothing else on the board is changed by it.
