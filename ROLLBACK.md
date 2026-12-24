@@ -4,10 +4,11 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
-| Before radar returns inside a volume and the live METAR check (mga-wxradar 1.2.0, fgfs-mga 1.10.6) | `14c7fda` | `main` whose radar drew Advanced Weather's volumes as boxes; then `bash install.sh` and Board window > Update to rebuild the sky overlay |
+| Before radar returns inside a volume and the live METAR check (mga-wxradar 1.2.0, fgfs-mga 1.10.6) | `99d73f5` | `main` whose radar drew Advanced Weather's volumes as boxes; then `bash install.sh` and Board window > Update to rebuild the sky overlay |
 | Before the Bigfoot swaps on a clock change (mga-career 0.2.3) | `f29c4e1` | `main` that picked the model only at the start of a hunt; undo with `git revert <commit>` |
 | Before creepy Bigfoot on Halloween only (mga-career 0.2.2) | `233fa1f` | `main` with creepy on any 3 AM or rare night; undo with `git revert <commit>`, or set `creepy-halloween-only=0` |
 | Before the creepy Bigfoot Easter egg (mga-career 0.2.1) | `b1ebac5` | `main` with the friendly Bigfoot only; undo with `git revert <commit>`, or set `creepy-at-3am=0` and `creepy-night-chance=0` |
+| Before wildlife 1.2.2 (test flock measured as drawn) | `14c7fda` | `main`; undo with `git revert <commit>` |
 | Before wildlife 1.2.1 (nearest bird, test flock, 550 m) | `0453d93` | `main` before the second commit on branch `wildlife-r3`; undo with `git revert <commit>` |
 | Before wildlife round 3 (eye-scale, weather in the Wildlife window, mga-wildlife 1.2.0) | `57a9abb` | `main` before branch `wildlife-r3`; undo with `git revert <commit>` |
 | Before the E6B FROM SIM fix (mga-efb 1.1.1) | `75f7224` | `main` whose FROM SIM gave TAS 0 on the ground; then reinstall with `bash install.sh` |
