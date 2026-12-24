@@ -50,17 +50,30 @@ slot later, by the wall clock, so their power always sums to the same level, wit
 queues' volume properties are live, so a change of view or weather is heard at once rather than at the next clip.
 Clips are not positioned; they play at the listener.
 
+So a loop never comes round the same way twice, a layer plays its clips (up to six) in a shuffled order, each
+once before any repeats and never the same one twice running, and each clip 0.75 dB louder or softer at random
+(smoothed by the cross-fade). The cutter also plays each steady layer's clips a touch faster or slower (0 to
+1.8 %, about a third of a semitone at most). Birds keep their real pitch.
+
 ## The recordings
 
 Not in the repository. The Board window's **Update** (step 5b) runs
 `tools/build_sounds.py all sources.json ~/.cache/fgfs-mga/ambient-recordings ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-ambient/Sounds`:
 
-1. For each Freesound id in `sources.json` (best first per layer) it reads the sound's own page, keeps it only
-   if the page gives one licence and it is **CC0 1.0** or **CC BY 3.0/4.0** (no NC, ND, SA or Sampling+), and
-   downloads its 128 kbps preview.
-2. For each layer it cuts the first kept recording: steady layers from their steadiest stretches without bangs,
-   birds from the busiest stretches in the 1.5-9 kHz band; mono, 32 kHz, high-passed at 30 Hz, A-weighted to the
-   same loudness as the real-sounds engine cruise loop (so gain 1.0 means the same for both), with the sine fade.
+1. For each Freesound id in `sources.json` it reads the sound's own page, keeps it only if the page gives one
+   licence and it is **CC0 1.0** or **CC BY 3.0/4.0** (no NC, ND, SA or Sampling+), and downloads its 128 kbps
+   preview. It gets one recording per layer first and cuts, so every layer can sound even if the Update is
+   stopped; then it downloads the other recordings listed and cuts again, using all of them. Each line prints as
+   it happens; a download that stalls gives up after 20 s and is tried again on the next Update.
+2. For each layer it cuts up to six clips from the kept recordings, best first. First pass (cheap): A-weighted
+   level in 0.25 s steps: steady layers from their steadiest stretches without bangs (6 dB over the stretch's
+   median), birds from the busiest stretches in the 1.5-9 kHz band (bangs 10 dB). Second pass, on that ranking:
+   a spectrogram (24 bands, 100 Hz-12 kHz, 8 frames a second); a stretch where a short burst stands 12 dB over
+   the stretch's own spectrum in three bands (a close voice, dog or car) is passed over. Each animal layer's own
+   range (`own_hz`; birds 1.5-12 kHz) is left out of that check, since its calls are short, harmonic and often
+   two-voiced by nature. Faint, distant sounds stay. Clips are mono, 32 kHz, high-passed at 30 Hz, A-weighted to
+   the same loudness as the real-sounds engine cruise loop (so gain 1.0 means the same for both), with the sine
+   fade.
 3. It writes `Sounds/clips.xml` (what the add-on loads) and `Sounds/CREDITS.md`: each recording's title, who made
    it, its page, its licence and the parts used. CC BY recordings are credited there as their licence asks.
 
@@ -71,7 +84,7 @@ played, and the window says "(no recording)" beside it.
 
 - `tests/test_build_sounds.py`: licence gate, cutting, levelling, the sine fade, two queues summing to a steady
   level within 1 dB, download-and-cut end to end with made-up pages and audio (no network).
-- `tests/test_nasal.sh`: `Nasal/model.nas` in SimGear's own Nasal interpreter (needs `SIMGEAR_PREFIX` and `FG_ROOT`).
+- `tests/test_nasal.sh`: `Nasal/model.nas` and the player's shuffle and level wobble (`tests/test_player.nas`) in SimGear's own Nasal interpreter (needs `SIMGEAR_PREFIX` and `FG_ROOT`).
 - `tests/bench-ambient.sh` (cloud bench only): FlightGear plays the add-on with test-only stand-in clips (each layer
   narrow-band noise at its own frequency) into OpenAL Soft's wave writer; `ambient-probe` steps outside view,
   cockpit view and off and logs every layer's volume; `analyze_capture.py` checks the recording: each layer at

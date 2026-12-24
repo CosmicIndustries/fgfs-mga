@@ -26,11 +26,13 @@ def main(src_path, out):
     rng = np.random.default_rng(1)
     xml = ['<?xml version="1.0" encoding="UTF-8"?>', "<PropertyList>"]
     for layer, spec in src["layers"].items():
-        x = standin(BANDS[layer], 80, rng)
+        x = standin(BANDS[layer], 4 + spec["variants"] * spec["length_s"] * 1.05, rng)
+        speeds = b.speeds_for(spec["kind"], spec["variants"])     # as the real cutter plays them
         files = []
         for k in range(spec["variants"]):
             name = "%s-%d.wav" % (layer, k + 1)
-            b.write_wav(os.path.join(out, name), b.make_clip(x, 1 + k * spec["length_s"], spec["length_s"]))
+            b.write_wav(os.path.join(out, name), b.make_clip(x, 1 + k * spec["length_s"] * 1.03, spec["length_s"],
+                                                             speed=speeds[k]))
             files.append(name)
         xml += ["  <layer>", "    <name>%s</name>" % layer, "    <length-s type=\"double\">%g</length-s>" % spec["length_s"]]
         xml += ["    <file>%s</file>" % f for f in files] + ["  </layer>"]

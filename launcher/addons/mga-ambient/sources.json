@@ -1,10 +1,10 @@
 {
- "_comment": "Layers mga-ambient plays and the Freesound recordings for each, best first. build_sounds.py takes the first one that downloads with a CC0 or CC BY licence. kind bed = steady sound, cut from the steadiest stretch; kind song = animals calling, cut from the busiest stretch without bangs. length_s = how often a clip starts on each of a layer's two queues; variants = clips cut from different parts of the recording.",
+ "_comment": "Layers mga-ambient plays and the Freesound recordings for each, best first. build_sounds.py takes the first one that downloads with a CC0 or CC BY licence. kind bed = steady sound, cut from the steadiest stretch; kind song = animals calling, cut from the busiest stretch without bangs. length_s = how often a clip starts on each of a layer's two queues; variants = the most clips cut from different parts of the recording (fewer when it is short); the player shuffles them, and steady layers' clips are each played a touch faster or slower (tools/build_sounds.py BED_SPEEDS). own_hz = the animals' own range, which the cutter's spectrogram check leaves alone (birds: 1.5-12 kHz).",
  "layers": {
   "rain": {
    "kind": "bed",
    "length_s": 12,
-   "variants": 2,
+   "variants": 6,
    "ids": [
     167034,
     234317
@@ -13,7 +13,7 @@
   "rain-heavy": {
    "kind": "bed",
    "length_s": 12,
-   "variants": 2,
+   "variants": 6,
    "ids": [
     243628,
     380153,
@@ -23,7 +23,7 @@
   "rain-cabin": {
    "kind": "bed",
    "length_s": 12,
-   "variants": 2,
+   "variants": 6,
    "ids": [
     875619,
     672703,
@@ -34,7 +34,7 @@
   "wind": {
    "kind": "bed",
    "length_s": 16,
-   "variants": 2,
+   "variants": 6,
    "ids": [
     751473,
     104485,
@@ -44,7 +44,7 @@
   "birds-song": {
    "kind": "song",
    "length_s": 20,
-   "variants": 3,
+   "variants": 6,
    "ids": [
     659224,
     639985
@@ -53,7 +53,7 @@
   "birds-calls": {
    "kind": "song",
    "length_s": 20,
-   "variants": 3,
+   "variants": 6,
    "ids": [
     881971
    ]
@@ -61,35 +61,47 @@
   "insects-night": {
    "kind": "bed",
    "length_s": 16,
-   "variants": 2,
+   "variants": 6,
    "ids": [
     536723,
     209804,
     522298
+   ],
+   "own_hz": [
+    2000,
+    12000
    ]
   },
   "cicadas": {
    "kind": "bed",
    "length_s": 16,
-   "variants": 2,
+   "variants": 6,
    "ids": [
     398279,
     440926,
     525152
+   ],
+   "own_hz": [
+    2000,
+    12000
    ]
   },
   "frogs": {
    "kind": "bed",
    "length_s": 16,
-   "variants": 2,
+   "variants": 6,
    "ids": [
     813256
+   ],
+   "own_hz": [
+    300,
+    5000
    ]
   },
   "traffic": {
    "kind": "bed",
    "length_s": 16,
-   "variants": 2,
+   "variants": 6,
    "ids": [
     460114,
     754788

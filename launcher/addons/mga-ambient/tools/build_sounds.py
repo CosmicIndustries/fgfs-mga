@@ -25,6 +25,10 @@ import numpy as np
 RATE = 32000
 GAP_S = 0.25                    # clip is this much shorter than its slot
 TARGET_DBA_FS = -35.2           # A-weighted RMS, dBFS, of aircraft/real-sounds/Sounds/piston-cruise.wav (a test checks it)
+# Small, unheard speed (and so pitch) changes per bed clip, so the same stretch never comes round twice the
+# same way: 1.2 % is about a fifth of a semitone, under what a listener notices in rain, wind or insects.
+# Song layers (birds) keep their real pitch.
+BED_SPEEDS = (1.0, 0.988, 1.012, 0.994, 1.006, 0.982)
 UA = "fgfs-mga ambient (https://github.com/CosmicIndustries/fgfs-mga)"
 ALLOWED = {"publicdomain/zero/1.0": "CC0 1.0", "licenses/by/3.0": "CC BY 3.0", "licenses/by/4.0": "CC BY 4.0"}
 LICENCE_URL = {"CC0 1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -72,37 +76,43 @@ def describe(sid, url, page):
     return rec
 
 
-def fetch(sources, dl, get=_get, pause=1.0):
+def fetch(sources, dl, get=_get, pause=1.0, first_only=False):
+    """Download the previews into dl. first_only: per layer, stop at the first recording kept (so every layer
+    can sound soon); otherwise also the other recordings listed, which give extra clips. Returns the index
+    (one record per id tried so far, in sources order); fetch.new is how many were downloaded this call."""
     os.makedirs(dl, exist_ok=True)
     idx_path = os.path.join(dl, "index.json")
-    old = {}
+    known = {}
     if os.path.exists(idx_path):
         with open(idx_path) as f:
-            old = {r["id"]: r for r in json.load(f)}
-    index = []
+            known = {r["id"]: r for r in json.load(f)}
+    fetch.new = 0
     for layer, spec in sources["layers"].items():
         for sid in spec["ids"]:
             mp3 = os.path.join(dl, "%d.mp3" % sid)
-            if sid in old and old[sid].get("status") == "ok" and os.path.exists(mp3):
-                index.append(old[sid]); continue
-            print("  %-14s %7d  downloading..." % (layer, sid))
-            try:
-                url, body = get("https://freesound.org/s/%d/" % sid)
-                rec = describe(sid, url, body.decode("utf-8", "replace"))
-                if rec["status"] == "ok":
-                    _, audio = get(rec["preview"])
-                    with open(mp3 + ".part", "wb") as f:
-                        f.write(audio)
-                    os.replace(mp3 + ".part", mp3)
-            except Exception as e:  # keep going; the index says what failed
-                rec = {"id": sid, "status": "failed: %s" % e}
-            rec["layer"] = layer
-            index.append(rec)
-            print("  %-14s %7d  %s  %s" % (layer, sid, rec["status"], rec.get("title", "")))
-            time.sleep(pause)
-    with open(idx_path, "w") as f:
-        json.dump(index, f, indent=1)
-    return index
+            have = sid in known and known[sid].get("status") == "ok" and os.path.exists(mp3)
+            if not have:
+                print("  %-14s %7d  downloading..." % (layer, sid))
+                try:
+                    url, body = get("https://freesound.org/s/%d/" % sid)
+                    rec = describe(sid, url, body.decode("utf-8", "replace"))
+                    if rec["status"] == "ok":
+                        _, audio = get(rec["preview"])
+                        with open(mp3 + ".part", "wb") as f:
+                            f.write(audio)
+                        os.replace(mp3 + ".part", mp3)
+                        fetch.new += 1
+                except Exception as e:  # keep going; the index says what failed
+                    rec = {"id": sid, "status": "failed: %s" % e}
+                rec["layer"] = layer
+                known[sid] = rec
+                print("  %-14s %7d  %s  %s" % (layer, sid, rec["status"], rec.get("title", "")))
+                with open(idx_path, "w") as f:        # saved after each one, so a stopped run keeps its work
+                    json.dump([known[i] for i in known], f, indent=1)
+                time.sleep(pause)
+            if first_only and known[sid].get("status") == "ok":
+                break
+    return [known[i] for spec in sources["layers"].values() for i in spec["ids"] if i in known]
 
 
 # ------------------------------------------------------------------ audio
@@ -142,8 +152,69 @@ def frame_db(x, hop):
     return 10 * np.log10(np.maximum(np.mean(fr * fr, axis=1), 1e-18))
 
 
-def choose(x, kind, clip_s, count, rate=RATE):
-    """Start times (s) of `count` non-overlapping clip_s windows, best first."""
+def speeds_for(kind, count):
+    return [1.0] * count if kind == "song" else [BED_SPEEDS[k % len(BED_SPEEDS)] for k in range(count)]
+
+
+SPEC_HOP_S = 0.125               # spectrogram: 8 frames a second
+SPEC_BANDS = 24                  # log-spaced, 100 Hz to 12 kHz
+SPEC_LIMIT_DB = 12.0             # a frame this far over the stretch's own spectrum, in several bands, is an intruder
+SPEC_MIN_BANDS = 3
+
+
+def band_levels(x, rate=RATE):
+    """Spectrogram in SPEC_BANDS log-spaced bands: dB per frame (rows) and band (columns)."""
+    hop = int(SPEC_HOP_S * rate)
+    n = 4096                                         # 128 ms frames, so the low bands hold several bins
+    edges = np.geomspace(100, 12000, SPEC_BANDS + 1)
+    f = np.fft.rfftfreq(n, 1 / rate)
+    which = np.digitize(f, edges) - 1
+    win = np.hanning(n)
+    frames = (len(x) - n) // hop + 1
+    out = np.empty((max(frames, 0), SPEC_BANDS))
+    for i0 in range(0, max(frames, 0), 512):         # in blocks, so a 5-minute recording stays small in memory
+        i1 = min(frames, i0 + 512)
+        idx = np.arange(i0, i1)[:, None] * hop + np.arange(n)[None, :]
+        p = np.abs(np.fft.rfft(x[idx] * win, axis=1)) ** 2
+        for b in range(SPEC_BANDS):
+            m = which == b
+            out[i0:i1, b] = 10 * np.log10(np.maximum(p[:, m].sum(axis=1), 1e-18))
+    return out
+
+
+SONG_OWN_HZ = (1500, 12000)
+
+
+def intruder_db(spec_win, kind, own_hz=None):
+    """How far the worst frame of a stretch sticks out of the stretch's own median spectrum, in dB, counting
+    only frames where at least SPEC_MIN_BANDS bands do. own_hz: the layer's own range (birds, frogs,
+    insects), left out, because their calls are short, harmonic, often two-voiced bursts by nature; something
+    else in the recording still shows outside it. Birds default to SONG_OWN_HZ."""
+    if own_hz is None and kind == "song":
+        own_hz = SONG_OWN_HZ
+    if own_hz:
+        edges = np.geomspace(100, 12000, SPEC_BANDS + 1)
+        lo_b, hi_b = edges[:-1], edges[1:]
+        keep = (hi_b <= own_hz[0]) | (lo_b >= own_hz[1])
+        if not np.any(keep):
+            return 0.0
+        spec_win = spec_win[:, keep]
+    med = np.median(spec_win, axis=0)
+    live = med > np.max(med) - 40                       # bands with next to nothing in them only add chance
+    if not np.any(live):
+        return 0.0
+    spec_win, med = spec_win[:, live], med[live]
+    dev = spec_win - med
+    worst = np.sort(dev, axis=1)[:, -min(SPEC_MIN_BANDS, dev.shape[1])]   # the 3rd-highest band of each frame
+    return float(np.max(worst)) if len(worst) else 0.0
+
+
+def choose(x, kind, clip_s, count, rate=RATE, spectral=True, own_hz=None):
+    """Start times (s) of `count` non-overlapping clip_s windows, best first.
+
+    First pass (cheap): A-weighted level in 0.25 s frames: steadiest stretches for beds, busiest bird band for
+    song, both without bangs. Second pass, on the first pass's ranking: a spectrogram, so a stretch with
+    something short and narrow-band that the level hides (a voice, a dog, a car going by) is passed over."""
     hop = int(0.25 * rate)
     lev = frame_db(a_weighted(x, rate), hop)
     act = frame_db(band(x, 1500, 9000, rate), hop) if kind == "song" else None
@@ -162,20 +233,45 @@ def choose(x, kind, clip_s, count, rate=RATE):
             score = 0.3 * float(np.std(seg)) + 2 * bang - busy
         scores.append((score, s))
     scores.sort()
-    picked = []
+    spec = band_levels(x, rate) if spectral else None
+    fpq = int(round(0.25 / SPEC_HOP_S))                 # spectrogram frames per level frame
+    picked, passed_over = [], []
     for score, s in scores:
-        if all(abs(s - p) >= w for p in picked):
-            picked.append(s)
+        if any(abs(s - p) < w for p in picked):
+            continue
+        if spec is not None:
+            win = spec[s * fpq:(s + w) * fpq]
+            if intruder_db(win, kind, own_hz) > SPEC_LIMIT_DB:
+                passed_over.append(s)
+                continue
+        picked.append(s)
         if len(picked) == count:
             break
+    choose.passed_over = len(passed_over)
     return [p * 0.25 for p in picked]
 
 
-def make_clip(x, start_s, slot_s, rate=RATE):
+def resample(seg, n):
+    """seg stretched or squeezed to n samples by its spectrum (no new content: the same sound, a touch
+    faster or slower)."""
+    m = len(seg)
+    if m == n:
+        return seg
+    spec = np.fft.rfft(seg)
+    k = n // 2 + 1
+    out = np.zeros(k, dtype=complex)
+    out[:min(k, len(spec))] = spec[:min(k, len(spec))]
+    return np.fft.irfft(out, n) * (n / m)
+
+
+def make_clip(x, start_s, slot_s, rate=RATE, speed=1.0):
+    """One clip: slot_s - GAP_S long, played `speed` times as fast as recorded, levelled and sine-faded."""
     n = int(round((slot_s - GAP_S) * rate))
-    seg = np.array(x[int(round(start_s * rate)):][:n], dtype=np.float64)
-    if len(seg) < n:
+    m = int(round(n * speed))
+    seg = np.array(x[int(round(start_s * rate)):][:m], dtype=np.float64)
+    if len(seg) < m:
         raise ValueError("clip runs past the end of the recording")
+    seg = resample(seg, n)
     seg *= 10 ** ((TARGET_DBA_FS - rms_db(a_weighted(seg, rate))) / 20)
     seg *= np.sin(np.pi * (np.arange(n) + 0.5) / n)   # sine fade over the whole clip
     peak = float(np.max(np.abs(seg)))
@@ -200,36 +296,54 @@ def cut(sources, dl, out, decoder=None):
     credits = ["# mga-ambient recordings", "",
                "Cut from Freesound (freesound.org) recordings, from their 128 kbps previews, by "
                "`tools/build_sounds.py`: mono, 32 kHz, high-passed at 30 Hz, levelled to the engine pack's "
-               "loudness and faded in and out over each clip. Only CC0 and CC BY recordings are used.", "",
+               "loudness and faded in and out over each clip; steady sounds (not birds) are also played up to 1.8 % "
+               "faster or slower per clip so a loop never repeats exactly. Only CC0 and CC BY recordings are used.", "",
                "| Layer | Recording | Recorded by | Licence | Parts used |", "|---|---|---|---|---|"]
     made = {}
     for layer, spec in sources["layers"].items():
-        rec = next((index[i] for i in spec["ids"] if i in index and index[i].get("status") == "ok"
-                    and os.path.exists(os.path.join(dl, "%d.mp3" % i))), None)
-        if rec is None:
+        recs = [index[i] for i in spec["ids"] if i in index and index[i].get("status") == "ok"
+                and os.path.exists(os.path.join(dl, "%d.mp3" % i))]
+        if not recs:
             print("  %-14s no recording (none of %s downloaded with an allowed licence)" % (layer, spec["ids"]))
             continue
-        x = decoder(os.path.join(dl, "%d.mp3" % rec["id"]))
-        try:
-            starts = choose(x, spec["kind"], spec["length_s"] - GAP_S, spec["variants"])
-        except ValueError as e:
-            print("  %-14s %s" % (layer, e)); continue
-        files = []
-        for k, st in enumerate(starts):
-            name = "%s-%d.wav" % (layer, k + 1)
-            write_wav(os.path.join(out, name), make_clip(x, st, spec["length_s"]))
-            files.append(name)
+        want = spec["variants"]
+        speeds = speeds_for(spec["kind"], want)
+        need = (spec["length_s"] - GAP_S) * max(speeds)   # the fastest speed reads the most
+        files, used = [], []
+        for r_i, rec in enumerate(recs):                   # best recording first, the rest share what is left
+            left = want - len(files)
+            if left <= 0:
+                break
+            quota = -(-left // (len(recs) - r_i))           # ceil: split the rest evenly over what remains
+            x = decoder(os.path.join(dl, "%d.mp3" % rec["id"]))
+            try:
+                starts = choose(x, spec["kind"], need, quota, own_hz=spec.get("own_hz"))
+            except ValueError as e:
+                print("  %-14s %d: %s" % (layer, rec["id"], e)); continue
+            parts = []
+            for st in starts:
+                v = speeds[len(files)]
+                name = "%s-%d.wav" % (layer, len(files) + 1)
+                write_wav(os.path.join(out, name), make_clip(x, st, spec["length_s"], speed=v))
+                files.append(name)
+                parts.append("%.1f-%.1f s%s" % (st, st + (spec["length_s"] - GAP_S) * v,
+                                                "" if v == 1.0 else " at %+.1f %% speed" % ((v - 1) * 100)))
+            del x
+            used.append(rec)
+            credits.append("| %s | \"%s\" — %s | %s | %s (%s) | %s |" % (
+                layer, rec.get("title", "").replace("|", "/"), rec.get("page", ""), rec.get("author", ""),
+                rec["licence"], LICENCE_URL[rec["licence"]], ", ".join(parts)))
+        if not files:
+            continue
         made[layer] = files
         xml += ["  <layer>", "    <name>%s</name>" % layer,
                 "    <length-s type=\"double\">%g</length-s>" % spec["length_s"]]
         xml += ["    <file>%s</file>" % f for f in files] + ["  </layer>"]
-        parts = ", ".join("%.1f-%.1f s" % (s, s + spec["length_s"] - GAP_S) for s in starts)
-        credits.append("| %s | \"%s\" — %s | %s | %s (%s) | %s |" % (
-            layer, rec.get("title", "").replace("|", "/"), rec.get("page", ""), rec.get("author", ""),
-            rec["licence"], LICENCE_URL[rec["licence"]], parts))
-        print("  %-14s %d clips from %d (%s, %s)" % (layer, len(files), rec["id"], rec.get("author"), rec["licence"]))
+        print("  %-14s %d clips from %s" % (layer, len(files), ", ".join(
+            "%d (%s, %s)" % (r["id"], r.get("author"), r["licence"]) for r in used)))
     xml.append("</PropertyList>")
-    credits += ["", "CC BY recordings: changed as above (trimmed, levelled, faded, made mono and resampled)."]
+    credits += ["", "CC BY recordings: changed as above (trimmed, levelled, faded, made mono, resampled and, for steady "
+                "sounds, sped up or slowed down slightly)."]
     with open(os.path.join(out, "clips.xml"), "w") as f:
         f.write("\n".join(xml) + "\n")
     with open(os.path.join(out, "CREDITS.md"), "w") as f:
@@ -259,21 +373,40 @@ def main(argv):
         sys.exit(__doc__)
     with open(argv[2]) as f:
         sources = json.load(f)
-    if argv[1] in ("fetch", "all"):
-        n = sum(len(spec["ids"]) for spec in sources["layers"].values())
-        print("  downloading up to %d recordings from Freesound (a few minutes; each prints when it lands)" % n)
+    if argv[1] in ("cut", "all") and len(argv) < 5:
+        sys.exit(__doc__)
+
+    def do_cut():
+        print("  cutting the clips (a minute or two)")
+        for f in os.listdir(argv[4]) if os.path.isdir(argv[4]) else []:
+            if f.endswith(".wav"):
+                os.remove(os.path.join(argv[4], f))        # clips from an older cut
+        made = cut(sources, argv[3], argv[4])
+        print("%d of %d layers have clips" % (len(made), len(sources["layers"])))
+        return made
+
+    if argv[1] == "fetch":
         idx = fetch(sources, argv[3])
         print("%d of %d recordings kept" % (sum(r["status"] == "ok" for r in idx), len(idx)))
-    if argv[1] in ("cut", "all"):
-        if len(argv) < 5:
-            sys.exit(__doc__)
-        print("  cutting the clips (a minute or two)")
-        made = cut(sources, argv[3], argv[4])
-        with open(os.path.join(argv[4], ".built-from"), "w") as f:
-            f.write(sources_hash(argv[2]) + "\n")
-        print("%d of %d layers have clips" % (len(made), len(sources["layers"])))
-        return 0 if made else 1
-    return 0
+        return 0
+    if argv[1] == "cut":
+        made = do_cut()
+    else:
+        # one recording per layer first and cut, so every layer sounds even if this is stopped; then the
+        # rest, which give extra clips, and cut again if any came
+        n = len(sources["layers"])
+        print("  downloading one recording per layer (%d) from Freesound; each prints when it lands" % n)
+        fetch(sources, argv[3], first_only=True)
+        made = do_cut()
+        extra = sum(len(spec["ids"]) for spec in sources["layers"].values()) - n
+        print("  downloading the other %d recordings listed, for extra clips" % extra)
+        idx = fetch(sources, argv[3])
+        print("%d of %d recordings kept" % (sum(r["status"] == "ok" for r in idx), len(idx)))
+        if fetch.new:
+            made = do_cut()
+    with open(os.path.join(argv[4], ".built-from"), "w") as f:
+        f.write(sources_hash(argv[2]) + "\n")
+    return 0 if made else 1
 
 
 if __name__ == "__main__":

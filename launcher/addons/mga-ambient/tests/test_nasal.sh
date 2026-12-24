@@ -14,3 +14,8 @@ out="$("$tmp/nasal-run" "math=$FGR/Nasal/math.nas" "string=$repo/launcher/addons
   "mgaAmbient_model=$here/../Nasal/model.nas" "$here/test_model.nas")"
 echo "$out"
 [[ "$out" == *"all passed"* ]]
+out2="$("$tmp/nasal-run" "math=$FGR/Nasal/math.nas" "string=$repo/launcher/addons/mga-wildlife/tests/prelude.nas" \
+  "stubs=$here/player_stubs.nas" "mgaAmbient_model=$here/../Nasal/model.nas" "mgaAmbient=$here/../Nasal/ambient.nas" \
+  "$here/test_player.nas")"
+echo "$out2"
+[[ "$out2" == *"player: all passed"* ]]

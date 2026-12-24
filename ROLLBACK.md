@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before ambient loops that never repeat and the spectrogram pass (mga-ambient 0.2.0) | `408e408` | `main` with two or three clips per layer in a random order; undo with `git revert <commit>`, then Board Update cuts the old way |
 | Before the red nose (mga-seasons 1.1.0) | `0bf898c` | `main` with no red nose; undo with `git revert <commit>`, or Seasons > Red nose on / off |
 | Before the ambient step shows progress | `4db1ca4` | `main` whose step 5b printed nothing until it finished; undo with `git revert <commit>` |
 | Before your photos on the house wall (mga-career 0.3.1) | `b67f9ff` | `main` whose house was a closed box; undo with `git revert <commit>` |

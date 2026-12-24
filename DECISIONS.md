@@ -1,5 +1,9 @@
 # Decisions
 
+## 2026-12-24: ambient loops are varied below hearing, and close intruders are cut by a spectrogram
+- Variety comes from the real recordings, never from made-up sound: more clips from every kept recording, a shuffled order, a 0.75 dB level change per clip and, for steady sounds only, 0 to 1.8 % speed (about a third of a semitone at most; under what a listener notices in rain, wind or insects). Birds keep their real pitch, since their songs are species-specific and two-voiced.
+- The spectrogram pass removes close, loud intruders (a voice, a dog, a car) that the level pass misses; faint distant ones stay. Each animal layer's own range is left out of the check, because its calls are short harmonic bursts by nature. Distant dogs and airfield voices are real and will be their own occasional sounds carried on the sim's wind, not left to chance inside a rain loop.
+
 ## 2026-12-24: the leftover ambient-sound branch is left to the user to delete
 - The user said "delete the branch". GitHub access from the cloud session refuses branch deletes, and a refused step is not worked around, so the user deletes it on GitHub. Nothing on `main` uses it.
 

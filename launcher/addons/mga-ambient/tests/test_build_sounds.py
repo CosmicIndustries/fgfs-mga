@@ -80,6 +80,36 @@ class Choosing(unittest.TestCase):
         s = b.choose(x, "song", 19.75, 1)[0]
         self.assertTrue(29 <= s <= 31, s)
 
+    def test_spectrogram_passes_over_a_voice(self):
+        """A narrow, harmonic burst (a voice-like hum) that barely moves the overall level is found by the
+        spectrogram and the stretch holding it passed over; birdsong in the song band does not count."""
+        x = noise(60)
+        t = np.arange(len(x)) / R
+        voice = sum(np.sin(2 * np.pi * h * 330 * t) for h in (1, 2, 3))      # a voice's low harmonics
+        gate = np.zeros(len(x))
+        bl = int(0.4 * R)
+        for c in list(np.arange(1.0, 38.0, 3.0)) + [55.0, 58.0]:      # bursts everywhere but 40-53 s
+            gate[int(c * R):int(c * R) + bl] = np.hanning(bl)          # soft onsets, like a voice or a bird
+        y = x + voice * gate * 1.2 * float(np.sqrt(np.mean(x ** 2)))
+        lev = b.frame_db(b.a_weighted(y), int(0.25 * R)); clean = b.frame_db(b.a_weighted(x), int(0.25 * R))
+        self.assertLess(float(np.max(lev - clean)), 6.0)              # under the level pass's bang limit
+        spec = b.band_levels(y)
+        f = int(round(1 / b.SPEC_HOP_S))
+        self.assertGreater(b.intruder_db(spec[1 * f:13 * f], "bed"), b.SPEC_LIMIT_DB)
+        self.assertLess(b.intruder_db(spec[40 * f:52 * f], "bed"), b.SPEC_LIMIT_DB)
+        st = b.choose(y, "bed", 11.75, 4)                             # only one stretch is free of the voice
+        self.assertEqual(len(st), 1, st)
+        self.assertTrue(38.4 <= st[0] and st[0] + 11.75 <= 55.0, st)
+        self.assertGreater(b.choose.passed_over, 0)
+        self.assertGreater(len(b.choose(y, "bed", 11.75, 4, spectral=False)), 1)   # the level pass alone takes them
+        # the same burst high up, in the song band, is a bird to the song layers
+        chirp = np.sin(2 * np.pi * 4200 * t) * gate * 0.3 * float(np.sqrt(np.mean(x ** 2)))
+        spec2 = b.band_levels(x + chirp)
+        self.assertLess(b.intruder_db(spec2[1 * f:13 * f], "song"), b.SPEC_LIMIT_DB)
+        # frogs: their own calls (here the voice-like bursts) are the sound; own_hz leaves them alone
+        self.assertLess(b.intruder_db(spec[1 * f:13 * f], "bed", own_hz=(300, 5000)), b.SPEC_LIMIT_DB)
+        self.assertEqual(len(b.choose(y, "bed", 11.75, 4, own_hz=(300, 5000))), 4)
+
     def test_too_short(self):
         with self.assertRaises(ValueError):
             b.choose(noise(5), "bed", 11.75, 1)
@@ -93,6 +123,22 @@ class Clips(unittest.TestCase):
         self.assertLess(abs(c[0]) + abs(c[-1]), 1e-3)                # faded to nothing at both ends
         # the sine fade halves the power, so a clip alone is 3 dB under the target
         self.assertAlmostEqual(b.rms_db(b.a_weighted(c)), b.TARGET_DBA_FS - 3.0, delta=0.3)
+
+    def test_speed_shifts_pitch_slightly(self):
+        """A 1000 Hz tone cut at +1.2 % speed comes out at 1012 Hz, same length, same level."""
+        x = np.sin(2 * np.pi * 1000 * np.arange(int(30 * R)) / R) * 0.1
+        c0, c1 = b.make_clip(x, 1.0, 12), b.make_clip(x, 1.0, 12, speed=1.012)
+        self.assertEqual(len(c0), len(c1))
+        f = np.fft.rfftfreq(len(c1), 1 / R)
+        self.assertAlmostEqual(f[np.argmax(np.abs(np.fft.rfft(c0)))], 1000, delta=1)
+        self.assertAlmostEqual(f[np.argmax(np.abs(np.fft.rfft(c1)))], 1012, delta=1)
+        self.assertAlmostEqual(b.rms_db(b.a_weighted(c0)), b.rms_db(b.a_weighted(c1)), delta=0.2)
+
+    def test_speeds_for(self):
+        self.assertEqual(b.speeds_for("song", 4), [1.0] * 4)          # birds keep their real pitch
+        v = b.speeds_for("bed", 6)
+        self.assertEqual(len(set(v)), 6)
+        self.assertLess(max(abs(s - 1) for s in v), 0.02)              # under 2 %: not heard as a change
 
     def test_two_queues_sum_steady(self):
         """Clips started every L/2 alternately (as the add-on does) give a steady level, within 1 dB."""
@@ -162,6 +208,34 @@ class EndToEnd(unittest.TestCase):
                 self.assertEqual((w.getnchannels(), w.getframerate(), w.getsampwidth()), (1, b.RATE, 2))
                 self.assertAlmostEqual(w.getnframes() / b.RATE, 11.75, delta=0.01)
 
+
+    def test_one_per_layer_first_then_extra_clips(self):
+        src = {"layers": {"wind": {"kind": "bed", "length_s": 12, "variants": 4, "ids": [41, 42]}}}
+        pages = {41: page(["http://creativecommons.org/publicdomain/zero/1.0/"], sid=41, title="Wind A"),
+                 42: page(["http://creativecommons.org/licenses/by/4.0/"], sid=42, title="Wind B")}
+        calls = []
+
+        def get(url):
+            calls.append(url)
+            if url.endswith(".mp3"):
+                return url, b"ID3fake"
+            sid = int(url.rstrip("/").split("/")[-1])
+            return "https://freesound.org/people/someone/sounds/%d/" % sid, pages[sid].encode()
+
+        with tempfile.TemporaryDirectory() as d:
+            dl, out = os.path.join(d, "dl"), os.path.join(d, "out")
+            idx = b.fetch(src, dl, get=get, pause=0, first_only=True)
+            self.assertEqual([r["id"] for r in idx], [41])              # the backup waits
+            self.assertEqual(b.cut(src, dl, out, decoder=lambda p: noise(120))["wind"],
+                             ["wind-1.wav", "wind-2.wav", "wind-3.wav", "wind-4.wav"])
+            idx = b.fetch(src, dl, get=get, pause=0)
+            self.assertEqual([r["id"] for r in idx], [41, 42]); self.assertEqual(b.fetch.new, 1)
+            self.assertEqual(sum(u.endswith(".mp3") for u in calls), 2)  # 41 was not downloaded twice
+            made = b.cut(src, dl, out, decoder=lambda p: noise(120))
+            self.assertEqual(len(made["wind"]), 4)
+            cr = open(os.path.join(out, "CREDITS.md")).read()
+            self.assertIn("Wind A", cr); self.assertIn("Wind B", cr)    # clips from both, both credited
+            self.assertIn("speed", cr)
 
 if __name__ == "__main__":
     unittest.main()

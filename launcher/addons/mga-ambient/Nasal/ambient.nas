@@ -8,6 +8,11 @@
 # sums to a steady level (sin^2 + cos^2 = 1). A queue's volume property is live, so a level change (a view
 # change, rain starting) is heard at once instead of waiting for the next clip. Clips are not positioned: they
 # play at the listener, like being in the middle of the sound.
+#
+# So a loop never comes round the same way twice: a layer plays its clips in a shuffled order (each once
+# before any repeats, never the same one twice running), each clip a little louder or softer than the last
+# (WOBBLE_DB either way, smoothed by the cross-fade), and the cutter made the steady layers' clips a touch
+# faster or slower each (tools/build_sounds.py). Too small to hear as a change; enough that no pattern repeats.
 
 var M = mgaAmbient_model;
 var ROOT = "/sim/mga-ambient";
@@ -22,10 +27,11 @@ var last_inside = -1;
 var targets = {};          # name -> gain
 var started = 0;
 var timer = nil;
+var WOBBLE_DB = 0.75;
 
 var Layer = {
     new: func(name, len_s, files) {
-        var me = { parents: [Layer], name: name, len: len_s, files: files, side: 0, next_t: 0, last: -1,
+        var me = { parents: [Layer], name: name, len: len_s, files: files, side: 0, next_t: 0, last: -1, bag: [],
                    gain: 0, qs: ["mga-ambient-" ~ name ~ "-a", "mga-ambient-" ~ name ~ "-b"] };
         foreach (var q; me.qs) {
             setprop("/sim/sound/" ~ q ~ "/enabled", 1);
@@ -36,9 +42,19 @@ var Layer = {
     pick: func {
         var n = size(me.files);
         if (n == 1) return me.files[0];
-        var i = int(rand() * n);
-        if (i >= n) i = n - 1;
-        if (i == me.last) i = math.mod(i + 1, n);
+        if (!size(me.bag)) {                       # a new shuffled round of every clip
+            for (var k = 0; k < n; k += 1) append(me.bag, k);
+            for (var k = n - 1; k > 0; k -= 1) {
+                var j = int(rand() * (k + 1));
+                if (j > k) j = k;
+                var t = me.bag[k]; me.bag[k] = me.bag[j]; me.bag[j] = t;
+            }
+            if (me.bag[0] == me.last) {             # never the same clip twice running across rounds
+                var t = me.bag[0]; me.bag[0] = me.bag[n - 1]; me.bag[n - 1] = t;
+            }
+        }
+        var i = me.bag[0];
+        me.bag = subvec(me.bag, 1);
         me.last = i;
         return me.files[i];
     },
@@ -50,8 +66,9 @@ var Layer = {
         if (!playing or me.gain < 1e-4) { me.next_t = now; me.side = 0; return; }
         if (now < me.next_t) return;
         if (now - me.next_t > me.len / 2) me.next_t = now;          # fell behind (a stall): start over
+        var wob = math.pow(10, (rand() * 2 - 1) * WOBBLE_DB / 20);
         var ok = fgcommand("play-audio-sample", props.Node.new({ path: base ~ "/Sounds", file: me.pick(),
-                                                                 volume: 1.0, queue: me.qs[me.side] }));
+                                                                 volume: wob, queue: me.qs[me.side] }));
         if (!ok) { setprop(ROOT ~ "/status", "FlightGear's sound is off or a clip is missing"); }
         me.side = 1 - me.side;
         me.next_t += me.len / 2;
