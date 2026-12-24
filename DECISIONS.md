@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: ground animals built here, not downloaded; fences only from real data
+The plan was free CC0 rigged animals (Quaternius). Those sites and Blender's are refused by the cloud bench's network, and FlightGear has no skinned animation to play a rig, so the deer, coyote and frog are made in `tools/ground_models.py` with jointed legs that FlightGear's own rotate animations drive (light: 310 faces for a deer). If the user sends a Quaternius pack, its meshes can replace these with the same joints. Fences come only from OpenStreetMap ("Use real fence data"): none is ever invented, so most small Georgia fields, which have none mapped, stay open to deer as they are in life.
+
 ## 2026-12-24: bug drop jobs fly the real programs where they are
 - Sterile insect release jobs sit over the real program areas (Los Angeles, Tampa Bay, Miami, the south Texas border) and are taken within 60 nm, so the pilot ferries there as the contract crews do; the release altitude, line spacing and density are the published ones, and what isn't published (screwworm spacing and altitude, all pay) is marked as an estimate. Beneficial insects are left out because no fixed-wing release program was found.
 

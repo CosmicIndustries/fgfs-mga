@@ -320,6 +320,30 @@
       ]
     },
     {
+      "id": "deer-fences",
+      "rev": 1,
+      "title": "Deer, coyotes and real fences at dawn",
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=dawn"
+      ],
+      "look": [
+        "While fgfs-mga starts, the terminal has a 'fgfs-mga-fences:' line: how many fence runs OpenStreetMap has within 5 km of KEZM and 'live' with today's date (or 'saved copy' and its date); paste that line",
+        "World > Wildlife settings: Deer out near you, Coyotes out near you and Frogs right around you show counts; at dawn near KEZM a few deer is real, coyotes may be 0 or 1; Fences says how many fence lines came from OpenStreetMap",
+        "Press Test deer 150 m ahead: three grey-brown deer with white bellies stand in front of the plane, heads down grazing or walking slowly; their legs step as they walk; a buck may carry antlers",
+        "Add power and start the takeoff roll toward them: they lift their heads and stare, then run off at a gallop with their white tails up, one may bolt across the runway; if you hit one, a 'Wildlife strike: white-tailed deer' tip says where",
+        "Where Fences shows lines, look around the field edge: a fence is drawn only where OpenStreetMap maps one (see-through chain-link with posts, or posts and wires); no fence anywhere else",
+        "Frame rate about the same as in the frame-rate check"
+      ],
+      "from": "wildlife add-on (ground animals and fences)",
+      "covers": [
+        "launcher/addons/mga-wildlife/Nasal/ground.nas",
+        "launcher/addons/mga-wildlife/tools/ground_models.py",
+        "launcher/src/fgfs-mga-fences"
+      ]
+    },
+    {
       "id": "fleet-lesson",
       "rev": 1,
       "title": "Cessna 182S traffic pattern lesson (graded on landing rate)",

@@ -35,9 +35,48 @@ class Contract(unittest.TestCase):
         self.assertEqual(ident, "org.cosmicindustries.mga-wildlife")
 
     def test_slot_counts_match(self):
-        m = re.search(r'SLOT_COUNT = \{"sparrow": (\d+), "dragonfly": (\d+), "swarm": (\d+)\}', nasal("wildlife.nas"))
-        built = {k: len(list((ADDON / "Models" / "slots").glob(k + "-*.xml"))) for k in ("sparrow", "dragonfly", "swarm")}
-        self.assertEqual((int(m[1]), int(m[2]), int(m[3])), (built["sparrow"], built["dragonfly"], built["swarm"]))
+        row = re.search(r'SLOT_COUNT = \{([^}]*)\}', nasal("wildlife.nas"))[1]
+        want = {k: int(v) for k, v in re.findall(r'"(\w+)": (\d+)', row)}
+        kinds = ("sparrow", "dragonfly", "swarm", "deer", "coyote", "frog")
+        self.assertEqual(sorted(want), sorted(kinds))
+        built = {k: len(list((ADDON / "Models" / "slots").glob(k + "-*.xml"))) for k in kinds}
+        self.assertEqual(want, built)
+
+    def test_ground_animals_real_numbers(self):
+        g = nasal("ground.nas")
+        def dens(kind):
+            block = g[g.index('"%s": {' % kind):]
+            row = re.search(r"density: \{([^}]*)\}", block)[1]
+            return {k: float(v) for k, v in re.findall(r"(\w+): ([\d.]+)", row)}
+        d = dens("deer")
+        # Coastal Plain mean 19.5 per square mile = 7.5 per km2 (Jones Center); habitat spread around it
+        self.assertAlmostEqual(d["unknown"], 7.5)
+        self.assertTrue(5 <= (d["forest"] + d["open"] + d["scrub"] + d["wet"]) / 4 <= 10)
+        self.assertEqual(d["water"], 0)
+        c = dens("coyote")
+        self.assertAlmostEqual(c["open"], 0.5)            # about one per square mile (UGA Warnell)
+        self.assertIn("in_range", g)
+        self.assertIn("Hawaii", g)
+        # no ground animal placed around the aircraft except the window's test button (by lat/lon)
+        self.assertNotIn("aircraft_position", g)
+        self.assertNotIn("apply_course_distance", g)
+
+    def test_ground_probe_limits_match(self):
+        g = nasal("ground.nas")
+        probe = (ADDON / "tests" / "wildlife-probe" / "addon-main.nas").read_text()
+        lim = {k: float(v) for k, v in re.findall(r"(\w+): ([\d.]+)", re.search(r"GLIM = \{([^}]*)\}", probe)[1])}
+        for kind in ("deer", "coyote"):
+            block = g[g.index('"%s": {' % kind):]
+            self.assertEqual(float(re.search(r"run: ([\d.]+)", block)[1]), lim[kind], kind)
+
+    def test_fence_file_format_matches_tool(self):
+        tool = (REPO / "launcher/src/fgfs-mga-fences").read_text()
+        g = nasal("ground.nas")
+        self.assertIn('"F %s %.2f %d %d %s"', tool)
+        self.assertIn('"M %s %.7f %.7f %s"', tool)
+        self.assertIn("F <type> <height_m> <deer 0/1> <coyote 0/1>", g)
+        src = (REPO / "launcher/src/fgfs-mga").read_text()
+        self.assertIn("/sim/mga-wildlife/fence-file=", src)
 
     def test_no_placing_around_the_aircraft(self):
         # The user asked for real populations: the add-on must not place animals relative to the

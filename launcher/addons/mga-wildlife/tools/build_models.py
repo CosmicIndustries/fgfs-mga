@@ -28,14 +28,18 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ground_models  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 ADDON = HERE.parent
 REPO = ADDON.parents[2]
 SRC = REPO / "aircraft" / "wildlife" / "models"
 OUT = ADDON / "Models"
 
-SLOTS = {"sparrow": 48, "dragonfly": 8, "swarm": 10}
-RANGE_M = {"sparrow": 550, "dragonfly": 120, "swarm": 60}   # sparrow: a dot out to about where the eye loses it (eye-scale)
+SLOTS = {"sparrow": 48, "dragonfly": 8, "swarm": 10, "deer": 16, "coyote": 4, "frog": 10}
+RANGE_M = {"sparrow": 550, "dragonfly": 120, "swarm": 60,   # sparrow: a dot out to about where the eye loses it (eye-scale)
+           "deer": 1500, "coyote": 1000, "frog": 40}            # a deer is a few pixels at 1.5 km; a frog is lost past 40 m
 SPARROW_X = 0.62
 SPARROW_BODY_YZ = 0.7
 SPARROW_KEEP_YZ = ("SparrowWing", "SparrowPrimary", "TailFeather")
@@ -141,6 +145,12 @@ def slot_xml(kind: str, idx: int, ac_name: str, objects: list[str], anims: list[
                 "<axis><x>%s</x><y>%s</y><z>%s</z></axis></animation>"
                 % (a["object"], base, a["prop"], fmt(ax), fmt(ay), fmt(az))
             )
+        elif tag == "select-obj":
+            parts.append(
+                "  <animation><type>select</type><object-name>%s</object-name>"
+                "<condition><property>%s/%s</property></condition></animation>"
+                % (a["object"], base, a["prop"])
+            )
         elif tag == "scale":
             parts.append(
                 "  <animation><type>scale</type>%s<property>%s/%s</property>"
@@ -234,11 +244,17 @@ def build() -> dict[str, str]:
         for i, n in enumerate(sw_names)
         for ax, vec in (("x", (1, 0, 0)), ("y", (0, 1, 0)), ("z", (0, 0, 1)))
     ]
-    for kind, ac, names, anims in (
+    kinds = [
         ("sparrow", "house-sparrow.ac", sp_names, sp_anims),
         ("dragonfly", "aeshna-juncea.ac", df_names, df_anims),
         ("swarm", "midge-swarm.ac", sw_names, sw_anims),
-    ):
+    ]
+    # Ground animals, made in tools/ground_models.py (no source mesh to convert).
+    for kind, (ac, names, anims) in ground_models.build_all().items():
+        acname = {"deer": "white-tailed-deer.ac", "coyote": "coyote.ac", "frog": "southern-leopard-frog.ac"}[kind]
+        files[acname] = ac
+        kinds.append((kind, acname, names, anims))
+    for kind, ac, names, anims in kinds:
         for i in range(SLOTS[kind]):
             files["slots/%s-%02d.xml" % (kind, i)] = slot_xml(kind, i, "../" + ac, names, anims)
     return files

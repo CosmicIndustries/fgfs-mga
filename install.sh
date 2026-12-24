@@ -202,7 +202,7 @@ for f in "$HERE"/launcher/tools/*; do
   case "$f" in *.c) continue ;; esac
   place_or_die "$f" "$TOOLS/${f##*/}" 755
 done
-for f in fgfs-mga-arcgis fgfs-mga-terrasync fgfs-mga-buildings; do place_or_die "$HERE/launcher/src/$f" "$TOOLS/$f" 755; done
+for f in fgfs-mga-arcgis fgfs-mga-terrasync fgfs-mga-buildings fgfs-mga-fences; do place_or_die "$HERE/launcher/src/$f" "$TOOLS/$f" 755; done
 
 # Lidar reader for measured building heights (laspy + lazrs from PyPI, in its own folder
 # ~/.local/share/fgfs-mga/lidar-venv; remove with: fgfs-mga-buildings remove-lidar). Asked for on Dec 23.

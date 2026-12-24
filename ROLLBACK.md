@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before deer, coyotes, frogs and real fences (mga-wildlife 1.3.0, fgfs-mga 1.11.1) | `1a49bd3` | `main`; undo with `git revert <commit>`, or fly with `--no-fences` and the ground-animal slider at 0 |
 | Before the two private aircraft folders were taken off `main` | `87f48b83` | `main` with `aircraft/skymaster-uvj` and `aircraft/cosmic-ag-docking-addons`; `git revert <commit>` brings them back, and makes them public again |
 | Before ambient wind low cut, quieter cabin rain and the guarded refresh (mga-ambient 0.3.1) | `1a49bd3` | `main` at mga-ambient 0.3.0; undo with `git revert <commit>`, then Board Update cuts the 0.3.0 way |
 | Before distant dogs and voices on the wind (mga-ambient 0.3.0) | `f0d551d` | `main` without the event layers; undo with `git revert <commit>` |

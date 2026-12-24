@@ -228,6 +228,7 @@ else
 #                           Global ML Building Footprints (CDLA Permissive 2.0) within BUILDINGS_KM (15),
 #                           heights from USGS lidar (within LIDAR_KM, 6), the FAA obstacle file or Microsoft's
 #                           estimate, on FlightGear's own ground; every source checked live each launch
+#       --no-fences         don't fetch or draw the real fences (OpenStreetMap) mga-wildlife uses
 #       --osm-download      first fetch the OSM 3D scenery for the tiles around the airport (OSM_RING tiles
 #                           each way; 1 = the 9 tiles around KEZM: Eastman, Cochran, Macon, Dublin, McRae)
 #       --aa N              anti-aliasing: 0 (off), 2, 4 or 8 samples (default: the preset's; balanced/training/high 4)
@@ -243,7 +244,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.11.0"
+VERSION="1.11.1"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -289,6 +290,8 @@ OSM_LAYERS="auto"                   # FlightGear's OSM 3D scenery (osm2city) lay
 OSM_RING=1                          # --osm-download: tiles each way around the airport (1 = 3x3 tiles)
 BUILDINGS_KM=15                     # --buildings: add the buildings OpenStreetMap lacks this far around the start
 LIDAR_KM=6                          # --buildings: measure heights from USGS lidar this far around the start
+FENCES=1                            # mga-wildlife: real fences from OpenStreetMap (checked live each launch) within
+FENCES_KM=5                         #   FENCES_KM of the start, drawn where mapped and kept by deer and coyotes; 0 = off
 PHOTOSCENERY=1                      # turn on the photoscenery overlay when Scenery-Addons/Orthophotos exists
 SKY=1                               # fgfs-mga sky overlay: above 20,000 ft the haze thins with the air and the
                                     #   ground past the drawn scenery shows through it (0 = FlightGear's own sky)
@@ -1273,6 +1276,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-osm)      OSM_RUN=off ;;
     --osm-download) OSM_DL=1 ;;
     --buildings)   BLD_FILL=1 ;;
+    --no-fences)   FENCES=0 ;;
     --aa)          need "$@"; AA="$2"; [[ "$AA" =~ ^(0|2|4|8)$ ]] || die "--aa takes 0, 2, 4 or 8"; shift ;;
     --shadows)     SHADOWS=1 ;;
     --no-shadows)  SHADOWS=0 ;;
@@ -1670,6 +1674,41 @@ buildings_fill() {
     || warn "--buildings: build failed (see above); flying without the extra buildings"
 }
 (( BLD_FILL )) && buildings_fill
+
+# mga-wildlife fences: OpenStreetMap barrier=fence/wall around the start, live each launch (the saved copy when
+# offline, and it says so), drawn only where mapped; the add-on keeps deer and coyotes out where they really are.
+wildlife_fences() {
+  local tool="$SHARE/tools/fgfs-mga-fences" lat="${OSM_LAT:-}" lon="${OSM_LON:-}" a prev="" apt own cache fe
+  (( FENCES && USE_ADDONS )) || return 0
+  [[ " $ADDON_LIST " == *" mga-wildlife "* ]] || return 0
+  [[ -x "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/fgfs-mga-fences"
+  [[ -f "$tool" ]] || return 0
+  if [[ -z "$lat" || -z "$lon" ]]; then
+    for a in "${PASS[@]}"; do
+      case "$prev" in --lat) lat="$a" ;; --lon) lon="$a" ;; esac
+      case "$a" in --lat=*) lat="${a#*=}" ;; --lon=*) lon="${a#*=}" ;; esac
+      prev="$a"
+    done
+  fi
+  if [[ -z "$lat" || -z "$lon" ]]; then
+    apt="$FG_ROOT_DIR/Airports/apt.dat.gz"; own="$MGA_SCENERY/NavData/apt/fgfs-mga-${AIRPORT^^}.dat"
+    [[ -f "$own" ]] && apt="$own"
+    read -r lat lon < <(zcat -f "$apt" 2>/dev/null | awk -v icao="${AIRPORT^^}" '
+      ($1=="1" || $1=="16" || $1=="17") && NF >= 5 { if (p) exit; p = ($5 == icao); next }
+      p && $1 == "100" { print $10, $11; exit }')
+  fi
+  [[ "$lat" =~ ^-?[0-9.]+$ && "$lon" =~ ^-?[0-9.]+$ ]] || return 0
+  if (( DRY )); then say "would get fences: python3 $tool build $lat $lon --km $FENCES_KM"; return 0; fi
+  fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
+  cache="${FGFS_MGA_FENCES_CACHE:-$HOME/.cache/fgfs-mga/fences}"
+  if timeout 240 python3 "$tool" build "$lat" "$lon" --km "$FENCES_KM" --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
+     && [[ -f "$cache/fences.txt" ]]; then
+    ARGS+=("--prop:/sim/mga-wildlife/fence-file=$cache/fences.txt" "--prop:/sim/mga-wildlife/fence-source=$(head -1 "$cache/source.txt" 2>/dev/null)")
+  else
+    warn "fences: no OpenStreetMap fence data this flight (see above); the animals roam without fences"
+  fi
+}
+wildlife_fences
 
 # Red Griffin ATC keeps one aircraft type for every plane in ~/.fgfs/Export/RedGriffinATC-config.xml, so a type
 # picked for the Seneca stayed for the Warrior ("Small multi engine", board Dec 23). Set it for the fleet plane
