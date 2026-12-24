@@ -482,7 +482,7 @@
     },
     {
       "id": "osm3d-eastman",
-      "rev": 8,
+      "rev": 9,
       "title": "OSM 3D scenery over Eastman, with the buildings OpenStreetMap is missing",
       "args": [
         "warrior",
@@ -501,6 +501,7 @@
         "--timeofday=noon"
       ],
       "look": [
+        "The engine is running when the sim opens (about 2,300 rpm, cruise throttle, trim set for level flight) and the plane flies on at about 1500 ft and 95 to 110 kt with a gentle pitch swing that dies down, instead of gliding into the ground with a stopped engine (board, Dec 24: \"crash detected\" at 127 s and 174 s). Before 20 s the log says \"mga-airstart: in-air start, engine started by the aircraft's own ready-for-takeoff panel state; throttle 0.75 ...\" (paste it if the engine is stopped)",
         "Before the sim opens the terminal checks the 9 scenery tiles, Microsoft's building footprints, the FAA obstacle file and the USGS lidar for anything newer (the lidar tiles from your last run are kept, so this time is quicker), then builds the buildings within 15 km. Look for \"FAA obstacle file: N obstacles near the start, M of them buildings\" (it says \"unchanged\" when the FAA file is the same as last time), \"N footprints within 15 km\" and a last line like \"heights: USGS 3DEP lidar (measured) n, FAA DOF (measured) n, Microsoft height estimate n, ...\" before the sim opens. If a source can't be reached it says it's using the saved copy",
         "Before the sim opens, note the two lines \"ours over 15 m: N\" and \"OpenStreetMap's own buildings over 15 m within 15 km: N\": they say where any tall building comes from (paste them with your result if a tower still stands among the houses)",
         "Over Eastman nearly every house, barn and store you'd see from the air is there now, not only the ones OpenStreetMap had",
@@ -512,12 +513,13 @@
       "from": "OSM 3D (osm2city) round 2: footprints and public-record heights",
       "covers": [
         "launcher/src/fgfs-mga-buildings",
-        "launcher/src/fgfs-mga-terrasync"
+        "launcher/src/fgfs-mga-terrasync",
+        "launcher/addons/mga-airstart"
       ]
     },
     {
       "id": "lidar-trees-campus",
-      "rev": 4,
+      "rev": 5,
       "title": "Real trees from the lidar, and the MGA campus at KEZM",
       "args": [
         "warrior",
@@ -535,6 +537,7 @@
         "--timeofday=noon"
       ],
       "look": [
+        "The engine is running when the sim opens (about 2,300 rpm, cruise throttle, trim set for level flight) and the plane flies on at about 1500 ft and 95 to 110 kt with a gentle pitch swing that dies down, instead of gliding into the ground with a stopped engine (board, Dec 24: \"crash detected\" at 127 s and 174 s). Before 20 s the log says \"mga-airstart: in-air start, engine started by the aircraft's own ready-for-takeoff panel state; throttle 0.75 ...\" (paste it if the engine is stopped)",
         "The campus stands upright: long low metal buildings at most about 14 m tall beside the ramp, not a dark wall standing on its side (board, Dec 24 at 1.12.0). If an old campus model was there the terminal first says it was taken away",
         "Trees stand in the pine woods and along the fields around KEZM, one per crown the lidar measured (Dec 24 at 1.13.0 none were drawn: FlightGear needs random vegetation on to draw any tree list)",
         "Before the sim opens the terminal says \"MGA School of Aviation ...: 8 buildings from the lidar, ... roofs from the USDA NAIP aerial photo (1024 px)\" (or \"plain roofs\" if the USDA server can't be reached). In the sim the campus roofs show the real photo: white and grey metal roofs with their seams and rooftop units, and the two long T-hangars north of the main building are there too",
@@ -548,7 +551,8 @@
       "from": "Real trees and MGA campus from USGS lidar (Dec 24)",
       "covers": [
         "launcher/src/fgfs-mga-buildings",
-        "launcher/src/fgfs-mga"
+        "launcher/src/fgfs-mga",
+        "launcher/addons/mga-airstart"
       ]
     },
     {
