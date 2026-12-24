@@ -5,7 +5,7 @@
 #   bash launcher/addons/tests/lessons-headless-test.sh [good|sloppy|hold|auto|xc|ils|unit|all]
 #
 # unit    builds nasal-run against libSimGearCore (SimGear's own Nasal interpreter), checks the
-#         syntax of every add-on file and runs the scoring unit tests (lessons-score-test.nas).
+#         syntax of every add-on file and runs the scoring, radar live-weather and E6B unit tests.
 # good    flies one left traffic pattern to the lesson's numbers in the c172p with the test-only
 #         lessons-driver add-on and expects "meets-standard".
 # sloppy  flies the same pattern 250 ft high on downwind, fast on final and long; expects
@@ -49,12 +49,15 @@ unit() {
   if gcc -c "$HERE/nasal-run.c" -o "$work/nr.o" 2>"$work/cc.err" && g++ "$work/nr.o" -o "$work/nasal-run" -lSimGearCore -lz -lpthread 2>>"$work/cc.err"; then
     if "$work/nasal-run" --check "$ADD"/mga-lessons/addon-main.nas "$ADD"/mga-lessons/Nasal/*.nas "$ADD"/tests/lessons-driver/addon-main.nas "$ADD"/tests/lessons-auto-driver/addon-main.nas; then ok "Nasal syntax"; else bad "Nasal syntax"; fi
     if "$work/nasal-run" "$HERE/nasal-fg-prelude.nas" "$ADD/mga-lessons/Nasal/score.nas" "$HERE/lessons-score-test.nas"; then ok "scoring unit tests"; else bad "scoring unit tests"; fi
+    if "$work/nasal-run" "$HERE/nasal-fg-prelude.nas" "$ADD/mga-wxradar/Nasal/live.nas" "$HERE/wxradar-live-test.nas"; then ok "radar live-weather unit tests"; else bad "radar live-weather unit tests"; fi
+    if "$work/nasal-run" "$HERE/nasal-fg-prelude.nas" "$ADD/mga-efb/Nasal/e6b.nas" "$HERE/efb-e6b-test.nas"; then ok "E6B unit tests"; else bad "E6B unit tests"; fi
+    if "$work/nasal-run" --check "$ADD"/mga-wxradar/Nasal/*.nas "$ADD"/mga-efb/addon-main.nas "$ADD"/mga-efb/Nasal/*.nas "$ADD"/mga-fdlas/Nasal/*.nas "$ADD"/tests/wxradar-live-check/addon-main.nas; then ok "radar, flight bag and FDLAS Nasal syntax"; else bad "radar, flight bag and FDLAS Nasal syntax"; fi
   else
     if [[ -n "${REQUIRE_NASAL:-}" ]]; then bad "could not build nasal-run: $(head -3 "$work/cc.err")"
     else echo "SKIP  Nasal syntax and unit tests (no libSimGearCore to build nasal-run)"; fi
   fi
   if command -v xmllint >/dev/null; then
-    local x=0; for f in "$ADD"/mga-lessons/*.xml "$ADD"/mga-lessons/lessons/*.xml "$ADD"/tests/lessons-driver/*.xml "$ADD"/tests/lessons-auto-driver/*.xml; do xmllint --noout "$f" || x=1; done
+    local x=0; for f in "$ADD"/mga-lessons/*.xml "$ADD"/mga-lessons/lessons/*.xml "$ADD"/mga-lessons/lessons/fleet/*.xml "$ADD"/mga-fdlas/config/aircraft/*.xml "$ADD"/mga-efb/data/*.xml "$ADD"/tests/lessons-driver/*.xml "$ADD"/tests/lessons-auto-driver/*.xml; do xmllint --noout "$f" || x=1; done
     (( x )) && bad "XML well-formed" || ok "XML well-formed"
   fi
 }

@@ -92,6 +92,94 @@ var bearingDeg = func(lat0, lon0, lat1, lon1) {
     return b < 0 ? b + 360 : b;
 };
 
+# A bearing seen from a heading as a clock position: 12 dead ahead, 3 off the right wing.
+var clockOf = func(brgDeg, hdgDeg) {
+    var rel = math.fmod(brgDeg - hdgDeg + 720, 360);
+    var h = int(rel / 30 + 0.5);
+    return h == 0 or h == 12 ? 12 : h;
+};
+# Is this scenery material a paved surface (runway, taxiway, apron)? FlightGear's runway materials
+# start pa_ (asphalt) or pc_ (concrete); aprons and taxiways are named Asphalt, Concrete or Tarmac.
+var pavedName = func(name) {
+    var n = name or "";
+    if (size(n) >= 3 and (substr(n, 0, 3) == "pa_" or substr(n, 0, 3) == "pc_")) return 1;
+    var l = lc(n);
+    foreach (var w; ["asphalt", "concrete", "tarmac"]) if (find(w, l) >= 0) return 1;
+    return 0;
+};
+
+# Where to stand beside a runway you're lined up on, in sight: `edge` m past the runway edge on your
+# right (pass -cross for the left side), at most maxDeg off the nose and at least minAhead m ahead. cross: your offset from the
+# centerline (m, + right); width: the runway's (m). Returns [ahead_m, right_m] from you.
+var besideRunway = func(cross, width, edge, maxDeg, minAhead) {
+    var right = width / 2 + edge - cross;
+    var ahead = right / math.tan(maxDeg * D2R);
+    if (ahead < minAhead) ahead = minAhead;
+    return [ahead, right];
+};
+
+# A tip shown a little after the career starts. r in [0, 1) picks it. The last one is the
+# Herobrine-style patch note (the old creepy Bigfoot really was taken out of the default; he's
+# still in the files as model=creepy), shown about one start in twelve.
+var START_TIPS = [
+    "Tip: Ctrl-Q opens the Career window; Ctrl-O takes a photo on a Bigfoot hunt.",
+    "Tip: lessons pay by their score, so a clean pattern pays the most.",
+    "Tip: the Hobbs runs whenever the engine runs, and so does the rental.",
+    "Tip: the Skymaster makes the best camera ship for a Bigfoot hunt.",
+];
+var CREEPY_NOTE = "Patch notes: removed creepy Bigfoot.";
+var startTip = func(r) {
+    if (r >= 11 / 12) return CREEPY_NOTE;
+    var i = int(r * 12 / 11 * size(START_TIPS));
+    return START_TIPS[i < size(START_TIPS) ? i : size(START_TIPS) - 1];
+};
+
+# The hour (0-23) from FlightGear's /sim/time/local-time-string ("HH:MM:SS"), or -1.
+var hourOf = func(t) {
+    # digits by hand: career.nas has its own num(), which shadows the built-in in this namespace
+    if (t == nil or size(t) < 2) return -1;
+    var a = t[0] - 48; var b = t[1] - 48;
+    if (a < 0 or a > 9 or b < 0 or b > 9) return -1;
+    return a * 10 + b;
+};
+
+# Whether tonight's Bigfoot is the creepy one (the user's pick, "Both"): always in the 3 AM hour
+# (sim local time), and otherwise about one hunt in ten after dark. sunRad: /sim/time/sun-angle-rad
+# (pi/2 is the horizon; 1.66 is the sun about 5 deg down). Daytime hunts are never creepy.
+var creepyTonight = func(hour, sunRad, r, at3, nightChance, halloween = 1) {
+    if (!halloween) return 0;
+    if (at3 and hour == 3) return 1;
+    if (sunRad != nil and sunRad > 1.66 and r < nightChance) return 1;
+    return 0;
+};
+
+# Sim local month and day from FlightGear's UTC date (/sim/time/utc/*), seconds into the UTC day,
+# and /sim/time/local-offset (seconds): [month, day, local seconds into the day].
+var DAYS_IN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+var localDate = func(y, m, d, utcDaySec, offset) {
+    var t = utcDaySec + offset;
+    var dim = func(mm) { mm == 2 and math.mod(y, 4) == 0 and (math.mod(y, 100) != 0 or math.mod(y, 400) == 0) ? 29 : DAYS_IN[mm - 1] };
+    if (t < 0) {
+        t += 86400; d -= 1;
+        if (d < 1) { m -= 1; if (m < 1) m = 12; d = dim(m); }
+    } elsif (t >= 86400) {
+        t -= 86400; d += 1;
+        if (d > dim(m)) { d = 1; m += 1; if (m > 12) m = 1; }
+    }
+    return [m, d, t];
+};
+
+# Halloween night in sim local time: all of Oct 31, and Nov 1 until 6 AM (the night runs past midnight).
+var isHalloween = func(m, d, hour) {
+    return (m == 10 and d == 31) or (m == 11 and d == 1 and hour >= 0 and hour < 6);
+};
+
+# A distance as a spotter would say it: feet inside half a mile, else tenths of a nautical mile.
+var spokenDist = func(m) {
+    if (m < 926) return sprintf("%d ft", math.round(m * 3.28084 / 100) * 100);
+    return sprintf("%.1f nm", m / 1852);
+};
+
 var dot = func(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
 var mulMV = func(m, v) {
     return [m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],

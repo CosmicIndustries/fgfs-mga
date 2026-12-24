@@ -41,6 +41,7 @@ def rasterise(tris, uvs, R):
     pos = np.zeros((R, R, 3), np.float32)
     nrm = np.zeros((R, R, 3), np.float32)
     tid = np.full((R, R), -1, np.int32)
+    shared = np.zeros((R, R), bool)      # two faces that point different ways share these texels
     px = uvs[:, :, 0] * R - 0.5
     py = (1.0 - uvs[:, :, 1]) * R - 0.5
     fn = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
@@ -67,10 +68,14 @@ def rasterise(tris, uvs, R):
             continue
         P = tris[t]
         p = a[..., None] * P[0] + b[..., None] * P[1] + c[..., None] * P[2]
+        had = tid[y0:y1 + 1, x0:x1 + 1] >= 0
+        clash = m & had & ((nrm[y0:y1 + 1, x0:x1 + 1] @ fn[t]) < 0.3)
+        shared[y0:y1 + 1, x0:x1 + 1] |= clash
         sub_pos = pos[y0:y1 + 1, x0:x1 + 1]
         sub_pos[m] = p[m]
         nrm[y0:y1 + 1, x0:x1 + 1][m] = fn[t]
         tid[y0:y1 + 1, x0:x1 + 1][m] = t
+    rasterise.shared = shared
     return pos, nrm, tid
 
 
@@ -300,7 +305,91 @@ def bake(spec, acdir, R, seed=7):
     soot = np.clip(soot, 0, 1) * cover
     grime = np.clip(grime, 0, 1) * cover
     chips = np.clip(chips, 0, 1) * cover
-    return dict(pos=pos, nrm=nrm, cover=cover, soot=soot, grime=grime, chips=chips, height=height * cover)
+    quiet = np.zeros((R, R), np.float32)
+    if spec.get("uv_guard"):
+        # Some stock models map the belly as a thin sliver of a side view, or let the top and bottom of a wing
+        # share one patch of texture. Wear baked at a 3D place smears along the sliver or shows on both sides,
+        # so it is left out there (the paint stays clean rather than wrong).
+        e1 = tris[:, 1] - tris[:, 0]; e2 = tris[:, 2] - tris[:, 0]
+        a3 = 0.5 * np.linalg.norm(np.cross(e1, e2), axis=1)
+        u1 = (uvs[:, 1] - uvs[:, 0]) * R; u2 = (uvs[:, 2] - uvs[:, 0]) * R
+        a2 = 0.5 * np.abs(u1[:, 0] * u2[:, 1] - u1[:, 1] * u2[:, 0])
+        dens = a2 / np.maximum(a3, 1e-9)
+        ok = a3 > 1e-6
+        ref = np.median(np.repeat(dens[ok], np.clip((a2[ok] / max(a2[ok].mean(), 1e-9)).astype(int) + 1, 1, 50)))
+        squeezed = np.zeros((R, R), bool)
+        squeezed[cover] = dens[tid[cover]] < spec.get("uv_guard_ratio", 0.2) * ref
+        q = (squeezed | rasterise.shared).astype(np.float32)
+        q = np.clip(box_blur(q, max(2, R // 512)) * 2.0, 0, 1) * cover
+        quiet = q
+        keep = 1.0 - q
+        # even dust is true of both sides, so some grime stays; soot, scuffs and chips are tied to one place
+        soot, grime, chips, height = soot * keep, grime * (keep + 0.4 * q), chips * keep, height * keep
+        print(f"  uv guard: {squeezed[cover].mean() * 100:.1f}% stretched, {rasterise.shared[cover].mean() * 100:.1f}% shared"
+              " texels kept clean", flush=True)
+    return dict(tris=tris, pos=pos, nrm=nrm, cover=cover, soot=soot, grime=grime, chips=chips, height=height * cover,
+                quiet=quiet)
+
+
+# ----------------------------------------------------------------------------- ambient occlusion
+def bake_ao(tris, pos, nrm, cover, out_res, rays=32, reach=1.2, voxel=0.03, seed=3):
+    """Ambient occlusion from the aircraft itself: rays over the hemisphere of each texel, marched through a
+    voxel grid of the model. Returns occlusion 0..1 at out_res (sampled from the full-size maps)."""
+    R = pos.shape[0]
+    step = max(1, R // out_res)
+    P = pos[::step, ::step].reshape(-1, 3); Nn = nrm[::step, ::step].reshape(-1, 3)
+    C = cover[::step, ::step].reshape(-1)
+    lo = tris.reshape(-1, 3).min(0) - 0.2; hi = tris.reshape(-1, 3).max(0) + 0.2
+    dims = np.ceil((hi - lo) / voxel).astype(int) + 1
+    occ = np.zeros(dims, bool)
+    rng = np.random.default_rng(seed)
+    for t in tris:                                   # fill voxels by sampling each triangle
+        e1, e2 = t[1] - t[0], t[2] - t[0]
+        n = int(np.ceil(max(np.linalg.norm(e1), np.linalg.norm(e2)) / (voxel * 0.5))) + 1
+        u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n))
+        m = u + v <= 1
+        q = t[0] + u[m, None] * e1 + v[m, None] * e2
+        ix = ((q - lo) / voxel).astype(int)
+        occ[ix[:, 0], ix[:, 1], ix[:, 2]] = True
+    idx = np.nonzero(C)[0]
+    p0, n0 = P[idx], Nn[idx]
+    # tangent frame per texel
+    a = np.where(np.abs(n0[:, 0:1]) < 0.9, np.array([[1.0, 0, 0]]), np.array([[0, 1.0, 0]]))
+    t1 = np.cross(n0, a); t1 /= np.maximum(np.linalg.norm(t1, axis=1, keepdims=True), 1e-9)
+    t2 = np.cross(n0, t1)
+    hit = np.zeros(len(idx), np.float32)
+    steps = np.arange(2.0, reach / voxel, 1.0) * voxel
+    for k in range(rays):                            # cosine-weighted directions (stratified)
+        r1 = (k + rng.random()) / rays; r2 = rng.random()
+        rr, ph = np.sqrt(r1), 2 * math.pi * r2
+        d = t1 * (rr * math.cos(ph)) + t2 * (rr * math.sin(ph)) + n0 * math.sqrt(1 - r1)
+        blocked = np.zeros(len(idx), bool)
+        start = p0 + n0 * (1.6 * voxel)
+        for sdist in steps:
+            q = ((start + d * sdist - lo) / voxel).astype(int)
+            ok = np.all((q >= 0) & (q < dims), axis=1) & ~blocked
+            b = np.zeros(len(idx), bool)
+            b[ok] = occ[q[ok, 0], q[ok, 1], q[ok, 2]]
+            blocked |= b
+        hit += blocked
+    ao = np.zeros(len(C), np.float32); ao[idx] = hit / rays
+    side = int(round(math.sqrt(len(C))))
+    return ao.reshape(side, side), C.reshape(side, side)
+
+
+# ----------------------------------------------------------------------------- light glow (light map)
+def bake_lights(pos, nrm, cover, lights, R):
+    """Four-channel light map: each channel is the glow of one group of lights on the skin around them."""
+    out = np.zeros((R, R, 4), np.float32)
+    for L in lights:
+        c = L["channel"]
+        for at in L["at"]:
+            d = pos - np.asarray(at, np.float32)
+            dist = np.sqrt((d * d).sum(-1))
+            facing = np.clip(-(d * nrm).sum(-1) / np.maximum(dist, 1e-6), 0, 1) * 0.6 + 0.4
+            glow = np.exp(-(dist / L.get("radius", 0.35)) ** 2) * facing
+            out[..., c] = np.maximum(out[..., c], glow * L.get("strength", 1.0))
+    return np.clip(out, 0, 1) * cover[..., None]
 
 
 def normal_from_height(h, strength):
@@ -341,13 +430,45 @@ def main():
         wear = np.stack([b["soot"], b["grime"], b["chips"]], -1)
         wear = dilate(wear, cov, gutter)
         wear8 = (np.clip(wear, 0, 1) * 255 + 0.5).astype(np.uint8)
-        if spec.get("wear_alpha_from"):      # keep the aircraft's own reflection map in alpha (refl_map uses .a)
+        # alpha = reflection (gloss) map, read by ALS when reflect-map-enabled is 1: clear-coat paint reflects a
+        # little, bare aluminium in chips more, soot, oil and grime hardly at all
+        dirt = np.clip(wear[..., 0] + 0.8 * wear[..., 1], 0, 1)
+        if spec.get("wear_alpha_from"):      # the aircraft's own reflection map, dulled where it is dirty
             al = Image.open(os.path.join(a.aircraft_dir, spec["wear_alpha_from"])).convert("RGBA").split()[3]
-            al = np.asarray(al.resize((R, R), Image.LANCZOS), np.uint8)
-            Image.fromarray(np.dstack([wear8, al]), "RGBA").save(os.path.join(a.out_dir, stem + "-wear.png"), optimize=True)
+            base = np.asarray(al.resize((R, R), Image.LANCZOS), np.float32) / 255.0
         else:
-            Image.fromarray(wear8, "RGB").save(os.path.join(a.out_dir, stem + "-wear.png"), optimize=True)
+            base = np.full((R, R), spec.get("paint_gloss", 0.32), np.float32)
+        gloss = base * (1 - 0.85 * dirt) + 0.35 * wear[..., 2] * (1 - dirt)
+        al8 = (np.clip(gloss, 0, 1) * 255 + 0.5).astype(np.uint8)
+        Image.fromarray(np.dstack([wear8, al8]), "RGBA").save(os.path.join(a.out_dir, stem + "-wear.png"), optimize=True)
 
+        # ambient occlusion (grain slot: rgb black, alpha = how much the albedo darkens)
+        if spec.get("ao", True):
+            ar = spec.get("ao_size", 1024)
+            ao, aoc = bake_ao(b["tris"], b["pos"], b["nrm"], cov, min(512, ar))
+            ao = smooth(0.08, 0.85, ao) * spec.get("ao_strength", 0.75)
+            stq = R // ao.shape[0]
+            ao = ao * (1.0 - b["quiet"][::stq, ::stq][:ao.shape[0], :ao.shape[1]])
+            ao = dilate(ao, aoc, 8)
+            ao = np.asarray(Image.fromarray((ao * 255).astype(np.uint8)).resize((ar, ar), Image.BICUBIC), np.uint8)
+            z = np.zeros_like(ao)
+            Image.fromarray(np.dstack([z, z, z, ao]), "RGBA").save(os.path.join(a.out_dir, stem + "-ao.png"), optimize=True)
+        # light glow on the skin (light map, four channels)
+        if spec.get("lights"):
+            lr = spec.get("light_size", 1024); stp = R // lr
+            lm = bake_lights(b["pos"][::stp, ::stp], b["nrm"][::stp, ::stp], cov[::stp, ::stp], spec["lights"], lr)
+            if spec.get("light_keep_from"):   # the aircraft's own light map stays in its channel
+                own = Image.open(os.path.join(a.aircraft_dir, spec["light_keep_from"])).convert("RGB")
+                own = np.asarray(own.resize((lr, lr), Image.LANCZOS), np.float32) / 255.0
+                ch = spec.get("light_keep_channel", 0)
+                lm[..., ch] = np.maximum(lm[..., ch], own[..., ch])
+            lm = lm * (1.0 - b["quiet"][::stp, ::stp])[..., None]
+            lm = dilate(lm, cov[::stp, ::stp], 6)
+            Image.fromarray((lm * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(a.out_dir, stem + "-light.png"), optimize=True)
+
+        if spec.get("normal_map", True) is False:
+            print(f"  no normal map for this atlas (spec normal_map false)", flush=True)
+            continue
         det = normal_from_height(b["height"], spec.get("bump", 1.2))
         if spec.get("base_normal"):
             bn = Image.open(os.path.join(a.aircraft_dir, spec["base_normal"])).convert("RGB")

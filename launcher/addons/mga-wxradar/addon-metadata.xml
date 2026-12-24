@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- mga-wxradar: simulated weather radar from instructor storm cells (fgfs-mga, GPL-2.0-or-later) -->
+<!-- mga-wxradar: weather radar from FlightGear's weather or instructor storm cells (fgfs-mga, GPL-2.0-or-later) -->
 <PropertyList>
     <meta>
         <file-type type="string">FlightGear add-on metadata</file-type>
@@ -7,15 +7,15 @@
     </meta>
     <addon>
         <identifier type="string">org.cosmicindustries.mga-wxradar</identifier>
-        <name type="string">MGA weather radar (simulated)</name>
-        <version type="string">1.0.0</version>
+        <name type="string">MGA weather radar</name>
+        <version type="string">1.1.0</version>
         <authors>
             <author>
                 <name type="string">Cosmic Industries LLC</name>
             </author>
         </authors>
-        <short-description type="string">Weather-radar screen for training, fed by storm cells an instructor sets up.</short-description>
-        <long-description type="string">A 120-degree radar picture with range, tilt and gain. The returns come from instructor storm cells (a scenario file, or one practice cell put 15 NM ahead), worked out with the same beam, tilt and attenuation maths as aircraft/weather/radar.py. It never shows FlightGear's own clouds or rain as radar returns, and every screen says SIMULATED.</long-description>
+        <short-description type="string">Weather-radar screen showing FlightGear's own rain and snow, or an instructor's practice cells.</short-description>
+        <long-description type="string">A 120-degree radar picture with range, tilt and gain. By default it shows where FlightGear makes it rain or snow: Advanced Weather's rain and storm volumes (the showers and thunderstorms you can see), or with basic weather the METAR rain around you. Reflectivity from the rain rate (Marshall-Palmer), X-band attenuation, beam height with the earth's curve and beam filling. The Radar menu switches to instructor storm cells (a scenario file or a practice cell 15 NM ahead), marked SIMULATED. Clouds without rain give no echo, as on a real radar. Ctrl-Y shows and hides it. It never changes the weather.</long-description>
         <license>
             <designation type="string">GPL-2.0-or-later</designation>
         </license>

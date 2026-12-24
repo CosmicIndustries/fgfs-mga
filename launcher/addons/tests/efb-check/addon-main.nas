@@ -11,14 +11,28 @@ var main = func(addon) {
         setprop("/autopilot/route-manager/destination/airport", dst);
         fgcommand("activate-flightplan", props.Node.new({"activate": 1}));
       }
+      # bench screenshots only: close the start-up dialogs named in /test/close-dialogs (space-separated)
+      foreach (var d; split(" ", getprop("/test/close-dialogs") or ""))
+        if (size(d)) fgcommand("dialog-close", props.Node.new({"dialog-name": d}));
       mgaEfb.open();
       print("EFBCHECK open");
       return;
     }
     var p = step - 2;
-    if (p < 6) {
+    if (p < 7) {
       mgaEfb.show(p);
       print(sprintf("EFBCHECK page %d %s draws %d", p, getprop("/sim/mga-efb/page"), getprop("/sim/mga-efb/draws") or 0));
+    } elsif (p == 7 and contains(mgaEfb, "calcFromSim")) {
+      # FROM SIM on the WIND + FUEL sub-page, as a pilot would tap it (2026-12-23)
+      mgaEfb.calcSub(0);
+      mgaEfb.calcFromSim();
+      var v0 = mgaEfb.calcValues(); var s0 = mgaEfb.calcSources() or {};
+      print(sprintf("EFBCHECK fromsim crs %s (%s) tas %s (%s) ff %s (%s) wind %s/%s", v0.crs, s0["crs"], v0.tas, s0["tas"], v0.ff, s0["ff"], v0.wdir, v0.wspd));
+    } elsif (p < 10) {
+      mgaEfb.calcSub(p - 7);
+      var v = mgaEfb.calcValues();
+      print(sprintf("EFBCHECK e6b sub %d crs %s tas %s wind %s/%s pa %s oat %s draws %d", p - 7, v.crs, v.tas, v.wdir, v.wspd, v.pa, v.oat,
+                    getprop("/sim/mga-efb/draws") or 0));
     } else {
       print("EFBCHECK done");
       t.stop();

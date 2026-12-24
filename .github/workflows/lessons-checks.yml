@@ -5,6 +5,12 @@ on:
     branches: [main]
     paths:
       - "launcher/addons/mga-lessons/**"
+      - "launcher/addons/mga-fdlas/**"
+      - "launcher/addons/mga-wxradar/**"
+      - "launcher/addons/mga-efb/**"
+      - "launcher/fleet-specs/**"
+      - "launcher/addons/tests/wxradar-live-*"
+      - "launcher/addons/tests/efb-e6b-*"
       - "launcher/addons/tests/test_lessons_contract.py"
       - "launcher/addons/tests/lessons-*"
       - "launcher/addons/tests/nasal-*"
@@ -12,6 +18,12 @@ on:
   pull_request:
     paths:
       - "launcher/addons/mga-lessons/**"
+      - "launcher/addons/mga-fdlas/**"
+      - "launcher/addons/mga-wxradar/**"
+      - "launcher/addons/mga-efb/**"
+      - "launcher/fleet-specs/**"
+      - "launcher/addons/tests/wxradar-live-*"
+      - "launcher/addons/tests/efb-e6b-*"
       - "launcher/addons/tests/test_lessons_contract.py"
       - "launcher/addons/tests/lessons-*"
       - "launcher/addons/tests/nasal-*"
@@ -35,8 +47,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Lesson add-on contract (read-only, lesson files, report tool)
+      - name: Lesson add-on contract (read-only, lesson files, report tool, fleet files up to date)
         run: python launcher/addons/tests/test_lessons_contract.py
+
+      - name: Fleet lesson and FDLAS profile files match fleet-specs.json
+        run: python launcher/fleet-specs/make_fleet_files.py --check
+
+      - name: FDLAS contract (read-only, gear limits only where published)
+        run: python launcher/addons/tests/test_fdlas_contract.py
 
       - name: Install SimGear (its Nasal interpreter) and xmllint
         run: |

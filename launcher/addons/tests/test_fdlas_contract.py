@@ -53,11 +53,21 @@ class FdlasAddonTests(unittest.TestCase):
         self.assertIn("pa28", [m.text for m in root.findall("match")])
         self.assertEqual(len(root.find("reference")), 0, "reference values need a cited POH source first")
 
-    def test_profiles_carry_no_severity_limits(self):
+    def test_profiles_carry_only_the_published_gear_limit(self):
+        # The only severity number a profile may carry is the type's landing-gear design sink rate, written
+        # by launcher/fleet-specs/make_fleet_files.py with its source (14 CFR 23.473(d) / 27.725). No g limits.
         for f in ADDON.glob("config/aircraft/*.xml"):
             with self.subTest(f=f.name):
-                tags = [e.tag for e in ET.parse(f).getroot().iter()]
-                self.assertFalse([t for t in tags if "hard" in t or "limit" in t or t.endswith("-g")])
+                root = ET.parse(f).getroot()
+                tags = [e.tag for e in root.iter()]
+                self.assertFalse([t for t in tags if "hard" in t or t.endswith("-g")])
+                limits = [t for t in tags if "limit" in t]
+                if f.name.startswith("fleet-"):
+                    self.assertEqual(sorted(limits), ["limit-sink-fpm", "limit-sink-source"])
+                    self.assertIn("23.473" if "27.725" not in root.findtext("reference/limit-sink-source") else "27.725",
+                                  root.findtext("reference/limit-sink-source"))
+                else:
+                    self.assertEqual(limits, [])
 
     def test_ctrl_l_does_not_clash_with_the_checklist(self):
         mine = ET.parse(ADDON / "addon-config.xml").getroot().find("input/keyboard/key").get("n")

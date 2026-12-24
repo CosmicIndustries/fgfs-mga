@@ -6,6 +6,7 @@ set -u
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 export HOME="$T/home"; mkdir -p "$HOME"
+export FGFS_MGA_NO_LIDAR=1   # never pip-install the lidar reader from a test run
 unset FGFS_MGA_REPO FGFS_MGA_CONF FGFS_MGA_SHARE DISPLAY WAYLAND_DISPLAY QT_QPA_PLATFORM
 pass=0; fail=0
 ok()  { pass=$((pass+1)); echo "ok    $*"; }
@@ -71,7 +72,7 @@ cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/CosmicNXi.nas" "$REPO/aircr
   && ok "CosmicNXi.nas came with the folder" || bad "CosmicNXi.nas not copied"
 has "$out" "R22 not installed" "Cabri step says the R22 is missing"
 has "$(cat "$HOME/.config/fgfs-mga/config")" 'ADDONS="mga-logbook Logbook mga-checklist' "mga-logbook goes first in the user's ADDONS"
-has "$(cat "$HOME/.config/fgfs-mga/config")" 'mga-lessons mga-career mga-wildlife"   # my list' "new add-ons appended, comment kept"
+has "$(cat "$HOME/.config/fgfs-mga/config")" 'mga-lessons mga-career mga-wildlife mga-menu"   # my list' "new add-ons appended, comment kept"
 has "$(cat "$HOME/.config/fgfs-mga/config")" 'PILOT=Test' "rest of the config kept"
 [[ -f "$HOME/.config/fgfs-mga/config.bak-$DAY" ]] && ok "config backed up" || bad "no config backup"
 has "$out" "Not done by this button" "says what still needs a rebuild"
@@ -95,20 +96,53 @@ git_q -C "$B" reset --hard origin/main
 FG="$HOME/.local/bin/fgfs-mga"
 # How many checks the installed copy has (from the committed list, so other packages can add checks).
 NCHK="$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["checks"]))' "$B/launcher/board-checks.json")"
+# The list hides passed checks; run it in a scratch copy of the board copy whose "confirmed" passes are cleared,
+# so these counts don't depend on which checks the user has reported passing.
+S="$T/scratch"; git clone -q "$B" "$S"
+python3 - "$S/launcher/board-checks.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["confirmed"] = []
+open(sys.argv[1], "w").write(json.dumps(d, indent=2) + "\n")
+PY
+git_q -C "$S" commit -am "no confirmed passes"
+export FGFS_MGA_REPO="$S"
 out="$("$FG" board checks 2>&1)"
-has "$out" "2-minute checks (0 of $NCHK done)" "fgfs-mga board checks lists the checks"
+has "$out" "2-minute checks: $NCHK to fly, 0 with a problem, 0 passed" "fgfs-mga board checks lists the checks"
 has "$out" "fly: fgfs-mga --lesson warrior-pattern" "shows the fgfs-mga words for each check"
 out="$("$FG" board fly 1 -n 2>&1)"; has "$out" "--lesson warrior-pattern -n" "fly -n runs fgfs-mga's dry run"
 out="$("$FG" board fly night-sky -n 2>&1)"; has "$out" "warrior -n -- --timeofday=evening" "-n goes before fgfs's own options"
 out="$("$FG" board mark 2 problem no strip on the MFD 2>&1)"; has "$out" "problem" "mark a problem with a note"
 "$FG" board mark warrior-lesson pass >/dev/null 2>&1
-out="$("$FG" board checks 2>&1)"; has "$out" "(2 of $NCHK done)" "count goes up"; has "$out" "note: no strip on the MFD" "note shown"
-out="$("$FG" board report 2>&1)"; has "$out" "- Warrior pattern lesson: pass" "report: pass"
+out="$("$FG" board checks 2>&1)"; has "$out" "$((NCHK-2)) to fly, 1 with a problem, 1 passed (not shown" "a pass drops off the list"
+has "$out" "note: no strip on the MFD" "note shown"
+grep -qF "fly: fgfs-mga --lesson warrior-pattern" <<<"$out" && bad "passed check still listed" || ok "passed check not listed"
+out="$("$FG" board checks --all 2>&1)"; has "$out" "fly: fgfs-mga --lesson warrior-pattern" "--all lists it"; has "$out" "passed at $(git -C "$S" rev-parse --short HEAD)" "--all says where it passed"
+out="$("$FG" board report 2>&1)"; has "$out" "- Still passed, nothing they cover changed (1): Warrior pattern lesson" "report: held pass in one line"
 has "$out" "- Seminole NXi: twin engine strip, radar, flight bag: problem (no strip on the MFD)" "report: problem and note"
-has "$out" "- Cabri G2 hover (you watch, no flying): not flown" "report: not flown"
+has "$out" "- Cabri G2 light on the skids (you watch, no flying): not flown" "report: not flown"
+# a file the passed check covers changes: it comes back
+PC="$(git -C "$S" rev-parse --short HEAD)"
+echo "# changed" >> "$S/launcher/addons/mga-lessons/README.md"; git_q -C "$S" commit -am "lessons change"
+out="$("$FG" board checks 2>&1)"; has "$out" "[FLY AGAIN] Warrior pattern lesson" "pass comes back when its files change"; has "$out" "passed at $PC, its files changed since" "says why"
+out="$("$FG" board report 2>&1)"; has "$out" "- Warrior pattern lesson: not flown since its files changed (passed at $PC)" "report: fly again"
+# a change elsewhere leaves a pass hidden
+"$FG" board mark zlin-livery pass >/dev/null 2>&1
+echo "# changed" >> "$S/launcher/addons/mga-lessons/README.md"; git_q -C "$S" commit -am "lessons change 2"
+out="$("$FG" board checks 2>&1)"; grep -qF "Zlin in MGA paint" <<<"$out" && bad "Zlin back after an unrelated change" || ok "unrelated change keeps a pass hidden"
+# a pass the user reported in chat ("confirmed"), with no result on this board
+python3 - "$S/launcher/board-checks.json" "$(git -C "$S" rev-parse --short HEAD)" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["confirmed"] = [{"commit": sys.argv[2], "checks": {"c182-livery": 1, "arrow-horn": 99}}]
+open(sys.argv[1], "w").write(json.dumps(d, indent=2) + "\n")
+PY
+git_q -C "$S" commit -am "confirmed"
+out="$("$FG" board checks 2>&1)"; grep -qF "182S in MGA paint" <<<"$out" && bad "confirmed pass still listed" || ok "confirmed pass hidden"
+has "$out" "Arrow gear-up horn" "confirmed at another rev doesn't count"
+"$FG" board mark c182-livery problem paint gone >/dev/null 2>&1
+out="$("$FG" board checks 2>&1)"; has "$out" "182S in MGA paint" "a problem since outranks a confirmed pass"
 out="$("$FG" board fly 99 2>&1)"; has "$out" "no check '99'" "unknown check refused"
-"$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "(0 of $NCHK done)" "reset clears results"
-
+"$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "0 with a problem, 1 passed" "reset clears results (a confirmed pass stays)"
+unset FGFS_MGA_REPO
 # --- check file: ids unique, every check flies through known fgfs-mga words
 python3 - "$REPO" <<'PY' && ok "board-checks.json is well formed" || bad "board-checks.json"
 import json, sys

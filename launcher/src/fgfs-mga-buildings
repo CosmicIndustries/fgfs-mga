@@ -1,0 +1,1351 @@
+#!/usr/bin/env python3
+"""fgfs-mga-buildings: real building footprints where OpenStreetMap has none (fgfs-mga)
+
+  fgfs-mga-buildings fetch LAT LON [RING] [--km KM]   download the public data within KM (15) of a point
+  fgfs-mga-buildings build LAT LON [RING] [--km KM]   make FlightGear buildings within KM (15) of a point
+  fgfs-mga-buildings lidar LAT LON [KM]         measure heights from USGS lidar for footprints within KM (6)
+  fgfs-mga-buildings install-lidar              install the lidar reader (laspy, lazrs) in its own folder
+  fgfs-mga-buildings remove-lidar               remove that folder again
+  fgfs-mga-buildings status                     what was built, with counts by height source
+
+FlightGear's OpenStreetMap 3D scenery (osm2city) only has the buildings people mapped in OpenStreetMap,
+which in rural Georgia leaves most houses out. This fills the gaps from public records:
+
+  Footprints  Microsoft Global ML Building Footprints (CDLA Permissive 2.0), only the map squares
+              (level-9 quadkeys) around the point. https://github.com/microsoft/GlobalMLBuildingFootprints
+              (The older US-only Georgia download now refuses everyone, HTTP 409.)
+  Heights     1. a per-building heights file you give with --heights (CSV: lon,lat,height_m,source), for
+                 example from county assessor stories
+              2. USGS 3DEP lidar (US public domain): roof minus ground, measured for each footprint near the
+                 start (the "lidar" command; needs the reader from "install-lidar", in
+                 ~/.local/share/fgfs-mga/lidar-venv). Buildings newer than the lidar flight are left out here.
+              3. FAA Digital Obstacle File, Georgia (US public domain): measured height above ground of
+                 buildings the FAA lists (BLDG, ELEVATOR ...), for the footprint the obstacle stands in
+              4. Microsoft's own height estimate for the footprint (from aerial imagery), where it has one
+              5. otherwise a default by footprint size (one storey for a house), marked "default"
+  Ground      FlightGear's own terrain, read with fgelev, so nothing floats or sinks
+
+Footprints that overlap an OpenStreetMap building already in TerraSync's Buildings layer are left out,
+so a building is never drawn twice. The result goes in ~/.fgfs/fgfs-mga-scenery/Buildings (first in
+fgfs-mga's scenery list) as FlightGear BUILDING_LIST files, the same fast kind osm2city uses for houses.
+Data is kept in ~/.cache/fgfs-mga/buildings. Nothing here is uploaded anywhere.
+"""
+import gzip, hashlib, io, json, math, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
+
+HOME = os.path.expanduser("~")
+FG_HOME = os.environ.get("FG_HOME", os.path.join(HOME, ".fgfs"))
+CACHE = os.environ.get("FGFS_MGA_BUILDINGS_CACHE", os.path.join(HOME, ".cache", "fgfs-mga", "buildings"))
+OUT = os.environ.get("FGFS_MGA_SCENERY", os.path.join(FG_HOME, "fgfs-mga-scenery"))
+TERRASYNC = os.environ.get("FGFS_MGA_TERRASYNC", os.path.join(FG_HOME, "TerraSync"))
+# Microsoft's index of footprint files (one row per country and level-9 quadkey). Hosting moved to
+# bfppub in July 2026; newest release first, the old host last. FGFS_MGA_FOOTPRINTS_INDEX (a space-
+# separated list) replaces this list.
+FOOTPRINT_INDEXES = os.environ.get("FGFS_MGA_FOOTPRINTS_INDEX", "").split() or [
+    "https://bfppub.blob.core.windows.net/%24web/2026-08-13/dataset-links.csv",
+    "https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv"]
+FOOTPRINT_LOCATION = os.environ.get("FGFS_MGA_FOOTPRINTS_LOCATION", "UnitedStates")
+FOOTPRINT_SOURCE = "Microsoft Global ML Building Footprints (CDLA Permissive 2.0)"
+DOF_URL = os.environ.get("FGFS_MGA_DOF_URL", "https://aeronav.faa.gov/Obst_Data/DAILY_DOF_DAT.ZIP")
+DOF_STATE = "dof-near.Dat"       # the FAA records near the start, cut from the FAA's daily zip (all states)
+BUILD_KM = float(os.environ.get("FGFS_MGA_BUILDINGS_KM", "15"))   # extra buildings this far around the start
+UA = "fgfs-mga-buildings/1.0"
+PREFIX = "mga-footprints"         # our file names, so we only ever replace our own files
+EQURAD = 6378137.0
+FLATTENING = 298.257223563
+FT = 0.3048
+
+
+def say(msg):
+    print(time.strftime("%H:%M:%S ") + msg, flush=True)
+
+
+# ---------------------------------------------------------------- tiles (FlightGear's SGBucket)
+def bucket_span(lat):
+    a = abs(lat)
+    if a >= 89: return 12.0
+    if a >= 86: return 4.0
+    if a >= 83: return 2.0
+    if a >= 76: return 1.0
+    if a >= 62: return 0.5
+    if a >= 22: return 0.25
+    return 0.125
+
+
+class Bucket:
+    def __init__(self, lon, lat):
+        span = bucket_span(lat)
+        self.lon0, self.lat0 = math.floor(lon), math.floor(lat)
+        self.x = int((lon - self.lon0) / span) if span < 1 else 0
+        self.y = int((lat - self.lat0) * 8)
+        self.span = span
+        self.w = self.lon0 + self.x * span if span < 1 else math.floor(lon / span) * span
+        self.s = self.lat0 + self.y / 8.0
+
+    @property
+    def index(self):
+        return ((self.lon0 + 180) << 14) + ((self.lat0 + 90) << 6) + (self.y << 3) + self.x
+
+    @property
+    def center(self):
+        return self.w + self.span / 2, self.s + 1 / 16.0
+
+    @property
+    def path(self):
+        def part(v, pos, neg, width):
+            return (pos if v >= 0 else neg) + str(abs(v)).zfill(width)
+        lo10, la10 = math.floor(self.lon0 / 10) * 10, math.floor(self.lat0 / 10) * 10
+        return (part(lo10, "e", "w", 3) + part(la10, "n", "s", 2),
+                part(self.lon0, "e", "w", 3) + part(self.lat0, "n", "s", 2))
+
+
+class Local:
+    """FlightGear's frame for a BUILDING_LIST anchored at lon/lat, elev 0: x = south, y = east (metres)."""
+    def __init__(self, lon, lat):
+        self.lon, self.lat = lon, lat
+        e2 = (1 / FLATTENING) * (2 - 1 / FLATTENING)
+        s = math.sin(math.radians(lat))
+        self.r1 = EQURAD * (1 - e2) / (1 - e2 * s * s) ** 1.5
+        self.r2 = EQURAD / math.sqrt(1 - e2 * s * s)
+        self.cos = math.cos(math.radians(lat))
+
+    def en(self, lon, lat):          # east, north metres
+        return (self.r2 * math.radians(lon - self.lon) * self.cos, self.r1 * math.radians(lat - self.lat))
+
+    def lonlat(self, e, n):
+        return (self.lon + math.degrees(e / (self.r2 * self.cos)), self.lat + math.degrees(n / self.r1))
+
+
+def horizon_drop(e, n):
+    """How far the round Earth falls away from the flat local frame at this distance (osm2city's rule)."""
+    d2 = e * e + n * n
+    return EQURAD - math.sqrt(EQURAD * EQURAD - d2)
+
+
+# ---------------------------------------------------------------- geometry
+def hull(points):
+    pts = sorted(set(points))
+    if len(pts) <= 2:
+        return pts
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 0: up.pop()
+        up.append(p)
+    return lo[:-1] + up[:-1]
+
+
+def min_rect(points):
+    """Smallest rotated rectangle around points (east, north): centre, long side, short side,
+    and the compass bearing of the long side (0..180)."""
+    h = hull(points)
+    if len(h) < 3:
+        return None
+    best = None
+    for i in range(len(h)):
+        (x1, y1), (x2, y2) = h[i], h[(i + 1) % len(h)]
+        ang = math.atan2(y2 - y1, x2 - x1)
+        c, s = math.cos(ang), math.sin(ang)
+        us = [px * c + py * s for px, py in h]
+        vs = [-px * s + py * c for px, py in h]
+        area = (max(us) - min(us)) * (max(vs) - min(vs))
+        if best is None or area < best[0]:
+            best = (area, ang, min(us), max(us), min(vs), max(vs))
+    _, ang, u0, u1, v0, v1 = best
+    c, s = math.cos(ang), math.sin(ang)
+    uc, vc = (u0 + u1) / 2, (v0 + v1) / 2
+    cx, cy = uc * c - vc * s, uc * s + vc * c
+    lu, lv = u1 - u0, v1 - v0
+    if lu >= lv:
+        long_ang, long_len, short_len = ang, lu, lv
+    else:
+        long_ang, long_len, short_len = ang + math.pi / 2, lv, lu
+    bearing = math.degrees(math.atan2(math.cos(long_ang), math.sin(long_ang))) % 180.0
+    return (cx, cy), long_len, short_len, bearing
+
+
+def polygon_area(points):
+    a = 0.0
+    for i in range(len(points)):
+        (x1, y1), (x2, y2) = points[i], points[(i + 1) % len(points)]
+        a += x1 * y2 - x2 * y1
+    return abs(a) / 2
+
+
+def point_in_poly(x, y, poly):
+    inside = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]; xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def building_row(c_en, long_len, short_len, bearing, local, elev, kind, facade, pitch, shape, levels, seed):
+    """One BUILDING_LIST line (SimGear SGBuildingBin): X Y Z R B W D H P S O F WT RT.
+    Unit building: front face at x=0 facing local +x, body to x=-D, width along y; the shader turns it
+    so the body runs from the anchor toward compass bearing R. Width = long side, so the front faces a
+    long wall like a house facing its street."""
+    r = (bearing + 90.0) % 360.0                       # body (depth) direction, across the long side
+    be, bn = math.sin(math.radians(r)), math.cos(math.radians(r))
+    ae, an = c_en[0] - be * short_len / 2, c_en[1] - bn * short_len / 2   # middle of the front wall
+    z = elev - horizon_drop(ae, an)
+    tex = 4 if kind == 2 else 6
+    wt = seed % tex
+    rt = (seed // 7) % tex
+    orient = 0                                          # ridge along the front (width), as on a ranch house
+    return "%.1f %.1f %.2f %.0f %d %.1f %.1f %.1f %.1f %d %d %d %d %d" % (
+        -an, ae, z, r, kind, long_len, short_len, facade, pitch, shape, orient, levels, wt, rt)
+
+
+# ---------------------------------------------------------------- heights
+def default_shape(area, short_len, seed):
+    """No public height: one storey for a house-size footprint (most of rural Georgia), sheds lower,
+    big footprints taller and flat. Returns kind, facade m, pitch m, roof shape, levels."""
+    if area < 40:
+        return 0, 2.6, 1.0, 2, 1                       # shed / garage, gabled
+    if area < 300:
+        shape = 4 if seed % 5 < 3 else 2               # hipped or gabled ranch house
+        return 0, 3.0, min(2.4, 0.22 * short_len + 0.4), shape, 1
+    if area < 2500:
+        return 1, 4.5, 0.0, 0, 1                       # store, church hall, school wing: flat
+    return 2, 7.0, 0.0, 0, 1                           # warehouse, plant, big box store
+
+
+def shape_for_height(area, short_len, height_m, seed):
+    levels = max(1, int(round(height_m / 3.2)))
+    if area < 300 and levels <= 3:
+        pitch = min(2.4, 0.22 * short_len + 0.4)
+        return 0, max(2.4, height_m - pitch), pitch, 4 if seed % 5 < 3 else 2, levels
+    kind = 1 if area < 2500 and levels <= 8 else 2
+    return kind, max(2.4, height_m), 0.0, 0, levels
+
+
+def read_dof(path, box):
+    """FAA Digital Obstacle File, fixed columns (FAA DOF README 2017): lat 36-47, lon 49-61,
+    type 63-80, AGL ft 84-88. Only building-like obstacles: their height is the building's."""
+    w, s, e, n = box
+    out = []
+    with open(path, "r", encoding="latin-1") as f:
+        for line in f:
+            if len(line) < 88 or not line[35:37].strip().isdigit():
+                continue
+            try:
+                lat = int(line[35:37]) + int(line[38:40]) / 60 + float(line[41:46]) / 3600
+                lat = -lat if line[46] == "S" else lat
+                lon = int(line[48:51]) + int(line[52:54]) / 60 + float(line[55:60]) / 3600
+                lon = -lon if line[60] == "W" else lon
+                kind = line[62:80].strip().upper()
+                agl = int(line[83:88]) * FT
+            except ValueError:
+                continue
+            if not (w <= lon <= e and s <= lat <= n):
+                continue
+            if any(k in kind for k in ("BLDG", "BUILDING", "ELEVATOR", "HANGAR", "HOSPITAL", "STADIUM")):
+                out.append((lon, lat, agl, "FAA DOF " + line[0:9].strip() + " " + kind))
+    return out
+
+
+def read_heights_csv(path, box):
+    w, s, e, n = box
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            p = [x.strip() for x in line.split(",")]
+            if len(p) < 3 or p[0].lower() in ("lon", "longitude"):
+                continue
+            try:
+                lon, lat, h = float(p[0]), float(p[1]), float(p[2])
+            except ValueError:
+                continue
+            if w <= lon <= e and s <= lat <= n and 1.5 <= h <= 400:
+                out.append((lon, lat, h, p[3] if len(p) > 3 and p[3] else os.path.basename(path)))
+    return out
+
+
+def read_tree_marks(path, box):
+    """Footprints the lidar saw covered by trees (lon, lat): no image-based height for them."""
+    w, s_, e, n = box
+    out = []
+    for line in open(path, encoding="utf-8"):
+        p = [x.strip() for x in line.split(",")]
+        if len(p) >= 3 and p[2] == "trees":
+            try:
+                lon, lat = float(p[0]), float(p[1])
+            except ValueError:
+                continue
+            if w <= lon <= e and s_ <= lat <= n:
+                out.append((lon, lat))
+    return out
+
+
+def plausible_estimate(est, area):
+    """Microsoft's height comes from imagery and picks up trees too: a house-size or small outline is
+    not 12 m tall in rural Georgia, nor a mid-size one 20 m (board, Dec 23: towers among the houses)."""
+    return not ((est > 12 and area < 1000) or (est > 20 and area < 2500))
+
+
+# ---------------------------------------------------------------- what OpenStreetMap already has
+class Occupied:
+    """Ground already covered by an OpenStreetMap building, on a 2 m grid in lon/lat-anchored metres."""
+    CELL = 2.0
+
+    def __init__(self, lon, lat):
+        self.local = Local(lon, lat)
+        self.cells = set()
+
+    def add_rect(self, pts_en):
+        xs = [p[0] for p in pts_en]; ys = [p[1] for p in pts_en]
+        c = self.CELL
+        if (max(xs) - min(xs)) * (max(ys) - min(ys)) > 250000:   # a stray 500 m x 500 m box: skip it
+            return
+        for i in range(int(math.floor(min(xs) / c)), int(math.floor(max(xs) / c)) + 1):
+            for j in range(int(math.floor(min(ys) / c)), int(math.floor(max(ys) / c)) + 1):
+                if point_in_poly((i + 0.5) * c, (j + 0.5) * c, pts_en):
+                    self.cells.add((i, j))
+
+    def add_bbox(self, xs, ys):
+        c = self.CELL
+        if (max(xs) - min(xs)) * (max(ys) - min(ys)) > 250000:
+            return
+        for i in range(int(math.floor(min(xs) / c)), int(math.floor(max(xs) / c)) + 1):
+            for j in range(int(math.floor(min(ys) / c)), int(math.floor(max(ys) / c)) + 1):
+                self.cells.add((i, j))
+
+    def covers(self, pts_en):
+        """Share of the footprint (centre and four inner points) that an OSM building already covers."""
+        xs = [p[0] for p in pts_en]; ys = [p[1] for p in pts_en]
+        cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+        probes = [(cx, cy)] + [((cx + x) / 2, (cy + y) / 2) for x, y in pts_en[:: max(1, len(pts_en) // 4)][:4]]
+        hit = sum(1 for x, y in probes if (math.floor(x / self.CELL), math.floor(y / self.CELL)) in self.cells)
+        return hit / len(probes)
+
+
+def _open_text(path):
+    return gzip.open(path, "rt") if path.endswith(".gz") else open(path)
+
+
+OSM_TALL = []        # (height m, lon, lat, kind) of OpenStreetMap's own buildings over 15 m, for the report
+
+
+def read_osm_buildings(occ, tiles):
+    """OSM buildings in TerraSync's Buildings layer: BUILDING_LIST rows (exact boxes) and mesh models
+    (.ac, .gltf, .glb: every face's extent). Returns how many we saw."""
+    n = 0
+    for ten, one in tiles:
+        d = os.path.join(TERRASYNC, "Buildings", ten, one)
+        if not os.path.isdir(d):
+            continue
+        for stg in os.listdir(d):
+            if not stg.endswith(".stg"):
+                continue
+            for line in open(os.path.join(d, stg), errors="replace"):
+                p = line.split()
+                if len(p) >= 6 and p[0] == "BUILDING_LIST":
+                    n += _osm_list(occ, os.path.join(d, p[1]), float(p[3]), float(p[4]))
+                elif len(p) >= 5 and p[0].startswith("OBJECT_BUILDING_MESH"):
+                    hdg = float(p[5]) if len(p) > 5 else 0.0
+                    n += _osm_mesh(occ, os.path.join(d, p[1]), float(p[2]), float(p[3]), hdg)
+    return n
+
+
+def _osm_list(occ, path, alon, alat):
+    if not os.path.isfile(path):
+        return 0
+    anchor = Local(alon, alat)
+    n = 0
+    for line in _open_text(path):
+        p = line.split("#")[0].split()
+        if len(p) < 7:
+            continue
+        x, y, r, w, d = float(p[0]), float(p[1]), float(p[3]), float(p[5]), float(p[6])
+        if w <= 0:
+            w = d = 12.0
+        ae, an = y, -x
+        try:
+            hh = float(p[7]) + (float(p[8]) if len(p) > 8 else 0.0)
+        except ValueError:
+            hh = 0.0
+        if hh > 15:
+            OSM_TALL.append((hh,) + anchor.lonlat(ae, an) + ("list",))
+        be, bn = math.sin(math.radians(r)), math.cos(math.radians(r))
+        we, wn = math.sin(math.radians(r + 90)), math.cos(math.radians(r + 90))
+        corners = []
+        for a, b in ((0, -0.5), (0, 0.5), (1, 0.5), (1, -0.5)):
+            e = ae + be * d * a + we * w * b
+            nn = an + bn * d * a + wn * w * b
+            corners.append(occ.local.en(*anchor.lonlat(e, nn)))
+        occ.add_rect(corners)
+        n += 1
+    return n
+
+
+def _mesh_faces(path):
+    """(vertices, faces) of a model, in its own frame (x south, y east, z up for osm2city's)."""
+    if path.endswith(".ac"):
+        verts, faces, cur = [], [], []
+        base = 0
+        loc = (0.0, 0.0, 0.0)
+        it = iter(_open_text(path))
+        for line in it:
+            t = line.split()
+            if not t:
+                continue
+            if t[0] == "OBJECT":
+                base, loc = len(verts), (0.0, 0.0, 0.0)
+            elif t[0] == "loc":
+                loc = tuple(float(v) for v in t[1:4])
+            elif t[0] == "numvert":
+                for _ in range(int(t[1])):
+                    v = [float(q) for q in next(it).split()[:3]]
+                    verts.append((v[0] + loc[0], v[1] + loc[1], v[2] + loc[2]))
+            elif t[0] == "refs":
+                faces.append([base + int(next(it).split()[0]) for _ in range(int(t[1]))])
+        return verts, faces
+    raw = open(path, "rb").read()
+    if path.endswith(".glb"):
+        jl = int.from_bytes(raw[12:16], "little")
+        doc = json.loads(raw[20:20 + jl])
+        bins = [raw[20 + jl + 8:]]
+    else:
+        doc = json.loads(raw)
+        bins = [open(os.path.join(os.path.dirname(path), b["uri"]), "rb").read() for b in doc.get("buffers", [])]
+    import struct
+    verts, faces = [], []
+    for mesh in doc.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            acc = doc["accessors"][prim["attributes"]["POSITION"]]
+            bv = doc["bufferViews"][acc["bufferView"]]
+            off = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+            stride = bv.get("byteStride", 12)
+            data = bins[bv.get("buffer", 0)]
+            base = len(verts)
+            for k in range(acc["count"]):
+                verts.append(struct.unpack_from("<3f", data, off + k * stride))
+            if "indices" in prim:
+                ia = doc["accessors"][prim["indices"]]
+                ib = doc["bufferViews"][ia["bufferView"]]
+                fmt = {5121: "B", 5123: "H", 5125: "I"}[ia["componentType"]]
+                size = struct.calcsize(fmt)
+                io0 = ib.get("byteOffset", 0) + ia.get("byteOffset", 0)
+                idx = [struct.unpack_from("<" + fmt, bins[ib.get("buffer", 0)], io0 + k * size)[0] for k in range(ia["count"])]
+                faces += [[base + idx[k], base + idx[k + 1], base + idx[k + 2]] for k in range(0, len(idx) - 2, 3)]
+    return verts, faces
+
+
+def _osm_mesh(occ, path, lon, lat, hdg):
+    if not os.path.isfile(path):
+        return 0
+    try:
+        verts, faces = _mesh_faces(path)
+    except Exception as e:
+        say("could not read %s (%s); its buildings are not checked for overlap" % (path, e))
+        return 0
+    anchor = Local(lon, lat)
+    c, s = math.cos(math.radians(hdg)), math.sin(math.radians(hdg))
+    pts = []
+    for x, y, _z in verts:
+        e, n = y, -x                                    # model frame: x south, y east
+        e, n = e * c + n * s, -e * s + n * c            # STG heading turns the model clockwise
+        pts.append(occ.local.en(*anchor.lonlat(e, n)))
+    if verts:
+        zs = [v[2] for v in verts]
+        if max(zs) - min(zs) > 15:
+            OSM_TALL.append((max(zs) - min(zs), lon, lat, "model " + os.path.basename(path)))
+    for f in faces:
+        xs = [pts[i][0] for i in f if i < len(pts)]; ys = [pts[i][1] for i in f if i < len(pts)]
+        if len(xs) >= 3 and (max(xs) - min(xs)) > 0.5 and (max(ys) - min(ys)) > 0.5:
+            occ.add_bbox(xs, ys)                        # roofs and floors; walls are too thin to count
+    return 1
+
+
+# ---------------------------------------------------------------- footprints
+_FIRST = re.compile(rb"\[\s*\[\s*\[\s*(-?[0-9.]+)\s*,\s*(-?[0-9.]+)")
+
+
+def _footprint_files(path, box=None):
+    """Footprint files in path; with a box, only Microsoft's map-square files (named after their quadkey)
+    that touch it, so a 15 km area doesn't read the whole 3 x 3 degrees."""
+    if os.path.isdir(path):
+        out = sorted(os.path.join(path, f) for f in os.listdir(path)
+                     if f.endswith((".csv.gz", ".geojsonl", ".geojsonl.gz", ".geojson", ".zip")))
+        if box:
+            want = quadkeys_for(box)
+            out = [f for f in out if not re.match(r"\d{9}-", os.path.basename(f)) or os.path.basename(f)[:9] in want]
+        return out
+    return [path]
+
+
+def km_box(lat, lon, km):
+    dlat = km / 111.32
+    dlon = km / (111.32 * max(0.01, math.cos(math.radians(lat))))
+    return (lon - dlon, lat - dlat, lon + dlon, lat + dlat)
+
+
+def _lines(path):
+    if path.endswith(".zip"):
+        z = zipfile.ZipFile(path)
+        name = [m for m in z.namelist() if m.endswith("json")][0]
+        return z.open(name)
+    if path.endswith(".gz"):
+        return gzip.open(path, "rb")
+    return open(path, "rb")
+
+
+def footprints(path, box):
+    """(outer ring lon/lat, Microsoft height estimate or None) inside box, from Microsoft's line-by-line
+    GeoJSON: a folder of its .csv.gz files, or one .geojsonl/.geojson/.zip file."""
+    for fp in _footprint_files(path, box):
+        yield from _footprints_one(fp, box)
+
+
+def _footprints_one(path, box):
+    w, s, e, n = box
+    f = _lines(path)
+    for line in f:
+        m = _FIRST.search(line)
+        if not m:
+            continue
+        lon, lat = float(m.group(1)), float(m.group(2))
+        if not (w - 0.01 <= lon <= e + 0.01 and s - 0.01 <= lat <= n + 0.01):
+            continue
+        line = line.strip().rstrip(b",")
+        try:
+            g = json.loads(line)
+        except ValueError:
+            continue
+        geom = g.get("geometry", g)
+        try:
+            est = float((g.get("properties") or {}).get("height", -1))
+        except (TypeError, ValueError):
+            est = -1.0
+        est = est if 2.0 <= est <= 400 else None
+        if geom.get("type") == "Polygon":
+            rings = [geom["coordinates"][0]]
+        elif geom.get("type") == "MultiPolygon":
+            rings = [p[0] for p in geom["coordinates"]]
+        else:
+            continue
+        for ring in rings:
+            ring = [(float(q[0]), float(q[1])) for q in ring]
+            if len(ring) > 1 and ring[0] == ring[-1]:
+                ring = ring[:-1]
+            if len(ring) >= 3:
+                cx = sum(p[0] for p in ring) / len(ring); cy = sum(p[1] for p in ring) / len(ring)
+                if w <= cx < e and s <= cy < n:
+                    yield ring, est
+
+
+# ---------------------------------------------------------------- terrain height (FlightGear's own)
+def find_fgelev():
+    cand = [os.environ.get("FGELEV", ""), shutil.which("fgelev") or "",
+            os.path.join(HOME, "builds/flightgear/build/utils/fgelev/fgelev")]
+    for c in cand:
+        if c and os.access(c, os.X_OK):
+            return c
+    return None
+
+
+def ground(points, fg_root, scenery):
+    """Elevation (m) of FlightGear's terrain at each (lon, lat), with fgelev as osm2city does."""
+    exe = find_fgelev()
+    if not exe:
+        raise SystemExit("fgelev not found (set FGELEV=/path/to/fgelev; it is built with FlightGear in utils/fgelev)")
+    inp = "".join("%d %.8f %.8f\n" % (i, lo, la) for i, (lo, la) in enumerate(points))
+    env = dict(os.environ, FG_ROOT=fg_root, FG_SCENERY=scenery)
+    p = subprocess.run([exe, "--expire", "1000000", "--fg-root", fg_root, "--fg-scenery", scenery],
+                       input=inp, capture_output=True, text=True, env=env)
+    out = {}
+    for line in p.stdout.splitlines():
+        m = re.match(r"\s*(\d+):\s*(-?[0-9.eE+-]+)", line)
+        if m:
+            out[int(m.group(1))] = float(m.group(2))
+    if len(out) < len(points):
+        raise SystemExit("fgelev answered %d of %d points; is the terrain for these tiles downloaded? (%s)"
+                         % (len(out), len(points), (p.stderr or "")[-300:]))
+    return [out[i] for i in range(len(points))]
+
+
+# ---------------------------------------------------------------- the build
+def tiles_around(lat, lon, ring):
+    out = []
+    for dla in range(-ring, ring + 1):
+        for dlo in range(-ring, ring + 1):
+            la, lo = math.floor(lat) + dla, math.floor(lon) + dlo
+            out.append((lo, la))
+    return out
+
+
+def build(lat, lon, ring, footprints_path, dof_path, heights_paths, fg_root, scenery, km=BUILD_KM):
+    made = {"buildings": 0, "skipped_osm": 0, "skipped_small": 0, "osm_seen": 0,
+            "height_sources": {}, "tiles": []}
+    tiles = tiles_around(lat, lon, ring)
+    centre = Local(lon, lat)
+    by_tile = {}
+    for ring_pts, est in footprints(footprints_path, km_box(lat, lon, km)):   # one pass, only the area
+        cx = sum(p[0] for p in ring_pts) / len(ring_pts); cy = sum(p[1] for p in ring_pts) / len(ring_pts)
+        e, n = centre.en(cx, cy)
+        if e * e + n * n <= (km * 1000) ** 2:
+            by_tile.setdefault((math.floor(cx), math.floor(cy)), []).append((ring_pts, est))
+    say("%d footprints within %.0f km" % (sum(len(v) for v in by_tile.values()), km))
+    for lo, la in tiles:
+        ten0, one0 = Bucket(lo + 0.5, la + 0.5).path
+        old = os.path.join(OUT, "Buildings", ten0, one0)
+        if (lo, la) not in by_tile and os.path.isdir(old):   # our files from an earlier, wider build
+            for f in os.listdir(old):
+                if f.startswith(PREFIX) or (f.endswith(".stg") and _is_ours(os.path.join(old, f))):
+                    os.remove(os.path.join(old, f))
+        if (lo, la) not in by_tile:
+            continue
+        box = (lo, la, lo + 1, la + 1)
+        b0 = Bucket(lo + 0.5, la + 0.5)
+        ten, one = b0.path
+        occ = Occupied(lo + 0.5, la + 0.5)
+        made["osm_seen"] += read_osm_buildings(occ, [(ten, one)])
+        heights = []
+        if dof_path:
+            heights += [(x, y, h, src, 2) for x, y, h, src in read_dof(dof_path, box)]
+        if os.path.exists(LIDAR_CSV):                    # roof minus ground from USGS lidar, measured per building
+            heights += [(x, y, h, src, 1) for x, y, h, src in read_heights_csv(LIDAR_CSV, box)]
+            heights += [(x, y, None, "lidar: trees", 1) for x, y in read_tree_marks(LIDAR_CSV, box)]
+        for hp in heights_paths:                         # your own file (assessor stories) comes first
+            heights += [(x, y, h, src, 0) for x, y, h, src in read_heights_csv(hp, box)]
+        hidx = {}
+        for hlon, hlat, h, src, rank in heights:
+            hidx.setdefault((int(hlon * 1000), int(hlat * 1000)), []).append((hlon, hlat, h, src, rank))
+        per_bucket = {}
+        for ring_pts, est in by_tile.get((lo, la), []):
+            en = [occ.local.en(*p) for p in ring_pts]
+            area = polygon_area(en)
+            if area < 12:
+                made["skipped_small"] += 1
+                continue
+            if occ.covers(en) >= 0.4:
+                made["skipped_osm"] += 1
+                continue
+            cx = sum(p[0] for p in ring_pts) / len(ring_pts); cy = sum(p[1] for p in ring_pts) / len(ring_pts)
+            per_bucket.setdefault(Bucket(cx, cy).index, []).append((ring_pts, area, (cx, cy), est))
+        if not per_bucket:
+            continue
+        made["tiles"].append(one)
+        outdir = os.path.join(OUT, "Buildings", ten, one)
+        os.makedirs(outdir, exist_ok=True)
+        for f in os.listdir(outdir):                    # our own files from an earlier build only
+            if f.startswith(PREFIX) or (f.endswith(".stg") and _is_ours(os.path.join(outdir, f))):
+                os.remove(os.path.join(outdir, f))
+        for idx, items in sorted(per_bucket.items()):
+            c = items[0][2]
+            bk = Bucket(*c)
+            alon, alat = bk.center
+            local = Local(alon, alat)
+            elevs = ground([it[2] for it in items], fg_root, scenery)
+            rows = []
+            for (ring_pts, area, (cx, cy), est), elev in zip(items, elevs):
+                en = [local.en(*p) for p in ring_pts]
+                r = min_rect(en)
+                if not r:
+                    continue
+                cen, long_len, short_len, bearing = r
+                seed = int(hashlib.md5(("%.6f%.6f" % (cx, cy)).encode()).hexdigest()[:8], 16)
+                h, src = None, "default (no public height)"
+                best_rank = 9
+                under_trees = False
+                for key in [(int(cx * 1000) + dx, int(cy * 1000) + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]:
+                    for hlon, hlat, hh, hs, rank in hidx.get(key, []):
+                        if point_in_poly(*local.en(hlon, hlat), en):
+                            if hh is None:
+                                under_trees = True
+                            elif rank < best_rank:
+                                h, src, best_rank = hh, hs, rank
+                if h is None and est is not None and not under_trees and plausible_estimate(est, area):
+                    h, src = est, "Microsoft height estimate (aerial imagery)"
+                if h is None and under_trees:
+                    src = "default (lidar: roof hidden by trees)"
+                if h is None:
+                    kind, facade, pitch, shape, levels = default_shape(area, short_len, seed)
+                else:
+                    kind, facade, pitch, shape, levels = shape_for_height(area, short_len, h, seed)
+                top = h if h is not None else facade + pitch
+                if top > 15:
+                    made.setdefault("tall", []).append([round(top, 1), round(cx, 5), round(cy, 5), src])
+                key = ("FAA DOF (measured)" if src.startswith("FAA DOF") else
+                       LIDAR_SOURCE if src.startswith("USGS 3DEP lidar") else src)
+                made["height_sources"][key] = made["height_sources"].get(key, 0) + 1
+                rows.append(building_row(cen, long_len, short_len, bearing, local, elev,
+                                         kind, facade, pitch, shape, levels, seed))
+            if not rows:
+                continue
+            name = "%s-%d.txt" % (PREFIX, idx)
+            with open(os.path.join(outdir, name), "w") as f:
+                f.write("# %s; heights: file, USGS lidar, FAA DOF, Microsoft estimate or default; fgfs-mga-buildings\n" % FOOTPRINT_SOURCE)
+                f.write("\n".join(rows) + "\n")
+            with open(os.path.join(outdir, "%d.stg" % idx), "w") as f:
+                f.write("# fgfs-mga-buildings: footprints OpenStreetMap doesn't have yet\n")
+                f.write("BUILDING_LIST %s OSMBuildings %.6f %.6f 0.00\n" % (name, alon, alat))
+            made["buildings"] += len(rows)
+    return made
+
+
+def _is_ours(path):
+    try:
+        return open(path).readline().startswith("# fgfs-mga-buildings")
+    except OSError:
+        return False
+
+
+# ---------------------------------------------------------------- downloads
+class Refused(Exception):
+    """The server said no (4xx other than timeout or rate limit): asking again won't help."""
+
+
+def fetch(url, dest, tries=6, check=None):
+    """Download url to dest, resuming a partial file. Stops at once when the server refuses."""
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    part = dest + ".part"
+    last = ""
+    for attempt in range(tries):
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        headers = {"User-Agent": UA}
+        if have:
+            headers["Range"] = "bytes=%d-" % have
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r, \
+                    open(part, "ab" if r.status == 206 else "wb") as f:
+                while True:
+                    chunk = r.read(1 << 20)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            if check is None or check(part):
+                os.replace(part, dest)
+                return
+            last = "the file came back damaged"
+            os.remove(part)
+        except urllib.error.HTTPError as e:
+            if e.code == 416 and (check is None or check(part)):
+                os.replace(part, dest)
+                return
+            if 400 <= e.code < 500 and e.code not in (408, 429):
+                try:
+                    os.remove(part)
+                except OSError:
+                    pass
+                raise Refused("%s refused it: HTTP %d %s" % (urllib.parse.urlsplit(url).netloc, e.code, e.reason))
+            last = "HTTP %d" % e.code
+        except Exception as e:
+            last = str(e)
+        say("%s: %s, trying again (%d of %d)" % (os.path.basename(dest), last, attempt + 1, tries))
+        time.sleep(min(20, 2 + attempt * 3))
+    raise Refused("gave up on %s after %d tries (%s)" % (url, tries, last))
+
+
+_UNREACHABLE = {}      # host -> reason, for this run: once a host can't be reached we don't wait on it again
+
+
+def fresh(url, dest, what, check=None, tries=2):
+    """Keep dest a live copy of url. Every run asks the server whether it changed (ETag/Last-Modified) and
+    downloads only when it did. Returns "new", "current" or "offline" (the saved copy, and says so).
+    Raises Refused only when there is no saved copy to fall back on."""
+    meta_p = dest + ".meta.json"
+    try:
+        meta = json.load(open(meta_p)) if os.path.exists(dest) and os.path.exists(meta_p) else {}
+    except (OSError, ValueError):
+        meta = {}
+    host = urllib.parse.urlsplit(url).netloc
+    last = _UNREACHABLE.get(host, "")
+    for attempt in range(0 if last else tries):
+        headers = {"User-Agent": UA}
+        if os.path.exists(dest) and meta.get("url") == url:
+            if meta.get("etag"):
+                headers["If-None-Match"] = meta["etag"]
+            if meta.get("last_modified"):
+                headers["If-Modified-Since"] = meta["last_modified"]
+        try:
+            os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r, \
+                    open(dest + ".part", "wb") as f:
+                shutil.copyfileobj(r, f, 1 << 20)
+                got = {"etag": r.headers.get("ETag"), "last_modified": r.headers.get("Last-Modified")}
+            if check is not None and not check(dest + ".part"):
+                last = "the file came back damaged"
+                os.remove(dest + ".part")
+                continue
+            os.replace(dest + ".part", dest)
+            json.dump(dict(got, url=url, checked=time.strftime("%Y-%m-%d %H:%M")), open(meta_p, "w"))
+            return "new"
+        except urllib.error.HTTPError as e:
+            if e.code == 304:
+                meta["checked"] = time.strftime("%Y-%m-%d %H:%M")
+                json.dump(meta, open(meta_p, "w"))
+                return "current"
+            last = "%s refused it: HTTP %d %s" % (host, e.code, e.reason)
+            if 400 <= e.code < 500 and e.code not in (408, 429):
+                break
+        except (urllib.error.URLError, OSError) as e:
+            last = "can't reach %s (%s)" % (host, getattr(e, "reason", e))
+            if isinstance(e, urllib.error.URLError) and not isinstance(getattr(e, "reason", None), TimeoutError):
+                _UNREACHABLE[host] = last
+                break
+        if attempt + 1 < tries:
+            time.sleep(2)
+    try:
+        os.remove(dest + ".part")
+    except OSError:
+        pass
+    if os.path.exists(dest):
+        say("%s: couldn't check for a newer copy (%s); using the saved copy from %s"
+            % (what, last, time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(dest)))))
+        return "offline"
+    raise Refused(last or "can't reach %s" % host)
+
+
+def _gz_ok(path):
+    try:
+        with gzip.open(path, "rb") as f:
+            while f.read(1 << 20):
+                pass
+        return True
+    except (OSError, EOFError):
+        return False
+
+
+def quadkey(lon, lat, z=9):
+    lat = max(-85.05112878, min(85.05112878, lat))
+    n = 1 << z
+    x = int((lon + 180) / 360 * n)
+    y = int((1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n)
+    x, y = min(n - 1, max(0, x)), min(n - 1, max(0, y))
+    q = ""
+    for i in range(z, 0, -1):
+        m = 1 << (i - 1)
+        q += str((1 if x & m else 0) + (2 if y & m else 0))
+    return q
+
+
+def quadkeys_for(box, z=9):
+    w, s, e, n = box
+    out, steps = set(), 24
+    for i in range(steps + 1):
+        for j in range(steps + 1):
+            out.add(quadkey(w + (e - w) * i / steps, s + (n - s) * j / steps, z))
+    return out
+
+
+def dof_cut(zpath, dest, box, area):
+    """The FAA's zip holds one file for all states (DOF.DAT) or a file per state (13-GA.Dat ...), maybe in
+    a folder. Keep the records inside box, in the same fixed columns, so the build reads a small file."""
+    w, s_, e, n = box
+    kept = []
+    with zipfile.ZipFile(zpath) as z:
+        names = [m for m in z.namelist() if m.lower().endswith(".dat")]
+        for name in names:
+            with z.open(name) as f:
+                for raw in f:
+                    line = raw.decode("latin-1").rstrip("\r\n")
+                    if len(line) < 88 or not line[35:37].strip().isdigit():
+                        continue
+                    try:
+                        la = int(line[35:37]) + int(line[38:40]) / 60 + float(line[41:46]) / 3600
+                        lo = -(int(line[48:51]) + int(line[52:54]) / 60 + float(line[55:60]) / 3600) if line[60] == "W" else \
+                            int(line[48:51]) + int(line[52:54]) / 60 + float(line[55:60]) / 3600
+                    except ValueError:
+                        continue
+                    if w <= lo <= e and s_ <= la <= n:
+                        kept.append(line)
+        if not names:
+            raise OSError("no .Dat file in the FAA zip (%s)" % ", ".join(z.namelist()[:5]))
+    with open(dest + ".part", "w", encoding="latin-1") as f:
+        f.write("# area " + area + "\n" + "\n".join(kept) + ("\n" if kept else ""))
+    os.replace(dest + ".part", dest)
+    return len(kept)
+
+
+def cmd_fetch(lat, lon, ring, km=BUILD_KM):
+    """Footprint files for the map squares within km of the point, and the FAA obstacle file. Fails clearly."""
+    box = km_box(lat, lon, km)
+    want = quadkeys_for(box)
+    fpdir = os.path.join(CACHE, "footprints")
+    links = os.path.join(CACHE, "dataset-links.csv")
+    errs = []
+    ok_index = lambda p: open(p, errors="replace").readline().lower().startswith("location")
+    for url in FOOTPRINT_INDEXES:                      # live: newest release first, every run
+        try:
+            state = fresh(url, links, "Microsoft's footprint index", check=ok_index)
+            if state != "offline":
+                break
+        except Refused as e:
+            errs.append(str(e))
+    if not os.path.exists(links):
+        say("could not get Microsoft's footprint index: " + "; ".join(errs))
+        return 3
+    rows = []
+    for line in open(links, errors="replace"):
+        p = line.strip().split(",")
+        # Location names have no spaces ("UnitedStates"); a quadkey can lose its leading zero in the csv
+        if len(p) >= 3 and p[0].replace(" ", "").lower() == FOOTPRINT_LOCATION.lower() and p[1].strip().zfill(9) in want:
+            rows.append((p[1].strip().zfill(9), p[2].strip()))
+    if not rows:
+        say("Microsoft's index has no %s footprints for these map squares (%s)" % (FOOTPRINT_LOCATION, ", ".join(sorted(want))))
+        return 3
+    failed = 0
+    for qk, url in sorted(set(rows)):
+        dest = os.path.join(fpdir, "%s-%s" % (qk, os.path.basename(urllib.parse.urlsplit(url).path)))
+        try:
+            if fresh(url, dest, "footprints for map square %s" % qk, check=_gz_ok) == "new":
+                say("downloaded new footprints for map square %s" % qk)
+        except Refused as e:
+            say("footprints for %s not downloaded: %s" % (qk, e))
+            failed += 1
+    for f in os.listdir(fpdir) if os.path.isdir(fpdir) else []:   # an older release's file for the same square
+        if f.endswith(".csv.gz") and f not in {"%s-%s" % (qk, os.path.basename(urllib.parse.urlsplit(u).path)) for qk, u in rows} \
+                and f[:9] in {qk for qk, _ in rows}:
+            os.remove(os.path.join(fpdir, f))
+            try:
+                os.remove(os.path.join(fpdir, f + ".meta.json"))
+            except OSError:
+                pass
+    dz = os.path.join(CACHE, "DAILY_DOF_DAT.ZIP")
+    state_file = os.path.join(CACHE, DOF_STATE)
+    area = "%.3f %.3f %.1f" % (lat, lon, km)
+    try:
+        st = fresh(DOF_URL, dz, "FAA Digital Obstacle File", check=zipfile.is_zipfile)
+        if st == "new":
+            say("FAA obstacle file updated (public domain)")
+        same = os.path.exists(state_file) and open(state_file, encoding="latin-1").readline().strip() == "# area " + area
+        if st == "new" or not same:
+            dof_cut(dz, state_file, km_box(lat, lon, km + 2), area)
+        lines = [l for l in open(state_file, encoding="latin-1") if not l.startswith("#")]
+        bldg = len(read_dof(state_file, km_box(lat, lon, km + 2)))
+        say("FAA obstacle file%s: %d obstacles near the start, %d of them buildings (the rest are towers and the like)"
+            % ("" if st == "new" or not same else " unchanged", len(lines), bldg))
+    except (Refused, zipfile.BadZipFile, OSError) as e:
+        say("FAA obstacle file not downloaded (%s); no FAA heights this time" % e)
+    if failed == len(set(rows)):
+        say("no footprint file downloaded")
+        return 3
+    return 0
+
+
+# ---------------------------------------------------------------- lidar heights (USGS 3DEP)
+# USGS 3DEP lidar point clouds, re-tiled by USGS/Hobu as Entwine Point Tiles in the AWS Open Data bucket
+# usgs-lidar-public (US public domain). We read only the tiles over the footprints near the start, down to
+# depth 8 of the octree (about one point per 1.5 m^2, plenty for a roof), and keep them in the cache.
+LIDAR_VENV = os.environ.get("FGFS_MGA_LIDAR_VENV", os.path.join(HOME, ".local", "share", "fgfs-mga", "lidar-venv"))
+LIDAR_PKGS = ["laspy==2.7.0", "lazrs==0.8.2"]      # the LAS/LAZ reader and its decompressor, from PyPI
+LIDAR_BUCKET = os.environ.get("FGFS_MGA_LIDAR_BUCKET", "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/")
+LIDAR_INDEX = os.environ.get("FGFS_MGA_LIDAR_INDEX",
+                             "https://raw.githubusercontent.com/hobuinc/usgs-lidar/master/boundaries/resources.geojson")
+LIDAR_KM = float(os.environ.get("FGFS_MGA_LIDAR_KM", "6"))
+LIDAR_DEPTH = int(os.environ.get("FGFS_MGA_LIDAR_DEPTH", "8"))
+LIDAR_CSV = os.path.join(CACHE, "lidar-heights.csv")
+LIDAR_SOURCE = "USGS 3DEP lidar (measured)"
+LIDAR_MARK = "fgfs-mga-lidar.txt"                # our note in the reader's folder; remove-lidar needs it
+NOT_ROOF = (2, 3, 4, 5, 7, 9, 18)                # ground, vegetation, noise, water, high noise
+
+
+def _venv_py():
+    return os.path.join(LIDAR_VENV, "bin", "python")
+
+
+def _venv_ok():
+    py = _venv_py()
+    return os.path.exists(py) and subprocess.run([py, "-I", "-c", "import laspy, lazrs"],
+                                                 capture_output=True).returncode == 0
+
+
+def cmd_install_lidar():
+    if _venv_ok():
+        say("lidar reader already installed in %s" % LIDAR_VENV)
+        return 0
+    existed = os.path.exists(LIDAR_VENV)
+    say("installing the lidar reader (%s, from PyPI) into %s" % (" ".join(LIDAR_PKGS), LIDAR_VENV))
+    os.makedirs(os.path.dirname(LIDAR_VENV), exist_ok=True)
+    r = subprocess.run([sys.executable, "-m", "venv", LIDAR_VENV])
+    if r.returncode or not os.path.exists(_venv_py()):
+        say("python3 -m venv doesn't work on this computer (Debian and Ubuntu put it in the python3-venv "
+            "package); nothing installed, buildings keep the FAA and Microsoft heights")
+        if not existed:
+            shutil.rmtree(LIDAR_VENV, ignore_errors=True)
+        return 5
+    with open(os.path.join(LIDAR_VENV, LIDAR_MARK), "w") as f:
+        f.write("Lidar reader for fgfs-mga-buildings (%s), installed %s from PyPI.\n"
+                "Remove: fgfs-mga-buildings remove-lidar   (or delete this folder)\n"
+                % (" ".join(LIDAR_PKGS), time.strftime("%Y-%m-%d %H:%M")))
+    r = subprocess.run([_venv_py(), "-m", "pip", "install", "--disable-pip-version-check", "--no-input",
+                        "--only-binary=:all:"] + LIDAR_PKGS)
+    if r.returncode or not _venv_ok():
+        say("pip couldn't install the lidar reader (see above); buildings keep the FAA and Microsoft heights")
+        return 5
+    say("lidar reader installed in %s (remove it with: fgfs-mga-buildings remove-lidar)" % LIDAR_VENV)
+    return 0
+
+
+def cmd_remove_lidar():
+    if not os.path.exists(LIDAR_VENV):
+        say("no lidar reader installed in %s" % LIDAR_VENV)
+        return 0
+    if not os.path.exists(os.path.join(LIDAR_VENV, LIDAR_MARK)):
+        say("%s wasn't made by fgfs-mga-buildings (no %s), so I'm leaving it" % (LIDAR_VENV, LIDAR_MARK))
+        return 1
+    shutil.rmtree(LIDAR_VENV)
+    say("removed the lidar reader (%s); the downloaded lidar tiles stay in %s" % (LIDAR_VENV, os.path.join(CACHE, "lidar")))
+    return 0
+
+
+def merc(lon, lat):
+    return EQURAD * math.radians(lon), EQURAD * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+
+
+def _in_poly_np(np, px, py, poly):
+    inside = np.zeros(px.shape, dtype=bool)
+    for i in range(len(poly)):
+        x1, y1 = poly[i]; x2, y2 = poly[i - 1]
+        if y1 == y2:
+            continue
+        inside ^= ((y1 > py) != (y2 > py)) & (px < (x2 - x1) * (py - y1) / (y2 - y1) + x1)
+    return inside
+
+
+def _json_cached(url, dest, days):
+    if not (os.path.exists(dest) and time.time() - os.path.getmtime(dest) < days * 86400):
+        fetch(url, dest, tries=3, check=lambda p: _json_ok(p))
+    return json.load(open(dest))
+
+
+def _json_ok(path):
+    try:
+        json.load(open(path))
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def lidar_project(lon, lat):
+    """Newest USGS lidar project whose outline holds the point: (name, ept.json url) or None."""
+    dest = os.path.join(CACHE, "lidar", "resources.geojson")
+    fresh(LIDAR_INDEX, dest, "the USGS lidar index", check=_json_ok)
+    idx = json.load(open(dest))
+    best = None
+    for f in idx.get("features", []):
+        g = f.get("geometry") or {}
+        polys = g.get("coordinates", []) if g.get("type") == "MultiPolygon" else [g.get("coordinates", [])]
+        if not any(p and point_in_poly(lon, lat, [tuple(q[:2]) for q in p[0]]) for p in polys):
+            continue
+        name = f["properties"]["name"]
+        years = [int(y) for y in re.findall(r"(?<!\d)(19\d\d|20\d\d)(?!\d)", name)]
+        key = (max(years) if years else 0, name)
+        if best is None or key > best[0]:
+            best = (key, name, f["properties"].get("url") or LIDAR_BUCKET + name + "/ept.json")
+    return (best[1], best[2]) if best else None
+
+
+def cmd_lidar(lat, lon, km, if_needed):
+    try:
+        import numpy as np
+        import laspy
+    except ImportError:
+        if sys.prefix == sys.base_prefix and os.path.exists(_venv_py()) and not os.environ.get("FGFS_MGA_LIDAR_EXEC"):
+            os.environ["FGFS_MGA_LIDAR_EXEC"] = "1"
+            os.execv(_venv_py(), [_venv_py(), "-I", os.path.abspath(__file__)] + sys.argv[1:])
+        say("lidar reader not installed (fgfs-mga-buildings install-lidar); no lidar heights this time")
+        return 4
+    fpdir = os.path.join(CACHE, "footprints")
+    files = _footprint_files(fpdir) if os.path.exists(fpdir) else []
+    if not files:
+        say("no footprints yet; run: fgfs-mga-buildings fetch LAT LON")
+        return 1
+    proj = lidar_project(lon, lat)
+    if not proj:
+        say("no USGS lidar covers %.3f %.3f; no lidar heights" % (lat, lon))
+        return 3
+    name, ept_url = proj
+    base = ept_url.rsplit("/", 1)[0] + "/"
+    proot = os.path.join(CACHE, "lidar", name)
+    fresh(ept_url, os.path.join(proot, "ept.json"), "lidar %s" % name, check=_json_ok)
+    raw = open(os.path.join(proot, "ept.json"), "rb").read()
+    ept = json.loads(raw)
+    version = hashlib.sha1(raw).hexdigest()[:10]       # tiles are kept per version of the survey
+    pdir = os.path.join(proot, "v-" + version)
+    if str((ept.get("srs") or {}).get("horizontal")) != "3857":
+        say("lidar %s isn't in web mercator; skipping it" % name)
+        return 3
+    stamp = "# around %.3f %.3f %.1f km depth %d %s v-%s single-return roofs, tree marks" % (lat, lon, km, LIDAR_DEPTH, name, version)
+    if if_needed and os.path.exists(LIDAR_CSV):
+        with open(LIDAR_CSV) as f:
+            first = f.readline().strip()
+        if first == stamp and all(os.path.getmtime(LIDAR_CSV) > os.path.getmtime(p) for p in files):
+            say("lidar heights around %.2f %.2f already measured from the current survey; nothing to do" % (lat, lon))
+            return 0
+    bx0, by0, _, bx1 = ept["bounds"][:4]
+    width = bx1 - bx0
+    # footprints near the start, in mercator
+    dlat = km / 111.32; dlon = km / (111.32 * math.cos(math.radians(lat)))
+    box = (lon - dlon, lat - dlat, lon + dlon, lat + dlat)
+    local = Local(lon, lat)
+    fps = []
+    for ring, _est in footprints(fpdir, box):
+        cx = sum(p[0] for p in ring) / len(ring); cy = sum(p[1] for p in ring) / len(ring)
+        e, n = local.en(cx, cy)
+        if e * e + n * n <= (km * 1000) ** 2:
+            fps.append((ring, (cx, cy), [merc(*p) for p in ring]))
+    if not fps:
+        say("no footprints within %.0f km; no lidar heights" % km)
+        return 3
+    D = LIDAR_DEPTH
+    cells = 2 ** D
+    pad = 10.0 / math.cos(math.radians(lat))            # 10 m of ground around each footprint, in mercator units
+    def cell(x, y):
+        return int((x - bx0) / width * cells), int((y - by0) / width * cells)
+    want = set()
+    for _r, _c, m in fps:
+        xs = [p[0] for p in m]; ys = [p[1] for p in m]
+        c0 = cell(min(xs) - pad, min(ys) - pad); c1 = cell(max(xs) + pad, max(ys) + pad)
+        for i in range(c0[0], c1[0] + 1):
+            for j in range(c0[1], c1[1] + 1):
+                want.add((i, j))
+    # the octree index: depths 0-6 in the root file, deeper ones in one file per depth-6 node
+    fresh(base + "ept-hierarchy/0-0-0-0.json", os.path.join(pdir, "hierarchy", "0-0-0-0.json"), "lidar index", check=_json_ok)
+    hier = dict(json.load(open(os.path.join(pdir, "hierarchy", "0-0-0-0.json"))))
+    cols = {}
+    for k in list(hier):
+        d, x, y, z = map(int, k.split("-"))
+        cols.setdefault((d, x, y), []).append(k)
+    for (i, j) in {(i >> (D - 6), j >> (D - 6)) for i, j in want} if D > 6 else []:
+        for k in cols.get((6, i, j), []):
+            if hier.get(k) == -1:
+                sub = _json_cached(base + "ept-hierarchy/%s.json" % k, os.path.join(pdir, "hierarchy", k + ".json"), 365)
+                for kk, v in sub.items():
+                    hier[kk] = v
+                    d, x, y, z = map(int, kk.split("-"))
+                    if kk != k:
+                        cols.setdefault((d, x, y), []).append(kk)
+    nodes = set()
+    for i, j in want:
+        for d in range(0, D + 1):
+            for k in cols.get((d, i >> (D - d), j >> (D - d)), []):
+                if hier.get(k, 0) > 0:
+                    nodes.add(k)
+    have = [k for k in nodes if os.path.exists(os.path.join(pdir, "data", k + ".laz"))]
+    say("lidar %s: %d tiles for %d footprints within %.1f km (%d already here)" % (name, len(nodes), len(fps), km, len(have)))
+    from concurrent.futures import ThreadPoolExecutor
+    failed = []
+    def get(k):
+        dest = os.path.join(pdir, "data", k + ".laz")
+        if not os.path.exists(dest):
+            fetch(base + "ept-data/%s.laz" % k, dest, tries=3)
+    with ThreadPoolExecutor(8) as ex:
+        futs = {ex.submit(get, k): k for k in sorted(nodes) if k not in have}
+        for i, fu in enumerate(futs):
+            try:
+                fu.result()
+            except Exception as e:
+                failed.append(futs[fu])
+                if isinstance(e, Refused) and len(failed) == 1:
+                    say(str(e))
+                if len(failed) > 20 and len(failed) > len(futs) // 2:
+                    say("lidar download keeps failing; stopping it, no lidar heights this time")
+                    for f2 in futs:
+                        f2.cancel()
+                    return 3
+            if i and i % 200 == 0:
+                say("lidar: %d of %d tiles" % (i, len(futs)))
+    # points, filed by depth-D cell
+    per = {}
+    for k in sorted(nodes):
+        p = os.path.join(pdir, "data", k + ".laz")
+        if not os.path.exists(p):
+            continue
+        try:
+            las = laspy.read(p)
+        except Exception:
+            os.remove(p)
+            failed.append(k)
+            continue
+        x = np.asarray(las.x); y = np.asarray(las.y); z = np.asarray(las.z); c = np.asarray(las.classification)
+        nr = np.asarray(las.number_of_returns)
+        ci = ((x - bx0) / width * cells).astype(np.int64); cj = ((y - by0) / width * cells).astype(np.int64)
+        code = ci * (cells + 1) + cj
+        for (i, j) in {(int(a), int(b)) for a, b in zip(*np.unique(np.stack([ci, cj]), axis=1))} & want:
+            m = code == i * (cells + 1) + j
+            per.setdefault((i, j), []).append((x[m], y[m], z[m], c[m], nr[m]))
+    for key, parts in per.items():
+        per[key] = tuple(np.concatenate([p[n] for p in parts]) for n in range(5))
+    out, low, few, trees = [], 0, 0, 0
+    for ring, (cx, cy), m in fps:
+        xs = [p[0] for p in m]; ys = [p[1] for p in m]
+        c0 = cell(min(xs) - pad, min(ys) - pad); c1 = cell(max(xs) + pad, max(ys) + pad)
+        parts = [per[(i, j)] for i in range(c0[0], c1[0] + 1) for j in range(c0[1], c1[1] + 1) if (i, j) in per]
+        if not parts:
+            few += 1
+            continue
+        X, Y, Z, C, NR = (np.concatenate([p[n] for p in parts]) for n in range(5))
+        near = (X >= min(xs) - pad) & (X <= max(xs) + pad) & (Y >= min(ys) - pad) & (Y <= max(ys) + pad)
+        X, Y, Z, C, NR = X[near], Y[near], Z[near], C[near], NR[near]
+        ins = _in_poly_np(np, X, Y, m)
+        # A roof sends the pulse back once; a tree top over the house splits it into several returns.
+        # Board, Dec 23: taking every point not marked ground or tree made pine tops into 6 to 8 storey towers.
+        roof = ins & ~np.isin(C, NOT_ROOF) & (NR <= 1)
+        gnd = (C == 2) & ~ins
+        above = ins & ~np.isin(C, (2, 7, 9, 18))       # something stands there (roof or tree), not open ground
+        if above.sum() >= 6 and roof.sum() < max(6, 0.2 * ins.sum()):
+            trees += 1                                  # roof hidden by trees, or not a solid roof
+            if point_in_poly(*merc(cx, cy), m):         # noted, so the build won't take an image-based height either
+                out.append("%.7f,%.7f,trees,USGS 3DEP lidar %s: roof hidden by trees" % (cx, cy, name))
+            continue
+        if roof.sum() < 6:
+            few += 1
+            continue
+        g = float(np.median(Z[gnd])) if gnd.sum() >= 3 else (float(np.median(Z[ins & (C == 2)])) if (ins & (C == 2)).sum() >= 3 else None)
+        if g is None:
+            few += 1
+            continue
+        h = float(np.percentile(Z[roof], 90)) - g
+        if not (2.0 <= h <= 400):
+            low += 1                                    # not standing in 2017 lidar, or not a building
+            continue
+        mx, my = merc(cx, cy)
+        if not point_in_poly(mx, my, m):                # an L-shaped house: use its roof point nearest the middle
+            rx, ry = X[roof], Y[roof]
+            k = int(np.argmin((rx - mx) ** 2 + (ry - my) ** 2))
+            cx = math.degrees(rx[k] / EQURAD)
+            cy = math.degrees(2 * math.atan(math.exp(ry[k] / EQURAD)) - math.pi / 2)
+        out.append("%.7f,%.7f,%.1f,USGS 3DEP lidar %s" % (cx, cy, h, name))
+    os.makedirs(CACHE, exist_ok=True)
+    with open(LIDAR_CSV + ".part", "w") as f:
+        f.write(stamp + "\nlon,lat,height_m,source\n" + "\n".join(out) + ("\n" if out else ""))
+    os.replace(LIDAR_CSV + ".part", LIDAR_CSV)
+    for d in os.listdir(proot):                         # tiles of an older version of this survey
+        if d.startswith("v-") and d != "v-" + version and not failed:
+            shutil.rmtree(os.path.join(proot, d), ignore_errors=True)
+    say("lidar heights for %d of %d footprints (%d not standing in the lidar, %d roofs hidden by trees, %d without enough points%s)"
+        % (len(out) - sum(1 for o in out if ",trees," in o), len(fps), low, trees, few, ", %d tiles missing" % len(failed) if failed else ""))
+    return 0
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+        print(__doc__)
+        return 0 if len(argv) >= 2 else 2
+    if argv[1] == "fetch":
+        a = argv[2:]
+        km = BUILD_KM
+        if "--km" in a:
+            i = a.index("--km")
+            try:
+                km = float(a[i + 1])
+            except (IndexError, ValueError):
+                km = -1
+            a = a[:i] + a[i + 2:]
+        try:
+            lat, lon = float(a[0]), float(a[1])
+            ring = int(a[2]) if len(a) > 2 else 1
+        except (IndexError, ValueError):
+            print("usage: fgfs-mga-buildings fetch LAT LON [RING] [--km KM]")
+            return 2
+        if not (-90 < lat < 90 and -180 <= lon <= 180 and 0 <= ring <= 3 and 0.5 <= km <= 60):
+            print("LAT -90..90, LON -180..180, RING 0..3, KM 0.5..60")
+            return 2
+        return cmd_fetch(lat, lon, ring, km)
+    if argv[1] == "install-lidar":
+        return cmd_install_lidar()
+    if argv[1] == "remove-lidar":
+        return cmd_remove_lidar()
+    if argv[1] == "lidar":
+        pos = [a for a in argv[2:] if a != "--if-needed"]
+        try:
+            lat, lon = float(pos[0]), float(pos[1])
+            km = float(pos[2]) if len(pos) > 2 else LIDAR_KM
+        except (IndexError, ValueError):
+            print("usage: fgfs-mga-buildings lidar LAT LON [KM] [--if-needed]")
+            return 2
+        if not (-90 < lat < 90 and -180 <= lon <= 180 and 0.5 <= km <= 30):
+            print("LAT -90..90, LON -180..180, KM 0.5..30")
+            return 2
+        return cmd_lidar(lat, lon, km, "--if-needed" in argv)
+    if argv[1] == "status":
+        p = os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json")
+        print(open(p).read() if os.path.exists(p) else "nothing built yet")
+        return 0
+    if argv[1] != "build":
+        print(__doc__)
+        return 2
+    args = argv[2:]
+    opts = {"--footprints": os.path.join(CACHE, "footprints"), "--dof": os.path.join(CACHE, DOF_STATE), "--km": str(BUILD_KM),
+            "--fg-root": os.environ.get("FG_ROOT", os.path.join(FG_HOME, "fgdata_2024_1")),
+            "--fg-scenery": os.environ.get("FG_SCENERY", TERRASYNC)}
+    heights, pos = [], []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in opts and i + 1 < len(args):
+            opts[a] = args[i + 1]; i += 2
+        elif a == "--heights" and i + 1 < len(args):
+            heights.append(args[i + 1]); i += 2
+        else:
+            pos.append(a); i += 1
+    if len(pos) < 2:
+        print(__doc__)
+        return 2
+    if_needed = "--if-needed" in pos
+    pos = [a for a in pos if a != "--if-needed"]
+    lat, lon = float(pos[0]), float(pos[1])
+    ring = int(pos[2]) if len(pos) > 2 else 1
+    try:
+        km = float(opts["--km"])
+    except ValueError:
+        km = -1
+    if not (-90 < lat < 90 and -180 <= lon <= 180 and 0 <= ring <= 3 and 0.5 <= km <= 60):
+        print("LAT -90..90, LON -180..180, RING 0..3, KM 0.5..60")
+        return 2
+    stamp = os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json")
+    if if_needed and os.path.exists(stamp):
+        try:
+            old = json.load(open(stamp))
+            same = old.get("around") == [round(lat, 2), round(lon, 2), ring, km]
+            inputs = (_footprint_files(opts["--footprints"], km_box(lat, lon, km)) + ([opts["--dof"]] if os.path.exists(opts["--dof"]) else [])
+                      + ([LIDAR_CSV] if os.path.exists(LIDAR_CSV) else []) + heights)
+            newer = all(os.path.getmtime(stamp) > os.path.getmtime(p) for p in inputs)
+            if same and newer:
+                say("buildings around %.2f %.2f already built (%d); nothing to do" % (lat, lon, old.get("buildings", 0)))
+                return 0
+        except (OSError, ValueError):
+            pass
+    if not os.path.exists(opts["--footprints"]) or not _footprint_files(opts["--footprints"]):
+        say("no footprints yet; run: fgfs-mga-buildings fetch LAT LON")
+        return 1
+    dof = opts["--dof"] if os.path.exists(opts["--dof"]) else None
+    if not dof:
+        say("no FAA obstacle file; buildings get default heights")
+    say("building footprints within %.0f km of %.4f %.4f" % (km, lat, lon))
+    made = build(lat, lon, ring, opts["--footprints"], dof, heights, opts["--fg-root"], opts["--fg-scenery"], km)
+    made["built"] = time.strftime("%Y-%m-%d %H:%M")
+    made["around"] = [round(lat, 2), round(lon, 2), ring, km]
+    made["sources"] = {"footprints": FOOTPRINT_SOURCE + " " + ", ".join(os.path.basename(f) for f in _footprint_files(opts["--footprints"])),
+                       "heights": "FAA Digital Obstacle File (US public domain) " + DOF_URL if dof else "none",
+                       "lidar": "USGS 3DEP lidar (US public domain) via " + LIDAR_BUCKET if os.path.exists(LIDAR_CSV) else "none",
+                       "heights_files": heights, "ground": "FlightGear terrain via fgelev"}
+    os.makedirs(os.path.join(OUT, "Buildings"), exist_ok=True)
+    with open(os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json"), "w") as f:
+        json.dump(made, f, indent=1)
+    say("added %d buildings in %s; left out %d that OpenStreetMap already has (%d OSM buildings seen), %d too small"
+        % (made["buildings"], ", ".join(made["tiles"]) or "no tile", made["skipped_osm"], made["osm_seen"], made["skipped_small"]))
+    say("heights: " + ", ".join("%s %d" % kv for kv in sorted(made["height_sources"].items())))
+    tall = sorted(made.get("tall", []), reverse=True)
+    say("ours over 15 m: %d%s" % (len(tall), "; tallest " + "; ".join("%.0f m at %.4f %.4f (%s)" % (t[0], t[2], t[1], t[3]) for t in tall[:3]) if tall else ""))
+    c = Local(lon, lat)
+    near = sorted([t for t in OSM_TALL if sum(v * v for v in c.en(t[1], t[2])) <= (km * 1000) ** 2], reverse=True)
+    made["osm_tall"] = [[round(t[0], 1), round(t[1], 5), round(t[2], 5), t[3]] for t in near[:20]]
+    say("OpenStreetMap's own buildings over 15 m within %.0f km: %d%s" % (km, len(near), "; tallest " + "; ".join(
+        "%.0f m at %.4f %.4f (%s)" % (t[0], t[2], t[1], t[3]) for t in near[:3]) if near else ""))
+    with open(os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json"), "w") as f:
+        json.dump(made, f, indent=1)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

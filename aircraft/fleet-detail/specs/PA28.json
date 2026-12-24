@@ -8,35 +8,312 @@
       "out": "PA28-exterior",
       "base_normal": "Models/Effects/normalmap.png",
       "preview_base": "Models/PA28-WarriorII.png",
-      "exhaust": [ {"at": [-2.15, -0.50, -0.12], "spread0": 0.05, "spread": 0.15, "length": 1.7, "strength": 1.0} ],
-      "oil": [ {"at": [-2.10, -0.50, 0.04], "length": 2.6, "strength": 0.75} ],
-      "wheels": [ {"at": [-2.58, -1.05, 0.0], "strength": 0.45, "length": 2.2},
-                  {"at": [-0.75, -1.00, 1.50], "strength": 0.45, "length": 1.6},
-                  {"at": [-0.75, -1.00, -1.50], "strength": 0.45, "length": 1.6} ],
+      "exhaust": [
+        {
+          "at": [
+            -2.15,
+            -0.5,
+            -0.12
+          ],
+          "spread0": 0.05,
+          "spread": 0.15,
+          "length": 1.7,
+          "strength": 1.0
+        }
+      ],
+      "oil": [
+        {
+          "at": [
+            -2.1,
+            -0.5,
+            0.04
+          ],
+          "length": 2.6,
+          "strength": 0.75
+        }
+      ],
+      "wheels": [
+        {
+          "at": [
+            -2.58,
+            -1.05,
+            0.0
+          ],
+          "strength": 0.45,
+          "length": 2.2
+        },
+        {
+          "at": [
+            -0.75,
+            -1.0,
+            1.5
+          ],
+          "strength": 0.45,
+          "length": 1.6
+        },
+        {
+          "at": [
+            -0.75,
+            -1.0,
+            -1.5
+          ],
+          "strength": 0.45,
+          "length": 1.6
+        }
+      ],
       "grimy_objects": [
-        {"objects": ["gear.F.low", "gear.F.high", "gear.F.oleo", "gear.F.scissor1", "gear.F.scissor2",
-                     "gear.low.L", "gear.low.R", "gear.high.L", "gear.high.R",
-                     "gear.low.scissor.L", "gear.low.scissor.R", "gear.high.scissor.L", "gear.high.scissor.R"], "strength": 0.5},
-        {"objects": ["gear.fairing.L", "gear.fairing.R"], "strength": 0.55, "below": -0.75, "above": -0.45},
-        {"objects": ["WheelN", "WheelL", "WheelR"], "strength": 0.35}
+        {
+          "objects": [
+            "gear.F.low",
+            "gear.F.high",
+            "gear.F.oleo",
+            "gear.F.scissor1",
+            "gear.F.scissor2",
+            "gear.low.L",
+            "gear.low.R",
+            "gear.high.L",
+            "gear.high.R",
+            "gear.low.scissor.L",
+            "gear.low.scissor.R",
+            "gear.high.scissor.L",
+            "gear.high.scissor.R"
+          ],
+          "strength": 0.5
+        },
+        {
+          "objects": [
+            "gear.fairing.L",
+            "gear.fairing.R"
+          ],
+          "strength": 0.55,
+          "below": -0.75,
+          "above": -0.45
+        },
+        {
+          "objects": [
+            "WheelN",
+            "WheelL",
+            "WheelR"
+          ],
+          "strength": 0.35
+        }
       ],
       "scuffs": [
-        {"name": "wing walk, right wing root", "box": [[-1.60, -0.35], [-0.40, 0.30], [-1.15, -0.50]], "top_only": true, "grime": 0.40, "chips": 0.35, "scratches": 0.85},
-        {"name": "step, right wing trailing edge", "box": [[-0.25, 0.30], [-0.85, -0.35], [-0.80, -0.45]], "grime": 0.55, "chips": 0.45, "scratches": 1.0},
-        {"name": "door handle and aft door edge", "box": [[-0.98, -0.68], [-0.05, 0.40], [-0.70, -0.40]], "grime": 0.30, "chips": 0.10, "scratches": 0.9},
-        {"name": "cowl latches and oil door", "box": [[-2.80, -2.15], [-0.05, 0.40], [-0.40, 0.40]], "grime": 0.15, "chips": 0.12, "scratches": 0.7},
-        {"name": "baggage door", "box": [[-0.22, 0.48], [-0.40, 0.14], [-0.62, -0.42]], "grime": 0.20, "chips": 0.05, "scratches": 0.6}
+        {
+          "name": "wing walk, right wing root",
+          "box": [
+            [
+              -1.6,
+              -0.35
+            ],
+            [
+              -0.4,
+              0.3
+            ],
+            [
+              -1.15,
+              -0.5
+            ]
+          ],
+          "top_only": true,
+          "grime": 0.4,
+          "chips": 0.35,
+          "scratches": 0.85
+        },
+        {
+          "name": "step, right wing trailing edge",
+          "box": [
+            [
+              -0.25,
+              0.3
+            ],
+            [
+              -0.85,
+              -0.35
+            ],
+            [
+              -0.8,
+              -0.45
+            ]
+          ],
+          "grime": 0.55,
+          "chips": 0.45,
+          "scratches": 1.0
+        },
+        {
+          "name": "door handle and aft door edge",
+          "box": [
+            [
+              -0.98,
+              -0.68
+            ],
+            [
+              -0.05,
+              0.4
+            ],
+            [
+              -0.7,
+              -0.4
+            ]
+          ],
+          "grime": 0.3,
+          "chips": 0.1,
+          "scratches": 0.9
+        },
+        {
+          "name": "cowl latches and oil door",
+          "box": [
+            [
+              -2.8,
+              -2.15
+            ],
+            [
+              -0.05,
+              0.4
+            ],
+            [
+              -0.4,
+              0.4
+            ]
+          ],
+          "grime": 0.15,
+          "chips": 0.12,
+          "scratches": 0.7
+        },
+        {
+          "name": "baggage door",
+          "box": [
+            [
+              -0.22,
+              0.48
+            ],
+            [
+              -0.4,
+              0.14
+            ],
+            [
+              -0.62,
+              -0.42
+            ]
+          ],
+          "grime": 0.2,
+          "chips": 0.05,
+          "scratches": 0.6
+        }
       ],
-      "fuel_caps": [ {"at": [-1.30, 0.13, 2.20]}, {"at": [-1.30, 0.13, -2.20]} ],
-      "leading_edge_objects": ["wing.L", "wing.R", "Stabilator", "VTail", "Spinner", "gear.fairing.L", "gear.fairing.R"],
-      "nose_box": [[-3.25, -2.75], [-0.65, 0.25], [-0.55, 0.55]],
+      "fuel_caps": [
+        {
+          "at": [
+            -1.3,
+            0.13,
+            2.2
+          ]
+        },
+        {
+          "at": [
+            -1.3,
+            0.13,
+            -2.2
+          ]
+        }
+      ],
+      "leading_edge_objects": [
+        "wing.L",
+        "wing.R",
+        "Stabilator",
+        "VTail",
+        "Spinner",
+        "gear.fairing.L",
+        "gear.fairing.R"
+      ],
+      "nose_box": [
+        [
+          -3.25,
+          -2.75
+        ],
+        [
+          -0.65,
+          0.25
+        ],
+        [
+          -0.55,
+          0.55
+        ]
+      ],
       "nose_chips": 0.6,
       "le_chips": 0.9,
-      "prop": [ {"objects": ["Propeller"], "strength": 0.9, "min_radius": 0.35, "max_radius": 0.9} ],
+      "prop": [
+        {
+          "objects": [
+            "Propeller"
+          ],
+          "strength": 0.9,
+          "min_radius": 0.35,
+          "max_radius": 0.9
+        }
+      ],
       "underside": 0.28,
       "rain_runs": 0.14,
       "scratch_count": 9000,
-      "bump": 1.2
+      "bump": 1.2,
+      "paint_gloss": 0.32,
+      "lights": [
+        {
+          "name": "beacon (red), top of the fin",
+          "channel": 0,
+          "at": [
+            [
+              3.2,
+              1.53,
+              0.035
+            ]
+          ],
+          "radius": 0.45
+        },
+        {
+          "name": "red nav light, left wingtip",
+          "channel": 1,
+          "at": [
+            [
+              -0.78,
+              0.19,
+              5.33
+            ]
+          ],
+          "radius": 0.4
+        },
+        {
+          "name": "green nav light, right wingtip",
+          "channel": 2,
+          "at": [
+            [
+              -0.78,
+              0.19,
+              -5.33
+            ]
+          ],
+          "radius": 0.4
+        },
+        {
+          "name": "strobes (white), both wingtips",
+          "channel": 3,
+          "at": [
+            [
+              -0.7,
+              0.19,
+              5.33
+            ],
+            [
+              -0.7,
+              0.19,
+              -5.33
+            ]
+          ],
+          "radius": 0.55
+        }
+      ],
+      "light_keep_from": "Models/Effects/lightmap.png",
+      "light_keep_channel": 0
     }
   ]
 }

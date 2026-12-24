@@ -38,6 +38,8 @@ add `mga-career` there.
 from you; the report gives a spot and says he's within 2 nm of it. *Where's the sighting?* gives
 the bearing and distance from where you are, and the time left (60 minutes).
 
+- When you're within 1.5 nm of him and below 2,000 ft above the ground, the farmer who called it in
+  talks you on by radio every 30 seconds: his clock position from your nose and how far.
 - He's 2.7 m (about 9 ft) tall and walks at a person's pace, turning now and then and steering
   clear of water. Fly at him below 300 ft and within 250 m and he runs.
 - **Ctrl-O takes a photo**, from the cockpit view only (V changes views). Zoom the view like a
@@ -54,6 +56,37 @@ the bearing and distance from where you are, and the time left (60 minutes).
   and zoom.
 - The Skymaster is the best camera ship: slow, high wing, and you can see down past the engine
   out front.
+
+For a quick look without flying (the board check), add
+`-- --prop:/sim/mga-career/bigfoot/close=true` to `fgfs-mga --bigfoot`: on a runway he stands in the
+grass 5 m (16 ft) past the left edge, about 16 deg left of the nose (clear of the Warrior's windshield
+post and compass), and a photo zoomed in a little with x is clear. Off a runway he stands on open
+ground close-m ahead, close-deg right. `close-side-deg` changes the runway angle.
+
+## The Bigfoot model
+
+`Models/bigfoot.ac` (with `bigfoot.png`) is the realistic one: a Gigantopithecus-style giant ape
+walking upright, 2.74 m (9 ft), 18,000 triangles, one 2048 texture, long hanging locks of hair, a
+friendly face. `tools/make_bigfoot_blender.py` builds it in Blender (the `bpy` module, Blender 5.x,
+headless) and `tools/glb_to_ac.py` turns its GLB into AC3D:
+
+    python3 tools/make_bigfoot_blender.py /tmp/bigfoot --preview
+    python3 tools/glb_to_ac.py /tmp/bigfoot/bigfoot.glb Models/bigfoot.ac --tex 2048
+
+The head and jaw follow `data/gigantopithecus-jaw.json` (lower teeth from Zhang and Harrison 2017;
+jaw ratios from Frayer 1973, using Woo 1962's measurements; values worked out from them are marked
+derived). `model` in the add-on's settings picks another: `box` (the old box figure,
+`bigfoot-box.ac`, from `tools/make_models.py`) or `creepy` (`bigfoot-creepy.ac`, the first Blender
+pass, kept for a night hunt).
+
+With `realistic` (the default), the creepy one comes back only on Halloween night (sim local date
+Oct 31, and Nov 1 until 6 AM): every hunt that starts in the 3 AM hour, and about one night hunt in
+ten (sun 5 deg or more below the horizon). Daytime hunts are always the friendly one. To see him,
+start with `--start-date-lat=2026:10:31:03:00:00`. `creepy-halloween-only` (true), `creepy-at-3am`
+(true) and `creepy-night-chance` (0.1) set this; `creepy-halloween-only=0` lets him in on any night,
+and `creepy-at-3am=0` with `creepy-night-chance=0` turns him off.
+About one career start in twelve, the tip after "Career on" is a joke patch note: "Patch notes:
+removed creepy Bigfoot." It is an Easter egg in the sim, not a real change note.
 
 ## Files
 

@@ -1,5 +1,5 @@
 {
-  "_about": "The 2-minute board checks shown by `fgfs-mga board`. Each check flies through fgfs-mga with `args`. Bump `rev` when a change needs the check flown again; a result counts only for the rev it was flown at. Add new checks at the end.",
+  "_about": "The 2-minute board checks shown by `fgfs-mga board`. Each check flies through fgfs-mga with `args`. Bump `rev` when a change needs the check flown again; a result counts only for the rev it was flown at. Add new checks at the end. A check that passed is hidden from the list until a file under its `covers` paths changes after the commit it passed at (or its rev is bumped); a check with no `covers` stays hidden until its rev is bumped. `confirmed` lists passes the user reported in chat, by commit and rev.",
   "checks": [
     {
       "id": "warrior-lesson",
@@ -15,7 +15,12 @@
         "Ctrl-L opens the landing monitor",
         "After you land, a new recording is in ~/.fgfs/Export/fdlas/"
       ],
-      "from": "PRs #17, #20, #24"
+      "from": "PRs #17, #20, #24",
+      "covers": [
+        "launcher/addons/mga-lessons",
+        "launcher/addons/mga-checklist",
+        "launcher/addons/mga-logbook"
+      ]
     },
     {
       "id": "seminole-nxi",
@@ -31,7 +36,13 @@
         "Ctrl-Y opens the radar (Radar > practice cell)",
         "Ctrl-E opens the flight bag"
       ],
-      "from": "PR #21"
+      "from": "PR #21",
+      "covers": [
+        "aircraft/fleet-round/built/SenecaII",
+        "aircraft/fleet-round/tools",
+        "launcher/addons/mga-wxradar",
+        "launcher/addons/mga-efb"
+      ]
     },
     {
       "id": "archer-g1000",
@@ -44,21 +55,26 @@
         "Both G1000 screens come on by themselves (no switch needed in this sim)",
         "The left strip of the right-hand screen shows the engine, CHT included"
       ],
-      "from": "PR #27"
+      "from": "PR #27",
+      "covers": [
+        "aircraft/fleet-round/built/PA28",
+        "aircraft/fleet-round/tools/round3/g500"
+      ]
     },
     {
       "id": "cabri",
-      "rev": 3,
-      "title": "Cabri G2 hover (you watch, no flying)",
+      "rev": 4,
+      "title": "Cabri G2 light on the skids (you watch, no flying)",
       "args": [
         "cabri",
         "--",
         "--telnet=5502"
       ],
       "look": [
-        "Hands off the controls: on-screen lines say what the helper does (engine start, collective up, lift-off)",
+        "Hands off the controls: on-screen lines say what the helper does (engine start, collective up, pedals)",
+        "The helper raises the collective until the skids are light and holds the heading with the pedals, like a pilot; it never lifts off, then lowers the collective",
         "After about 2 minutes this window shows a line starting PASS or PROBLEM",
-        "PASS means the nose swung left with the pedals centred (the real Cabri needs right pedal)",
+        "PASS means it took right pedal to hold the nose straight (the real Cabri's rotor turns clockwise, so it needs right pedal)",
         "No warning about weight over 1,370 lb (that was the R22's limit)"
       ],
       "from": "PR #22",
@@ -66,7 +82,11 @@
         "aircraft/cabri-g2/tests/hover_check.py",
         "5502",
         "1543",
-        "cw"
+        "cw",
+        "light"
+      ],
+      "covers": [
+        "aircraft/cabri-g2"
       ]
     },
     {
@@ -79,7 +99,10 @@
       "look": [
         "The Zlin wears the MGA N0MGA paint"
       ],
-      "from": "PR #22"
+      "from": "PR #22",
+      "covers": [
+        "aircraft/liveries"
+      ]
     },
     {
       "id": "c182-livery",
@@ -91,7 +114,10 @@
       "look": [
         "The 182S wears the MGA N0MGA paint"
       ],
-      "from": "PR #22"
+      "from": "PR #22",
+      "covers": [
+        "aircraft/liveries"
+      ]
     },
     {
       "id": "arrow-horn",
@@ -104,11 +130,14 @@
         "Gear up, throttle back: the gear horn sounds",
         "Only if FlightGear has sound on the board; if it's silent, mark it a problem and say so"
       ],
-      "from": "PR #18"
+      "from": "PR #18",
+      "covers": [
+        "aircraft/real-sounds"
+      ]
     },
     {
       "id": "night-sky",
-      "rev": 3,
+      "rev": 6,
       "title": "Night sky: satellites (evening)",
       "args": [
         "warrior",
@@ -119,12 +148,15 @@
         "--prop:bool:/environment/mga-satellites/announce=true"
       ],
       "look": [
-        "Starts after sunset under a clear sky (dark blue, first stars)",
+        "Starts about 50 minutes after sunset, sun 10 degrees down, clear sky: on screen the sky is close to black with stars, and only low in the west (to your left) a faint glow. That is right: the dark blue you'd see outside comes from your eyes adapting, which a screen can't copy",
         "A tip says how many satellites loaded (needs the internet at launch)",
-        "When a tip names one, look that way: a small point a little brighter than the stars, moving slowly. Press V for the outside view if the roof is in the way",
+        "When a tip names one, look that way: a small point a little brighter than the stars, moving slowly. The screen shows only about 15 degrees above the horizon, so for one 25 or 45 degrees up hold the right mouse button and move the mouse to look up and around (Shift-X widens the view, x narrows it). Press V for the outside view if the roof is in the way",
         "None named in 2 minutes can be normal"
       ],
-      "from": "PR #23"
+      "from": "PR #23",
+      "covers": [
+        "launcher/sky"
+      ]
     },
     {
       "id": "aa-framerate",
@@ -152,7 +184,10 @@
         "Starts on the ground; the lesson and its coach (Ctrl-D) open",
         "No flying needed: quit once the coach shows. Flying the autorotation needs a helicopter pilot"
       ],
-      "from": "PR #24"
+      "from": "PR #24",
+      "covers": [
+        "launcher/addons/mga-lessons"
+      ]
     },
     {
       "id": "ils-lesson",
@@ -168,7 +203,10 @@
         "The lesson starts with NAV1 already on 109.5 and the course set to 054 (set for you)",
         "No flying needed: quit once the coach shows"
       ],
-      "from": "PR #24"
+      "from": "PR #24",
+      "covers": [
+        "launcher/addons/mga-lessons"
+      ]
     },
     {
       "id": "kezm-ramp",
@@ -185,28 +223,36 @@
         "The launcher window's Location page lists GA1, GA2, GA3 and New Ramp Start 94 to 99 as KEZM parking",
         "The first start after the update may sit on loading navigation data for a minute or two, once"
       ],
-      "from": "scenery round"
+      "from": "scenery round",
+      "covers": [
+        "world/airports"
+      ]
     },
     {
       "id": "career-bigfoot",
-      "rev": 1,
+      "rev": 4,
       "title": "Career mode and the Bigfoot hunt (no flying)",
       "args": [
         "warrior",
         "--career",
-        "--bigfoot"
+        "--bigfoot",
+        "--",
+        "--prop:/sim/mga-career/bigfoot/close=true"
       ],
       "look": [
-        "A tip says your career is on with $500, then a Bigfoot sighting tip names a spot and a direction (about 5 s after the sim is ready)",
-        "Ctrl-Q opens the Career window: balance, the hangar and the house with how far you are, and the hunt",
-        "Career > Where's the sighting? gives a bearing and distance; Ctrl-O takes a photo and says what it got (from the ramp: not in the picture)",
-        "Career > Call off the hunt ends it with no pay. Your career stays on; Career > Pause career turns it off"
+        "About 5 s after the sim is ready, a tip: your career is on with $500, then a Bigfoot sighting that says he's standing in the grass off the left side of the runway, about 250 ft away at your 11 o'clock",
+        "From the cockpit view (V changes views), he stands in the grass left of the runway, a little left of the nose and clear of the windshield post: a 9-ft shaggy brown ape with long hanging hair. Close the Welcome window if it's in the way; zoomed in, his face is warm brown with two brown eyes and a small smile",
+        "Zoom in a little with x (keep him in the picture), then Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay",
+        "Your career stays on; Career > Pause career turns it off"
       ],
-      "from": "career mode"
+      "from": "career mode",
+      "covers": [
+        "launcher/addons/mga-career"
+      ]
     },
     {
       "id": "fleet-detail",
-      "rev": 1,
+      "rev": 2,
       "title": "Worn, detailed Archer (fleet detail)",
       "args": [
         "archer",
@@ -215,23 +261,217 @@
       "look": [
         "Outside view (V): soot from the exhaust under the cowl, oil streaks on the belly, scuffs on the right wing walk and step, chipped leading edges",
         "Note the frame rate at KEZM in daylight; about the same as the frame-rate check is a pass",
-        "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)"
+        "The paint stays sharp up close and does not shimmer far off (mipmaps loaded)",
+        "Darker creases at the wing roots and under the wing (occlusion); a soft shine on clean paint, none on dirty paint",
+        "Lights on (battery, beacon, nav, strobe): the fin glows red around the beacon, wingtips glow red left and green right"
       ],
-      "from": "fleet detail (aircraft/fleet-detail)"
+      "from": "fleet detail (aircraft/fleet-detail)",
+      "covers": [
+        "aircraft/fleet-detail/built/PA28"
+      ]
     },
     {
       "id": "wildlife",
-      "rev": 1,
+      "rev": 4,
       "title": "Birds where they live",
-      "args": ["warrior", "--", "--timeofday=noon"],
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=noon"
+      ],
       "look": [
-        "A Wildlife menu is in the menu bar; Wildlife settings shows the sliders and counts",
-        "Fly low over Eastman town: the sparrow count goes up; over the pines it drops to 0",
-        "Small flocks of sparrows low over town, flying in the wind (they are small: look close)",
-        "No midge swarms or splats on a December day: right for the season",
+        "World > Wildlife settings (under the Wildlife heading) opens the window: Small birds flying near you, Nearest small bird (distance and which way), and the temperature, wind and weather the animals go by",
+        "Press Test flock 50 m ahead: from the cockpit, 8 small brown birds flying across in front of the plane, a few metres up (this is the check that the birds draw at all)",
+        "Then look where Nearest small bird points: at 300 m or more a bird is a small dark dot at most, easy to miss, as in real life",
+        "Midge swarms: none below about 6 C or in a breeze over about 3 m/s; on a mild, calm December noon one now and then is real (winter midges)",
         "Frame rate about the same as in the frame-rate check"
       ],
-      "from": "wildlife add-on"
+      "from": "wildlife add-on",
+      "covers": [
+        "launcher/addons/mga-wildlife",
+        "aircraft/wildlife"
+      ]
+    },
+    {
+      "id": "fleet-lesson",
+      "rev": 1,
+      "title": "Cessna 182S traffic pattern lesson (graded on landing rate)",
+      "args": [
+        "c182",
+        "--lesson",
+        "pattern"
+      ],
+      "look": [
+        "The lesson starts by itself; Ctrl-D opens the coach and names the 182S pattern",
+        "Take off: the coach's climb target is 80 KIAS (the 182S checklist's Vy)",
+        "Land if there is time (or just roll and stop): the landing monitor (Ctrl-L) shows the sink as a share of the 182's 542 ft/min gear limit",
+        "No Nasal error popup"
+      ],
+      "from": "lessons per plane (fleet-specs)",
+      "covers": [
+        "launcher/addons/mga-lessons"
+      ]
+    },
+    {
+      "id": "radar-live",
+      "rev": 1,
+      "title": "Weather radar shows FlightGear's real rain",
+      "args": [
+        "seminole-nxi",
+        "fast",
+        "--",
+        "--disable-real-weather-fetch",
+        "--metar=KEZM 011200Z 18010KT 3SM +RA BKN015 OVC030 18/16 A2990"
+      ],
+      "look": [
+        "Starts in heavy rain under an overcast",
+        "Ctrl-Y, set WX: the bottom line is green and starts LIVE: FlightGear's basic weather",
+        "Rain echo fills the screen near you (yellow to red), weaker farther out",
+        "Radar menu > Show the instructor's cells: the line turns amber SIMULATED and the rain goes away; Show FlightGear's weather brings it back"
+      ],
+      "from": "radar real weather (mga-wxradar 1.1.0)",
+      "covers": [
+        "launcher/addons/mga-wxradar"
+      ]
+    },
+    {
+      "id": "efb-e6b",
+      "rev": 2,
+      "title": "Flight bag E6B calculator",
+      "args": [
+        "archer"
+      ],
+      "look": [
+        "Ctrl-E opens the flight bag; tap E6B",
+        "On the ground, tap FROM SIM: true course = the runway you're on (or your flight plan's first leg), true airspeed 125 kt and fuel flow 11.0 gph; heading, ground speed and time come out",
+        "The grey line at the bottom says where each value came from: book 75% cruise, runway or flight plan leg",
+        "DENSITY ALT: the density altitude shows; THIS AIRCRAFT: the Archer's Vy 76, Vx 64, 75% cruise 125 KTAS at 11.0 gph and the 520 ft/min gear limit",
+        "The steppers change a box and the answers follow"
+      ],
+      "from": "flight calculator (mga-efb 1.1.1: FROM SIM on the ground)",
+      "covers": [
+        "launcher/addons/mga-efb"
+      ]
+    },
+    {
+      "id": "tailwheel-lesson",
+      "rev": 1,
+      "title": "Citabria traffic pattern lesson (tailwheel landing)",
+      "args": [
+        "citabria",
+        "--lesson",
+        "pattern"
+      ],
+      "look": [
+        "The lesson starts by itself; Ctrl-D opens the coach and names the Citabria pattern",
+        "Climb target is 67 KIAS (Vy 77 mph from MGA's tailwheel packet)",
+        "Land three-point or on the mains: the debrief does not fail you for a tail-low touchdown, and shows the sink against the Citabria's 469 ft/min gear limit",
+        "No Nasal error popup"
+      ],
+      "from": "lessons per plane (fleet-specs)",
+      "covers": [
+        "launcher/addons/mga-lessons",
+        "aircraft/fleet-round/built/Cosmic-Citabria"
+      ]
+    },
+    {
+      "id": "osm3d-eastman",
+      "rev": 8,
+      "title": "OSM 3D scenery over Eastman, with the buildings OpenStreetMap is missing",
+      "args": [
+        "warrior",
+        "--osm-download",
+        "--buildings",
+        "--fps",
+        "--lat",
+        "32.200",
+        "--lon",
+        "-83.215",
+        "--",
+        "--altitude=1500",
+        "--heading=90",
+        "--vc=100",
+        "--in-air",
+        "--timeofday=noon"
+      ],
+      "look": [
+        "Before the sim opens the terminal checks the 9 scenery tiles, Microsoft's building footprints, the FAA obstacle file and the USGS lidar for anything newer (the lidar tiles from your last run are kept, so this time is quicker), then builds the buildings within 15 km. Look for \"FAA obstacle file: N obstacles near the start, M of them buildings\" (it says \"unchanged\" when the FAA file is the same as last time), \"N footprints within 15 km\" and a last line like \"heights: USGS 3DEP lidar (measured) n, FAA DOF (measured) n, Microsoft height estimate n, ...\" before the sim opens. If a source can't be reached it says it's using the saved copy",
+        "Before the sim opens, note the two lines \"ours over 15 m: N\" and \"OpenStreetMap's own buildings over 15 m within 15 km: N\": they say where any tall building comes from (paste them with your result if a tower still stands among the houses)",
+        "Over Eastman nearly every house, barn and store you'd see from the air is there now, not only the ones OpenStreetMap had",
+        "Building heights look real: houses one or two storeys, a few downtown buildings three or four; no 6 to 8 storey towers or glass office blocks standing among the houses (FlightGear's made-up random objects are off now); nothing floats or sinks, and no building stands twice in the same place",
+        "Note the frame rate (top of the screen) next to the 4x anti-aliasing check's number",
+        "Open Red Griffin ATC (backslash key): its title bar says \"Aircraft: Small single engine\" for the Warrior",
+        "No error popups"
+      ],
+      "from": "OSM 3D (osm2city) round 2: footprints and public-record heights",
+      "covers": [
+        "launcher/src/fgfs-mga-buildings",
+        "launcher/src/fgfs-mga-terrasync"
+      ]
+    },
+    {
+      "id": "fleet-detail-seminole",
+      "rev": 1,
+      "title": "Worn Seminole seen from below (fleet detail)",
+      "args": [
+        "seminole",
+        "--fps"
+      ],
+      "look": [
+        "Outside view (V), turn the view to look up at the belly and under the wings: grey shaded paint, not near-black",
+        "No dark smears along the belly and no dark patch under a wing; dust on the wings, soot behind the exhausts on top",
+        "No error popups"
+      ],
+      "from": "fleet detail (aircraft/fleet-detail)",
+      "covers": [
+        "aircraft/fleet-detail/built/SenecaII"
+      ]
+    },
+    {
+      "id": "menu-bar",
+      "rev": 1,
+      "title": "Menu bar: MGA menus grouped, Back to menu",
+      "args": [
+        "warrior"
+      ],
+      "look": [
+        "The menu bar ends with MGA, Training, Avionics, World (and ATC and radio, if those add-ons are on); no separate Lessons, Checklist, FDLAS, Career, Radar or Flight bag menus",
+        "Open Training: grey headings (Lessons, Checklist, ...) with their usual items under each; pick Lesson coach and it opens as before",
+        "MGA > Back to menu (ends this flight): FlightGear closes and this window asks how the check went",
+        "Started from the FlightGear MGA menu shortcut instead, Back to menu reopens FlightGear's launcher"
+      ],
+      "from": "menu bar clean-up (mga-menu 1.0.0)",
+      "covers": [
+        "launcher/addons/mga-menu"
+      ]
+    }
+  ],
+  "confirmed": [
+    {
+      "commit": "cdd5e0d",
+      "date": "2026-12-23",
+      "note": "passes the user reported from the board in chat",
+      "checks": {
+        "warrior-lesson": 1,
+        "seminole-nxi": 1,
+        "archer-g1000": 1,
+        "zlin-livery": 1,
+        "c182-livery": 1,
+        "arrow-horn": 1,
+        "aa-framerate": 1,
+        "r22-autorotation": 2,
+        "ils-lesson": 2,
+        "kezm-ramp": 2,
+        "fleet-detail": 2
+      }
+    },
+    {
+      "commit": "75f7224",
+      "date": "2026-12-23",
+      "note": "pass the user reported from the board in chat (log and screenshots, 13:16 ET run)",
+      "checks": {
+        "osm3d-eastman": 8
+      }
     },
     {
       "id": "archer-nxi",

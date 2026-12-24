@@ -87,6 +87,16 @@
 #       --fullscreen        start full screen
 #       --window WxH        window size, e.g. 1920x1080
 #       --fps               show the frame-rate counter
+#       --osm LAYERS / --no-osm   FlightGear's OpenStreetMap 3D scenery (osm2city): buildings, roads, pylons
+#                           (power lines, wind turbines), details (small pylons, rail wires, boats), trees
+#                           (single mapped trees). LAYERS = all, or a list like buildings,roads. Default:
+#                           buildings in fast, all in the other presets. TerraSync fetches them as you fly.
+#       --buildings         after --osm-download, add real buildings OpenStreetMap doesn't have yet: Microsoft's
+#                           Global ML Building Footprints (CDLA Permissive 2.0) within BUILDINGS_KM (15),
+#                           heights from USGS lidar (within LIDAR_KM, 6), the FAA obstacle file or Microsoft's
+#                           estimate, on FlightGear's own ground; every source checked live each launch
+#       --osm-download      first fetch the OSM 3D scenery for the tiles around the airport (OSM_RING tiles
+#                           each way; 1 = the 9 tiles around KEZM: Eastman, Cochran, Macon, Dublin, McRae)
 #       --aa N              anti-aliasing: 0 (off), 2, 4 or 8 samples (default: the preset's; balanced/training/high 4)
 #       --shadows / --no-shadows  cockpit and aircraft shadows on/off (default: the preset's; only high has them on)
 #       --trees / --no-trees      random trees on/off (default: the preset's; only high has them on. Over the
@@ -100,7 +110,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.7.1"
+VERSION="1.10.5"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -135,11 +145,17 @@ ADDON_ROOT=""                       # old setting; if set, the only add-on folde
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
 # mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
-ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lightbar mga-lessons mga-career mga-wildlife"
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lightbar mga-lessons mga-career mga-wildlife mga-menu"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
                                     #   frozen (PipeWire says RUNNING, the card stopped; HDMI 1, Nov 2026). 0 = off
+OSM_LAYERS="auto"                   # FlightGear's OSM 3D scenery (osm2city) layers: auto (buildings in fast, all
+                                    #   in balanced/training/high), all, off, or a list: buildings,roads,pylons,
+                                    #   details,trees. FlightGear 2024.1 ships with all of them off.
+OSM_RING=1                          # --osm-download: tiles each way around the airport (1 = 3x3 tiles)
+BUILDINGS_KM=15                     # --buildings: add the buildings OpenStreetMap lacks this far around the start
+LIDAR_KM=6                          # --buildings: measure heights from USGS lidar this far around the start
 PHOTOSCENERY=1                      # turn on the photoscenery overlay when Scenery-Addons/Orthophotos exists
 SKY=1                               # fgfs-mga sky overlay: above 20,000 ft the haze thins with the air and the
                                     #   ground past the drawn scenery shows through it (0 = FlightGear's own sky)
@@ -1010,7 +1026,7 @@ if [[ "$MODE" == raw ]]; then
   done
 fi
 
-AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; RAMP=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""; DETAIL=1
+AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; RAMP=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""; DETAIL=1; OSM_RUN="$OSM_LAYERS"; OSM_DL=0; BLD_FILL=0
 INPUT="$INPUT_MODE"
 TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
@@ -1028,7 +1044,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --ramp=*)      RAMP="${1#*=}"; [[ -n "$RAMP" ]] || RAMP="$RAMP_SPOT" ;;
     --pilot)       need "$@"; PILOT="$2"; shift ;;
     --pilot=*)     PILOT="${1#*=}" ;;
-    --lat|--lon)    need "$@"; PASS+=("$1" "$2"); PLACE_GIVEN=1; shift ;;
+    --lat|--lon)    need "$@"; PASS+=("$1=$2"); PLACE_GIVEN=1; shift ;;   # fgfs takes only --lat=N; "--lat N" hung it
     --lat=*|--lon=*) PASS+=("$1"); PLACE_GIVEN=1 ;;
     --audio|--build) need "$@"; AUDIO="$2"; shift ;;
     --build=*)     AUDIO="${1#*=}" ;;
@@ -1060,6 +1076,11 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --fullscreen)  FULLSCREEN=1 ;;
     --window)      need "$@"; WINDOW="$2"; shift ;;
     --fps)         FPS=1 ;;
+    --osm)         need "$@"; OSM_RUN="$2"; shift ;;
+    --osm=*)       OSM_RUN="${1#*=}" ;;
+    --no-osm)      OSM_RUN=off ;;
+    --osm-download) OSM_DL=1 ;;
+    --buildings)   BLD_FILL=1 ;;
     --aa)          need "$@"; AA="$2"; [[ "$AA" =~ ^(0|2|4|8)$ ]] || die "--aa takes 0, 2, 4 or 8"; shift ;;
     --shadows)     SHADOWS=1 ;;
     --no-shadows)  SHADOWS=0 ;;
@@ -1141,6 +1162,37 @@ PRESET_ARGS=()
 preset_args "$PRESET"
 
 # --ramp: say plainly when FlightGear won't find the spot, because it then starts on a runway with no word.
+# osm_layers LIST PRESET -> OSM_ARGS, OSM_NOTE. LIST: auto, all, off, or comma/space list of layer names.
+osm_layers() {
+  local want="${1,,}" n l on=() bad=""
+  OSM_ARGS=(); OSM_NOTE=""; OSM_BUILDINGS=0
+  case "$want" in
+    auto|"") if [[ "$2" == fast ]]; then want=buildings; else want=all; fi ;;
+  esac
+  [[ "$want" == all ]] && want="buildings,roads,pylons,details,trees"
+  [[ "$want" == off || "$want" == none || "$want" == 0 ]] && want=""
+  declare -A idx=([pylons]=0 [roads]=1 [buildings]=2 [details]=4 [trees]=5)
+  for l in ${want//,/ }; do
+    [[ -n "${idx[$l]+x}" ]] || { bad="$bad $l"; continue; }
+    on+=("$l")
+  done
+  [[ -z "$bad" ]] || die "--osm: unknown layer(s):$bad (use buildings, roads, pylons, details, trees, all or off)"
+  for l in pylons roads buildings details trees; do
+    n="${idx[$l]}"
+    if [[ " ${on[*]} " == *" $l "* ]]; then OSM_ARGS+=("--prop:bool:/sim/rendering/scenery-path-suffix[$n]/enabled=true")
+    else OSM_ARGS+=("--prop:bool:/sim/rendering/scenery-path-suffix[$n]/enabled=false"); fi
+  done
+  if [[ " ${on[*]} " == *" buildings "* ]]; then
+    # OSM buildings are the real ones: random buildings would stand on top of them (osm2city's advice).
+    # Random objects (apartment blocks, offices, farm sheds from the land class) go too, further down.
+    OSM_ARGS+=(--prop:bool:/sim/rendering/osm-buildings=true); OSM_BUILDINGS=1
+  else
+    OSM_ARGS+=(--prop:bool:/sim/rendering/osm-buildings=false)
+  fi
+  (( ${#on[@]} )) && OSM_NOTE=", osm $(IFS=,; echo "${on[*]}")"
+  return 0
+}
+
 ramp_check() {
   local icao="${1^^}" spot="$2" a f="" d x
   if (( LAUNCHER )) || printf '%s\n' "${EXTRA_ARGS[@]}" | grep -qx -- --launcher; then
@@ -1180,6 +1232,15 @@ elif [[ -n "$AA" ]]; then ARGS+=(--prop:/sim/rendering/multi-sample-buffers=true
 [[ "$SHADOWS" == 0 ]] && ARGS+=(--prop:/sim/rendering/shadows/enabled=false)
 [[ "$TREES" == 1 ]] && ARGS+=(--enable-random-vegetation)
 [[ "$TREES" == 0 ]] && ARGS+=(--disable-random-vegetation)
+# OpenStreetMap 3D scenery (osm2city world build, fetched by TerraSync). FlightGear 2024.1 ships with these
+# scenery-path-suffix layers off (defaults.xml), so they were never drawn. Index = defaults.xml's n.
+osm_layers "$OSM_RUN" "$PRESET"; ARGS+=("${OSM_ARGS[@]}")
+if (( OSM_BUILDINGS )); then   # one --disable-random-buildings only: fgfs ignores a second one of the same option
+  # Random objects are made-up buildings too: on Urban land FlightGear drops apartment blocks and glass
+  # offices (fgdata Materials/base/urban-buildings.xml), 8 storeys among Eastman's real houses (board, Dec 23).
+  keep=(); for a in "${ARGS[@]}"; do case "$a" in --enable-random-buildings|--disable-random-buildings|--enable-random-objects|--disable-random-objects) ;; *) keep+=("$a") ;; esac; done
+  ARGS=("${keep[@]}" --disable-random-buildings --disable-random-objects); unset keep
+fi
 # MGA paint on the FGAddon stand-ins (aircraft/liveries) when it's installed and no livery was given.
 if [[ -n "$AC_DIR" && -f "$AC_DIR/Models/Liveries/MGA-N0MGA.xml" ]]; then
   livery_given=0
@@ -1355,7 +1416,78 @@ drop_empty_props
 LW=""; (( LAUNCHER )) && LW=" (plus the ones the launcher window loads)"
 resolve_sink; set_quantum
 AC_LABEL="${AC_ID:-no aircraft yet}"; (( LAUNCHER && ! AIRCRAFT_GIVEN )) && AC_LABEL="the aircraft you pick in the launcher"
-say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARGS[@]} add-on(s)$LW, input $INPUT$PHOTO$RADIO_NOTE$SINK_NOTE$FFB_NOTE"
+say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARGS[@]} add-on(s)$LW, input $INPUT$PHOTO$OSM_NOTE$RADIO_NOTE$SINK_NOTE$FFB_NOTE"
+# --osm-download: fetch terrain, objects and the OSM 3D layers for the tiles around the start first
+osm_download() {
+  local tool="$SHARE/tools/fgfs-mga-terrasync" lat="" lon="" a prev="" apt own
+  [[ -x "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/fgfs-mga-terrasync"
+  [[ -f "$tool" ]] || { warn "--osm-download: fgfs-mga-terrasync isn't installed (run install.sh)"; return 0; }
+  for a in "${PASS[@]}"; do
+    case "$prev" in --lat) lat="$a" ;; --lon) lon="$a" ;; esac
+    case "$a" in --lat=*) lat="${a#*=}" ;; --lon=*) lon="${a#*=}" ;; esac
+    prev="$a"
+  done
+  if [[ -z "$lat" || -z "$lon" ]]; then   # the airport's first runway end, from its apt.dat
+    apt="$FG_ROOT_DIR/Airports/apt.dat.gz"; own="$MGA_SCENERY/NavData/apt/fgfs-mga-${AIRPORT^^}.dat"
+    [[ -f "$own" ]] && apt="$own"
+    read -r lat lon < <(zcat -f "$apt" 2>/dev/null | awk -v icao="${AIRPORT^^}" '
+      ($1=="1" || $1=="16" || $1=="17") && NF >= 5 { if (p) exit; p = ($5 == icao); next }
+      p && $1 == "100" { print $10, $11; exit }')
+  fi
+  [[ "$lat" =~ ^-?[0-9.]+$ && "$lon" =~ ^-?[0-9.]+$ ]] || { warn "--osm-download: no position for $AIRPORT; skipped"; return 0; }
+  OSM_LAT="$lat"; OSM_LON="$lon"
+  if (( DRY )); then say "would first download scenery: python3 $tool $lat $lon $OSM_RING"; return 0; fi
+  say "fgfs-mga: downloading scenery and OSM 3D models around $lat $lon ($(( (2*OSM_RING+1)**2 )) tiles; checks each one and downloads only what changed)"
+  python3 "$tool" "$lat" "$lon" "$OSM_RING" || warn "--osm-download: some tiles didn't download (see ~/.local/share/fgfs-mga/terrasync.log); TerraSync will keep trying in flight"
+}
+(( OSM_DL || BLD_FILL )) && osm_download
+# --buildings: real footprints where OpenStreetMap has none (needs the terrain and OSM tiles from above)
+buildings_fill() {
+  local tool="$SHARE/tools/fgfs-mga-buildings" fe
+  [[ -x "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/fgfs-mga-buildings"
+  [[ -f "$tool" ]] || { warn "--buildings: fgfs-mga-buildings isn't installed (run install.sh)"; return 0; }
+  [[ -n "${OSM_LAT:-}" ]] || { warn "--buildings: no position; skipped"; return 0; }
+  fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
+  if (( DRY )); then say "would then add buildings: python3 $tool build $OSM_LAT $OSM_LON $OSM_RING --km $BUILDINGS_KM --if-needed (lidar heights within $LIDAR_KM km)"; return 0; fi
+  python3 "$tool" fetch "$OSM_LAT" "$OSM_LON" "$OSM_RING" --km "$BUILDINGS_KM" \
+    || { warn "--buildings: the building download didn't work (see above); flying with the OpenStreetMap buildings only"; return 0; }
+  # measured heights from USGS lidar near the start (reader from install.sh: fgfs-mga-buildings install-lidar)
+  python3 "$tool" lidar "$OSM_LAT" "$OSM_LON" "$LIDAR_KM" --if-needed \
+    || warn "--buildings: no lidar heights this time (see above); using the FAA and Microsoft heights"
+  python3 "$tool" build "$OSM_LAT" "$OSM_LON" "$OSM_RING" --km "$BUILDINGS_KM" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
+    || warn "--buildings: build failed (see above); flying without the extra buildings"
+}
+(( BLD_FILL )) && buildings_fill
+
+# Red Griffin ATC keeps one aircraft type for every plane in ~/.fgfs/Export/RedGriffinATC-config.xml, so a type
+# picked for the Seneca stayed for the Warrior ("Small multi engine", board Dec 23). Set it for the fleet plane
+# flown, from its engine count (launcher/fleet-specs: Seminole, Seneca and Skymaster are the twins).
+rgatc_type() {
+  local f="$FG_HOME_DIR/Export/RedGriffinATC-config.xml" t
+  (( USE_ADDONS )) || return 0
+  [[ " $ADDON_LIST " == *" RedGriffinATC "* ]] || return 0
+  (( LAUNCHER && ! AIRCRAFT_GIVEN )) && return 0
+  fleet_map "$AIRCRAFT" >/dev/null || return 0          # not a fleet plane: Red Griffin's own Auto decides
+  case "$AIRCRAFT" in
+    seminole|seminole-nxi|seneca|c337) t="Small multi engine" ;;
+    *)                                 t="Small single engine" ;;
+  esac
+  [[ -f "$f" ]] || return 0                             # first flight: Red Griffin makes its file, Auto reads the tags
+  if (( DRY )); then say "would set Red Griffin ATC's aircraft type to $t"; return 0; fi
+  if python3 - "$f" "$t" <<'PY'; then say "Red Griffin ATC aircraft type: $t"; else warn "couldn't set Red Griffin ATC's aircraft type in $f"; fi
+import sys, xml.etree.ElementTree as ET
+path, want = sys.argv[1], sys.argv[2]
+tree = ET.parse(path); root = tree.getroot()
+node = root.find("aircraft-type")
+if node is None:
+    node = ET.SubElement(root, "aircraft-type"); node.set("type", "string")
+if (node.text or "").strip() != want:
+    node.text = want
+    tree.write(path + ".part", encoding="utf-8", xml_declaration=True)
+    import os; os.replace(path + ".part", path)
+PY
+}
+rgatc_type
 if (( DRY )); then print_cmd "${ARGS[@]}"; exit 0; fi
 controls_check
 wake_output

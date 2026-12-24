@@ -6,6 +6,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 export HOME="$T/home"; export PATH="$HOME/.local/bin:/usr/bin:/bin"
+export FGFS_MGA_NO_LIDAR=1   # never pip-install the lidar reader from a test run
 FAIL=0; N=0
 ok()   { N=$((N+1)); echo "PASS  $*"; }
 bad()  { N=$((N+1)); echo "FAIL  $*"; FAIL=1; }
@@ -186,7 +187,7 @@ out="$(fgfs-mga fury --no-carrier -n 2>&1)"
 has "$out" "--airport=KEZM" "no-carrier mode uses the default airport"
 
 out="$(fgfs-mga --lat 32.2 --lon -82.8 -n 2>&1)"
-has "$out" "--lat" "separate latitude option is preserved"
+has "$out" "--lat=32.2" "separate latitude option becomes --lat=32.2 (fgfs hung on \"--lat 32.2\")"; has "$out" "--lon=-82.8" "separate longitude option becomes --lon=-82.8"
 has "$out" "32.2" "separate latitude value is preserved"
 has "$out" "--lon" "separate longitude option is preserved"
 has "$out" "-82.8" "separate longitude value is preserved"
@@ -259,6 +260,55 @@ cp "$T/config.keep" "$HOME/.config/fgfs-mga/config"
 rm -rf "$MS"; out="$(fgfs-mga -n 2>&1)"; hasnt "$out" "fgfs-mga-scenery" "no own airport data: scenery list as before"
 out="$(fgfs-mga --ramp -n 2>&1)"; has "$out" "no KEZM ground network" "--ramp with no airport data says it will start on a runway"
 hasnt "$out" "--fg-home" "no --fg-home flag"
+# ---- OpenStreetMap 3D scenery (osm2city layers; FlightGear 2024.1 ships them all off) ----
+out="$(fgfs-mga -n 2>&1)"; has "$out" "scenery-path-suffix\[2\]/enabled=true" "balanced: OSM buildings on"
+has "$out" "scenery-path-suffix\[0\]/enabled=true" "balanced: OSM pylons on"; has "$out" "scenery-path-suffix\[1\]/enabled=true" "balanced: OSM roads on"
+has "$out" "scenery-path-suffix\[4\]/enabled=true" "balanced: OSM details on"; has "$out" "scenery-path-suffix\[5\]/enabled=true" "balanced: OSM trees on"
+has "$out" "osm-buildings=true" "OSM buildings flag on"; has "$out" "osm buildings,roads,pylons,details,trees" "OSM layers in the summary"
+out="$(fgfs-mga fast -n 2>&1)"; has "$out" "scenery-path-suffix\[2\]/enabled=true" "fast: OSM buildings on"; has "$out" "scenery-path-suffix\[1\]/enabled=false" "fast: OSM roads off (frame rate)"
+out="$(fgfs-mga high -n 2>&1)"; last="$(tr ' ' '\n' <<<"$out" | grep -E -- '--(en|dis)able-random-buildings' | tail -1)"
+[[ "$last" == --disable-random-buildings ]] && ok "high: random buildings off under OSM buildings" || bad "high: random buildings still on with OSM buildings ($last)"
+for pr in balanced high; do
+  out="$(fgfs-mga $pr -n 2>&1)"; objs="$(tr ' ' '\n' <<<"$out" | grep -E -- '--(en|dis)able-random-objects' | sort -u | tr '\n' ' ')"
+  if [[ "$objs" == "--disable-random-objects " ]]; then ok "$pr: random objects (made-up apartment blocks) off under OSM buildings"
+  else bad "$pr: random objects not off once with OSM buildings ($objs)"; fi
+done
+out="$(fgfs-mga high -n --no-osm 2>&1)"; objs="$(tr ' ' '\n' <<<"$out" | grep -E -- '--(en|dis)able-random-objects' | tr '\n' ' ')"
+[[ "$objs" == "--enable-random-objects " ]] && ok "high --no-osm: random objects stay as the preset has them" || bad "high --no-osm: random objects changed ($objs)"
+out="$(fgfs-mga --no-osm -n 2>&1)"; hasnt "$out" "\\]/enabled=true" "--no-osm: every OSM layer off"; hasnt "$out" ", osm " "--no-osm: no OSM in the summary"
+out="$(fgfs-mga --osm buildings,roads -n 2>&1)"; has "$out" "scenery-path-suffix\[1\]/enabled=true" "--osm LIST: roads on"; has "$out" "scenery-path-suffix\[0\]/enabled=false" "--osm LIST: pylons off"
+out="$(fgfs-mga --osm=bogus -n 2>&1)"; has "$out" "unknown layer(s): bogus" "--osm: unknown layer refused"
+out="$(fgfs-mga --osm-download -n 2>&1)"; has "$out" "fgfs-mga-terrasync isn't installed" "--osm-download without the tool says so"
+TS_TOOL="$HOME/.local/share/fgfs-mga/tools/fgfs-mga-terrasync"; mkdir -p "${TS_TOOL%/*}"; install -m 755 "$ROOT/src/fgfs-mga-terrasync" "$TS_TOOL"
+out="$(fgfs-mga --osm-download --lat 32.2 --lon -83.18 -n 2>&1)"; has "$out" "fgfs-mga-terrasync 32.2 -83.18 1" "--osm-download around an in-air start, 3x3 tiles"
+mkdir -p "$MS/NavData/apt"; printf '%s\n' I "1200 Version" "1    304 0 0 KEZM Heart of Georgia Regl" \
+  "100 30.48 1 0 0.25 0 2 0 02 32.20500000 -83.12900000 0 0 2 0 0 0 20 32.22400000 -83.12600000 0 0 2 0 0 0" "99" > "$MS/NavData/apt/fgfs-mga-KEZM.dat"
+out="$(fgfs-mga --osm-download -n 2>&1)"; has "$out" "fgfs-mga-terrasync 32.20500000 -83.12900000 1" "--osm-download around the airport (its first runway end)"
+out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "fgfs-mga-buildings isn't installed" "--buildings without the tool says so"
+BLD_TOOL="${TS_TOOL%/*}/fgfs-mga-buildings"; install -m 755 "$ROOT/src/fgfs-mga-buildings" "$BLD_TOOL"
+out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "would first download scenery" "--buildings fetches the OSM tiles first (overlap check, ground)"
+has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --km 15 --if-needed" "--buildings builds the 3x3 tiles around the airport"
+has "$out" "lidar heights within 6 km" "--buildings measures lidar heights within 6 km of the start"
+# a refused building download must not stop the flight (board, Dec 23: the old Georgia link answered 409 forever)
+# a local server that answers 404 to everything; it writes its port to a file once it listens
+python3 -c 'import http.server,sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self): self.send_error(404)
+    def log_message(self,*a): pass
+s=http.server.HTTPServer(("127.0.0.1",0),H); open(sys.argv[1]+".tmp","w").write(str(s.server_port))
+import os; os.replace(sys.argv[1]+".tmp",sys.argv[1]); s.serve_forever()' "$T/srv.port" & SRV=$!
+PORT=""; for _ in $(seq 100); do [[ -s "$T/srv.port" ]] && PORT="$(cat "$T/srv.port")" && break; sleep 0.1; done
+[[ -n "$PORT" ]] || bad "stub server for the refused-download check did not start"
+cp "$HOME/.config/fgfs-mga/config" "$T/config.osm"; echo "OSM_RING=0" >> "$HOME/.config/fgfs-mga/config"
+out="$(FGFS_MGA_TS_WS20="http://127.0.0.1:$PORT/" FGFS_MGA_TS_O2C="http://127.0.0.1:$PORT/" FGFS_MGA_FOOTPRINTS_INDEX="http://127.0.0.1:$PORT/dataset-links.csv" \
+  FGFS_MGA_DOF_URL="http://127.0.0.1:$PORT/DOF.ZIP" timeout 60 fgfs-mga --buildings 2>&1)"
+has "$out" "flying with the OpenStreetMap buildings only" "--buildings: a refused download says so"; has "$out" "FGFS(" "--buildings: FlightGear still starts after a refused download"
+hasnt "$out" "trying again" "--buildings: a refused download is not retried"
+cp "$T/config.osm" "$HOME/.config/fgfs-mga/config"; kill "$SRV" 2>/dev/null; wait "$SRV" 2>/dev/null
+rm -rf "$MS" "$TS_TOOL" "$BLD_TOOL"
+if o="$(python3 -I "$ROOT/tests/test_terrasync_ring.py" 2>&1)"; then ok "ring download of the 9 tiles around KEZM (tests/test_terrasync_ring.py)"; else bad "ring download: run python3 tests/test_terrasync_ring.py"; tail -15 <<<"$o"; fi
+if o="$(python3 -I "$ROOT/tests/test_buildings.py" 2>&1)"; then ok "building footprints, overlap and public-record heights (tests/test_buildings.py)"; else bad "buildings: run python3 tests/test_buildings.py"; tail -15 <<<"$o"; fi
+if o="$(python3 -I "$ROOT/tests/test_lidar.py" 2>&1)"; then ok "lidar heights: $(grep -c '^PASS' <<<"$o") checks$(grep -q '^SKIP' <<<"$o" && echo ', skipped: no lidar reader here (CI installs one)') (tests/test_lidar.py)"; else bad "lidar: run python3 tests/test_lidar.py"; tail -15 <<<"$o"; fi
 out="$(fgfs-mga fast seminole --runway 20 --fps --prop:/foo=1 -n 2>&1)"
 has "$out" "--aircraft=SenecaII" "fleet name"; has "$out" "--fog-fastest" "preset fast"; has "$out" "--prop:/foo=1" "pass-through flag"
 # fleet round 4: graphics flags, Cabri G2, MGA livery on the stand-ins
@@ -351,6 +401,17 @@ python3 -m py_compile "$HOME/.local/share/fgfs-mga/tools/fgfs-mga-controls" && o
 grep -q 'Exec=.*fgfs-mga --launcher' "$AP/fgfs-mga.desktop" && ok "menu entry opens the launcher window" || bad "menu entry Exec";
 grep -q '^Exec=.*fgfs-mga controls gui$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=controls;' "$AP/fgfs-mga.desktop" && ok "menu entry has a Controls action" || bad "Controls action"
 o2="$(env -u DISPLAY fgfs-mga warrior 2>&1)"; has "$o2" "Controls check:" "start warns when the sticks aren't set up"; has "$o2" "FGFS(" "and still starts FlightGear"
+# Red Griffin ATC's aircraft type follows the fleet plane flown (board Dec 23: the Warrior showed "Small multi engine")
+mkdir -p "$HOME/.fgfs/Export"
+printf '<?xml version="1.0"?>\n<PropertyList>\n  <callsign type="string">N0MGA</callsign>\n  <aircraft-type type="string">Small multi engine</aircraft-type>\n</PropertyList>\n' > "$HOME/.fgfs/Export/RedGriffinATC-config.xml"
+rg="$(env -u DISPLAY fgfs-mga warrior 2>&1)"
+has "$rg" "Red Griffin ATC aircraft type: Small single engine" "Red Griffin: the Warrior is set to small single engine"
+grep -q '<aircraft-type type="string">Small single engine</aircraft-type>' "$HOME/.fgfs/Export/RedGriffinATC-config.xml" && grep -q 'N0MGA' "$HOME/.fgfs/Export/RedGriffinATC-config.xml" \
+  && ok "Red Griffin: its config file keeps its other settings" || bad "Red Griffin config: $(cat "$HOME/.fgfs/Export/RedGriffinATC-config.xml")"
+rg="$(env -u DISPLAY fgfs-mga seneca 2>&1)"; has "$rg" "Red Griffin ATC aircraft type: Small multi engine" "Red Griffin: the Seneca is set to small multi engine"
+rg="$(env -u DISPLAY fgfs-mga warrior --no-addons 2>&1)"; hasnt "$rg" "Red Griffin ATC aircraft type" "Red Griffin: left alone without add-ons"
+twins="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(sorted(f for a in d["aircraft"] if a.get("engines",1)>=2 for f in a["fleet"])))' "$ROOT/fleet-specs/fleet-specs.json")"
+[[ "$twins" == "c337 seminole seminole-nxi seneca" ]] && ok "Red Griffin: the launcher's twins match the fleet specs" || bad "fleet specs twins are: $twins"
 o2="$(fgfs-mga -n warrior 2>&1)"; [[ "$o2" != *"Controls check"* ]] && ok "dry run skips the controls check" || bad "dry run ran the check"
 o3="$(fgfs-mga -n 2>&1)"; hasnt "$o3" "fgfs-mga-ffb" "no force feedback when the Evo has no FF driver (FFB=auto)"
 o3="$(fgfs-mga --ffb -n 2>&1)"; has "$o3" "5630\,udp\,fgfs-mga-ffb" "--ffb sends FlightGear's data to the bridge"; has "$o3" "force feedback" "summary says force feedback is on"

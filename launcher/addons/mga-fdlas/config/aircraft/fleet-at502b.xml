@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FDLAS aircraft profile: Air Tractor AT-502B. Written by launcher/fleet-specs/make_fleet_files.py from
+     fleet-specs.json; do not edit by hand. The detection settings only decide where an event starts
+     and ends. The reference limit is the type's landing-gear design sink rate (14 CFR 23.473(d)
+     or 27.725), shown beside your landing. GPL-2.0-or-later. -->
+<PropertyList>
+    <name type="string">Air Tractor AT-502B</name>
+    <match type="string">at502</match>
+    <gear><index type="int">0</index><role type="string">main</role><column type="string">wow_0</column></gear>
+    <gear><index type="int">1</index><role type="string">main</role><column type="string">wow_1</column></gear>
+    <gear><index type="int">2</index><role type="string">tail</role><column type="string">wow_2</column></gear>
+    <detect>
+        <min-airborne-s type="double">5.0</min-airborne-s>
+        <bounce-window-s type="double">6.0</bounce-window-s>
+        <roll-start-gs-kt type="double">3.0</roll-start-gs-kt>
+        <takeoff-throttle type="double">0.6</takeoff-throttle>
+        <rollout-end-gs-kt type="double">10.0</rollout-end-gs-kt>
+        <taxi-min-gs-kt type="double">2.0</taxi-min-gs-kt>
+        <taxi-max-gs-kt type="double">30.0</taxi-max-gs-kt>
+        <oscillation-q-dps type="double">3.0</oscillation-q-dps>
+        <oscillation-p-dps type="double">5.0</oscillation-p-dps>
+    </detect>
+    <reference>
+        <limit-sink-fpm type="double">600.0</limit-sink-fpm>
+        <limit-sink-source type="string">14 CFR 23.473(d): V = 4.4 (W/S)^0.25 = 4.4 x (10480 lb / 288 sq ft)^0.25 = 10.81 ft/s (the rule's cap of 10 ft/s applies), 600 ft/min. Weight: AT-502: 10,480 lb max takeoff (via Wikipedia's AT-502 specifications). Wing area: AT-502: 288.0 sq ft (via Wikipedia). Certification basis: 14 CFR 23 / restricted category (TCDS A9SW); Part 23 formula.</limit-sink-source>
+    </reference>
+</PropertyList>

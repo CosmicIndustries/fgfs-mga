@@ -17,7 +17,12 @@ it by default (it's in the `ADDONS` list). If your `~/.config/fgfs-mga/config` s
   landing: roll distance, rotation and lift-off speed; touchdown speed, sink rate, peak g, side
   g, bounces, nose wheel first or not.
 - Each landing is compared only with your other landings this session ("firmer than 2 of your 3
-  other landings"). There is no hard-landing limit: none has been validated for any aircraft.
+  other landings").
+- From 0.2.0 it also shows the sink rate as a share of the landing gear's design sink rate, where the
+  type has one: 14 CFR 23.473(d) for airplanes (V = 4.4 (W/S)^0.25 ft/s at MTOW, kept between 7 and 10 ft/s)
+  and 14 CFR 27.725 for helicopters (8.35 ft/s, 501 ft/min). Past 100% it says HARD LANDING, past what the gear
+  is built for. This is the certification design value, not a damage threshold or the POH's advice; a
+  landing under it can still be poor. Types with no known weight and wing area show no limit.
 - The FDLAS menu also resets the peak, starts a new recording file, and pauses recording.
 
 ## Recordings
@@ -46,7 +51,9 @@ Properties under `/sim/fdlas` (defaults in `addon-config.xml`):
 detection settings (when an airborne stretch counts as a flight, the bounce window, roll start
 and rollout end speeds). `pa28.xml` covers the PA-28 family; `generic.xml` is used for anything
 else and treats the first three gear units as main wheels. A profile's `<reference>` block is
-for POH values, each with its source; it's empty until someone checks them against the book.
+for POH values, each with its source; `limit-sink-fpm` and `limit-sink-source` hold the design sink rate.
+`fleet-<type>.xml` files are written by `launcher/fleet-specs/make_fleet_files.py` from
+`launcher/fleet-specs/fleet-specs.json`; edit the JSON and run the script, not the XML.
 
 ## Tests
 

@@ -144,3 +144,6 @@ jobs:
         run: |
           bash launcher/tests/test-root-installer.sh
           bash launcher/tests/test.sh
+
+      - name: Test lidar building heights (installs laspy and lazrs from PyPI in a temporary folder)
+        run: python3 -I launcher/tests/test_lidar.py --install

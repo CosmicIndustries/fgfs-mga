@@ -4,12 +4,34 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before creepy Bigfoot on Halloween only (mga-career 0.2.2) | `233fa1f` | `main` with creepy on any 3 AM or rare night; undo with `git revert <commit>`, or set `creepy-halloween-only=0` |
+| Before the creepy Bigfoot Easter egg (mga-career 0.2.1) | `b1ebac5` | `main` with the friendly Bigfoot only; undo with `git revert <commit>`, or set `creepy-at-3am=0` and `creepy-night-chance=0` |
+| Before wildlife 1.2.1 (nearest bird, test flock, 550 m) | `0453d93` | `main` before the second commit on branch `wildlife-r3`; undo with `git revert <commit>` |
+| Before wildlife round 3 (eye-scale, weather in the Wildlife window, mga-wildlife 1.2.0) | `57a9abb` | `main` before branch `wildlife-r3`; undo with `git revert <commit>` |
+| Before the E6B FROM SIM fix (mga-efb 1.1.1) | `75f7224` | `main` whose FROM SIM gave TAS 0 on the ground; then reinstall with `bash install.sh` |
+| Before random objects off under OSM buildings (fgfs-mga 1.10.5) | `7bacc10` | `main` with FlightGear's random apartment blocks |
+| Before tree marks and the tall-building report (fgfs-mga 1.10.4) | `b863b46` | `main` that used Microsoft's estimate under trees |
+| Before single-return lidar roofs (fgfs-mga 1.10.3) | `5e5e100` | `main` that read pine tops as roofs |
+| Before Red Griffin's aircraft type per fleet plane (fgfs-mga 1.10.2) | `29a3735` | `main`; Red Griffin's type can then be set by hand in its Settings |
+| Before the 15 km building area and FAA zip fix (fgfs-mga 1.10.1) | `9e61ba8` | `main` that built the whole 3 x 3 degrees and lost the FAA file |
+| Before lidar heights and live sources (fgfs-mga 1.10.0) | `b035952` | `main` without lidar; then `fgfs-mga-buildings remove-lidar` (or `rm -rf ~/.local/share/fgfs-mga/lidar-venv`) to take the reader off the board |
+| Before the building download fix (fgfs-mga 1.9.1) | `0077af2` | `main` with the dead Georgia link and endless retries |
+| Before Eastman buildings from public records (fgfs-mga 1.9.0) | `6726503` | `main` before `fgfs-mga-buildings`; or delete `~/.fgfs/fgfs-mga-scenery/Buildings` |
+| Before the Seminole belly fix (fleet detail) | `cdd5e0d` | `main` before the Seneca normal map was taken off and its wear kept off stretched and shared texture areas |
+| Before OSM 3D scenery (fgfs-mga 1.8.0) | `cb81e4e` | `main` before the OSM layers were switched on; or set `OSM_LAYERS=off` in the config |
+| Before wildlife round 2 (small birds, mga-wildlife 1.1.0) | `a72e0e7` | `main` before branch `wildlife-r2`; undo with `git revert <commit>` (add-on files, `board-checks.json` wildlife rev 2) |
+| Before lessons per plane, live-weather radar and the E6B | `82c8340` | `main` before branch `fleet-lessons-radar-e6b` (mga-lessons 0.2.0, mga-fdlas 0.2.0, mga-wxradar 1.1.0, mga-efb 1.1.0, fleet specs) |
+| Before the menu bar clean-up (mga-menu) | `0077af2` | `main` before branch `menu-bar`; undo with `git revert -m 1 <merge>`, or drop `mga-menu` from ADDONS to keep the old menus |
+| Before the Board window hid passed checks | `b073aab` | `main` before branch `board-hide-passed`; undo with `git revert -m 1 <merge>` |
+| Before board checks round 3 (Cabri light on the skids, satellite haze) | `bf5e8e2` | `main` before branch `cabri-light-skids`; undo with `git revert -m 1 <merge>` |
+| Before fleet detail map types (AO, gloss, glow) | `e058aab` | `main` before the occlusion, gloss and light maps and `fleet-detail` check rev 2 |
 | Before putting back the avionics round 2 pieces | `e058aab` | `main` after PR #30, #29 and the 1.7.1 ramp fix, before `mga-gtn`/`mga-lightbar` went back in the default ADDONS and the 3 checks went back |
 | Before avionics round 2 (fgfs-mga 1.7.0) | `ad07604` | `main` before the NXi features, `mga-gtn`, `mga-lightbar` and the flight bag fix (merged as `6e848d1`) |
 | Before the KEZM ramp start fix (fgfs-mga 1.7.1) | `6bc1b8d` | `main` before the own airport data was put first in every scenery list |
 | Before the wildlife add-on | `83dabba` | `main` before `mga-wildlife` (branch `wildlife-in-sim`) |
 | Before fleet detail (fgfs-mga 1.7.0) | `e1e5564` | `main` with board checks round 2, KEZM scenery and career mode, before worn fleet textures and `--detail` |
 | Before board checks round 2 | `d120117` | `main` before the satellite dot fix, the Board window's fly-through-tool and reopen, and the Cabri weight limit |
+| Before the Bigfoot fix (mga-career 0.1.1) | `e5c4198` | `main` with mga-career 0.1.0 |
 | Before career mode | `aee06df` | `main` before `mga-career`, `--career`/`--bigfoot` and the `career-bigfoot` check |
 | Before the board check fixes | `dba2c47` | `main` with the Board window, before the Cosmic-G500 folder copy, the G1000 publisher fallback, satellite tips and the reworked checks |
 | Before the scenery round (KEZM airport data) | `d120117` | `main` with the Board window and its fixes, before `world/airports` and `--ramp` |
@@ -53,6 +75,8 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 ## Undo career mode
 - In the repo: `git revert <commit>` (the commit "Career mode and the Bigfoot photo hunt"), then `bash launcher/build.sh`.
 - On the board, without a revert: take `mga-career` out of the `ADDONS` line in `~/.config/fgfs-mga/config` (or `fgfs-mga --addons "..."` without it), and delete `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-career/`. Your career is only in `~/.fgfs/Export/mga-career/`; delete that folder to start over.
+- Only the 2026-12-24 Blender Bigfoot (mga-career 0.2.0): `git revert <commit>` ("Realistic friendly Bigfoot built in Blender"), or reset to `2d1dacf`; then Update in the Board window. Without a revert: `--prop:/sim/mga-career/bigfoot/model=box` brings back the box figure. The 0.1.2 files are also in `/mnt/project-files/fg-career/backup-bigfoot-0.1.2-0453d93/`.
+- Only the 2026-12-23 Bigfoot fix (mga-career 0.1.2): `git revert <commit>` ("Bigfoot beside the runway, brown"), or reset to `aef9eb9`; then Update in the Board window.
 
 ## Undo the Board window (fgfs-mga 1.6.0)
 - In the repo: `git revert <commit>` (the commit "fgfs-mga 1.6.0: Board window"), then `bash launcher/build.sh`.
@@ -116,3 +140,8 @@ bash install.sh --undo   # puts back the files that install replaced; files it c
                          # (the mga-logbook add-on, the new checklists) move into the backup folder
 ```
 Your Logbook data (`~/.fgfs/Export/Addons/org.flightgear.addons.logbook/logbook.sqlite`) is never written by these changes. Flights logged with `--pilot` keep that name in their Callsign column.
+
+## Undo lessons per plane, live-weather radar and the E6B (2026-12-23)
+- Revert the merge on `main` (`git revert -m 1 <merge commit>`), or check out `82c8340`'s copies of `launcher/addons/mga-lessons`, `mga-fdlas`, `mga-wxradar`, `mga-efb`, `launcher/board-checks.json` and `launcher/addons/tests`, and delete `launcher/fleet-specs/`.
+- On the board: Board window > Update after the revert puts the old add-ons back in `~/.fgfs/FlightGear-2024.1-Addons-MGA/`. Lesson results and FDLAS recordings already written stay; they are only data.
+- Radar only: Radar menu > Show the instructor's cells gives the old behaviour without any revert.

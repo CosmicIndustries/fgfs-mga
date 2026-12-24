@@ -44,7 +44,7 @@
   <hrule/>
   <group>
     <layout>table</layout>
-    <text><row>0</row><col>0</col><halign>left</halign><label>Sparrows near you</label></text>
+    <text><row>0</row><col>0</col><halign>left</halign><label>Small birds flying near you</label></text>
     <text><row>0</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/sparrow</property></text>
     <text><row>1</row><col>0</col><halign>left</halign><label>Midge swarms</label></text>
     <text><row>1</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/swarm</property></text>
@@ -57,7 +57,29 @@
   </group>
   <hrule/>
   <group>
+    <layout>table</layout>
+    <text><row>0</row><col>0</col><halign>left</halign><label>Air temperature here, C</label></text>
+    <text><row>0</row><col>1</col><label>-00.0</label><format>%.1f</format><live>true</live><property>/sim/mga-wildlife/env/temp-c</property></text>
+    <text><row>1</row><col>0</col><halign>left</halign><label>Wind here, m/s</label></text>
+    <text><row>1</row><col>1</col><label>00.0</label><format>%.1f</format><live>true</live><property>/sim/mga-wildlife/env/wind-mps</property></text>
+    <text><row>2</row><col>0</col><halign>left</halign><label>Weather</label></text>
+    <text><row>2</row><col>1</col><label>set, not live (XXXX)</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/env/weather</property></text>
+    <text><row>4</row><col>0</col><halign>left</halign><label>Nearest small bird</label></text>
+    <text><row>4</row><col>1</col><label>000 m, 000 deg right, 00 m below you</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/nearest/text</property></text>
+    <text><row>3</row><col>0</col><halign>left</halign><label>Midge activity (0 to 1)</label></text>
+    <text><row>3</row><col>1</col><label>0.00</label><format>%.2f</format><live>true</live><property>/sim/mga-wildlife/activity/midge-swarm</property></text>
+  </group>
+  <hrule/>
+  <group>
     <layout>hbox</layout>
+    <button><legend>Test flock 50 m ahead</legend>
+      <binding><command>nasal</command><script><![CDATA[
+        # A check that the birds draw: one flock of 8 straight ahead, 5 m above the ground.
+        # Not part of the real population; it flies off like any flock.
+        var c = geo.aircraft_position();
+        var f = geo.Coord.new(c).apply_course_distance(getprop("/orientation/heading-deg") or 0, 50);
+        mgaWildlife.place_flock(f.lat(), f.lon(), 5, 8, math.mod((getprop("/orientation/heading-deg") or 0) + 90, 360));
+      ]]></script></binding></button>
     <button><legend>Clean windshield</legend>
       <binding><command>nasal</command><script>mgaWildlife.splats.clean();</script></binding></button>
     <button><legend>Close</legend><default>true</default>

@@ -1,5 +1,78 @@
 # Decisions
 
+
+
+
+## 2026-12-24: the creepy Bigfoot is an Easter egg at night, never the default
+- The user's pick ("Both"): always in the 3 AM hour of sim local time, plus about 1 in 10 hunts after dark. Daytime hunts stay friendly so the default the user asked for ("makee me want to hug him") holds. Sim time, not the computer's clock, so a pilot can set the sim to 3 AM to test the legend.
+- Later the same night the user added "also only on haloween": he only comes on Halloween night (sim local Oct 31, and Nov 1 until 6 AM, since the night runs past midnight). The joke start tip stays all year.
+- The "removed creepy Bigfoot" line is only an in-sim tip. The real CHANGELOG stays an honest record.
+
+## 2026-12-24: Bigfoot is built in Blender from a script, shaped on published jaw data
+- Two Higgsfield text-to-3D jobs timed out; the user chose "Build him in Blender". A script (`tools/make_bigfoot_blender.py`) rebuilds him the same way every time, so later changes are reviewable diffs, not a hand-edited mesh.
+- Gigantopithecus blacki is known only from teeth and four partial mandibles, so the jaw follows the published tooth sizes and mandible ratios (Zhang and Harrison 2017; Frayer 1973 from Woo 1962). Corpus height (about 80 mm) is derived with an assumed corpus breadth; it is marked derived in `data/gigantopithecus-jaw.json`.
+- The user wanted him friendly ("make me want to hug him"): soft brow, round cheeks, brown eyes with a catchlight, a small smile. The first pass (called creepypasta) is kept as an opt-in model, not deleted ("dont waste something good").
+- Upright, as Bigfoot is in the hunt's stories; the real animal probably moved on all fours. 2.74 m kept from the earlier model.
+
+## 2026-12-23: far wildlife is drawn at the size the eye would see, not smaller than a pixel
+A real 15 cm bird a few hundred metres off is a dark dot a pilot sees; on a 1920-pixel screen it falls between pixels and vanishes. The add-on draws it at least 2 pixels long, never more than 4 times its size, at its real size close in, and not past 550 m, where the eye loses it (1.2.1; 1.2.0 had 6 times and 900 m). Considered: leave it at real size (rejected: a real sight disappears because of the screen, not the world).
+
+## 2026-12-23: the E6B's FROM SIM uses book cruise numbers until the plane is flying
+Before takeoff the sim's airspeed and fuel flow are 0 and a parked plane's track is noise, so they can't plan a flight. The book 75% cruise TAS and fuel flow are what a pilot puts in a paper E6B on the ground, so FROM SIM uses them (each with its source in the fleet table) until the wheels are off and TAS is at least 30 kt, then the sim's own numbers. The course comes from the flight plan, else the departure runway, never from the ground track. Planes with no published cruise figure get no invented one: TAS stays 0 and the page asks for it.
+
+## 2026-12-23: lidar roofs from single returns only
+The Georgia 2017 survey leaves many tree tops unclassified, so "not ground, not vegetation" isn't enough to find a roof. A solid roof returns the laser pulse once, while a canopy splits it into several returns; on the real Eastman data the outlines that measured over 18 m almost all had few single returns and lots of vegetation. So roofs are single-return points, and an outline where they are too few is left to the next height source rather than guessed. Microsoft's image-based height has the same tree problem, so over 12 m on a house-size outline it is not used.
+
+## 2026-12-23: the launcher tells Red Griffin ATC each fleet plane's type
+Red Griffin ATC stores one aircraft type for every plane, so after a twin it treated the Warrior as a twin (faster pattern and approach speeds). The fix stays on our side: the launcher writes the type for the fleet plane being flown into Red Griffin's own settings file, from the engine counts in our fleet specs, and leaves Red Griffin's code alone. Helicopters and the single-engine turboprop ag planes get "Small single engine", the closest of Red Griffin's types to their real pattern speeds.
+
+## 2026-12-23: extra buildings within 15 km of the start
+The board run showed 2.48 million Microsoft footprints in the 3 x 3 degree tiles, too many to build or draw on the board. FlightGear draws buildings only within about 9 km, so 15 km around the start covers what you can see over Eastman with margin and keeps the build to tens of thousands. Lidar heights stay at 6 km (about 1,200 tiles and 4 minutes the first time); buildings between 6 and 15 km take the FAA, Microsoft or default height. Both distances are in the config (BUILDINGS_KM, LIDAR_KM).
+
+## 2026-12-23: group the add-on menus at run time, not by editing each add-on's menu file
+Each add-on keeps its own menu file, so it still works alone or without mga-menu; mga-menu only moves menus it can match to an add-on's own file, so FlightGear's and the aircraft's menus never move, and third-party add-ons (ATC, logbook) are grouped without editing their files. Back to menu uses FlightGear's own restart-launcher-on-exit rather than a wrapper, because fgfs-mga execs fgfs (same process, kept for the force-feedback and audio fixes) and can't act after it exits.
+
+
+## 2026-12-23: lidar heights from USGS 3DEP, and every source checked live on each launch
+The user said yes to installing a lidar reader and asked for live data. USGS 3DEP is the public, measured source for Georgia (2017 survey over Eastman) and its Entwine copy on AWS lets us read only the tiles over the buildings, at a density that is plenty for a roof, so the board downloads a few hundred MB once instead of whole survey tiles. Height is the 90th percentile of roof points minus the median ground around the footprint, which ignores trees and noise and a stray chimney. Lidar ranks above the FAA file because it measures the building itself (the FAA's height includes antennas on top). The reader (laspy, lazrs) goes into its own venv from wheels only, so nothing system-wide changes and one command removes it. "Live" means each launch asks every source whether it changed and downloads only what did; a source that can't be reached is skipped for the rest of that run and its saved copy is used, said in the output, so an offline board still starts quickly.
+
+## 2026-12-23: footprints from Microsoft's Global ML release, fetched by map square; refusals stop at once
+Microsoft closed public access to the old US-only release (HTTP 409). The Global ML Building Footprints release is the maintained one (2026 updates added US footprints and height estimates), its licence is CDLA Permissive 2.0, and it is split by level-9 quadkey, so the board downloads only the squares around the start instead of all of Georgia. Its height estimates come from imagery, not public records, so they rank below a heights file and the FAA's measured heights and above the size-based default, and the build report counts them separately. A server that refuses (4xx) is told once and the flight goes on with the OpenStreetMap buildings: a missing download must never stop the sim.
+
+## 2026-12-23: a passed board check comes back only when the files it covers change
+Hiding passes cuts the list to what still needs flying. Watching each check's own folders, not the whole repo, keeps unrelated rounds from bringing everything back; the cost is that a check depending on a file outside its `covers` won't come back by itself, so those changes still bump `rev`. Passes the user reports in chat go in `confirmed` in the repo, because Claude can't write the board's own results file.
+
+## 2026-12-23: no normal map on the Seminole; clean paint where the texture layout is stretched or shared
+The stock SenecaII mesh does not give ALS usable tangents, so its normal map shaded the undersides near-black on the board and crashed the bench. Scratches and chips still show in the dirt masks, which need no tangents; dropping the relief is better than wrong lighting. Where the stock layout squeezes the belly into a sliver or makes the top and bottom of a wing share texture, wear tied to one place would be wrong on one side, so the bake leaves those texels clean (a little dust allowed) instead of guessing. Fixed in the aircraft package only; the stock model's UVs and the livery are untouched.
+
+
+## 2026-12-23: missing buildings come from Microsoft's footprints, heights from public records only
+OpenStreetMap misses most rural Georgia buildings. Microsoft's US Building Footprints are real outlines (ODbL, the same licence as OpenStreetMap), so they fill the gaps without invented towns ("don't make it Disney World"). They go into FlightGear's fast BUILDING_LIST kind, so a whole county costs little more than OSM houses do. Heights: the user asked for public records. Order: a heights file (assessor stories or lidar, when we have one), then the FAA obstacle file's measured height for buildings it lists, then a size-based default marked as such; the build report counts each. We don't scrape county assessor sites (their terms forbid it), and lidar waits for a yes to install a LAZ reader on the board. OSM buildings always win: a footprint an OSM building covers is left out. Ground height comes from FlightGear's own terrain (fgelev), as osm2city does, so nothing floats.
+
+## 2026-12-23: OSM 3D scenery from FlightGear's own world build, switched on per preset
+For "all models in Eastman and surrounding areas" we use FlightGear's osm2city world build that TerraSync already serves, rather than running osm2city ourselves: it is the same OSM data, it is kept current upstream, it covers every tile you fly over, and building our own needs the Georgia OSM extract and KEZM terrain, which this sandbox can't download. The cost was only that FlightGear ships the layers off. Buildings are cheap (new format); roads, pylons and details are the CPU-heavy kind (FlightGear wiki), so fast keeps buildings only and the others get all five, since realism comes first and the board check shows the frame rate. Random buildings go off under OSM buildings so towns aren't doubled. Not done: generating buildings where OSM has none.
+
+## 2026-12-23: the wildlife sky counts all small birds, not house sparrows alone
+Round 1 used one species' census, which is real but left a real airfield's sky empty (board: "i see no birds"). Round 2 uses the continental breeding-bird total (Rosenberg et al. 2019) with an estimated share in the air; the split by habitat is an estimate and marked so in the code. Considered: keep sparrows and raise the slider default (rejected: the number would no longer mean anything). Far flocks step at 5 Hz to keep the cost on the ROCK 5B+ near round 1's.
+
+## 2026-12-23: landing rate is graded against the gear's certification sink rate
+The user asked for lessons "integrate with landing rate and fdlas". The earlier rule (no hard-landing limit, because none had been validated) is replaced by one published number per type: the limit descent velocity the landing gear is certified for, 14 CFR 23.473(d) for airplanes (V = 4.4 (W/S)^0.25 ft/s at maximum weight, kept between 7 and 10 ft/s; the same in EASA CS-23) and 14 CFR 27.725(a) for helicopters (13-inch drop, 8.35 ft/s, 501 ft/min). It is computed from each type's published MTOW and wing area in `launcher/fleet-specs/fleet-specs.json`, each with its source. It is a ceiling, not a good landing: the lessons and FDLAS say so, and FDLAS still compares each landing with the pilot's own. Rejected: a softer "good landing" number (no published source gives one for these types), and per-type POH "hard landing" inspection triggers (not public for most of the fleet).
+
+## 2026-12-23: fleet lessons are generated from one specs table
+Each airplane's pattern lesson and FDLAS profile is written by `make_fleet_files.py` from `fleet-specs.json`, so a speed or weight changes in one place with its source, and `--check` (contract test) fails when the files are stale. Speeds are graded only where a checklist page was read (MGA Warrior, Archer, Arrow and Seminole checklists, the Angel Aviation Seneca II checklist, a C182S checklist, MGA's tailwheel packet for the Citabria); elsewhere the target is the pilot's own steady speed and the lesson says so. Gear order comes from each model's own flight-model file, not from guesses; tailwheel types grade the touchdown on the mains or the tail wheel, not "main wheels first". The AT-502B and AT-802 use a 1,500 ft pattern (AIM 4-3-3 for large and turbine aircraft). No lesson yet for the Cabri and R44 (the R22 autorotation lesson carries the 27.725 limit).
+
+## 2026-12-23: the radar shows FlightGear's own rain and snow (supersedes 2026-12-17)
+The user asked to "fix radar to use real clouds". The 2026-12-17 rule (instructor cells only, never FlightGear's weather) is replaced: by default the radar reads FlightGear's weather each sweep, Advanced Weather's rain and snow effect volumes when it runs, else basic weather's `rain-norm`/`snow-norm` up to the lowest broken or overcast layer. Only precipitation echoes, as on a real X-band weather radar; a cloud with no rain gives nothing. Conversion uses published relations (NWS rain intensity classes, Marshall-Palmer Z-R, ITU-R P.838-3 attenuation); the snow anchors are our estimate and marked so. The add-on still only reads: it changes no weather. Instructor cells remain, marked SIMULATED, and switching between the two is one menu item. FlightGear's own C++ radar echoes are compiled out in 2024.1.7 and its basic-weather cloud positions aren't exposed, so this is the closest real picture available without changing FlightGear.
+
+## 2026-12-23: the E6B reads the sim but never sets it
+The flight bag's calculator can fill its boxes from the aircraft (FROM SIM) and every box can be changed by hand; nothing it computes is written back to the aircraft, the route or the radios. Fuel reserve follows 14 CFR 91.151 (30 minutes day VFR, 45 night); density altitude uses the ISA 1976 atmosphere.
+## 2026-12-23: the Cabri check stops light on the skids and flies the pedals
+The hands-off lift-off couldn't work: with the pedals centred the torque spins any single-rotor helicopter once the skids get light, and with no pilot on the cyclic it can't hover. Light on the skids is a real training exercise and it shows the thing the check is for (which pedal the rotor's torque needs) without leaving the ground. A full hover hold was not chosen: the cloud bench can't fly YASim helicopters off the ground, so it couldn't be tested before the board.
+
+## 2026-12-23: satellite points close to the eye, not out at the visibility
+Stars aren't hazed, models are. A point 1 km out is hazed almost not at all and looks the same size. The cost: under a low cloud deck a point close in could draw in front of a cloud it should be behind; the night-sky check runs under a clear sky.
+## 2026-12-23: "all map types" means every slot ALS model-combined reads
+FlightGear 2024.1 has no PBR (its `model-pbr.eff` is a stub), so the map types are the ALS ones: normal + specular, dirt, gloss/reflection, light, environment, and occlusion through the grain slot (texture 7, mixed toward black). Separate metalness/roughness, height and displacement maps were not made, since nothing in this renderer would read them. Occlusion is baked from the model's own geometry, like the wear, so no outside asset or licence is involved. The paint's base gloss was kept low (reflection-correction -0.15) after the first bench look showed full clear-coat gloss mixing the grey sky cube into white paint.
 ## 2026-12-23: fgfs-mga's own airport data is always first in the scenery list
 A config that sets `FG_SCENERY_DIRS` used to leave `~/.fgfs/fgfs-mga-scenery` out, and the board's KEZM ramp start then fell back to a runway with no word. The folder only holds fgfs-mga's airport files (taxiways, ramp spots, radios), so putting it first in any list is safe; `MGA_SCENERY=""` in the config is the way out. `--ramp` now checks the spot is there and says so when it isn't, since FlightGear's own fallback is silent.
 
@@ -76,6 +149,7 @@ The stock FG1000 publisher sends one engine and its fuel page subtracts engine 0
 The strip colours only limits from the engine's published numbers (Lycoming O-360). Manifold pressure, EGT and bus volts have no band, rather than an invented one.
 
 ## 2026-12-17: the in-sim radar uses the Python reference's maths and only instructor cells
+_Superseded on 2026-12-23: the radar now shows FlightGear's own rain and snow by default (see above); the instructor-cell part still holds._
 `mga-wxradar` ports `aircraft/weather/radar.py` line by line and is checked against it gate by gate, so the cockpit picture and the training reference agree. It never turns FlightGear's clouds or `rain-norm` into echoes (same rule as the reference), says SIMULATED on every screen, and is a window, because most MGA trainers have no onboard radar.
 
 ## 2026-12-17: Garmin families are layout and capability profiles, not copied screens
@@ -106,6 +180,7 @@ FlightGear already ships a textured Earth (Earthview). fgfs-mga places it the sa
 SimGear's stars.cxx decides star brightness from the sun's height only and hands the GPU no magnitudes, so no overlay can show stars by day; it needs a C++ change, which this sky round does not make.
 
 ## 2026-12-17: lessons are data files graded on published standards
+_Sink rate is graded since 2026-12-23 against the gear's certification limit (see above)._
 Each lesson is an XML file with its phases, targets and tolerances, and every graded number carries its source (FAA-S-ACS-6C, AIM 4-3-3, MGA's 2025 Warrior checklist). Where no source gives a number (side drift, centerline offset, sink rate, downwind speed) the value is shown but not graded, or the target is the pilot's own steady value; there is no hard-landing limit, the same rule as FDLAS. A sampled item passes at 90% of the time in tolerance: that share is our setting, so a brief excursion that is corrected at once doesn't fail the item. New lessons (autorotation, cross-country, approaches) are new files plus, where needed, a new lesson type in the engine.
 
 ## 2026-12-17: one result schema for the debrief and career mode
@@ -122,6 +197,9 @@ With live weather FlightGear makes the upper winds by turning and scaling the ME
 ## 2026-12-17: winds aloft fill FlightGear's five aloft entries around the aircraft
 FlightGear reads its aloft table once at start, so the number of entries can't grow afterwards. The five entries hold the five forecast levels around the aircraft's altitude and move as it climbs or descends; between two forecast levels FlightGear interpolates linearly, which is how the forecast is read anyway. Stations: the nearest three within 250 nm, inverse distance squared on the wind vector. FlightGear's own rate limit on wind changes (0.5 ft/s per second per component, `Environment/interpolator.xml`) still smooths what the aircraft feels.
 
+## 2026-12-23: the evening sky stays near-black on screen
+FlightGear draws the sky with the sun 10 degrees down at a few levels out of 255, with or without the fgfs-mga sky overlay, and measured twilight brightness says that is right for a screen shown at a daylight exposure. Brightening it would show the dark-adapted eye's view, which no other part of the sim does, so the board check's text was corrected instead of the sky.
+
 ## Standing rules for this repo
 - Test before pushing; never push untested work.
 - Fix the aircraft, not FlightGear's world; keep real quirks.
@@ -131,6 +209,7 @@ FlightGear reads its aloft table once at start, so the number of entries can't g
 The FlightGear recorder for FDLAS is an add-on in this repo (it runs in FlightGear and installs with `fgfs-mga`). The analysis is the `fdlas` Python package in CosmicIndustries/Open-FOQA. The add-on writes that package's v0.1 telemetry records and keeps only a small live detector for the cockpit monitor.
 
 ## 2026-12-17: the FDLAS add-on is read-only and has no hard-landing limit
+_The limit part is superseded on 2026-12-23 (gear certification sink rate, see above); read-only still holds._
 It never writes aircraft properties (a contract test checks this). Landings are shown as numbers and compared only with the pilot's own landings that session.
 
 ## 2026-12-17: Ctrl-L for the landing monitor
@@ -176,3 +255,6 @@ Added to the launcher's default add-on list so every flight is recorded. A `~/.c
 - "Actual NXi": FlightGear's FG1000 is the original G1000. The NXi additions Garmin lists were checked one by one; built: HSI map (MAP/HSI > LAYOUT > HSI MAP, as in the NXi Cockpit Reference Guide 190-02178-03), runway distance remaining, COM station name. Not built: VSD terrain profile, procedure preview, charts, animated NEXRAD, coupled visual approach, SurfaceWatch, Flight Stream.
 - Keys: none. Ctrl-Q was the last free Ctrl key and career mode (mga-career, 2026-12-18) took it with Ctrl-O, so the lightbar's A/B is a button on the bar and a menu item, and the GTN opens from its menu.
 - Swath widths (AT-502B 65 ft, AT-802 80 ft, others 50-70 ft) are starting points, not book figures; the pilot sets the job's width.
+
+## 2026-12-23: FlightGear's random objects off whenever OSM buildings are drawn
+Random objects are FlightGear's made-up buildings by land class (apartment blocks and offices on Urban, farm sheds on crops). With real buildings from OpenStreetMap, Microsoft, lidar and the FAA they stood among real houses as 8 storey towers. Kept to real data ("whatever is real ... is a yes", "dont make it disney world"). Trade-off: where OpenStreetMap has few buildings, far from the 15 km fill, the land looks emptier. `--no-osm` keeps the preset's own setting.

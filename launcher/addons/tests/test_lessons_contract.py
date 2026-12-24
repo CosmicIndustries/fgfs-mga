@@ -26,7 +26,7 @@ import lesson_report  # noqa: E402
 
 PATTERN_METRICS = {"ias-kt", "alt-above-field-ft", "path-dev-deg", "crosswind-turn-below-tpa-ft", "crosswind-turn-past-end-ft",
                    "touchdown-past-aim-ft", "nose-wheel-first", "touchdown-drift-deg", "touchdown-centerline-ft",
-                   "touchdown-sink-fpm", "bounces", "touchdown-peak-g"}
+                   "touchdown-sink-fpm", "bounces", "touchdown-peak-g", "touchdown-sink-pct-of-limit", "tail-wheel-first"}
 HOLD_METRICS = {"alt-dev-ft", "hdg-dev-deg", "ias-dev-kt", "mean-vs-fpm", "mean-turn-dpm"}
 AUTO_METRICS = {"ias-kt", "rotor-rpm-pct", "rotor-rpm-lowest-pct", "rotor-rpm-highest-pct", "termination-from-point-ft",
                 "entry-agl-ft", "flare-ias-kt", "level-groundspeed-kt", "termination-pitch-deg", "termination-drift-deg",
@@ -41,8 +41,14 @@ PHASES = {"pattern": {"climb", "downwind", "final"}, "hold": {"hold"}, "autorota
 
 
 def lessons():
-    for p in sorted((ADDON / "lessons").glob("*.xml")):
+    for p in sorted((ADDON / "lessons").glob("*.xml")) + sorted((ADDON / "lessons/fleet").glob("*.xml")):
         yield p, ET.parse(p).getroot()
+
+
+FLEET_DIR = REPO / "launcher/fleet-specs"
+sys.path.insert(0, str(FLEET_DIR))
+import make_fleet_files  # noqa: E402
+FLEET = json.loads((FLEET_DIR / "fleet-specs.json").read_text())
 
 
 class ReadOnlyTests(unittest.TestCase):
@@ -102,8 +108,9 @@ class LessonFileTests(unittest.TestCase):
                     self.assertGreaterEqual(float(c.findtext("high")), 0, f"{p.name}:{cid}")
                 if kind == "event":
                     self.assertTrue(c.findtext("min") is not None or c.findtext("max") is not None, f"{p.name}:{cid}")
+        fleet = {a["key"] + "-pattern" for a in FLEET["aircraft"] if a["kind"] == "airplane" and a.get("lesson") != "warrior-pattern"}
         self.assertEqual(ids, {"warrior-pattern", "straight-and-level", "r22-autorotation", "warrior-xc-kezm-kmcn",
-                               "warrior-ils-kmcn"})
+                               "warrior-ils-kmcn"} | fleet)
 
     def test_engine_produces_every_metric_a_lesson_uses(self):
         eng = NASAL["engine.nas"]
@@ -132,6 +139,64 @@ class LessonFileTests(unittest.TestCase):
         self.assertEqual(float(root.findtext("pattern/tpa-agl-ft")), 1000)   # AIM 4-3-3
         self.assertEqual(root.findtext("pattern/direction"), "left")         # KEZM 2 and 20
         self.assertEqual(root.findtext("airport"), "KEZM")
+
+
+class FleetLessonTests(unittest.TestCase):
+    """One pattern lesson per airplane in the fleet table, written by make_fleet_files.py (2026-12-23)."""
+
+    def test_generated_files_are_up_to_date(self):
+        r = subprocess.run([sys.executable, str(FLEET_DIR / "make_fleet_files.py"), "--check"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_every_fleet_airplane_has_a_pattern_lesson(self):
+        ids = {root.findtext("id") for _, root in lessons()}
+        launcher = (REPO / "launcher/src/fgfs-mga").read_text()
+        names = set(re.search(r'FLEET_NAMES="([^"]+)"', launcher).group(1).split())
+        covered = set()
+        for a in FLEET["aircraft"]:
+            covered |= set(a["fleet"])
+            if a["kind"] == "airplane":
+                self.assertIn(a.get("lesson", a["key"] + "-pattern"), ids, a["key"])
+        self.assertEqual(names, covered, "every fgfs-mga fleet name is in the fleet table")
+
+    def test_landing_rate_limit_is_the_part23_formula(self):
+        for a in FLEET["aircraft"]:
+            if a["kind"] != "airplane":
+                continue
+            v = 4.4 * (a["mtow_lb"] / a["wing_area_sqft"]) ** 0.25
+            want = round(min(10, max(7, v)) * 60)
+            self.assertEqual(make_fleet_files.limit_fpm(a), want, a["key"])
+            self.assertTrue(a["mtow_source"] and a["wing_source"], a["key"])
+        warrior = [a for a in FLEET["aircraft"] if a["key"] == "warrior"][0]
+        self.assertEqual(make_fleet_files.limit_fpm(warrior), 514)          # 2,440 lb / 170 sq ft: 8.56 ft/s
+        root = ET.parse(ADDON / "lessons/warrior-pattern-kezm.xml").getroot()
+        c = {x.findtext("id"): x for x in root.findall("criteria/criterion")}
+        self.assertEqual(float(c["landing-rate"].findtext("max")), 514)
+        self.assertEqual(float(root.findtext("spec/limit-sink-fpm")), 514)
+
+    def test_published_speeds_are_graded_and_missing_ones_use_your_own(self):
+        for p, root in lessons():
+            if not p.parent.name == "fleet":
+                continue
+            key = p.name[:-len("-pattern.xml")]
+            a = [x for x in FLEET["aircraft"] if x["key"] == key][0]
+            c = {x.findtext("id"): x for x in root.findall("criteria/criterion")}
+            for cid, spec in (("climb-vy", a.get("vy")), ("final-airspeed", a.get("final"))):
+                if spec:
+                    self.assertEqual(float(c[cid].findtext("target")), spec["kias"], f"{key} {cid}")
+                else:
+                    self.assertEqual(c[cid].findtext("target-from"), "median", f"{key} {cid}")
+            self.assertIn("landing-rate", c, key)
+            tri = a["gear"].get("type") == "tricycle" and a["gear"].get("nose") is not None
+            self.assertEqual("mains-first" in c, tri, key)
+            if a["gear"].get("mains"):
+                self.assertEqual([int(m.text) for m in root.findall("gear/main")], a["gear"]["mains"], key)
+
+    def test_engine_reads_the_fleet_folder_and_picks_the_closest_match(self):
+        eng = NASAL["engine.nas"]
+        self.assertIn('scanDir(base ~ "/lessons/fleet")', eng)
+        self.assertIn('if (id == "pattern" or id == "fleet")', eng)
+        self.assertIn("size(lm) > best", eng)
 
 
 class AutorotationNumberTests(unittest.TestCase):

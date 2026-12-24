@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""fgfs-mga-terrasync LAT LON
+"""fgfs-mga-terrasync LAT LON [RING]
 
 Downloads the TerraSync scenery (terrain, objects, osm2city buildings, roads, pylons, trees, details)
 for the 1x1 degree tile around a point into ~/.fgfs/TerraSync, the same way FlightGear's own TerraSync
-does, so the field is ready before Fly. Files that are already there with the right hash are kept.
+does, so the field is ready before Fly. RING (default 0) adds that many tiles each way: 1 = the 3x3
+tiles around the point (for KEZM: Eastman, Cochran, Hawkinsville, Macon, Dublin, McRae, Abbeville). Files that are already there with the right hash are kept.
 Started by the FlightGear launcher's Summary page. Log: ~/.local/share/fgfs-mga/terrasync.log
 """
 import fcntl, hashlib, math, os, sys, tarfile, time, urllib.error, urllib.request
@@ -18,8 +19,10 @@ UA = "FlightGear-TerraSync/2024.1 (fgfs-mga)"
 
 
 def log(msg):
+    line = time.strftime("%H:%M:%S ") + msg
     with open(LOG, "a") as f:
-        f.write(time.strftime("%H:%M:%S ") + msg + "\n")
+        f.write(line + "\n")
+    print(line, flush=True)
 
 
 def get(url):
@@ -48,6 +51,24 @@ def file_sha1(path):
         return None
 
 
+class Unreachable(Exception):
+    """The server couldn't be reached at all (no network, DNS, refused connection)."""
+
+
+def ring_points(lat, lon, ring):
+    """One point inside each 1x1 tile of the (2*ring+1)^2 block around lat/lon, nearest tile first."""
+    la0, lo0 = math.floor(lat), math.floor(lon)
+    pts = []
+    for dla in range(-ring, ring + 1):
+        for dlo in range(-ring, ring + 1):
+            la, lo = la0 + dla + 0.5, lo0 + dlo + 0.5
+            if -90 < la < 90:
+                lo = (lo + 180) % 360 - 180
+                pts.append((max(abs(dla), abs(dlo)), la, lo))
+    pts.sort(key=lambda p: p[0])
+    return [(la, lo) for _, la, lo in pts]
+
+
 def tile_dirs(lat, lon):
     def part(v, pos, neg, width):
         return (pos if v >= 0 else neg) + str(abs(v)).zfill(width)
@@ -72,9 +93,11 @@ def sync_dir(server, kind, ten, one):
     rel = f"{kind}/{ten}/{one}"
     try:
         idx = get(server + rel + "/.dirindex")
-    except Exception as e:
-        log(f"{rel}: none on the server ({e.__class__.__name__})")
+    except urllib.error.HTTPError as e:
+        log(f"{rel}: none on the server (HTTP {e.code})")
         return 0
+    except Exception as e:
+        raise Unreachable(f"{rel}: {e.__class__.__name__}")
     dest = os.path.join(ROOT, kind, ten, one)
     os.makedirs(dest, exist_ok=True)
     n = 0
@@ -103,9 +126,11 @@ def sync_tarball(server, kind, ten, one):
     rel = f"{kind}/{ten}"
     try:
         idx = get(server + rel + "/.dirindex")
-    except Exception as e:
-        log(f"{rel}: none on the server ({e.__class__.__name__})")
+    except urllib.error.HTTPError as e:
+        log(f"{rel}: none on the server (HTTP {e.code})")
         return 0
+    except Exception as e:
+        raise Unreachable(f"{rel}: {e.__class__.__name__}")
     want = [(t, n, h) for (t, n, h) in parse_index(idx) if t == "t" and n == one + ".txz"]
     if not want:
         log(f"{kind}/{ten}/{one}: none on the server")
@@ -125,10 +150,22 @@ def sync_tarball(server, kind, ten, one):
         f.write(data)
     os.replace(path + ".part", path)
     with tarfile.open(path, "r:xz") as tf:
-        for m in tf.getmembers():   # stay inside the tile folder
+        members = tf.getmembers()
+        for m in members:   # stay inside the tile folder
             if m.name.startswith("/") or ".." in m.name.split("/") or not (m.isfile() or m.isdir()):
                 raise RuntimeError("unexpected path in " + name)
-        tf.extractall(dest)
+        # Unpack by hand: extractall's behaviour differs between Python versions (filters, permissions);
+        # this writes plain folders and files only, the same everywhere (Python 3.11 on the board).
+        for m in members:
+            target = os.path.join(dest, *m.name.split("/"))
+            if m.isdir():
+                os.makedirs(target, exist_ok=True)
+                continue
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            src = tf.extractfile(m)
+            with open(target + ".part", "wb") as f:
+                f.write(src.read())
+            os.replace(target + ".part", target)
     log(f"{kind}/{ten}/{one}: unpacked")
     return 1
 
@@ -138,6 +175,10 @@ def main():
         print(__doc__)
         return 2
     lat, lon = float(sys.argv[1]), float(sys.argv[2])
+    ring = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+    if not (-90 < lat < 90 and -180 <= lon <= 180) or not 0 <= ring <= 3:
+        print("LAT -90..90, LON -180..180, RING 0..3")
+        return 2
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
     lock = open(LOCK, "w")
     try:
@@ -145,21 +186,33 @@ def main():
     except OSError:
         log("already downloading; wait for it to finish")
         return 1
-    ten, one = tile_dirs(lat, lon)
-    log(f"START scenery for tile {ten}/{one} into {ROOT}")
+    tiles = [tile_dirs(la, lo) for la, lo in ring_points(lat, lon, ring)]
+    names = ", ".join(one for _, one in tiles)
+    log(f"START scenery for {len(tiles)} tile(s) ({names}) into {ROOT}")
     total, failed = 0, []
     jobs = [(sync_dir, WS20, k) for k in ("Terrain", "Objects")] + \
            [(sync_tarball, O2C, k) for k in ("Buildings", "Roads", "Pylons", "Trees", "Details")]
-    for fn, server, kind in jobs:
-        try:
-            total += fn(server, kind, ten, one)
-        except Exception as e:
-            log(f"{kind}/{ten}/{one}: failed ({e})")
-            failed.append(kind)
+    unreachable = set()
+    for ten, one in tiles:
+        for fn, server, kind in jobs:
+            if server in unreachable:
+                failed.append(f"{kind}/{one}")
+                continue
+            try:
+                total += fn(server, kind, ten, one)
+            except Unreachable as e:
+                # no network or the server is down: don't wait on every tile, fly with what's here
+                log(f"can't reach {server} ({e}); skipping the rest from it and flying with the scenery already here")
+                unreachable.add(server)
+                failed.append(f"{kind}/{one}")
+            except Exception as e:
+                log(f"{kind}/{ten}/{one}: failed ({e})")
+                failed.append(f"{kind}/{one}")
     if failed:
-        log(f"DONE with gaps: {total} new file(s) or tile pack(s) for {one}; {', '.join(failed)} failed, press Download again to retry.")
+        what = ", ".join(failed) if len(failed) <= 8 else f"{len(failed)} folders"
+        log(f"DONE with gaps: {total} new file(s) or tile pack(s) for {names}; {what} failed, press Download again to retry.")
         return 1
-    log(f"DONE: {total} new file(s) or tile pack(s) for {one}. Restart FlightGear to see them.")
+    log(f"DONE: {total} new file(s) or tile pack(s) for {names}. Restart FlightGear to see them.")
     return 0
 
 

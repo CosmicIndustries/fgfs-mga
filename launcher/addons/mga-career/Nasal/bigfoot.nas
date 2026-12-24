@@ -26,7 +26,63 @@ var groundAt = func(lat, lon) {
     var g = geodinfo(lat, lon);
     if (g == nil) return nil;
     var solid = g[1] == nil ? 1 : (contains(g[1], "solid") ? g[1].solid : 1);
-    return {elev: g[0], solid: solid};
+    var names = (g[1] != nil and contains(g[1], "names") and g[1].names != nil) ? g[1].names : [];
+    var paved = 0;
+    var grass = 0;
+    foreach (var nm; names) {
+        if (pavedName(nm)) paved = 1;
+        if (find("grass", lc(nm)) >= 0) grass = 1;
+    }
+    return {elev: g[0], solid: solid, paved: paved, grass: grass, name: size(names) ? names[0] : ""};
+};
+
+# The board check's spot: off the pavement, in front of the nose and inside the normal view. Tries
+# close-m first, then a little farther, and swings right from close-deg until the ground isn't a
+# runway, taxiway or apron.
+# The runway you're on and lined up with (nearest airport), with your offset from its centerline.
+var runwayUnder = func(lat, lon, hdg) {
+    var apt = airportinfo();
+    if (apt == nil) return nil;
+    foreach (var rid; keys(apt.runways)) {
+        var r = apt.runways[rid];
+        var dh = math.fmod(hdg - r.heading + 540, 360) - 180;
+        if (absv(dh) > 30) continue;
+        var v = nedOffset(r.lat, r.lon, 0, lat, lon, 0);
+        var c = math.cos(r.heading * D2R); var sn = math.sin(r.heading * D2R);
+        var along = v[0] * c + v[1] * sn;
+        var cross = -v[0] * sn + v[1] * c;
+        if (absv(cross) <= r.width / 2 + 5 and along > -60 and along < r.length + 60)
+            return {id: rid, icao: apt.id, heading: r.heading, width: r.width, cross: cross};
+    }
+    return nil;
+};
+
+var closeSpot = func(lat0, lon0, hdg0) {
+    var rw = runwayUnder(lat0, lon0, hdg0);
+    if (rw != nil) {
+        # 5 m (16 ft) past the left edge, about 16 deg left of the nose: in the grass beside the
+        # runway, in the clear part of the windshield. On the right side the Warrior's windshield
+        # post and compass cover roughly 8 to 15 deg (seen on the bench); the left post is at 19 deg.
+        var deg = bfN.getValue("close-side-deg") or 16;
+        var b = besideRunway(-rw.cross, rw.width, 5, deg, bfN.getValue("close-m") or 45);
+        var p = moveLatLon(lat0, lon0, rw.heading, b[0]);
+        p = moveLatLon(p[0], p[1], rw.heading - 90, b[1]);
+        var g = groundAt(p[0], p[1]);
+        var d = distM(lat0, lon0, p[0], p[1]);
+        return {p: p, d: d, a: math.fmod(bearingDeg(lat0, lon0, p[0], p[1]) - hdg0 + 540, 360) - 180,
+                grass: g != nil ? g.grass : 0, name: (g != nil ? g.name : "?") ~ " beside " ~ rw.icao ~ " " ~ rw.id};
+    }
+    var cm = bfN.getValue("close-m") or 45;
+    var cd = bfN.getValue("close-deg");
+    if (cd == nil) cd = 8;
+    foreach (var d; [cm, cm * 1.4, cm * 2]) {
+        for (var a = cd; a <= 24; a += 2) {
+            var p = moveLatLon(lat0, lon0, hdg0 + a, d);
+            var g = groundAt(p[0], p[1]);
+            if (g != nil and g.solid and !g.paved) return {p: p, d: d, a: a, grass: g.grass, name: g.name};
+        }
+    }
+    return {p: moveLatLon(lat0, lon0, hdg0 + cd, cm), d: cm, a: cd, grass: 0, name: "?"};
 };
 
 var status = func(s) { bfN.setValue("status", s); };
@@ -37,7 +93,20 @@ var start = func {
     var lon0 = getprop("/position/longitude-deg");
     var spot = nil;
     var tl = bfN.getValue("test-lat");
+    var close = bfN.getValue("close") ? 1 : 0;
+    var hdg0 = getprop("/orientation/heading-deg") or 0;
     if (tl != nil) spot = [tl, bfN.getValue("test-lon")];
+    elsif (close) {
+        # the 2-minute board check: standing on the ground beside the pavement, about 45 m out and a
+        # little right of the nose, in sight through the windshield (at 20 deg the Warrior's compass
+        # hid him) and close enough for a clear photo without zooming. close-m and close-deg change it.
+        var cs = closeSpot(lat0, lon0, hdg0);
+        spot = cs.p;
+        bfN.setValue("test-stand", 1);
+        bfN.setValue("test-hdg", math.fmod(hdg0 + cs.a + 540, 360));
+        bfN.setValue("close-ground", cs.name);
+        logprint(LOG_INFO, sprintf("mga-career: close sighting %d m out, %d deg %s, on %s", cs.d, absv(cs.a), cs.a < 0 ? "left" : "right", cs.name));
+    }
     else {
         for (var i = 0; i < 40 and spot == nil; i += 1) {
             var d = (B("spawn-min-nm") + rand() * (B("spawn-max-nm") - B("spawn-min-nm"))) * NM;
@@ -49,15 +118,41 @@ var start = func {
             spot = moveLatLon(lat0, lon0, rand() * 360, B("spawn-min-nm") * NM);
         }
     }
-    var off = bfN.getValue("test-lat") != nil ? [spot[0], spot[1]] :
+    var off = (bfN.getValue("test-lat") != nil or close) ? [spot[0], spot[1]] :
               moveLatLon(spot[0], spot[1], rand() * 360, rand() * 0.75 * B("hint-radius-nm") * NM);
     hunt = {lat: spot[0], lon: spot[1], hdg: bfN.getValue("test-hdg") or rand() * 360, elev: nil,
             hintLat: off[0], hintLon: off[1], model: nil, t0: getprop("/sim/time/elapsed-sec") or 0,
             nextTurn: 0, running: 0, photos: [], best: nil, ruckus: RUCKUS[int(rand() * size(RUCKUS))],
-            moved: 0, stand: bfN.getValue("test-stand") ? 1 : 0, startedUtc: utcStamp()};
+            moved: 0, stand: bfN.getValue("test-stand") ? 1 : 0, startedUtc: utcStamp(), nextCall: 0, close: close,
+            creepy: 0};
+    # every so often the old creepy Bigfoot comes back (3 AM sim time, or a rare night)
+    var mk0 = bfN.getValue("model") or "";
+    if (mk0 == "" or mk0 == "realistic") {
+        var at3 = bfN.getValue("creepy-at-3am"); if (at3 == nil) at3 = 1;
+        var ch = bfN.getValue("creepy-night-chance"); if (ch == nil) ch = 0.1;
+        var tr = bfN.getValue("test-creepy-r");
+        var hr = hourOf(getprop("/sim/time/local-time-string"));
+        var hwOnly = bfN.getValue("creepy-halloween-only"); if (hwOnly == nil) hwOnly = 1;
+        var ld = localDate(getprop("/sim/time/utc/year") or 2000, getprop("/sim/time/utc/month") or 1,
+                           getprop("/sim/time/utc/day") or 1, getprop("/sim/time/utc/day-seconds") or 0,
+                           getprop("/sim/time/local-offset") or 0);
+        var hw = !hwOnly or isHalloween(ld[0], ld[1], hr);
+        hunt.creepy = creepyTonight(hr, getprop("/sim/time/sun-angle-rad"), tr != nil ? tr : rand(), at3, ch, hw);
+    }
     bfN.setValue("active", 1);
     status("searching");
     updateModel();
+    if (close) {
+        var cs = {d: 0, grass: 0};
+        cs.d = distM(lat0, lon0, spot[0], spot[1]);
+        cs.grass = find("rass", bfN.getValue("close-ground") or "") >= 0;
+        cs.rwy = find(" beside ", bfN.getValue("close-ground") or "") >= 0;
+        tell(sprintf("Bigfoot sighting! He %s, and now he's standing %s about %d ft away, at your %d o'clock. Ctrl-O takes his photo from the cockpit.",
+                     hunt.ruckus, cs.rwy ? (cs.grass ? "in the grass off the left side of the runway" : "just off the left side of the runway") : (cs.grass ? "in the grass" : "on open ground"),
+                     math.round(cs.d * M2FT / 10) * 10, clockOf(bearingDeg(lat0, lon0, hunt.lat, hunt.lon), hdg0)), 14);
+        bfTimer.start();
+        return;
+    }
     var msg = sprintf("Bigfoot sighting! He %s. Reported within %.0f nm of a spot %.0f nm %s of you. Get a clear photo from the cockpit.",
                       hunt.ruckus, B("hint-radius-nm"), distM(lat0, lon0, hunt.hintLat, hunt.hintLon) / NM,
                       dirWord(bearingDeg(lat0, lon0, hunt.hintLat, hunt.hintLon)));
@@ -91,7 +186,13 @@ var updateModel = func {
     posN.setValue("elevation-ft", hunt.elev * M2FT);
     posN.setValue("heading-deg", hunt.hdg);
     if (hunt.model == nil) {
-        var n = props.Node.new({path: basePath ~ "/Models/bigfoot.ac", name: "mga-career Bigfoot",
+        # bigfoot.ac is the realistic model (Blender-made, one texture); model=box takes the old
+        # box figure, model=creepy the first Blender pass, kept for a night hunt
+        var mk = bfN.getValue("model") or "";
+        if (hunt.creepy) mk = "creepy";
+        var mf = mk == "box" ? "bigfoot-box.ac" : (mk == "creepy" ? "bigfoot-creepy.ac" : "bigfoot.ac");
+        logprint(LOG_INFO, "mga-career: Bigfoot model ", mf);
+        var n = props.Node.new({path: basePath ~ "/Models/" ~ mf, name: "mga-career Bigfoot",
                                 "latitude-deg": hunt.lat, "longitude-deg": hunt.lon, "elevation-ft": hunt.elev * M2FT,
                                 "heading-deg": hunt.hdg, "pitch-deg": 0, "roll-deg": 0,
                                 "latitude-deg-prop": posN.getPath() ~ "/latitude-deg",
@@ -111,13 +212,22 @@ var tick = func(dt) {
     var away = distM(hunt.lat, hunt.lon, lat, lon);
     var agl = getprop("/position/altitude-agl-ft") or 9999;
     bfN.setValue("distance-m", away);
-    var spooked = away < B("spook-m") and agl < B("spook-agl-ft");
+    var spooked = !hunt.stand and away < B("spook-m") and agl < B("spook-agl-ft");
     if (spooked and !hunt.running) {
         hunt.running = 1;
         status("running");
         logprint(LOG_INFO, "mga-career: Bigfoot spooked at ", int(away), " m");
     }
     if (hunt.running and away > 3 * B("spook-m")) { hunt.running = 0; status("searching"); }
+    # A spotter on the ground (the farmer who called it in) talks you onto him once you're close and
+    # low enough to see a 9-ft figure: where he is on your clock and how far.
+    if (!hunt.close and away < B("spotter-nm") * NM and agl < B("spotter-agl-ft") and t >= hunt.nextCall) {
+        hunt.nextCall = t + B("spotter-interval-s");
+        var c = clockOf(bearingDeg(lat, lon, hunt.lat, hunt.lon), getprop("/orientation/heading-deg") or 0);
+        tell(sprintf("Spotter on the radio: %s at your %d o'clock, about %s.%s",
+                     hunt.running ? "he's running" : "he's in the open", c, spokenDist(away),
+                     away < 600 ? " Zoom in (x) and take the shot (Ctrl-O)." : ""), 8);
+    }
     if (hunt.stand) { updateModel(); return; }
     if (hunt.running) hunt.hdg = bearingDeg(lat, lon, hunt.lat, hunt.lon);   # straight away from you
     elsif (t >= hunt.nextTurn) {
@@ -169,7 +279,9 @@ var photo = func {
     var hfov = getprop("/sim/current-view/field-of-view") or 55;
     var aspect = (getprop("/sim/startup/ysize") or 768) / (getprop("/sim/startup/xsize") or 1024);
     var pic = picture(eye, att, offs, hfov, aspect, target, h);
-    var blocked = pic.in_frame ? blockedByGround(eye, target) : 0;
+    # the ground is in the way only when it hides his head, so a hump in a flat field doesn't spoil a
+    # shot taken from the ramp
+    var blocked = pic.in_frame ? blockedByGround(eye, [hunt.lat, hunt.lon, hunt.elev + 0.9 * h]) : 0;
     var g = gradePhoto(pic, blocked, {clear_fraction: B("clear-fraction"), blurry_fraction: B("blurry-fraction"),
                                      clear_pay: B("clear-pay"), blurry_pay: B("blurry-pay"), centre_bonus: B("centre-bonus")});
     if (setting("screenshots", 1)) fgcommand("screen-capture");

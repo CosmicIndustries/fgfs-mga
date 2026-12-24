@@ -3,7 +3,7 @@
 
   fgfs-mga board                 the Board window (update button and the check list); text menu without a screen
   fgfs-mga board update [-n]     pull fgfs-mga main into the board copy and install everything it holds
-  fgfs-mga board checks          the 2-minute checks and how each went
+  fgfs-mga board checks [--all]  the 2-minute checks still to fly (--all: also the ones that passed)
   fgfs-mga board fly ID [-n]     fly one check through fgfs-mga, then say how it went
   fgfs-mga board mark ID pass|problem [NOTE]
   fgfs-mga board report          the results as text to paste
@@ -67,12 +67,16 @@ def launcher(repo):
     raise Stop("fgfs-mga isn't installed yet: run Update first.")
 
 
-def load_checks(repo):
+def load_board(repo):
     with open(os.path.join(repo, "launcher/board-checks.json"), encoding="utf-8") as f:
-        checks = json.load(f)["checks"]
-    ids = [c["id"] for c in checks]
+        board = json.load(f)
+    ids = [c["id"] for c in board["checks"]]
     assert len(ids) == len(set(ids)), "check ids must be unique"
-    return checks
+    return board
+
+
+def load_checks(repo):
+    return load_board(repo)["checks"]
 
 
 def load_state():
@@ -95,6 +99,54 @@ def result(st, check):
     """The result for this check at its current rev, or None."""
     r = st.get(check["id"])
     return r if r and r.get("rev") == check["rev"] else None
+
+
+# A check that passed drops off the list (2026-12-23, the user: "why do we hold on to passing ones?"). It comes
+# back when the files it covers ("covers" in board-checks.json) changed since the commit it passed at, or when
+# its rev is bumped. "confirmed" in board-checks.json records passes the user reported in chat, so a board whose
+# own results file is older or missing doesn't ask for them again. A problem result always stays on the list.
+def pass_commit(repo, st, c, confirmed=None):
+    """The newest commit, reachable from HEAD, at which this check passed at its current rev; None if it hasn't."""
+    cands = []
+    r = result(st, c)
+    if r and r.get("result") == "pass" and r.get("commit"):
+        cands.append(r["commit"])
+    for e in confirmed or []:
+        if e.get("checks", {}).get(c["id"]) == c["rev"]:
+            cands.append(e["commit"])
+    if r and r.get("result") == "problem":           # a problem outranks a pass, unless the pass came after it
+        pk = r.get("commit") or "HEAD"
+        cands = [k for k in cands if k != pk and subprocess.run(
+            ["git", "-C", repo, "merge-base", "--is-ancestor", pk, k], capture_output=True).returncode == 0]
+    best, dist = None, None
+    for k in cands:
+        if subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", k, "HEAD"], capture_output=True).returncode:
+            continue                                 # not in this copy's history (or not a commit at all)
+        n = git(repo, "rev-list", "--count", "%s..HEAD" % k, check=False)
+        if n.isdigit() and (dist is None or int(n) < dist):
+            best, dist = k, int(n)
+    return best
+
+
+def changed_since(repo, c, commit):
+    """Files the check covers that changed between commit and HEAD ([] when none, or when it covers nothing)."""
+    covers = c.get("covers") or []
+    if not covers:
+        return []
+    p = subprocess.run(["git", "-C", repo, "diff", "--name-only", commit, "HEAD", "--", *covers], capture_output=True, text=True)
+    if p.returncode:
+        return ["(git could not compare %s with HEAD)" % commit]      # unsure: fly it again
+    return [l for l in p.stdout.splitlines() if l.strip()]
+
+
+def standing(repo, st, c, confirmed=None):
+    """('passed', commit) for a pass that still holds, ('changed', commit) for a pass whose files changed since,
+    otherwise (result or None, None)."""
+    pc = pass_commit(repo, st, c, confirmed)
+    if pc:
+        return ("changed" if changed_since(repo, c, pc) else "passed"), pc
+    r = result(st, c)
+    return (r["result"] if r else None), None
 
 
 # ---------------------------------------------------------------- update
@@ -292,14 +344,25 @@ def describe(st, c, n):
     return s
 
 
-def list_checks():
+def list_checks(show_all=False):
     repo = find_repo()
     st = load_state()
-    checks = load_checks(repo)
-    done = sum(1 for c in checks if result(st, c))
-    say("2-minute checks (%d of %d done). Fly one with: fgfs-mga board fly NUMBER\n" % (done, len(checks)))
-    for n, c in enumerate(checks, 1):
-        say(describe(st, c, n) + "\n")
+    board = load_board(repo)
+    checks = board["checks"]
+    stand = [standing(repo, st, c, board.get("confirmed")) for c in checks]
+    hidden = sum(1 for s in stand if s[0] == "passed")
+    left = sum(1 for s in stand if s[0] in (None, "changed"))
+    say("2-minute checks: %d to fly, %d with a problem, %d passed%s. Fly one with: fgfs-mga board fly NUMBER\n"
+        % (left, sum(1 for s in stand if s[0] == "problem"), hidden, "" if show_all or not hidden else " (not shown; --all shows them)"))
+    for n, (c, s) in enumerate(zip(checks, stand), 1):
+        if s[0] == "passed" and not show_all:
+            continue
+        line = describe(st, c, n)
+        if s[0] == "changed":
+            line = line.replace("[PASS]", "[FLY AGAIN]", 1) + "\n      passed at %s, its files changed since" % s[1]
+        elif s[0] == "passed":
+            line = line.replace("[to do]", "[PASS]", 1) + "\n      passed at %s" % s[1]
+        say(line + "\n")
     return 0
 
 
@@ -330,7 +393,9 @@ def fly_cmd(repo, c, dry):
     """fgfs-mga with the check's words; -n (dry run) goes before any -- (fgfs's own options)."""
     a = list(c["args"])
     cut = a.index("--") if "--" in a else len(a)
-    return [launcher(repo)] + a[:cut] + (["-n"] if dry else []) + a[cut:]
+    # MGA > Back to menu (mga-menu add-on) then just ends the flight: this window is still open and asks how it went
+    back = ["--prop:/sim/mga-menu/back-to=board"]
+    return [launcher(repo)] + a[:cut] + (["-n"] if dry else []) + (a[cut:] or ["--"]) + back
 
 
 def watch_cmd(repo, c):
@@ -373,9 +438,18 @@ def report():
     repo = find_repo()
     st = load_state()
     lines = ["fgfs-mga board checks at %s" % git(repo, "rev-parse", "--short", "HEAD", check=False)]
-    for c in load_checks(repo):
+    board = load_board(repo)
+    held = []
+    for c in board["checks"]:
+        s, pc = standing(repo, st, c, board.get("confirmed"))
         r = result(st, c)
-        lines.append("- %s: %s%s" % (c["title"], r["result"] if r else "not flown", (" (%s)" % r["note"]) if r and r.get("note") else ""))
+        if s == "passed":
+            held.append(c["title"])
+            continue
+        word = {"changed": "not flown since its files changed (passed at %s)" % pc, None: "not flown"}.get(s, s)
+        lines.append("- %s: %s%s" % (c["title"], word, (" (%s)" % r["note"]) if r and r.get("note") and s == "problem" else ""))
+    if held:
+        lines.append("- Still passed, nothing they cover changed (%d): %s" % (len(held), "; ".join(held)))
     text = "\n".join(lines)
     say(text)
     return text
@@ -462,6 +536,9 @@ def window():
             sc.setWidget(self.box)
             v.addWidget(sc, 1)
             foot = QtWidgets.QHBoxLayout()
+            self.show_all = QtWidgets.QCheckBox("Show passed checks too")
+            self.show_all.toggled.connect(lambda _=False: self.build())
+            foot.addWidget(self.show_all)
             cp = QtWidgets.QPushButton("Copy results for Claude")
             cp.clicked.connect(self.copy_report)
             foot.addWidget(cp)
@@ -477,16 +554,28 @@ def window():
                 if w:
                     w.deleteLater()
             st = load_state()
-            checks = load_checks(repo)
-            done = sum(1 for c in checks if result(st, c))
-            self.head.setText("<b>2. Fly the 2-minute checks</b>  (%d of %d done)" % (done, len(checks)))
-            for n, c in enumerate(checks, 1):
+            board = load_board(repo)
+            checks = board["checks"]
+            stand = [standing(repo, st, c, board.get("confirmed")) for c in checks]
+            hidden = sum(1 for s in stand if s[0] == "passed")
+            left = sum(1 for s in stand if s[0] in (None, "changed"))
+            show = self.show_all.isChecked()
+            self.show_all.setText("Show passed checks too (%d)" % hidden)
+            self.head.setText("<b>2. Fly the 2-minute checks</b>  (%d to fly%s)" % (
+                left, "" if show or not hidden else ", %d passed and hidden" % hidden))
+            for n, (c, s) in enumerate(zip(checks, stand), 1):
+                if s[0] == "passed" and not show:
+                    continue
                 r = result(st, c)
                 f = QtWidgets.QFrame()
                 f.setObjectName("card")
                 g = QtWidgets.QGridLayout(f)
                 tag = {"pass": "<span style='color:#5fd38d'>PASSED</span>",
                        "problem": "<span style='color:#ff8a65'>PROBLEM</span>"}.get(r["result"]) if r else "<span style='color:#9aa3af'>to do</span>"
+                if s[0] == "changed":
+                    tag = "<span style='color:#ffd166'>FLY AGAIN</span> (passed at %s, its files changed since)" % s[1]
+                elif s[0] == "passed":
+                    tag = "<span style='color:#5fd38d'>PASSED</span> at %s" % s[1]
                 t = QtWidgets.QLabel("<b>%d. %s</b> &nbsp; %s" % (n, c["title"], tag))
                 g.addWidget(t, 0, 0)
                 look = "<br>".join("&bull; " + l for l in c["look"])
@@ -591,7 +680,7 @@ def main(argv):
         if cmd in ("update", "sync"):
             return update(dry, after_pull="--after-pull" in argv)
         if cmd in ("checks", "list"):
-            return list_checks()
+            return list_checks(show_all="--all" in argv)
         if cmd == "fly" and len(argv) > 1:
             return fly(argv[1], dry)
         if cmd == "mark" and len(argv) > 2:

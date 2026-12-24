@@ -8,14 +8,14 @@
     <addon>
         <identifier type="string">org.cosmicindustries.mga-efb</identifier>
         <name type="string">MGA flight bag</name>
-        <version type="string">1.0.0</version>
+        <version type="string">1.1.1</version>
         <authors>
             <author>
                 <name type="string">Cosmic Industries LLC</name>
             </author>
         </authors>
-        <short-description type="string">Tablet window with nearest airports, airport details, nav log, weather, fuel and a flight timer.</short-description>
-        <long-description type="string">Ctrl-E opens a flight bag like the tablet a pilot carries: nearest airports, runways and frequencies, the nav log of the route in the Route Manager, the weather the sim is flying in, fuel per tank and the flight model's weight, and a flight timer with lift-off and landing times. It reads FlightGear's own data and changes nothing.</long-description>
+        <short-description type="string">Tablet window with nearest airports, airport details, nav log, weather, fuel, a flight timer and an E6B calculator.</short-description>
+        <long-description type="string">Ctrl-E opens a flight bag like the tablet a pilot carries: nearest airports, runways and frequencies, the nav log of the route in the Route Manager, the weather the sim is flying in, fuel per tank and the flight model's weight, a flight timer with lift-off and landing times, and an E6B flight calculator (wind correction, groundspeed, time and fuel with the VFR reserve, density altitude, true airspeed, runway wind, and this aircraft's book speeds and maximum weight). It reads FlightGear's own data and changes nothing.</long-description>
         <license>
             <designation type="string">GPL-2.0-or-later</designation>
         </license>

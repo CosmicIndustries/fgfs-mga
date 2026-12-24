@@ -163,6 +163,8 @@ jobs:
 
       - name: Test checklist window timer cleanup
         run: python launcher/addons/tests/test_checklist_contract.py
+      - name: Test menu bar add-on contract
+        run: python launcher/addons/tests/test_menu_contract.py
       - name: Test FDLAS add-on contract
         run: python launcher/addons/tests/test_fdlas_contract.py
 
