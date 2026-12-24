@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (Bigfoot swaps when the clock changes, mga-career 0.2.3; board check rev 5)
+- **Why:** board run of `career-bigfoot` rev 4 (Dec 24, KEZM 20, rain): Bigfoot stood in the grass just past the left runway edge (tip: 240 ft, 11 o'clock), friendly model. The user then set Time Settings to Oct 31, 3 AM local, and the friendly model stayed. The tip read "already running: $2,000.00" where the check said $500. Large dark ovals that came and went showed across the zoomed view.
+- **Cause:** the creepy choice was made once, when the hunt started, so a clock change during the hunt did nothing. The $500 line in the check only holds for a new career. The ovals are the Warrior's own rain on glass (FlightGear's glass effect with `Systems/glass-rain.xml`; drops are drawn from a splash direction that follows airspeed; below 5 kt the direction is fixed, so on a parked plane the drops sit still and change only now and then, as on a real parked windshield), made big by zooming in; not ours, not changed.
+- **Change:** `Nasal/bigfoot.nas`: `creepyNow(r)`; the night chance is rolled once per hunt and the clock is looked at every 3 s in `tick()`; if the answer changes the model is removed and placed again as the other one. Board check `career-bigfoot` rev 5: balance wording, a Halloween step (Oct 31, 3 AM local in Time Settings), a note on the rain drops.
+- **Tests:** `career-core-test.nas` 98 checks; full `career-bench-test.sh all` passes; bench run started Oct 31 02:59:15 local with the night chance off: friendly `bigfoot.ac` at the sighting, `bigfoot-creepy.ac` swapped in 20 s later at 3 AM.
+- **Rollback:** revert this commit (back to f29c4e1).
+
 ## 2026-12-24 (creepy Bigfoot on Halloween only, mga-career 0.2.2)
 - **Why:** right after the Easter egg went out, the user added "also only on haloween".
 - **Change:** `Nasal/core.nas`: `localDate()` (sim local month and day from `/sim/time/utc/*` and `/sim/time/local-offset`, across month, year and leap-day edges), `isHalloween()` (Oct 31, and Nov 1 until 6 AM), `creepyTonight()` takes a Halloween flag. `Nasal/bigfoot.nas` passes it. `addon-config.xml`: `creepy-halloween-only` (true). The "Patch notes: removed creepy Bigfoot." start tip is unchanged (all year).
