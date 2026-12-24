@@ -100,8 +100,7 @@ var EventLayer = {
         var e = M.EVENTS[me.name];
         var d = math.sqrt(e.d_min * e.d_min + rand() * (e.d_max * e.d_max - e.d_min * e.d_min));   # even over the area
         var from = rand() * 360;                              # bearing from you to the source
-        var wfrom = getprop("/environment/config/boundary/entry[0]/wind-from-heading-deg");
-        if (wfrom == nil) wfrom = getprop("/environment/wind-from-heading-deg");
+        var wfrom = getprop("/environment/wind-from-heading-deg");   # the wind at the aircraft now
         var wind_to = math.mod(num(wfrom, 0) + 180, 360);
         var cos_down = math.cos((wind_to - (from + 180)) * D2R);   # +1: the wind blows from it to you
         var dba = M.event_dba(me.name, d, s.agl_m, cos_down, s.wind_mps, s.inside);
@@ -165,7 +164,7 @@ var habitat_step = func(n) {
     while (n > 0 and size(hab_points)) {
         var p = pop(hab_points);
         var gi = geodinfo(p[0], p[1]);
-        var mat = (gi != nil and gi[1] != nil) ? gi[1].names[0] : "";
+        var mat = (gi != nil and gi[1] != nil and size(gi[1].names)) ? gi[1].names[0] : "";
         var cls = habitat_class(mat);
         hab_counts[cls] = (contains(hab_counts, cls) ? hab_counts[cls] : 0) + 1;
         if (is_airfield(mat)) hab_counts["_airfield"] = (contains(hab_counts, "_airfield") ? hab_counts["_airfield"] : 0) + 1;
@@ -213,8 +212,15 @@ var state = func {
     var solar_h = math.mod(utc_h + lon / 15 + 48, 24);
     var agl_m = num(getprop("/position/altitude-agl-ft"), 0) * FT2M;
     var t_here = num(getprop("/environment/temperature-degc"), 15);
-    var wind_kt = getprop("/environment/config/boundary/entry[0]/wind-speed-kt");
-    if (wind_kt == nil) wind_kt = getprop("/environment/wind-speed-kt");
+    # The wind FlightGear has at the aircraft now; near the ground that is the ground wind. Only higher up,
+    # and only under the basic weather, the lowest boundary layer stands in for the wind down on the ground.
+    # (/environment/config/boundary can still hold an earlier weather's wind after a change of weather, or
+    # under Advanced Weather, which is how the board's wind stayed stormy after "Fair weather", Dec 24.)
+    var wind_kt = getprop("/environment/wind-speed-kt");
+    if (agl_m > 150) {
+        var bl = getprop("/environment/config/boundary/entry[0]/wind-speed-kt");
+        if (bl != nil and !getprop("/nasal/local_weather/enabled")) wind_kt = bl;
+    }
     var top = rain_top_ft();
     var alt_ft = num(getprop("/position/altitude-ft"), 0);
     var internal = getprop("/sim/current-view/internal") ? 1 : 0;
@@ -260,6 +266,35 @@ var publish = func(s, lv) {
 };
 
 var last_s = nil;
+var last_err = "";
+var last_err_t = 0;
+var loaded_text = "";
+var last_cabin = -1;
+var last_trim = nil;
+var last_on = -1;
+# Run one stage of the update. If it fails, say so in the window (Status line) and once in the log, and
+# let the rest of the update go on, rather than leave the sound stuck where it was with the controls dead.
+var guarded = func(stage, f, args, obj = nil) {
+    call(f, args, obj, nil, var err = []);
+    if (!size(err)) return 1;
+    var msg = stage ~ ": " ~ err[0] ~ (size(err) > 2 ? sprintf(" (%s line %d)", err[1], err[2]) : "");
+    setprop(ROOT ~ "/status", "problem in " ~ msg);
+    if (msg != last_err) logprint(LOG_ALERT, "mga-ambient: problem in " ~ msg);
+    last_err = msg;
+    last_err_t = systime();
+    return 0;
+};
+var refresh = func(on) {
+    var s = state();
+    var lv = on ? M.levels(s) : {};
+    events_now = on ? M.events(s) : {};
+    last_s = s;
+    var trim = num(getprop(ROOT ~ "/trim-db"), 0);
+    var t = {};
+    foreach (var k; keys(lv)) t[k] = M.gain(lv[k].dba, trim);
+    targets = t;
+    publish(s, lv);
+};
 var ticks = 0;
 var last_update_t = 0;
 var update = func {
@@ -269,22 +304,21 @@ var update = func {
     if (math.mod(ticks, 20) == 0) setprop(ROOT ~ "/ticks", ticks);
     var on = getprop(ROOT ~ "/enabled") and getprop("/sim/sound/enabled") != 0;
     var paused = getprop("/sim/freeze/master") or getprop("/sim/sound/pause");
-    if (size(hab_points)) habitat_step(2);
-    else if (now - last_hab_t > 20) { last_hab_t = now; start_habitat_round(); }
+    if (size(hab_points)) guarded("ground survey", habitat_step, [2]);
+    else if (now - last_hab_t > 20) { last_hab_t = now; guarded("ground survey", start_habitat_round, []); }
     var inside = getprop("/sim/current-view/internal") ? 1 : 0;
-    var snap = inside != last_inside;          # a view change is heard at once: work the levels out now
-    last_inside = inside;
-    var s = nil;
+    var cabin = getprop(ROOT ~ "/cabin-open") ? 1 : 0;
+    var trim_now = num(getprop(ROOT ~ "/trim-db"), 0);
+    var on_now = on ? 1 : 0;
+    # A view change, or a change in the window (cabin, level, on/off), is heard at once.
+    var snap = inside != last_inside or cabin != last_cabin or trim_now != last_trim or on_now != last_on;
+    last_inside = inside; last_cabin = cabin; last_trim = trim_now; last_on = on_now;
     if (snap or now - last_state_t > 1.0) {
         last_state_t = now;
-        s = state();
-        var lv = on ? M.levels(s) : {};
-        events_now = on ? M.events(s) : {};
-        last_s = s;
-        var trim = num(getprop(ROOT ~ "/trim-db"), 0);
-        targets = {};
-        foreach (var k; keys(lv)) targets[k] = M.gain(lv[k].dba, trim);
-        publish(s, lv);
+        # Work out the levels from the sim's state. If anything in it fails, say so in the window and the log
+        # and fade out, rather than keep playing the last levels with the controls dead.
+        if (!guarded("levels", refresh, [on])) { targets = {}; events_now = {}; }
+        elsif (last_err != "" and now - last_err_t > 5) { last_err = ""; setprop(ROOT ~ "/status", loaded_text); }
     }
     var dt = last_update_t > 0 ? now - last_update_t : 0.05;
     last_update_t = now;
@@ -293,7 +327,7 @@ var update = func {
         var L = layers[name];
         var tgt = contains(targets, name) ? targets[name] : 0;
         L.set_gain(snap ? tgt : L.gain + (tgt - L.gain) * k);
-        L.tick(now, on and !paused);
+        guarded("playing " ~ name, L.tick, [now, on and !paused], L);
     }
     if (last_s != nil) {
         var trim = num(getprop(ROOT ~ "/trim-db"), 0);
@@ -301,7 +335,7 @@ var update = func {
         foreach (var name; keys(event_layers)) {
             var per_h = contains(events_now, name) ? events_now[name].per_h : 0;
             var st = last_s; st.inside = inside_now;
-            event_layers[name].tick(now, dt, per_h, st, trim, on and !paused);
+            guarded("playing " ~ name, event_layers[name].tick, [now, dt, per_h, st, trim, on and !paused], event_layers[name]);
         }
     }
 };
@@ -321,7 +355,8 @@ var load_clips = func {
         if (l.getValue("kind") == "event") event_layers[name] = EventLayer.new(name, files);
         else layers[name] = Layer.new(name, num(l.getValue("length-s"), 12), files);
     }
-    setprop(ROOT ~ "/status", sprintf("%d layers loaded", size(keys(layers)) + size(keys(event_layers))));
+    loaded_text = sprintf("%d layers loaded", size(keys(layers)) + size(keys(event_layers)));
+    setprop(ROOT ~ "/status", loaded_text);
     return size(keys(layers)) + size(keys(event_layers));
 };
 
@@ -333,5 +368,5 @@ var start = func(addon_base) {
     timer = maketimer(0.05, update);     # kept in the namespace: a timer only a local holds can be collected
     timer.simulatedTime = 0;
     timer.start();
-    logprint(LOG_INFO, "mga-ambient: " ~ (getprop(ROOT ~ "/status") or ""));
+    logprint(LOG_ALERT, "mga-ambient: " ~ (getprop(ROOT ~ "/status") or ""));
 };

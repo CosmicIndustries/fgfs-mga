@@ -10,3 +10,4 @@ globals.systime = func { 0 };
 globals.D2R = math.pi / 180;
 globals.LOG_INFO = 3;
 globals.logprint = func(level, msg) {};
+globals.LOG_ALERT = 5;

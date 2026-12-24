@@ -210,7 +210,32 @@ def intruder_db(spec_win, kind, own_hz=None):
     return float(np.max(worst)) if len(worst) else 0.0
 
 
-def choose(x, kind, clip_s, count, rate=RATE, spectral=True, own_hz=None):
+BUFFET_HZ = (30, 300)            # where wind hitting a microphone sits (real wind in leaves is a higher rustle)
+BUFFET_STD_DB = 3.0              # gusty swings in that band beyond this count against a stretch
+BUFFET_LIMIT_DB = 6.0            # a stretch swinging more than this there, with the low band on top, is passed over
+
+
+def low_cut(x, hz, rate=RATE):
+    """x with everything below hz removed (by spectrum, steep). The layer's own sound is all above it."""
+    if not hz or hz <= 30:
+        return x
+    return band(x, hz, rate / 2, rate)
+
+
+def buffet_db(x, s, w, hop, rate=RATE, _cache={}):
+    """How gusty the lowest band is over a stretch (std of its 0.25 s levels, dB), and how far that band sits
+    over the mid band (dB): wind on the microphone, not part of the scene."""
+    key = (id(x), len(x))
+    if _cache.get("key") != key:
+        _cache.clear()
+        _cache["key"] = key
+        _cache["low"] = frame_db(band(x, BUFFET_HZ[0], BUFFET_HZ[1], rate), hop)
+        _cache["mid"] = frame_db(band(x, 300, 4000, rate), hop)
+    lo, mid = _cache["low"][s:s + w], _cache["mid"][s:s + w]
+    return float(np.std(lo)), float(np.median(lo) - np.median(mid))
+
+
+def choose(x, kind, clip_s, count, rate=RATE, spectral=True, own_hz=None, raw=None, buffet=False):
     """Start times (s) of `count` non-overlapping clip_s windows, best first.
 
     First pass (cheap): A-weighted level in 0.25 s frames: steadiest stretches for beds, busiest bird band for
@@ -227,11 +252,17 @@ def choose(x, kind, clip_s, count, rate=RATE, spectral=True, own_hz=None):
         seg = lev[s:s + w]
         med = np.median(seg)
         bang = max(0.0, float(np.max(seg) - med - (10 if kind == "song" else 6)))
+        pen = 0.0
+        if buffet:                                          # layers with a low cut: wind on the microphone
+            gust, over = buffet_db(raw if raw is not None else x, s, w, hop, rate)
+            if gust > BUFFET_LIMIT_DB and over > 0:
+                continue
+            pen = max(0.0, gust - BUFFET_STD_DB)
         if kind == "bed":
-            score = float(np.std(seg)) + 2 * bang
+            score = float(np.std(seg)) + 2 * bang + 1.5 * pen
         else:
             busy = float(np.median(act[s:s + w]) - med)  # bird band against everything
-            score = 0.3 * float(np.std(seg)) + 2 * bang - busy
+            score = 0.3 * float(np.std(seg)) + 2 * bang - busy + 1.5 * pen
         scores.append((score, s))
     scores.sort()
     spec = band_levels(x, rate) if spectral else None
@@ -368,12 +399,14 @@ def cut(sources, dl, out, decoder=None):
             if left <= 0:
                 break
             quota = -(-left // (len(recs) - r_i))           # ceil: split the rest evenly over what remains
-            x = decoder(os.path.join(dl, "%d.mp3" % rec["id"]))
+            raw = decoder(os.path.join(dl, "%d.mp3" % rec["id"]))
+            x = low_cut(raw, spec.get("highpass_hz", 30))  # the layer's own sound only; mic rumble off
             try:
                 if spec["kind"] == "event":
                     starts = choose_events(x, spec["length_s"] - GAP_S, quota, spec.get("band", (300, 4000)))
                 else:
-                    starts = choose(x, spec["kind"], need, quota, own_hz=spec.get("own_hz"))
+                    starts = choose(x, spec["kind"], need, quota, own_hz=spec.get("own_hz"), raw=raw,
+                                    buffet="highpass_hz" in spec)
             except ValueError as e:
                 print("  %-14s %d: %s" % (layer, rec["id"], e)); continue
             parts = []
@@ -386,7 +419,7 @@ def cut(sources, dl, out, decoder=None):
                 files.append(name)
                 parts.append("%.1f-%.1f s%s" % (st, st + (spec["length_s"] - GAP_S) * v,
                                                 "" if v == 1.0 else " at %+.1f %% speed" % ((v - 1) * 100)))
-            del x
+            del x, raw
             used.append(rec)
             credits.append("| %s | \"%s\" — %s | %s | %s (%s) | %s |" % (
                 layer, rec.get("title", "").replace("|", "/"), rec.get("page", ""), rec.get("author", ""),

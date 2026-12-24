@@ -30,6 +30,7 @@
 
 var REF_DBA = 92.0;           # dBA that gain 1.0 stands for (cockpit, cruise)
 var CABIN_LOSS_DB = 20.0;     # closed cabin, outside sounds
+var CABIN_RAIN_DB = -4.0;     # rain on the parked cabin roof against the rain outdoors
 var MIN_DBA = 25.0;           # quieter than this is not played
 var GROUND_R_M = 3000.0;      # radius of the ground area whose sources are summed
 
@@ -107,14 +108,16 @@ var levels = func(s) {
         if (hv < 0.999) out["rain"] = { dba: L + db(1 - hv), why: sprintf("rain %.0f mm/h", R) };
         if (hv > 0.001) out["rain-heavy"] = { dba: L + db(hv), why: sprintf("heavy rain %.0f mm/h", R) };
     }
-    # Rain drumming on the cabin, heard inside: louder than outdoors, and louder still when the drops hit a
-    # moving aircraft (impact energy flux grows with (impact speed / fall speed)^3, capped at +15 dB).
+    # Rain drumming on the cabin, heard inside. Parked: a little under the rain outdoors (CABIN_RAIN_DB), so
+    # closing the cabin is heard (the user on the board, Dec 24: "definitely dont feel a cabin buffer" at +6 dB).
+    # Louder when the drops hit a moving aircraft (impact energy flux grows with (impact speed / fall speed)^3,
+    # capped at +15 dB).
     if (wet_rain > 0.02 and s.inside) {
         var vt = 6.0;
         var vi = math.sqrt(s.airspeed_mps * s.airspeed_mps + vt * vt);
         var boost = 3 * db(vi / vt);
         if (boost > 15) boost = 15;
-        out["rain-cabin"] = { dba: 48 + 12 * log10(R) + 6 + boost,
+        out["rain-cabin"] = { dba: 48 + 12 * log10(R) + CABIN_RAIN_DB + boost,
                               why: sprintf("rain %.0f mm/h on the cabin at %.0f kt", R, s.airspeed_mps * 1.944) };
     }
     # Wind in trees and grass.

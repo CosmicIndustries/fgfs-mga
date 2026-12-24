@@ -30,7 +30,7 @@ published ranges, listed at the top of `Nasal/model.nas`; the season tables are 
 | Layer | When |
 |---|---|
 | `rain`, `rain-heavy` | rain outside, about 48 dBA in light rain to 62 in heavy, light and heavy recordings cross-faded |
-| `rain-cabin` | rain on the cabin in cockpit view: 6 dB over outdoors parked, up to 15 dB more as the drops hit a moving aircraft |
+| `rain-cabin` | rain on the cabin in cockpit view: 4 dB under outdoors parked (an estimate), up to 15 dB more as the drops hit a moving aircraft |
 | `wind` | wind over 1 m/s: 25 + 2.5 dBA per m/s, more in trees than over open ground |
 | `birds-song` | dawn chorus and daytime song, breeding season (Mar-Jul), up to about 58 dBA in woods at dawn |
 | `birds-calls` | daytime calls in the rest of the year (cardinals, wrens, jays in a Georgia winter), up to about 47 dBA |
@@ -38,6 +38,13 @@ published ranges, listed at the top of `Nasal/model.nas`; the season tables are 
 | `cicadas` | hot summer days (over about 22-28 C) in trees, Jun-Sep |
 | `frogs` | spring peepers and chorus frogs on mild nights (over about 4-10 C) near wet ground, Nov-Mar in Georgia |
 | `traffic` | distant road traffic over built-up land, quieter at night |
+
+The wind level comes from the wind FlightGear has at the aircraft now, so it follows a change of weather. Wind and
+the outdoor layers (not rain) are cut below a set frequency per layer before levelling, and stretches where a
+recording's microphone was being buffeted are skipped, so you hear the place and not the microphone.
+
+If anything in the add-on fails, the window's **Status** line says "problem in ..." and the sound fades out, so
+a fault shows instead of the switches seeming dead. Paste that line when reporting it.
 
 The **Level** slider shifts everything by up to -20 / +10 dB; 0 is the real level. **Cabin open** treats the
 cockpit view as outside (doors off, open cockpit). The window's lines show what is playing, its level and why.
@@ -61,7 +68,7 @@ Two layers are single sounds rather than loops: a dog far off and voices on an a
 estimated few an hour: dogs over built-up land, fewer over farmland and at night; voices by day where the land
 around you is airport pavement or airport ground; fewer in rain; none above about 1,000 ft) one plays at a
 random distance (dogs 120-900 m, voices 25-180 m) and direction. Its level comes from the source (a bark about
-85 dBA at 5 m, a raised voice 66 dBA at 1 m), spreading, air absorption, the cabin, and the sim's ground wind:
+85 dBA at 5 m, a raised voice 66 dBA at 1 m), spreading, air absorption, the cabin, and the wind the sim has at the aircraft:
 downwind up to 3 dB louder, upwind in the shadow zone up to 15 dB quieter (Embleton 1996). The window shows how
 often they come and the last one's level, distance and side of the wind. The clips are whole events (a bark
 bout, a few words), cut where the event stands out in its band and has died down at both ends, at their real

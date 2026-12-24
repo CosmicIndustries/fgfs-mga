@@ -131,6 +131,25 @@ class Choosing(unittest.TestCase):
         self.assertLess(abs(clip[0]) + abs(clip[-1]), 1e-3)
         self.assertEqual(b.speeds_for("event", 3), [1.0] * 3)          # real pitch
 
+    def test_wind_on_the_microphone(self):
+        """Gusty low rumble (wind hitting the mic) is cut by the layer's low cut and its stretches passed over;
+        layers without a low cut (rain) choose as before."""
+        x = noise(90, lo=1000, hi=6000)                                  # a leafy rustle
+        rum = b.band(rng.standard_normal(len(x)), 30, 200)
+        env = np.ones(len(x))
+        g = 10 ** (rng.standard_normal(int(90 / 0.25)) * 8 / 20)          # gusts: 8 dB swings every 0.25 s
+        env = np.repeat(g, int(0.25 * R))[:len(x)]
+        env[int(40 * R):int(55 * R)] = 0.02                               # a calm stretch, 40-55 s
+        y = x + rum * env * 3 * float(np.sqrt(np.mean(x ** 2)) / np.sqrt(np.mean(rum ** 2)))
+        st = b.choose(b.low_cut(y, 150), "bed", 11.75, 1, raw=y, buffet=True)
+        self.assertTrue(40 <= st[0] and st[0] + 11.75 <= 55, st)
+        cut = b.low_cut(y, 150)
+        f = np.fft.rfftfreq(len(cut), 1 / R)
+        spec = np.abs(np.fft.rfft(cut)) ** 2
+        self.assertLess(spec[f < 140].sum() / spec.sum(), 1e-6)       # nothing left under the cut
+        self.assertIs(b.low_cut(y, 30), y)
+        self.assertEqual(b.choose(x, "bed", 11.75, 2), b.choose(x, "bed", 11.75, 2, raw=x, buffet=False))
+
     def test_too_short(self):
         with self.assertRaises(ValueError):
             b.choose(noise(5), "bed", 11.75, 1)

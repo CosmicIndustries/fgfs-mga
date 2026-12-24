@@ -44,4 +44,31 @@ var n1 = size(played);
 for (var t = 600; t < 700; t += 0.05) E.tick(t, 0.05, 360, st, 0, 0);    # sound off or paused
 check(size(played) == n1, "nothing while paused");
 check(props_set["/sim/sound/mga-ambient-dogs/volume"] == 0, "queue silenced while paused");
+# The update keeps going when working out the levels fails, and says so in the window.
+var R = "/sim/mga-ambient";
+setprop(R ~ "/enabled", 1); setprop("/sim/sound/enabled", 1);
+mgaAmbient.started = 1;
+mgaAmbient.layers = { rain: mgaAmbient.Layer.new("rain", 12, ["a", "b"]) };
+mgaAmbient.layers.rain.set_gain(0.5);
+mgaAmbient.event_layers = {};
+var good_refresh = mgaAmbient.refresh;
+mgaAmbient.refresh = func(on) { mgaAmbient.targets = { rain: 0.5 }; };
+mgaAmbient.update();                       # a good refresh first (the first update also snaps)
+mgaAmbient.refresh = func(on) { die("test failure") };
+var ticked = 0;
+mgaAmbient.layers.rain.tick = func(now, playing) { ticked += 1; };
+mgaAmbient.last_state_t = -10;
+mgaAmbient.update();
+check(find("problem in levels", getprop(R ~ "/status") or "") == 0, "failure shown in the window (" ~ (getprop(R ~ "/status") or "") ~ ")");
+check(ticked == 1, "clips still handled after a failed refresh");
+mgaAmbient.layers.rain.tick = mgaAmbient.Layer.tick;
+# A change of the cabin switch or level is heard at once (no 2 s fade).
+mgaAmbient.refresh = func(on) { mgaAmbient.targets = on ? { rain: getprop(R ~ "/cabin-open") ? 0.8 : 0.2 } : {}; };
+setprop(R ~ "/cabin-open", 0); mgaAmbient.last_state_t = -10; mgaAmbient.update();
+var g0 = mgaAmbient.layers.rain.gain;
+setprop(R ~ "/cabin-open", 1); mgaAmbient.update();
+check(mgaAmbient.layers.rain.gain == 0.8, "cabin switch heard at once (" ~ g0 ~ " to " ~ mgaAmbient.layers.rain.gain ~ ")");
+setprop(R ~ "/enabled", 0); mgaAmbient.update();
+check(mgaAmbient.layers.rain.gain == 0, "switching off is heard at once (" ~ mgaAmbient.layers.rain.gain ~ ")");
+mgaAmbient.refresh = good_refresh;
 print(fails ? fails ~ " failed" : "player: all passed");

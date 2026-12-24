@@ -115,7 +115,7 @@ def main(cap, lev_csv, src_json):
             check(max(o) - min(o) < 2.0, "%s: layers at their logged levels relative to one another (spread %.1f dB over %s)"
                   % (name, max(o) - min(o), ", ".join(l for _, l in offs)))
         check(len(offs) >= 1, "%s: at least one layer measured" % name)
-    check(med[("cockpit", "rain-cabin")] > med[("outside", "rain-cabin")] + 15, "cockpit: cabin rain comes in (%+.0f dB)"
+    check(med[("cockpit", "rain-cabin")] > med[("outside", "rain-cabin")] + 8, "cockpit: cabin rain comes in (%+.0f dB)"
           % (med[("cockpit", "rain-cabin")] - med[("outside", "rain-cabin")]))
     if med[("outside", "rain")] - bg["rain"] > 10:
         check(med[("cockpit", "rain")] - bg["rain"] < 4, "cockpit: outdoor rain goes (%.0f dB down, to the background)"
