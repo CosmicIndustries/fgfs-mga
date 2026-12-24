@@ -257,6 +257,26 @@
       ]
     },
     {
+      "id": "red-nose",
+      "rev": 1,
+      "title": "Red nose on December 24 (Seasons)",
+      "args": [
+        "warrior",
+        "--",
+        "--start-date-lat=2026:12:24:18:30:00"
+      ],
+      "look": [
+        "The sim starts on the evening of December 24 at KEZM",
+        "Turn on the battery and the landing light, then look at the nose from outside (V changes views; turn the view with the mouse): a red lens glows on the lower cowl beside the landing light, and the landing light's beam has a red tint near the nose. Nav, beacon, strobe and the landing light itself stay as the Warrior has them",
+        "Seasons > Red nose on / off turns it off and on again (a tip says which)",
+        "Time Settings (Environment menu): set December 25 and within a few seconds the red nose is gone; set December 24 again and it comes back"
+      ],
+      "from": "seasons",
+      "covers": [
+        "launcher/addons/mga-seasons"
+      ]
+    },
+    {
       "id": "fleet-detail",
       "rev": 2,
       "title": "Worn, detailed Archer (fleet detail)",

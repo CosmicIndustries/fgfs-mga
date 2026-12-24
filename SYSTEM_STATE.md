@@ -59,3 +59,4 @@ _Last updated 2026-12-24 (ambient step 5b prints its progress; ambient sound add
 
 ## Board notes
 - The board clone at `~/builds/fgfs-mga-repo` may carry local commits that are not on `main`; push other work from a worktree based on `origin/main`.
+- Red nose (2026-12-24, mga-seasons 1.1.0): on sim date Dec 24 a red lens on the nose (set on the Warrior) and a red tint on the landing light beam; Seasons > Red nose on / off. Board check `red-nose` rev 1 (Update first).

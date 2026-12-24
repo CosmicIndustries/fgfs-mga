@@ -21,6 +21,10 @@
                 <binding><command>nasal</command><script>mgaSeasons.toggleLoop();</script></binding>
             </item>
             <item>
+                <label>Red nose on / off (December 24)</label>
+                <binding><command>nasal</command><script>mgaRedNose.toggle();</script></binding>
+            </item>
+            <item>
                 <label>Back to the real season (date)</label>
                 <binding><command>nasal</command><script>mgaSeasons.realSeason();</script></binding>
             </item>
