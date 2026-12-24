@@ -324,8 +324,8 @@ out="$(fgfs-mga --buildings --no-real-trees -n 2>&1)"; grep -qF "vegetation-dens
 mkdir -p "$HOME/.fgfs/fgfs-mga-scenery/Objects"; echo '{"stamp": "models depth 8 x v-1 code 1 photo none", "sites": []}' > "$HOME/.fgfs/fgfs-mga-scenery/Objects/fgfs-mga-models.json"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "would take away site models made by an older version" "every launch checks for a campus model made by an older version (board, Dec 24)"
 rm -f "$HOME/.fgfs/fgfs-mga-scenery/Objects/fgfs-mga-models.json"
-grep -q '^ADDONS=".* mga-airstart mga-menu"' "$(dirname "$0")/../src/fgfs-mga" && ok "default add-ons include mga-airstart (in-air starts begin with the engine running; board, Dec 24)" || bad "mga-airstart not in the default add-ons"
-grep -q 'mga-airstart' "$(dirname "$0")/../../install.sh" && ok "install.sh installs mga-airstart" || bad "install.sh leaves mga-airstart out"
+grep -q '^ADDONS=".* mga-airstart mga-menu"' "$ROOT/src/fgfs-mga" && ok "default add-ons include mga-airstart (in-air starts begin with the engine running; board, Dec 24)" || bad "mga-airstart not in the default add-ons"
+grep -q 'mga-airstart' "$ROOT/../install.sh" && ok "install.sh installs mga-airstart" || bad "install.sh leaves mga-airstart out"
 out="$(fgfs-mga --real-trees=99 -n 2>&1)"; has "$out" "KM is 0.2 to 15" "--real-trees=KM out of range is refused"
 out="$(fgfs-mga --real-trees -n 2>&1)"; has "$out" "would first download scenery" "--real-trees alone fetches the tiles it needs first"
 # Fences reach the wildlife add-on: FlightGear lets Nasal read only its own folders and --allow-nasal-read ones,
