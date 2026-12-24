@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: the Warrior's stock wind and avionics fan are tidied, not removed
+- Both are real sounds: airflow grows with airspeed, and a panel fan is heard in a quiet cabin. What was wrong was the stock levels: airflow noise at 0 kt and outside the plane, and a fan near engine loudness outside too. The fix keeps both and puts them where and how loud they are heard ("fix anti-realistic behaviour but don't make it Disney World"); the fan's cabin level is an estimate.
+
 ## 2026-12-24: history rewritten to take the user's IP out
 - The user chose to scrub history ("Scrub history", "All three"), reversing the earlier "move, don't rewrite" choice for the two private aircraft folders. All branches were rewritten so no public commit holds them; commit hashes from Nov 26 on changed and the docs were updated to match. The pre-push IP Ledger check now runs before every push so a rewrite isn't needed again.
 

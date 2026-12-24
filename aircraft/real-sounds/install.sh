@@ -12,7 +12,8 @@ FGROOT="${FG_ROOT:-$HOME/.fgfs/fgdata_2024_1}"
 STATE="$AC/.real-sounds-installed"
 PLANES="Cosmic-AT502B:at502b-sound.xml:at502b-set.xml Cosmic-AT802:at802-sound.xml:at802-set.xml
 Cosmic-Citabria:citabria-sound.xml:citabria-set.xml Cosmic-Decathlon:decathlon-sound.xml:decathlon-set.xml
-PA28:PA28R-201-sound.xml:PA28R-201-set.xml SenecaII:PA44-180-sound.xml:PA44-180-set.xml
+PA28:PA28R-201-sound.xml:PA28R-201-set.xml PA28:PA28-161-sound.xml:PA28-161-160-set.xml
+PA28:PA28-161-sound.xml:PA28-161-180-set.xml SenecaII:PA44-180-sound.xml:PA44-180-set.xml
 Cessna337:Cessna337-real-sound.xml:Cessna337-set.xml"
 
 # an install from before the pack moved into each plane kept its state in CosmicSounds/
