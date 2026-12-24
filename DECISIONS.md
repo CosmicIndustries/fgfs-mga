@@ -1,5 +1,7 @@
 # Decisions
 
+## 2026-12-24: in-air starts run the aircraft's own panel state, then a measured trim; no JSBSim trim
+An in-air start should look like a pilot who is already flying: engine running, cruise power, trimmed. The aircraft's own ready-for-takeoff state is used where it has one, because it knows its own switches, avionics and starter; the add-on only fills in what it can't. The level trim is a number measured on the bench per aircraft, not a controller, because a trimming loop rocked the nose and JSBSim's trim stops FlightGear when it fails. Aircraft without a measured number keep their own trim.
 ## 2026-12-24: the fence cache stays where it is; FlightGear is let read it
 FlightGear refused the fence file because it sits outside its folders. Two ways were weighed: move the cache under FlightGear's home folder, or pass that one folder with `--allow-nasal-read`. The second was chosen: the cache stays in one place for the downloader, saved copies from earlier flights keep working, and FlightGear is let read only that folder, by its real path. Rejected: copying the file into FlightGear's home each launch (two copies to keep in step).
 

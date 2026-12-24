@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-airstart: an in-air start begins with the engine running (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-airstart</identifier>
+        <name type="string">MGA in-air start</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">A flight started in the air begins with the engine running at cruise power, not stopped.</short-description>
+        <long-description type="string">Many aircraft reset their engine to cold and dark when the flight model starts, even when FlightGear starts them in the air (--in-air). This add-on does nothing on the ground. In the air it runs the aircraft's own ready-for-takeoff panel state when the aircraft has one, or else sets mixture, magnetos and master switches itself and asks the flight model to start the engines, then sets cruise throttle. It logs what it did.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">aircraft</tag>
+        </tags>
+    </addon>
+</PropertyList>

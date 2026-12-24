@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before in-air starts with the engine running (fgfs-mga 1.13.3, mga-airstart) | `ef54b47` | `main`; undo with `git revert <commit>` (or `--prop:/sim/mga-airstart/enabled=0`) |
 | Before the fence-file read fix (fgfs-mga 1.13.2) | `acc8a15` | `main` where FlightGear refused mga-wildlife's fence file; undo with `git revert <commit>` |
 | Before lidar trees drawn and old-model pruning (fgfs-mga 1.13.1) | `d2c02f4` | `main`; undo with `git revert <commit>` |
 | Before the campus roof photo (fgfs-mga 1.13.0) | `a15ec41` | `main`; undo with `git revert <commit>` |
