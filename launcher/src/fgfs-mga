@@ -110,7 +110,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.10.5"
+VERSION="1.10.6"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1393,6 +1393,25 @@ if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
     warn "sky overlay left out: made for another FlightGear data version (rebuild: python3 launcher/sky/make-sky-overlay.py)"
   fi
 fi
+# Live weather source. FlightGear asks one fixed server (NWS tgftp) for METARs and flies set weather, without a
+# word, when that gives nothing (board, Dec 23-24: "live asked for, no report"). live-metar.py finds the first
+# National Weather Service source that answers from here (aviationweather.gov's data API, then tgftp) and
+# FlightGear is pointed at it; the launch line says which answered, or why none did. Left alone when live
+# weather is switched off on the command line or by the preset (training's fixed METAR).
+METAR_NOTE=""
+if [[ -f "$SKY_OVERLAY/live-metar.py" ]] && (( ! DRY )); then
+  set_wx=0
+  for a in "${PRESET_ARGS[@]}" "${PASS[@]}" "${EXTRA_ARGS[@]}"; do
+    [[ "$a" == --disable-real-weather-fetch || "$a" == --metar=* || "$a" == --prop:*realwx/metar-url=* ]] && set_wx=1
+  done
+  stn="${AIRPORT^^}"
+  if (( ! set_wx )) && [[ "$stn" =~ ^[A-Z0-9]{3,4}$ ]]; then
+    lm="$(timeout 20 python3 "$SKY_OVERLAY/live-metar.py" "$stn" 2>/dev/null)" || lm=""
+    lm_url="$(sed -n 1p <<<"$lm")"; lm_note="$(sed -n 2p <<<"$lm")"
+    [[ "$lm_url" == https://* ]] && ARGS+=("--prop:string:/environment/realwx/metar-url=$lm_url")
+    [[ -n "$lm_note" ]] && METAR_NOTE="$lm_note"
+  fi
+fi
 # FlightGear saves the last sound device; an AeonWave-only name left there makes OpenAL fail over with errors,
 # and the AeonWave "Audio Stream" device writes to a file instead of the speakers. Set it every start.
 if [[ "$AUDIO" == aeonwave ]]; then
@@ -1417,6 +1436,7 @@ LW=""; (( LAUNCHER )) && LW=" (plus the ones the launcher window loads)"
 resolve_sink; set_quantum
 AC_LABEL="${AC_ID:-no aircraft yet}"; (( LAUNCHER && ! AIRCRAFT_GIVEN )) && AC_LABEL="the aircraft you pick in the launcher"
 say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARGS[@]} add-on(s)$LW, input $INPUT$PHOTO$OSM_NOTE$RADIO_NOTE$SINK_NOTE$FFB_NOTE"
+[[ -n "$METAR_NOTE" ]] && say "Live weather: $METAR_NOTE"
 # --osm-download: fetch terrain, objects and the OSM 3D layers for the tiles around the start first
 osm_download() {
   local tool="$SHARE/tools/fgfs-mga-terrasync" lat="" lon="" a prev="" apt own

@@ -26,6 +26,9 @@ var main = func(addon) {
   var t = maketimer(4, func {
     step += 1;
     if (step == 1) {
+      # bench screenshots only: close the start-up dialogs named in /test/close-dialogs (space-separated)
+      foreach (var d; split(" ", getprop("/test/close-dialogs") or ""))
+        if (size(d)) fgcommand("dialog-close", props.Node.new({"dialog-name": d}));
       mgaWxRadar.open(); R.setValue("mode", "WX"); R.setValue("range-nm", 20);
       print(sprintf("WXCHECK weather rain-norm %.2f snow-norm %.2f metar %s aw %s",
         getprop("/environment/rain-norm") or 0, getprop("/environment/snow-norm") or 0,
@@ -42,8 +45,10 @@ var main = func(addon) {
         print(sprintf("WXCHECK waiting for Advanced Weather: %d effect volumes, %d with rain", size(lw.effectVolumeArray), nr));
         return;
       }
-      print(sprintf("WXCHECK live source=%s regions=%d status=%s gates=%d best=%.1f dBZ sweeps=%d",
-        s.lv.source, size(s.lv.regions), s.lv.note, s.hits, s.best, R.getValue("sweeps") or 0));
+      print(sprintf("WXCHECK live source=%s regions=%d status=%s gates=%d best=%.1f dBZ sweeps=%d weather=%s",
+        s.lv.source, size(s.lv.regions), s.lv.note, s.hits, s.best, R.getValue("sweeps") or 0, mgaWxRadar.weatherSource()));
+      foreach (var rg; s.lv.regions)
+        print(sprintf("WXCHECK region %s %s %.1f dBZ base %d top %d m, fade %d m, size %d m", rg.id, rg.kind, rg.dbz, rg.base, rg.top, rg.w, rg.inr));
       check(R.getValue("source") == "live", "the radar starts on FlightGear's weather");
       var want = getprop("/test/wx-expect") or "rain";
       if (want == "rain") {

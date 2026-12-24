@@ -24,7 +24,7 @@
     },
     {
       "id": "seminole-nxi",
-      "rev": 1,
+      "rev": 2,
       "title": "Seminole NXi: twin engine strip, radar, flight bag",
       "args": [
         "seminole-nxi",
@@ -32,16 +32,20 @@
       ],
       "look": [
         "No Error Report window at start",
+        "The terminal shows a line starting Live weather: it names the METAR and the source, or says why no source answered",
         "Both engines show on the left strip of the centre screen",
-        "Ctrl-Y opens the radar (Radar > practice cell)",
-        "Ctrl-E opens the flight bag"
+        "Ctrl-Y opens the radar: the second line ends METAR and the station (green) when the weather is live, set weather (amber) when not; rain shows as uneven patches with ragged edges, no boxes",
+        "The radar's two lines of text don't run into each other",
+        "Ctrl-E opens the flight bag; on E6B, FROM SIM on the ground gives 162 kt (the Seminole's book 75% cruise) and the runway's course"
       ],
-      "from": "PR #21",
+      "from": "live METAR check and realistic radar returns (fgfs-mga 1.10.6, mga-wxradar 1.2.0)",
       "covers": [
         "aircraft/fleet-round/built/SenecaII",
         "aircraft/fleet-round/tools",
+        "launcher/addons/mga-efb",
         "launcher/addons/mga-wxradar",
-        "launcher/addons/mga-efb"
+        "launcher/sky/live-metar.py",
+        "launcher/src/fgfs-mga"
       ]
     },
     {
@@ -316,7 +320,7 @@
     },
     {
       "id": "radar-live",
-      "rev": 1,
+      "rev": 2,
       "title": "Weather radar shows FlightGear's real rain",
       "args": [
         "seminole-nxi",
@@ -327,11 +331,11 @@
       ],
       "look": [
         "Starts in heavy rain under an overcast",
-        "Ctrl-Y, set WX: the bottom line is green and starts LIVE: FlightGear's basic weather",
-        "Rain echo fills the screen near you (yellow to red), weaker farther out",
+        "Ctrl-Y, set WX: the second line is amber and reads LIVE: basic weather, set weather (this check gives FlightGear a fixed METAR)",
+        "Rain echo fills the screen near you (yellow to red), weaker farther out as the rain soaks up the beam",
         "Radar menu > Show the instructor's cells: the line turns amber SIMULATED and the rain goes away; Show FlightGear's weather brings it back"
       ],
-      "from": "radar real weather (mga-wxradar 1.1.0)",
+      "from": "radar inside a volume, live or set (mga-wxradar 1.2.0)",
       "covers": [
         "launcher/addons/mga-wxradar"
       ]
