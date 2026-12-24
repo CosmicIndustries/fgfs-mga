@@ -75,6 +75,13 @@ for plane in ("PA28", "SenecaII"):
     assert ".dds</image>" in eff
 PY
 else echo "skip DDS checks: no ImageMagick"; fi
+# 2b. an Update with nothing new converts and backs up nothing; a changed image is converted alone
+nbk="$(ls "$T/.fgfs/livery-backups" 2>/dev/null | wc -l)"
+dds="$(find "$AC/PA28/Models/Detail" -name '*.dds' | head -1)"; t0="$(stat -c %Y "$dds")"; sleep 1
+out="$(HOME="$T" bash "$HERE/install-fleet-detail.sh" "$AC" 2>&1)"
+[[ "$(stat -c %Y "$dds")" == "$t0" && "$(ls "$T/.fgfs/livery-backups" 2>/dev/null | wc -l)" == "$nbk" ]] \
+  && ok "second install converts and backs up nothing" || bad "second install redid work: $out"
+[[ "$out" == *" 0 written"* ]] && ok "says nothing was written" || bad "summary: $(echo "$out" | tail -1)"
 out="$(HOME="$T" bash "$HERE/install-fleet-detail.sh" --png "$AC" 2>&1)"
 grep -q '\.png</image>' "$AC/PA28/Models/Detail/fuselage-detail.eff" && ok "--png points the effects at the PNGs" || bad "--png"
 

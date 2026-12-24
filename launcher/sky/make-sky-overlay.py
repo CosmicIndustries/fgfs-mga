@@ -256,10 +256,16 @@ version_marker = out / "fgdata-version"
 if version_marker.exists() or version_marker.is_symlink():
     version_marker.unlink()
 
+same = 0
 for rel, text in texts.items():          # write only once every anchor matched
     dst = out / rel
+    if dst.is_file() and not dst.is_symlink() and dst.read_text(encoding="utf-8", errors="replace") == text:
+        same += 1                          # already this file: leave it
+        continue
     atomic_write(dst, text)
     print("wrote", dst)
+if same:
+    print("%d files already up to date" % same)
 # Sky textures: link FlightGear's own, so a FlightGear built with the fgfs-mga sun patch can take the whole set
 # from here; space-weather.py then swaps sun.png for one made from today's NASA SDO image.
 sky = out / "Textures/Sky"

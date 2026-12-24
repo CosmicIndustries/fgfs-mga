@@ -42,7 +42,9 @@ for p in $PLANES; do
   IFS=: read -r d sound setf <<< "$p"
   [ -d "$AC/$d" ] || continue
   mkdir -p "$AC/$d/Sounds/real"
-  cp "$HERE"/Sounds/*.wav "$HERE/CREDITS.md" "$AC/$d/Sounds/real/"
+  for f in "$HERE"/Sounds/*.wav "$HERE/CREDITS.md"; do       # only the ones that changed
+    cmp -s "$f" "$AC/$d/Sounds/real/${f##*/}" 2>/dev/null || cp "$f" "$AC/$d/Sounds/real/"
+  done
   note "added $d/Sounds/real"
 done
 python3 "$HERE/src/gen_sounds.py" "$AC" "$FGROOT"

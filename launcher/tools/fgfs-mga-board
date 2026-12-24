@@ -207,6 +207,42 @@ def backup_once(path):
     return bk
 
 
+def changed_files(src, dst):
+    """Files under src that dst lacks or holds with other contents (relative paths)."""
+    import filecmp
+    out = []
+    for root, dirs, files in os.walk(src):
+        for f in files:
+            a = os.path.join(root, f)
+            rel = os.path.relpath(a, src)
+            b = os.path.join(dst, rel)
+            if os.path.islink(a):
+                if not (os.path.islink(b) and os.readlink(a) == os.readlink(b)):
+                    out.append(rel)
+            elif not os.path.isfile(b) or not filecmp.cmp(a, b, shallow=False):
+                out.append(rel)
+    return out
+
+
+def refresh_tree(src, dst):
+    """Copy into dst only the files of src that are new or changed, backing dst up first (once a day) when
+    anything changes. Returns (number changed, backup or None)."""
+    todo = changed_files(src, dst)
+    if not todo:
+        return 0, None
+    bk = backup_once(dst)
+    for rel in todo:
+        a, b = os.path.join(src, rel), os.path.join(dst, rel)
+        os.makedirs(os.path.dirname(b), exist_ok=True)
+        if os.path.islink(a):
+            if os.path.lexists(b):
+                os.remove(b)
+            os.symlink(os.readlink(a), b)
+        else:
+            shutil.copy2(a, b)
+    return len(todo), bk
+
+
 def fix_addons(repo, dry):
     """If the user's config sets ADDONS, add the launcher's new default add-ons to it."""
     m = re.search(r'^ADDONS="([^"]*)"', open(os.path.join(repo, "launcher/src/fgfs-mga"), encoding="utf-8").read(), re.M)
@@ -262,10 +298,9 @@ def install(repo, dry):
         if not os.path.isdir(dst):
             raise Stop("SenecaII isn't installed in ~/.fgfs/Aircraft; install it from the launcher's Aircraft page, then update again")
         if dry:
-            return "[dry-run] would back up SenecaII and copy the MGA Seminole files over it"
-        bk = backup_once(dst)
-        shutil.copytree(src, dst, dirs_exist_ok=True, symlinks=True)
-        return "copied the MGA Seminole files (backup: %s)" % bk
+            return "[dry-run] would copy the %d changed MGA Seminole files" % len(changed_files(src, dst))
+        n, bk = refresh_tree(src, dst)
+        return ("copied %d changed MGA Seminole files (backup: %s)" % (n, bk)) if n else "Seminole files already up to date"
 
     def glass():
         # The whole Cosmic-G500 folder, not glass.nas alone: since Dec 13 glass.nas needs
@@ -273,12 +308,11 @@ def install(repo, dry):
         dst = os.path.join(AIRCRAFT, "PA28/Models/Cosmic-G500")
         if not os.path.isdir(dst):
             raise Stop("the MGA PA28 glass panel isn't installed; skipped")
+        src = os.path.join(repo, "aircraft/fleet-round/built/PA28/Models/Cosmic-G500")
         if dry:
-            return "[dry-run] would back up and refresh " + dst
-        bk = backup_once(dst)
-        shutil.copytree(os.path.join(repo, "aircraft/fleet-round/built/PA28/Models/Cosmic-G500"), dst,
-                        dirs_exist_ok=True, symlinks=True)
-        return "refreshed the Archer/Arrow glass panel files (backup: %s)" % bk
+            return "[dry-run] would refresh %d changed files in %s" % (len(changed_files(src, dst)), dst)
+        n, bk = refresh_tree(src, dst)
+        return ("refreshed %d changed glass panel files (backup: %s)" % (n, bk)) if n else "glass panel files already up to date"
 
     def carrier_jets():
         # cp -rn (the next-gen README's install) never replaces a file, so the carrier jets need a refresh
@@ -288,15 +322,15 @@ def install(repo, dry):
             dst = os.path.join(AIRCRAFT, j)
             if not os.path.isdir(dst):
                 continue
+            src = os.path.join(repo, "aircraft/next-gen/built", j)
             if dry:
-                done.append(j)
+                done.append("%s (%d changed)" % (j, len(changed_files(src, dst))))
                 continue
-            bk = backup_once(dst)
-            shutil.copytree(os.path.join(repo, "aircraft/next-gen/built", j), dst, dirs_exist_ok=True, symlinks=True)
-            done.append("%s (backup: %s)" % (j, bk))
+            n, bk = refresh_tree(src, dst)
+            done.append(("%s: %d changed files (backup: %s)" % (j, n, bk)) if n else "%s: up to date" % j)
         if not done:
             raise Stop("no carrier jets installed in ~/.fgfs/Aircraft; skipped")
-        return ("[dry-run] would back up and refresh: " if dry else "refreshed: ") + ", ".join(done)
+        return ("[dry-run] would refresh: " if dry else "") + ", ".join(done)
 
     def ambient():
         # Real recordings for mga-ambient: downloaded here (Freesound, CC0 / CC BY only, checked on each

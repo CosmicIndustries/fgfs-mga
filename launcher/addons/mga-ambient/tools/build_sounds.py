@@ -76,23 +76,53 @@ def describe(sid, url, page):
     return rec
 
 
+def load_index(dl):
+    try:
+        with open(os.path.join(dl, "index.json")) as f:
+            return {r["id"]: r for r in json.load(f)}
+    except (OSError, ValueError):
+        return {}
+
+
+def needs_download(sid, known, dl):
+    """True for a recording not on disk yet, or one whose last try failed (a network error). A recording
+    already downloaded, or turned down for its licence, is not fetched again."""
+    r = known.get(sid)
+    if r is None:
+        return True
+    if r.get("status") == "ok":
+        return not os.path.exists(os.path.join(dl, "%d.mp3" % sid))
+    return not r.get("status", "").startswith("rejected")
+
+
+def to_download(sources, dl, first_only=False):
+    """The (layer, id) pairs still to download: first_only, one for each layer that has no recording yet."""
+    known, todo = load_index(dl), []
+    for layer, spec in sources["layers"].items():
+        missing = [sid for sid in spec["ids"] if needs_download(sid, known, dl)]
+        if first_only:
+            has_one = any(known.get(i, {}).get("status") == "ok" and i not in missing for i in spec["ids"])
+            if not has_one and missing:
+                todo.append((layer, missing[0]))
+        else:
+            todo += [(layer, sid) for sid in missing]
+    return todo
+
+
 def fetch(sources, dl, get=_get, pause=1.0, first_only=False):
     """Download the previews into dl. first_only: per layer, stop at the first recording kept (so every layer
     can sound soon); otherwise also the other recordings listed, which give extra clips. Returns the index
     (one record per id tried so far, in sources order); fetch.new is how many were downloaded this call."""
     os.makedirs(dl, exist_ok=True)
     idx_path = os.path.join(dl, "index.json")
-    known = {}
-    if os.path.exists(idx_path):
-        with open(idx_path) as f:
-            known = {r["id"]: r for r in json.load(f)}
+    known = load_index(dl)
     fetch.new = 0
     for layer, spec in sources["layers"].items():
         for sid in spec["ids"]:
             mp3 = os.path.join(dl, "%d.mp3" % sid)
-            have = sid in known and known[sid].get("status") == "ok" and os.path.exists(mp3)
-            if not have:
-                print("  %-14s %7d  downloading..." % (layer, sid))
+            if needs_download(sid, known, dl):
+                again = sid in known and known[sid].get("status", "").startswith("failed")
+                print("  %-14s %7d  %s..." % (layer, sid, "trying again" if again else "downloading"))
                 try:
                     url, body = get("https://freesound.org/s/%d/" % sid)
                     rec = describe(sid, url, body.decode("utf-8", "replace"))
@@ -540,15 +570,21 @@ def main(argv):
     else:
         # one recording per layer first and cut, so every layer sounds even if this is stopped; then the
         # rest, which give extra clips, and cut again if any came
-        n = len(sources["layers"])
-        print("  downloading one recording per layer (%d) from Freesound; each prints when it lands" % n)
-        fetch(sources, argv[3], first_only=True)
-        made = do_cut()
-        extra = sum(len(spec["ids"]) for spec in sources["layers"].values()) - n
-        print("  downloading the other %d recordings listed, for extra clips" % extra)
-        idx = fetch(sources, argv[3])
-        print("%d of %d recordings kept" % (sum(r["status"] == "ok" for r in idx), len(idx)))
-        if fetch.new:
+        first = to_download(sources, argv[3], first_only=True)
+        if first:
+            print("  downloading %d recording(s) so every layer has one; each prints when it lands" % len(first))
+            fetch(sources, argv[3], first_only=True)
+        rest = to_download(sources, argv[3])
+        if rest:                       # cut now so every layer sounds even if the rest is stopped
+            made = do_cut()
+            print("  downloading %d more recording(s) listed, for extra clips" % len(rest))
+            idx = fetch(sources, argv[3])
+        else:
+            idx = list(load_index(argv[3]).values())
+            print("  all recordings already downloaded (%d kept in %s); nothing to download"
+                  % (sum(r.get("status") == "ok" for r in idx), argv[3]))
+        print("%d recordings kept" % sum(r.get("status") == "ok" for r in idx))
+        if fetch.new or not rest:
             made = do_cut()
     with open(os.path.join(argv[4], ".built-from"), "w") as f:
         f.write(sources_hash(argv[2]) + "\n")

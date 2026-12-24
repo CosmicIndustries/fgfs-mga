@@ -154,6 +154,25 @@ class Choosing(unittest.TestCase):
         kept = b.rms_db(out[calls]) - b.rms_db(x[:10 * r][calls])
         self.assertGreater(kept, -2.0, "calls kept within 2 dB (%.1f dB)" % kept)
 
+    def test_nothing_downloaded_twice(self):
+        src = {"layers": {"rain": {"ids": [1, 2, 3]}, "wind": {"ids": [4]}}}
+        with tempfile.TemporaryDirectory() as d:
+            for i in (1, 4):
+                open(os.path.join(d, "%d.mp3" % i), "wb").write(b"x")
+            idx = [{"id": 1, "status": "ok"}, {"id": 2, "status": "rejected: licence by-nc"},
+                   {"id": 3, "status": "failed: timed out"}, {"id": 4, "status": "ok"}]
+            json.dump(idx, open(os.path.join(d, "index.json"), "w"))
+            self.assertEqual(b.to_download(src, d), [("rain", 3)])        # only the failed one is tried again
+            self.assertEqual(b.to_download(src, d, first_only=True), [])   # both layers already have one
+            calls = []
+            def get(url):
+                calls.append(url)
+                raise OSError("offline")
+            b.fetch(src, d, get=get, pause=0)
+            self.assertEqual(calls, ["https://freesound.org/s/3/"], "downloaded or turned-down ones not fetched again")
+            os.remove(os.path.join(d, "4.mp3"))
+            self.assertEqual(b.to_download(src, d, first_only=True), [("wind", 4)])
+
     def test_wind_on_the_microphone(self):
         """Gusty low rumble (wind hitting the mic) is cut by the layer's low cut and its stretches passed over;
         layers without a low cut (rain) choose as before."""

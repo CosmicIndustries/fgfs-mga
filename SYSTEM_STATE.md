@@ -1,6 +1,6 @@
 # System state
 
-_Last updated 2026-12-24 (fgfs-mga 1.11.2: `fgfs-mga memcheck` measures memory by part; mga-ambient 0.3.2: steady hiss gated under birds, dogs and voices, Listen to one layer; 0.3.1: wind low cut and current wind, cabin rain under outdoor, guarded refresh; two private aircraft folders taken off `main`; mga-ambient 0.3.0: distant dogs and airfield voices on the wind; 0.2.0: shuffled, slightly varied loops and a spectrogram pass; ambient step 5b prints its progress; ambient sound add-on mga-ambient 0.1.0, fgfs-mga 1.11.0)._
+_Last updated 2026-12-24 (Board Update skips recordings, textures, liveries and engine sounds already in place, mga-ambient 0.3.3; fgfs-mga 1.11.2: `fgfs-mga memcheck` measures memory by part; mga-ambient 0.3.2: steady hiss gated under birds, dogs and voices, Listen to one layer; 0.3.1: wind low cut and current wind, cabin rain under outdoor, guarded refresh; two private aircraft folders taken off `main`; mga-ambient 0.3.0: distant dogs and airfield voices on the wind; 0.2.0: shuffled, slightly varied loops and a spectrogram pass; ambient step 5b prints its progress; ambient sound add-on mga-ambient 0.1.0, fgfs-mga 1.11.0)._
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `c7ea0cb` (cloud test bench). Earlier: `82f0353` (launcher round), `20e08ae` (docs files), `603ec5f` (2026-12-13).
