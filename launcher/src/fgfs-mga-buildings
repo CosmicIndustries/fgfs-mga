@@ -388,7 +388,9 @@ def _osm_list(occ, path, alon, alat):
 
 
 def _mesh_faces(path):
-    """(vertices, faces) of a model, in its own frame (x south, y east, z up for osm2city's)."""
+    """(vertices, faces) of a model in FlightGear's model frame: x south, y east, z up. An AC3D file counts
+    height on its second axis (SimGear turns AC models y-up to z-up as it loads them; osm2city writes
+    -north, height, -east), so AC vertices are turned here; glTF is read as written."""
     if path.endswith(".ac"):
         verts, faces, cur = [], [], []
         base = 0
@@ -405,7 +407,8 @@ def _mesh_faces(path):
             elif t[0] == "numvert":
                 for _ in range(int(t[1])):
                     v = [float(q) for q in next(it).split()[:3]]
-                    verts.append((v[0] + loc[0], v[1] + loc[1], v[2] + loc[2]))
+                    x, y, z = v[0] + loc[0], v[1] + loc[1], v[2] + loc[2]
+                    verts.append((x, -z, y))
             elif t[0] == "refs":
                 faces.append([base + int(next(it).split()[0]) for _ in range(int(t[1]))])
         return verts, faces
@@ -1797,13 +1800,14 @@ def _site_en(frame, i, j):
 
 
 def write_site_model(path, site, blocks, anchor, ground_at, aelev):
-    """An AC3D file of stepped blocks, x south, y east, z up as osm2city writes them. Two plain colours:
+    """An AC3D file of stepped blocks, written as osm2city writes them: -north, height, -east (AC3D counts
+    height on its second axis; SimGear turns it to FlightGear's x south, y east, z up as it loads). Two plain colours:
     no free photos of these buildings could be used for their look."""
     import numpy as np
     verts, faces = [], []          # faces: (material, [vertex indices]) counter-clockwise from outside
 
     def v(e, n, z):
-        verts.append((-n, e, z))
+        verts.append((-n, z, -e))
         return len(verts) - 1
     quads = 0
     for b in blocks:

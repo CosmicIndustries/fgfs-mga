@@ -202,6 +202,15 @@ def main():
           "models: the house is one building, 7 m, from the lidar; the pines over the other house are no roof (%s)" % p.stdout.strip()[-200:])
     faces = int(p.stdout.split(" faces")[0].rsplit(" ", 1)[-1]) if " faces" in p.stdout else -1
     check(0 < faces <= 6, "models: a box is a roof and four walls, low poly (%d faces)" % faces)
+    vs = []
+    if acs:
+        lines = open(acs[0]).read().split("\n")
+        k = [i for i, l in enumerate(lines) if l.startswith("numvert")][0]
+        vs = [[float(q) for q in l.split()] for l in lines[k + 1:k + 1 + int(lines[k].split()[1])]]
+    span = [max(v[a] for v in vs) - min(v[a] for v in vs) for a in range(3)] if vs else [0, 0, 0]
+    check(vs and 7 <= span[1] <= 10 and span[0] >= 6 and span[2] >= 6,
+          "models: height on AC3D's second axis, as osm2city writes it (board, Dec 24: the campus stood on its side) (spans %s)"
+          % ["%.1f" % x for x in span])
     stgm = [os.path.join(dp, f) for dp, _d, fs in os.walk(os.path.join(tmp, "out", "Objects")) for f in fs if f.endswith(".stg")]
     check(len(stgm) == 1 and "OBJECT_STATIC fgfs-mga-test-site.ac" in open(stgm[0]).read(), "models: placed by an OBJECT_STATIC line")
     open(stgm[0], "a").write("OBJECT_SHARED Models/other.xml -83.1 32.2 30 0\n")

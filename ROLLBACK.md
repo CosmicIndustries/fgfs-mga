@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the campus axis fix (fgfs-mga 1.12.1) | `88efc9d` | `main` with the campus model on its side; undo with `git revert <commit>` |
 | Before Eastman's vultures, wild turkeys and feral hogs (mga-wildlife 1.4.0) | `00018d1` | `main`; undo with `git revert <commit>` (or the Wildlife sliders at 0) |
 | Before holiday moon settings and the moon fix (mga-seasons 1.3.0) | `757371a` | `main`; undo with `git revert <commit>`; a board already rebuilt with the moon fix keeps it until its trees are rebuilt from the old patches |
 | Before real trees and the MGA campus from the lidar (fgfs-mga 1.12.0) | `6370927` | `main` without lidar trees or site models; on the board also remove `~/.fgfs/fgfs-mga-scenery/Trees` and the campus model and its marked STG lines in `Objects` |
