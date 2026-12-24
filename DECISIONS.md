@@ -1,7 +1,61 @@
 # Decisions
 
+## 2026-12-24: history rewritten to take the user's IP out
+- The user chose to scrub history ("Scrub history", "All three"), reversing the earlier "move, don't rewrite" choice for the two private aircraft folders. All branches were rewritten so no public commit holds them; commit hashes from Nov 26 on changed and the docs were updated to match. The pre-push IP Ledger check now runs before every push so a rewrite isn't needed again.
+
+## 2026-12-24: Quaternius animals baked into frames
+The user sent Quaternius' CC0 pack. FlightGear can't play a rig, so each animation is posed into a handful of frames and the add-on switches between them (the usual FlightGear way for animated AI animals). That makes the deer file about 10 MB (does and bucks, 32 frames each); the glTF sources stay out of the repository and the bake is redone with `tools/quaternius_models.py --src DIR`. Bucks use the pack's Stag (a red-deer rack) as the nearest buck it has; the coyote is its Wolf at a coyote's size and colour; the frog stays home-made because the pack has none.
+
+## 2026-12-24: ground animals built here, not downloaded; fences only from real data
+The plan was free CC0 rigged animals (Quaternius). Those sites and Blender's are refused by the cloud bench's network, and FlightGear has no skinned animation to play a rig, so the deer, coyote and frog are made in `tools/ground_models.py` with jointed legs that FlightGear's own rotate animations drive (light: 310 faces for a deer). If the user sends a Quaternius pack, its meshes can replace these with the same joints. Fences come only from OpenStreetMap ("Use real fence data"): none is ever invented, so most small Georgia fields, which have none mapped, stay open to deer as they are in life.
+
+## 2026-12-24: bug drop jobs fly the real programs where they are
+- Sterile insect release jobs sit over the real program areas (Los Angeles, Tampa Bay, Miami, the south Texas border) and are taken within 60 nm, so the pilot ferries there as the contract crews do; the release altitude, line spacing and density are the published ones, and what isn't published (screwworm spacing and altitude, all pay) is marked as an estimate. Beneficial insects are left out because no fixed-wing release program was found.
+
+## 2026-12-24: farm subsidies show up as work and as the fuel credit, not as payments to the pilot
+- USDA programs (crop insurance, ARC/PLC, EQIP) pay farmers. In the career they drive the work that exists (EQIP practice 340 is why fall cover crop seeding is offered) and the pilot's real tax break is the Form 4136 farm fuel credit, taken by the In-game Revenue Service. Demand follows each crop's world price against its own 5-year average; that link is labelled an estimate. Pay uses the 2026 Iowa custom rate survey because Georgia publishes none. Prices come from FRED's keyless CSV (the IMF series), fetched at most once a day, with a saved copy when offline.
+
+## 2026-12-24: the user's IP stays out of this public repo
+- The user's rule: "dont make any ip public". Work the user treats as their own invention is built in private repositories, never here. Two aircraft folders were moved out on this date.
+- History was not rewritten: the user picked the move, which keeps every commit hash (and the rollback points in these docs) valid. Removing the folders from `main` does not undo the earlier public dates.
+
+## 2026-12-24: dogs and voices are single sounds placed in the world and carried on the sim's wind
+- They are real at airfields, so they are kept, but as occasional single sounds at a random distance and bearing, not left inside a loop where they would repeat. The level is the source's published level spread over the distance, with air absorption, the cabin, and the sim's own ground wind: downwind a little louder, upwind much quieter in the shadow zone (after Embleton 1996), so the same dog can be clear or gone depending on the wind.
+- How often they happen has no good published figure for a light-aircraft ramp, so the rates are our estimate, marked so in `model.nas`, for the user to tune by ear.
+
+## 2026-12-24: career taxes use the real rules under a fictional name
+- The user asked for "the ingame revenue service". It runs the real 2026 federal and Georgia rules for a sole proprietor so the career carries real paperwork, but it is named the In-game Revenue Service and says it is a game, not tax advice. Figures live in `data/tax-rules.xml` with their sources, so a new year is a new block, not a code change. Dates follow the computer's clock like the ledger, not the sim clock, so a time-of-day change in the sim can't skip a due date.
+
+## 2026-12-24: steady hiss under animal recordings is gated, not the whole sound filtered
+- Field recordings of birds carry a constant floor (recorder noise, a far road or stream) that levelling turns up with the calls; the user heard it as constant white noise. A spectral gate learnt from each recording's quiet moments takes it down by at most 15 dB and leaves the calls; some air stays, as outdoors. Rain, wind and insects are steady sound by nature and are not gated. A Listen to list lets the user hear each layer alone, so a sound can be traced by ear rather than guessed.
+
+## 2026-12-24: ambient wind follows the sim's current wind, and a failing refresh is shown, not hidden
+- The board kept stormy wind after a change to fair weather: the add-on read `/environment/config/boundary/entry[0]`, which FlightGear does not reset on every weather change and Advanced Weather does not use. The wind at the aircraft (`/environment/wind-speed-kt`, `-from-heading-deg`) is what the pilot hears, so it is read first; the boundary entry is only a stand-in for the ground wind when flying high under the basic weather.
+- A Nasal error in the once-a-second refresh used to freeze the levels silently. Now it fades the sound out and names the failing stage on the Status line, so a fault is visible on the board instead of looking like dead controls.
+- Wind and outdoor layers get a low cut before levelling: microphone buffeting (30-300 Hz) is not the sound of the place, and A-weighting under-counts it, so it was boosted. Rain was left alone at the user's word ("the rain is good").
+- Cabin rain parked is now 4 dB under outdoor rain, after the user's "definitely dont feel a cabin buffer". It is an estimate, as the old +6 dB was; the airspeed rise stays.
+
+## 2026-12-24: ambient loops are varied below hearing, and close intruders are cut by a spectrogram
+- Variety comes from the real recordings, never from made-up sound: more clips from every kept recording, a shuffled order, a 0.75 dB level change per clip and, for steady sounds only, 0 to 1.8 % speed (about a third of a semitone at most; under what a listener notices in rain, wind or insects). Birds keep their real pitch, since their songs are species-specific and two-voiced.
+- The spectrogram pass removes close, loud intruders (a voice, a dog, a car) that the level pass misses; faint distant ones stay. Each animal layer's own range is left out of the check, because its calls are short harmonic bursts by nature. Distant dogs and airfield voices are real and will be their own occasional sounds carried on the sim's wind, not left to chance inside a rain loop.
+
+## 2026-12-24: the leftover ambient-sound branch is left to the user to delete
+- The user said "delete the branch". GitHub access from the cloud session refuses branch deletes, and a refused step is not worked around, so the user deletes it on GitHub. Nothing on `main` uses it.
 
 
+
+
+## 2026-12-24: career photos are listed with the Logbook, not written into it
+- The FlightGear Logbook add-on is a third-party add-on with its own database; fgfs-mga only reads it. Photos live in mga-career's own `photos.jsonl` and `photos/`, and `fgfs-mga logbook` lists them under the flight whose time covers them. The Logbook keeps only flights that leave the ground, so ground photos are listed apart.
+- Board checks run in a separate test career (`--career-test`), so a check never changes the user's own balance, ledger, photos or buildings.
+## 2026-12-24: the radar shapes the rain inside Advanced Weather's volumes; FlightGear is pointed at an NWS METAR source that answers
+Advanced Weather gives each rain volume one value from edge to edge, so the radar drew boxes. FlightGear says nothing about where inside its volume the rain is heavier, so the radar now shapes it: fading edges, ragged outlines, round corners and patches that average FlightGear's own rate and never exceed 1.6 times it, all inside the volume. That is our model, said so on the README, and it adds no rain anywhere FlightGear has none. For live weather the launcher keeps FlightGear's own fetching (it updates every 15 minutes) and only points it at the first National Weather Service source that answers from the computer, aviationweather.gov's data API before tgftp, and prints which answered. Passing the launcher's METAR with `--metar` was ruled out: it turns live updates off.
+
+## 2026-12-24: ambient sound is an add-on with real recordings at real levels
+- An add-on, not edits to each aircraft's sound file: it works in every plane, and the user's rule is to fix the aircraft and add-ons, never FlightGear's world. FlightGear has no add-on sound file, so it plays through `play-audio-sample` queues (two per layer, sine-faded clips half a slot apart, live volumes), which gives steady beds without gaps and instant changes.
+- Levels are real ones, set from published dBA ranges against a light-aircraft cabin in cruise (92 dBA = gain 1.0, the engine pack's level), so birds are 30-40 dB under a running engine, as in life. A trim slider exists, default 0 = real. Nothing plays that the sim's state doesn't call for (no rain without rain in the weather, no birds at night or high up).
+- Only CC0 and CC BY recordings, checked on each sound's own page at download, credited per clip. Recordings are downloaded and cut on the board rather than kept in the repository: the cloud session can't reach Freesound, and the cutter chooses the stretches itself (steadiest for beds, busiest bird band for song) so the result is the same wherever it runs.
+- Season tables are for the south-eastern US (MGA's fields). Elsewhere they are only a rough guide.
 
 ## 2026-12-24: the creepy Bigfoot is an Easter egg at night, never the default
 - The user's pick ("Both"): always in the 3 AM hour of sim local time, plus about 1 in 10 hunts after dark. Daytime hunts stay friendly so the default the user asked for ("makee me want to hug him") holds. Sim time, not the computer's clock, so a pilot can set the sim to 3 AM to test the legend.

@@ -23,6 +23,9 @@ one region is kept once.
 import calendar, os, pathlib, re, sys, tempfile, time, urllib.request
 
 URL = "https://aviationweather.gov/api/data/windtemp?region={}&level=low&fcst={}"
+# The Aviation Weather Center's data API page (Dec 2026) lists its REST endpoints under /api/site; /api/data is
+# tried first and /api/site when that does not give a bulletin.
+URLS = (URL, URL.replace("/api/data/", "/api/site/"))
 FORECASTS = ("06", "12", "24")
 MAX_AGE = 3600
 MAX_BYTES = 2 * 1024 * 1024
@@ -133,14 +136,23 @@ def fetch(cache, region, fcst):
     p = cache / f"windtemp-{region}-{fcst}.txt"
     if not (p.is_file() and time.time() - p.stat().st_mtime < MAX_AGE):
         try:
-            req = urllib.request.Request(URL.format(region, fcst), headers={"User-Agent": "fgfs-mga winds aloft"})
-            with urllib.request.urlopen(req, timeout=8) as r:
-                data = r.read(MAX_BYTES + 1)
-            if len(data) > MAX_BYTES:
-                raise ValueError("response over 2 MiB")
-            text = data.decode("ascii", "replace")
-            if not parse(text, time.time()):
-                raise ValueError("no winds aloft bulletin in the response")
+            text, err = None, None
+            for url in URLS:
+                try:
+                    req = urllib.request.Request(url.format(region, fcst), headers={"User-Agent": "fgfs-mga winds aloft"})
+                    with urllib.request.urlopen(req, timeout=8) as r:
+                        data = r.read(MAX_BYTES + 1)
+                    if len(data) > MAX_BYTES:
+                        raise ValueError("response over 2 MiB")
+                    t = data.decode("ascii", "replace")
+                    if not parse(t, time.time()):
+                        raise ValueError("no winds aloft bulletin in the response")
+                    text = t
+                    break
+                except Exception as e:
+                    err = e
+            if text is None:
+                raise err
             fd, tmp = tempfile.mkstemp(prefix="." + p.name + "-", dir=cache)
             try:
                 with os.fdopen(fd, "w") as fh:

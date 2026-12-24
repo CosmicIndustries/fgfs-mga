@@ -31,6 +31,10 @@ echo "last probe line: $last"
 val() { sed -n "s/.* $1=\([0-9.-]*\).*/\1/p" <<<" $last"; }
 maxval() { grep -a "wildlife-probe: t=" "$log" | sed -n "s/.* $1=\([0-9.]*\).*/\1/p" | sort -g | tail -1; }
 (( $(maxval sparrow) > 0 )) && ok "sparrows near the aircraft (most at once: $(maxval sparrow))" || bad "no sparrows"
+(( $(maxval deer) > 0 )) && ok "deer near the aircraft (most at once: $(maxval deer)), fastest ground animal $(val ground_v) m/s" || bad "no deer"
+grep -aq "mga-wildlife: ground strike, white-tailed deer" "$log" && ok "deer strike recorded: $(grep -a "mga-wildlife: ground strike" "$log" | head -1 | sed 's/.*ground strike, //')" || bad "no deer strike recorded"
+fled="$(val fled)"
+[[ -n "$fled" && "$fled" != "0" ]] && ok "deer that noticed the takeoff roll and ran: $fled" || bad "no deer ran from the takeoff roll"
 (( $(val insects) > 0 )) && ok "insects hit: $(val insects), on the windshield: $(val windshield)" || bad "no insects hit"
 (( $(val splats) > 0 )) && ok "splats on the windshield: $(val splats)" || bad "no splats"
 for k in bad_speed bad_accel bad_ground; do

@@ -88,12 +88,105 @@ and `creepy-at-3am=0` with `creepy-night-chance=0` turns him off.
 About one career start in twelve, the tip after "Career on" is a joke patch note: "Patch notes:
 removed creepy Bigfoot." It is an Easter egg in the sim, not a real change note.
 
+## Photos and the logbook
+
+Every Ctrl-O photo is kept: a line in `photos.jsonl` (real local time, sim time, what was in it, how
+clear, how far, where, aircraft, pilot) and the screenshot copied into `photos/`. `fgfs-mga logbook`
+lists them under the Logbook flight they were taken on; photos taken on the ground (the Logbook keeps
+only flights that leave the ground) are listed apart. If FlightGear could not save the screenshot,
+the line is kept with no picture.
+
+Once you own the house, your newest photos (up to 6, with pictures) hang framed inside it on the
+back wall, facing the open front door. The house now has a room: floor, ceiling, walls and a
+doorway. The gallery is written next to the pictures (`photos/gallery-N.ac`) and placed with the
+house, and it is rebuilt after each new photo.
+
+## Ag jobs, crop prices and farm programs
+
+Spray and seeding work in an ag aircraft with a hopper (AT-502B 500 gal, AT-802 800 gal, Ag-Cat
+300 gal, Dromader 660 gal, An-2 370 gal). Rules and their sources are in `data/ag-jobs.xml`.
+- **Seasons** follow south Georgia row crops: wheat fungicide Mar-Apr, peanut leaf spot fungicide
+  Jun-Sep, corn fungicide at tassel Jun-Jul, soybean sprays Aug-Sep, cotton defoliation Sep-Oct,
+  cereal rye cover crop seeded into standing cotton Sep-Nov. December to February has none.
+- **Pay** is the 2026 Iowa Farm Custom Rate Survey (Iowa State University): aerial spraying $12.00
+  an acre, aerial cover crop seeding $14.70 (the farmer buys the product; Georgia publishes no
+  survey). A finished field (95% covered) bills every acre; Call off bills what you covered.
+- **Demand** follows the real world price of each crop (the IMF series on FRED, fetched at most
+  once a day into `Export/mga-career/crop-prices.csv`; a saved copy is used when FRED can't be
+  reached, and the job board says which): weekly offers = a base number x the newest price over its
+  5-year average, 0.5 to 1.5. That link is an estimate.
+- **Farm programs** pay the farmer, not the pilot. EQIP's cover crop practice (340) pays part of
+  the farmer's cost, which is why the fall seeding work is there; crop insurance and ARC/PLC keep
+  fields planted when prices fall. Your tax break is the Form 4136 credit on fuel burned for farm
+  work (here every job's fuel, as when the farmer waives the credit to the applicator), which the
+  In-game Revenue Service takes off your federal tax.
+- **Flying it:** Career > Take an ag job puts the field (orange edge) on open land 2-6 nm away and
+  says where, which way the rows run and how big it is. Spray at 20 ft AGL or lower (seed 40 ft)
+  with the boom on (`/controls/ag/spray`; auto-boom, on by default, opens it over the field at
+  height like an ag GPS flow controller). The swath is the lightbar's width. The hopper empties at
+  the job's gallons per acre: stop on the ground and Reload the hopper. Ag job status says how much
+  is covered, what's left in the hopper and where the field is.
+
+## Bug drop jobs (sterile insect releases)
+
+Real release programs, flown their way (sources and figures in `data/release-jobs.xml`):
+- **Sterile Medfly, Los Angeles Basin** (base Los Alamitos, KSLI): lines 1/4 mile apart at 2,000 ft
+  AGL (1,000-3,000), about 140 kt, 31,250 flies a square mile each release, a chilled box of about
+  6.4 million flies.
+- **Sterile Medfly, Tampa Bay and Miami port areas** (base Sarasota-Bradenton, KSRQ): lines 1/6 mile
+  apart at 1,400-1,700 ft AGL, boxes of about 7 million.
+- **Sterile New World screwworm, south Texas border** (base McAllen, KMFE, near the Moore Air Base
+  dispersal facility): about 2.5 million flies a flight; its line spacing and altitude aren't
+  published in the sources here, so the Los Angeles values stand in (an estimate).
+
+Each week each program offers one block of 4 to 64 square miles over its real area. Take it within
+60 nm (the job board says where to fly first). Fly evenly spaced lines inside the block at release
+altitude; the release machine (`/controls/ag/release`, auto-release on by default) meters the
+program's density out of the box, and nothing goes out when the air is below 0 C (the program
+doesn't release then). Load another box on the ground when it runs out. Pay is an estimate ($40 a
+square mile a release; no pay figure is published), billed in full at 95% of the block. These flights
+aren't farm work, so they get no farm fuel credit. Beneficial insects: US releases are by drone or on
+the ground now, and no fixed-wing program was found, so none is offered.
+
+## The In-game Revenue Service (taxes)
+
+A game, not tax advice, and not the real IRS. Your career is run as a self-employed pilot's
+business, with the real 2026 rules (figures and sources in `data/tax-rules.xml`):
+- Lesson and mission pay is income; aircraft rental is a cost; a hangar you buy is depreciated
+  over 39 years, straight line from mid-month (the house is personal, so it isn't).
+- From the profit: self-employment tax (15.3% of 92.35%, Social Security only up to the $184,500
+  wage base, none under $400), federal income tax (the $16,100 standard deduction, the 20%
+  qualified business income deduction, the 2026 brackets) and Georgia's 4.99% flat tax after its
+  $15,000 standard deduction.
+- Estimated tax is due Apr 15, Jun 15, Sep 15 and Jan 15 once you'd owe $1,000 or more: 25% of
+  90% of this year's tax, or of 100% of last year's once you've filed a year, or less when the
+  money came in late in the year (the annualized method, Schedule AI). A late or short payment
+  costs interest at the IRS underpayment rate (7% for 2026) until it's paid.
+- After the year ends, File last year's tax return: what's left is billed (or refunded), with any
+  underpayment penalty, and Georgia's tax.
+- Fuel burned on ag jobs gets the Form 4136 farm credit (19.3 cents a gallon for avgas, 24.3
+  for jet fuel).
+
+Career menu: In-game Revenue Service: where I stand; Pay estimated tax; File last year's tax
+return. A reminder shows when you start the career and an estimate is due within 14 days, is late,
+or last year's return is ready. Dates are your computer's (as the ledger's); a test can set
+`/sim/mga-career/test-date` to `YYYY-MM-DD`. Not modelled: wages, other income, itemized
+deductions, the QBI wage limits, state estimated tax and its penalty, and the first-year rule that
+no prior-year tax means no penalty (here the first year uses the 90% rule).
+
+## A test career
+
+`fgfs-mga --career-test` (or `--prop:/sim/mga-career/profile=NAME`) runs a separate career in
+`Export/mga-career-test` (or `mga-career-NAME`): its own balance, ledger, photos and buildings.
+Board checks use it, so trying things never touches your own career.
+
 ## Files
 
 In `~/.fgfs/Export/mga-career/`:
 - `career.xml`: your career (on/off, balance, Hobbs total, home field, what you own and where).
 - `ledger.jsonl`: one line per transaction (schema `mga-career-ledger/1`): `utc`, `kind`
-  (`start`, `lesson`, `mission`, `rental`, `purchase`), `amount_cents`, `balance_cents`, `memo`,
+  (`start`, `lesson`, `mission`, `job`, `rental`, `purchase`, `tax-estimate`, `tax-federal`,
+  `tax-penalty`, `tax-state`), `amount_cents`, `balance_cents`, `memo`,
   and for rentals `hobbs_tenths` and `rate_per_hour`.
 - `missions.jsonl`: one line per finished mission (schema `mga-career-mission/1`).
 - `career-rates.xml` (optional): copy `data/career-rates.xml` here and change any number; the

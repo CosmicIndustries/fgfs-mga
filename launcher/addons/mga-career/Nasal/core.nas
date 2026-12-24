@@ -134,6 +134,240 @@ var startTip = func(r) {
     return START_TIPS[i < size(START_TIPS) ? i : size(START_TIPS) - 1];
 };
 
+# ------------------------------------------------------------------ In-game Revenue Service math
+var minv = func(a, b) { a < b ? a : b };
+var maxv = func(a, b) { a > b ? a : b };
+# A game, not tax advice. T is one year's rules from data/tax-rules.xml as a hash (see taxRules in
+# irs.nas). Dollars in, dollars out.
+var incomeTax = func(taxable, brackets) {
+    var tax = 0;
+    forindex (var i; brackets) {
+        var lo = brackets[i][0];
+        var hi = i + 1 < size(brackets) ? brackets[i + 1][0] : 1e15;
+        if (taxable <= lo) break;
+        tax += (minv(taxable, hi) - lo) * brackets[i][1];
+    }
+    return tax;
+};
+
+# One year's return for a self-employed pilot (Schedule C profit already less expenses).
+# depreciation: this year's deduction; farmAvgas, farmJet: gallons used flying for farms.
+var taxReturn = func(T, profit, depreciation = 0, farmAvgas = 0, farmJet = 0) {
+    var net = profit - depreciation;
+    var seBase = maxv(0, net) * T.se_factor;
+    var se = seBase < T.se_minimum ? 0
+           : T.ss_rate * minv(seBase, T.ss_wage_base) + T.medicare_rate * seBase;
+    var agi = net - se / 2;
+    var preQbi = maxv(0, agi - T.standard_deduction);
+    var qbi = minv(T.qbi_rate * maxv(0, net - se / 2), T.qbi_rate * preQbi);
+    var taxable = preQbi - qbi;
+    var income = incomeTax(taxable, T.brackets);
+    var credit = farmAvgas * T.avgas_farm_credit + farmJet * T.jet_farm_credit;
+    var gaTaxable = maxv(0, agi - T.ga_standard_deduction);
+    return {net: net, se: se, agi: agi, qbi: qbi, taxable: taxable, income_tax: income,
+            fuel_credit: credit, federal: income + se - credit,
+            ga_taxable: gaTaxable, georgia: gaTaxable * T.ga_rate};
+};
+
+# Days since 1970-01-01 for a calendar date (Howard Hinnant's days_from_civil).
+var dayNumber = func(y, m, d) {
+    y -= m <= 2;
+    var era = math.floor(y / 400);
+    var yoe = y - era * 400;
+    var mp = math.mod(m + 9, 12);
+    var doy = math.floor((153 * mp + 2) / 5) + d - 1;
+    var doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy;
+    return era * 146097 + doe - 719468;
+};
+# digits to a number, or nil; by hand because career.nas's own num() hides the built-in here
+var intOf = func(t) {
+    if (t == nil or size(t) == 0) return nil;
+    var v = 0;
+    for (var i = 0; i < size(t); i += 1) {
+        var c = t[i] - 48;
+        if (c < 0 or c > 9) return nil;
+        v = v * 10 + c;
+    }
+    return v;
+};
+var dayOf = func(stamp) {     # "2026-12-24..." -> day number, or nil
+    if (stamp == nil or size(stamp) < 10) return nil;
+    var y = intOf(substr(stamp, 0, 4)); var m = intOf(substr(stamp, 5, 2)); var d = intOf(substr(stamp, 8, 2));
+    return (y == nil or m == nil or d == nil) ? nil : dayNumber(y, m, d);
+};
+
+# The four estimated-tax installments of tax year y: due dates (Apr 15, Jun 15, Sep 15, Jan 15)
+# and the period each covers for the annualized method (through Mar 31, May 31, Aug 31, Dec 31).
+var installmentDays = func(y) {
+    return [dayNumber(y, 4, 15), dayNumber(y, 6, 15), dayNumber(y, 9, 15), dayNumber(y + 1, 1, 15)];
+};
+var periodOf = func(m) { m <= 3 ? 0 : (m <= 5 ? 1 : (m <= 8 ? 2 : 3)) };
+var AI_FACTOR = [4, 2.4, 1.5, 1];
+var AI_PCT = [0.225, 0.45, 0.675, 0.90];
+
+# Required installments (dollars, not cumulative) for a year, the smaller of the annualized
+# installment (Form 2210 Schedule AI, from profit through each period) and the regular one
+# (25% of the required annual payment: the smaller of 90% of this year's tax and 100% of last
+# year's). priorTax nil: no prior-year return in career mode, so only the 90% rule.
+# ytd: cumulative profit through the end of each period, 4 numbers. Owing under the minimum: none.
+var requiredInstallments = func(T, ytd, yearTax, priorTax = nil) {
+    var annual = 0.9 * yearTax;
+    if (priorTax != nil) annual = minv(annual, priorTax);
+    if (yearTax < T.estimate_minimum) return [0, 0, 0, 0];
+    var out = []; var cumReq = 0;
+    for (var k = 0; k < 4; k += 1) {
+        var ai = maxv(0, taxReturn(T, ytd[k] * AI_FACTOR[k]).federal * AI_PCT[k]);
+        var regular = annual * (k + 1) / 4;
+        var cum = minv(ai, regular);
+        var inst = maxv(0, cum - cumReq);
+        append(out, inst);
+        cumReq += inst;
+    }
+    return out;
+};
+
+# Underpayment penalty: each installment's unpaid part, from its due day until it is paid or the
+# filing day (Apr 15 next year), at rate a year. payments: [[day, dollars], ...] in date order,
+# applied to the earliest unpaid installment.
+var estimatePenalty = func(required, due, payments, fileDay, rate) {
+    var owed = [];
+    foreach (var r; required) append(owed, r);
+    var pen = 0;
+    var pay = [];
+    foreach (var p; payments) append(pay, [p[0], p[1]]);
+    for (var k = 0; k < 4; k += 1) {
+        var left = owed[k];
+        foreach (var p; pay) {
+            if (left <= 0) break;
+            if (p[1] <= 0) continue;
+            var use = minv(left, p[1]);
+            if (p[0] > due[k]) pen += use * rate * (minv(p[0], fileDay) - due[k]) / 365;
+            p[1] -= use; left -= use;
+        }
+        if (left > 0 and fileDay > due[k]) pen += left * rate * (fileDay - due[k]) / 365;
+    }
+    return pen;
+};
+
+# Straight-line building depreciation (39 years, mid-month): the deduction in tax year y for a
+# building bought in month m of year y0 for basis dollars.
+var buildingDepreciation = func(basis, years, y0, m, y) {
+    if (y < y0) return 0;
+    var perYear = basis / years;
+    if (y == y0) return perYear * (12 - m + 0.5) / 12;
+    var done = perYear * (12 - m + 0.5) / 12 + perYear * (y - y0 - 1);
+    return maxv(0, minv(perYear, basis - done));
+};
+
+# --- Ag jobs: crop prices, fields and coverage (ag.nas uses these; pure, so they're unit-tested) ---
+
+# a decimal number from text, or nil (the career's num() hides the built-in in this namespace)
+var decOf = func(t) {
+    if (t == nil) return nil;
+    var v = 0; var sc = 0; var neg = 0; var any = 0;
+    for (var i = 0; i < size(t); i += 1) {
+        var c = t[i];
+        if (c == 45 and i == 0) { neg = 1; continue; }
+        if (c == 46) { if (sc) return nil; sc = 1; continue; }
+        if (c < 48 or c > 57) return nil;
+        any = 1;
+        v = v * 10 + (c - 48);
+        if (sc) sc *= 10;
+    }
+    if (!any) return nil;
+    if (sc) v = v / sc;
+    return neg ? -v : v;
+};
+
+# FRED's CSV (observation_date,SERIES,...; '#' lines skipped) -> {months: [...], SERIES: [values or nil]}
+var priceTable = func(text) {
+    var out = {months: []};
+    var cols = nil;
+    foreach (var raw; split("\n", text)) {
+        var l = raw;
+        if (size(l) and l[size(l) - 1] == 13) l = substr(l, 0, size(l) - 1);
+        if (!size(l) or l[0] == 35) continue;
+        var f = split(",", l);
+        if (cols == nil) { cols = f; for (var i = 1; i < size(f); i += 1) out[f[i]] = []; continue; }
+        append(out.months, substr(f[0], 0, 7));
+        for (var i = 1; i < size(cols); i += 1) append(out[cols[i]], i < size(f) ? decOf(f[i]) : nil);
+    }
+    return out;
+};
+
+# The newest price against its own average over the months before it (up to `months`):
+# {now, avg, month, factor}, factor clamped to lo..hi; nil if the series is missing.
+var priceFactor = func(tbl, series, months = 60, lo = 0.5, hi = 1.5) {
+    if (!contains(tbl, series)) return nil;
+    var v = tbl[series];
+    var k = size(v) - 1;
+    while (k >= 0 and v[k] == nil) k -= 1;
+    if (k < 1) return nil;
+    var s = 0; var n = 0;
+    for (var i = k - 1; i >= 0 and n < months; i -= 1) if (v[i] != nil) { s += v[i]; n += 1; }
+    if (!n) return nil;
+    var avg = s / n;
+    var f = v[k] / avg;
+    return {now: v[k], avg: avg, month: tbl.months[k], factor: f < lo ? lo : (f > hi ? hi : f)};
+};
+
+# A field: centre lat/lon, long axis heading hdg, length L and width W in metres.
+var ACRE_M2 = 4046.8564224;
+var fieldSize = func(acres, aspect = 2) {      # [L, W] for a rectangle aspect:1
+    var w = math.sqrt(acres * ACRE_M2 / aspect);
+    return [aspect * w, w];
+};
+# a point in the field's own frame: u along the long axis (toward hdg), v across (right +)
+var fieldUV = func(f, lat, lon) {
+    var o = nedOffset(f.lat, f.lon, 0, lat, lon, 0);
+    var h = f.hdg * D2R;
+    return [o[0] * math.cos(h) + o[1] * math.sin(h), -o[0] * math.sin(h) + o[1] * math.cos(h)];
+};
+var inField = func(f, uv) { absv(uv[0]) <= f.L / 2 and absv(uv[1]) <= f.W / 2 };
+var fieldCorner = func(f, su, sv) {           # su, sv = +-1
+    var h = f.hdg * D2R; var u = su * f.L / 2; var v = sv * f.W / 2;
+    var n = u * math.cos(h) - v * math.sin(h); var e = u * math.sin(h) + v * math.cos(h);
+    return [f.lat + n / M_PER_DEG_LAT, f.lon + e / (M_PER_DEG_LAT * math.cos(f.lat * D2R))];
+};
+
+# Coverage: cells du m along the field by dv m across (f.du / f.dv, else 20 by 3); a cell is covered
+# once a swath's width has passed over its centre with the boom (or release machine) on.
+var COVER_DU = 20; var COVER_DV = 3;
+var cellU = func(f) { contains(f, "du") ? f.du : COVER_DU };
+var cellV = func(f) { contains(f, "dv") ? f.dv : COVER_DV };
+var newCover = func(f) {
+    var nu = int(f.L / cellU(f)) + 1; var nv = int(f.W / cellV(f)) + 1;
+    var c = setsize([], nu * nv);
+    forindex (var i; c) c[i] = 0;
+    return {nu: nu, nv: nv, cells: c, done: 0};
+};
+# a swath of width w (m) from uv0 to uv1; returns the cells newly covered
+var coverSwath = func(f, cov, uv0, uv1, w) {
+    var du = uv1[0] - uv0[0]; var dv = uv1[1] - uv0[1];
+    var len = math.sqrt(du * du + dv * dv);
+    var DU = cellU(f); var DV = cellV(f);
+    var steps = int(len / (DU / 2)) + 1;
+    var added = 0;
+    for (var k = 0; k <= steps; k += 1) {
+        var u = uv0[0] + du * k / steps; var v = uv0[1] + dv * k / steps;
+        var iu = int((u + f.L / 2) / DU);
+        if (u + f.L / 2 < 0 or iu >= cov.nu) continue;
+        var a = int(math.ceil((v - w / 2 + f.W / 2) / DV - 0.5));
+        var b = int(math.floor((v + w / 2 + f.W / 2) / DV - 0.5));
+        if (a < 0) a = 0; if (b >= cov.nv) b = cov.nv - 1;
+        for (var iv = a; iv <= b; iv += 1) {
+            var i = iu * cov.nv + iv;
+            if (!cov.cells[i]) { cov.cells[i] = 1; added += 1; }
+        }
+    }
+    cov.done += added;
+    return added;
+};
+var coverFrac = func(cov) { cov.done / (cov.nu * cov.nv) };
+
+# A simple deterministic random stream (offers stay the same all week): value in [0, 1)
+var lcg = func(seed) { var s = math.fmod(seed * 1103515245 + 12345, 2147483648); return [s, s / 2147483648] };
+
 # The hour (0-23) from FlightGear's /sim/time/local-time-string ("HH:MM:SS"), or -1.
 var hourOf = func(t) {
     # digits by hand: career.nas has its own num(), which shadows the built-in in this namespace

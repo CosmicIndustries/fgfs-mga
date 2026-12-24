@@ -22,6 +22,26 @@
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.showHint);</script></binding></item>
             <item><label>Call off the hunt</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.abort);</script></binding></item>
+            <item><label>Ag jobs on offer this week</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.showOffers);</script></binding></item>
+            <item><label>Take an ag job</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.takeJob);</script></binding></item>
+            <item><label>Ag job status</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.agStatus);</script></binding></item>
+            <item><label>Reload the hopper</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.reloadHopper);</script></binding></item>
+            <item><label>Call off the ag job (bill what's done)</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.callOffJob);</script></binding></item>
+            <item><label>Bug drop jobs this week (sterile fly releases)</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.showReleases);</script></binding></item>
+            <item><label>Take the nearest bug drop job</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.takeRelease);</script></binding></item>
+            <item><label>Bug drop job status</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.releaseStatus);</script></binding></item>
+            <item><label>Load a release box</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.loadReleaseBox);</script></binding></item>
+            <item><label>Call off the bug drop job (bill what's done)</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.callOffRelease);</script></binding></item>
             <item><label>Buy the hangar</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.buy, "hangar");</script></binding></item>
             <item><label>Buy the house</label>
@@ -30,6 +50,12 @@
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.moveHere, "hangar");</script></binding></item>
             <item><label>Move the house in front of me</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.moveHere, "house");</script></binding></item>
+            <item><label>In-game Revenue Service: where I stand</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.irsStatus);</script></binding></item>
+            <item><label>Pay estimated tax</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.payEstimate);</script></binding></item>
+            <item><label>File last year's tax return</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.fileReturn);</script></binding></item>
             <item><label>Make this airport my home field</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.setHome);</script></binding></item>
         </menu>

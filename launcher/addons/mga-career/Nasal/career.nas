@@ -18,7 +18,28 @@ var hobbsAtStart = nil;   # meter reading when the engine started this flight
 var lastT = nil;
 var recent = [];          # last few ledger lines, newest first, for the window
 
-var exportDir = func { return getprop("/sim/fg-home") ~ "/Export/mga-career"; };
+# profile: "" is your career; any other name keeps a separate career (its own balance, ledger,
+# photos and buildings) in Export/mga-career-NAME, so board checks and tests never touch yours
+var profileName = func {
+    var p = getprop("/sim/mga-career/profile") or "";
+    var out = "";
+    for (var i = 0; i < size(p); i += 1) {      # letters, digits, - and _ only
+        var c = p[i];
+        if ((c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 45 or c == 95)
+            out ~= chr(c);
+    }
+    return out;
+};
+var exportDir = func {
+    var p = profileName();
+    return getprop("/sim/fg-home") ~ "/Export/mga-career" ~ (p == "" ? "" : "-" ~ p);
+};
+# real (computer) local time, as FlightGear's /sim/time/real/* and the Logbook keep it
+var realLocalStamp = func {
+    var r = [getprop("/sim/time/real/year"), getprop("/sim/time/real/month"), getprop("/sim/time/real/day"),
+             getprop("/sim/time/real/hour"), getprop("/sim/time/real/minute"), getprop("/sim/time/real/second")];
+    return sprintf("%04d-%02d-%02d %02d:%02d:%02d", r[0] or 0, r[1] or 0, r[2] or 0, r[3] or 0, r[4] or 0, r[5] or 0);
+};
 var setting = func(name, dflt) { var v = careerN.getValue(name); return v == nil ? dflt : v; };
 var num = func(n, name, dflt) { var v = n == nil ? nil : n.getValue(name); return v == nil ? dflt : v; };
 var utcStamp = func {
@@ -126,6 +147,9 @@ var post = func(kind, c, memo, extra = nil) {
         io.close(fh);
     }, [], nil, nil, err);
     if (size(err)) logprint(LOG_ALERT, "mga-career: could not write the ledger: ", err[0]);
+    var e2 = [];
+    call(func record(kind, c, extra), [], nil, nil, e2);       # the In-game Revenue Service's books (irs.nas)
+    if (size(e2)) logprint(LOG_ALERT, "mga-career: tax books: ", e2[0]);
     saveState();
     recent = [line] ~ (size(recent) > 7 ? subvec(recent, 0, 7) : recent);
     careerN.setValue("last/kind", kind);
@@ -136,10 +160,12 @@ var post = func(kind, c, memo, extra = nil) {
 };
 
 # a tip a little after the career starts or resumes (rarely, the creepy-Bigfoot patch note)
-var tipTimer = nil;      # held here so the timer is not collected before it fires
+var tipTimer = nil;
+var irsTimer = nil;      # held here so the timer is not collected before it fires
 var startTipLater = func {
     var ti = careerN.getValue("tip-r");      # tests set it to pick the tip
     tipTimer = later(9, func tell(startTip(ti != nil ? ti : rand()), 7));
+    irsTimer = later(20, func { var e = []; call(remind, [], nil, nil, e); if (size(e)) logprint(LOG_ALERT, "mga-career: tax reminder: ", e[0]); });
 };
 
 var startCareer = func {
@@ -255,6 +281,88 @@ var place = func(id, tries = 0) {
     }
     if (contains(models, id) and models[id] != nil) models[id].remove();
     models[id] = geo.put_model(basePath ~ "/" ~ g.model, lat, lon, elev, o.getValue("hdg") or 0);
+    if (id == "house") placeGallery();
+};
+
+# ------------------------------------------------------------ your photos on the house's wall
+# The newest photos with a picture (up to GALLERY_MAX) hang framed inside the house on the back
+# wall, facing the door. The gallery is its own model, written next to the pictures (photos/
+# gallery-N.ac, a new name each time so FlightGear doesn't reuse an old one), and placed with the
+# house. House model: back wall's inner face at x = 8.8 m, room 0.2..8.8 by -5.8..5.8 m (Y up).
+var GALLERY_MAX = 6;
+
+var rememberPhoto = func(file, grade, subject, when) {
+    var n = stateN.getNode("photos", 1);
+    var kids = n.getChildren("photo");
+    var p = n.getChild("photo", size(kids), 1);
+    p.setValue("file", file); p.setValue("grade", grade); p.setValue("subject", subject); p.setValue("when", when);
+    var all = n.getChildren("photo");          # keep the newest 24
+    if (size(all) > 24) {
+        var keep = [];
+        foreach (var c; subvec(all, size(all) - 24)) append(keep, c.getValues());
+        n.removeChildren("photo");
+        forindex (var i; keep) n.getChild("photo", i, 1).setValues(keep[i]);
+    }
+    saveState();
+    if (owned("house")) placeGallery();
+};
+
+var galleryAc = func(files) {
+    var out = ["AC3Db",
+               'MATERIAL "frame" rgb 0.25 0.17 0.10  amb 0.25 0.17 0.10  emis 0 0 0  spec 0.1 0.1 0.1  shi 16  trans 0',
+               'MATERIAL "photo" rgb 1 1 1  amb 1 1 1  emis 0.15 0.15 0.15  spec 0 0 0  shi 0  trans 0',
+               "OBJECT world", "kids " ~ (2 * size(files))];
+    var n = size(files);
+    var quad = func(name, mat, tex, x, y0, y1, z0, z1) {
+        # faces -X (toward the door): counter-clockwise seen from there, +Z to the right
+        append(out, "OBJECT poly", 'name "' ~ name ~ '"');
+        if (tex != nil) append(out, 'texture "' ~ tex ~ '"');
+        append(out, "numvert 4",
+               sprintf("%.3f %.3f %.3f", x, y0, z0), sprintf("%.3f %.3f %.3f", x, y0, z1),
+               sprintf("%.3f %.3f %.3f", x, y1, z1), sprintf("%.3f %.3f %.3f", x, y1, z0),
+               "numsurf 1", "SURF 0x10", "mat " ~ mat, "refs 4",
+               "0 0 0", "1 1 0", "2 1 1", "3 0 1", "kids 0");
+    };
+    forindex (var i; files) {
+        var zc = (i - (n - 1) / 2) * 1.75;
+        quad("frame-" ~ i, 0, nil, 8.79, 1.235, 2.085, zc - 0.71, zc + 0.71);
+        quad("photo-" ~ i, 1, files[i], 8.78, 1.285, 2.015, zc - 0.65, zc + 0.65);
+    }
+    return join("\n", out) ~ "\n";
+};
+
+var writeGallery = func {
+    var files = [];
+    var kids = stateN.getNode("photos", 1).getChildren("photo");
+    for (var i = size(kids) - 1; i >= 0 and size(files) < GALLERY_MAX; i -= 1) {
+        var f = kids[i].getValue("file") or "";
+        if (f == "" or substr(f, 0, 7) != "photos/") continue;
+        var name = substr(f, 7);
+        if (io.stat(exportDir() ~ "/photos/" ~ name) == nil) continue;
+        append(files, name);
+    }
+    if (!size(files)) return nil;
+    var path = exportDir() ~ "/photos/gallery-" ~ size(kids) ~ ".ac";
+    var err = [];
+    call(func {
+        var fh = io.open(path, "w");
+        io.write(fh, galleryAc(files));
+        io.close(fh);
+    }, [], nil, nil, err);
+    if (size(err)) { logprint(LOG_ALERT, "mga-career: could not write the gallery: ", err[0]); return nil; }
+    return path;
+};
+
+var placeGallery = func {
+    if (contains(models, "gallery") and models["gallery"] != nil) { models["gallery"].remove(); models["gallery"] = nil; }
+    var o = stateN.getNode("owned/house", 1);
+    if (!owned("house") or o.getValue("lat") == nil) return;
+    var path = writeGallery();
+    if (path == nil) return;
+    var elev = geo.elevation(o.getValue("lat"), o.getValue("lon"));
+    if (elev == nil) return;
+    models["gallery"] = geo.put_model(path, o.getValue("lat"), o.getValue("lon"), elev, o.getValue("hdg") or 0);
+    logprint(LOG_INFO, "mga-career: photos on the house wall: ", path);
 };
 
 var buy = func(id) {
@@ -317,6 +425,9 @@ var init = func(path) {
     loadState();
     if (getprop("/sim/mga-career/autostart")) startCareer();
     timer.start();
+    var ae = [];
+    call(agInit, [], nil, nil, ae);       # ag jobs (ag.nas): rules, crop prices
+    if (size(ae)) logprint(LOG_ALERT, "mga-career: ag jobs: ", ae[0]);
     setlistener("/sim/mga-lessons/last-result/file", func {
         var err = [];
         call(onLesson, [], nil, nil, err);

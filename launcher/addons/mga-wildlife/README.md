@@ -1,7 +1,7 @@
 # mga-wildlife
 
-Birds, midge swarms and dragonflies around your aircraft in FlightGear 2024.1.x, with insect splats on
-the windshield. Loaded by default by `fgfs-mga` (add-on `mga-wildlife`). Nothing in the aircraft, its
+Birds, midge swarms, dragonflies, white-tailed deer, coyotes and frogs around your aircraft in FlightGear
+2024.1.x, with insect splats on the windshield and the real fences around the field. Loaded by default by `fgfs-mga` (add-on `mga-wildlife`). Nothing in the aircraft, its
 FDM or FlightGear's world is changed.
 
 ## In the sim
@@ -37,11 +37,35 @@ swarms 300 m, dragonflies 200 m; a small bird is under a pixel past 400 m); the 
   add a few more even with no swarm in sight, fewer the higher you are. They stay until you clean the
   windshield on the ground with the aircraft stopped (Wildlife > Clean windshield). They show in the
   cockpit view and move with your head.
-- **Strikes**: a bird or dragonfly that meets the aircraft is recorded (below) and leaves the sky.
+- **White-tailed deer** (`Nasal/ground.nas`): about 7.5 per km2, the south-eastern Coastal Plain average
+  of 19.5 per square mile (Jones Center at Ichauway), spread as 9 in forest and scrub, 6 in open and wet
+  ground, under 1 in town; small groups of 1 to 4, out in the open most at dawn and dusk, some at night,
+  few at midday. They graze (head down), walk, and notice a moving aircraft 200 to 500 m off; they
+  stare, then run at up to 13 m/s with the white tail up, at 20 to 60% of the distance where they first
+  noticed you (a median of 40% for deer facing vehicles, whatever the speed: Blackwell, Seamans and
+  DeVault 2014, PLOS ONE 9:e109988). Most run away from your path; about one in five bolts across it.
+  About 3 in 10 are antlered bucks (Georgia bucks carry antlers until January to March).
+- **Coyotes**: about 0.5 per km2 (one per square mile; UGA Warnell 2025), alone or in pairs, mostly at
+  night and twilight; they trot and stop, and run at up to 15 m/s.
+- **Southern leopard frogs**: on wet ground and ditches on mild nights (above about 7 to 14 C), breeding
+  in winter in the South; they sit, and hop away when you come within about 8 m. You only see them up
+  close (an 8 cm frog is gone past 40 m).
+  The three only live where they really do: none in Hawaii or outside the Americas, frogs only in the
+  south-eastern US (rough range boxes).
+- **Fences**: the real ones only, from OpenStreetMap (`launcher/src/fgfs-mga-fences`, fetched live each
+  launch within 5 km of the start; the saved copy when no server answers, and the window says so). A
+  fence is drawn where OpenStreetMap maps one and nowhere else. Chain-link, metal, mesh, palisade and
+  walls 2.4 m (8 ft) or taller keep deer out (FAA wildlife guidance asks 10 to 12 ft; a frightened deer
+  sometimes clears an 8 ft fence); 1.2 m or taller keep coyotes out; wire, barbed wire, electric, wood and
+  rail farm fences are jumped or slipped through. Gates are gaps. With no height tag the usual height for
+  the type is assumed (chain-link 2.4 m, the FAA perimeter spec of 7 ft fabric and barbed wire).
+- **Strikes**: a bird or dragonfly that meets the aircraft is recorded (below) and leaves the sky. A deer
+  or coyote in your path on the ground roll, takeoff or landing (below about 8 m) is recorded the same
+  way, with `last/ground` set and where it hit (propeller and nose gear, a main gear, a wing).
   This add-on does no damage; a strike model reads the record.
 
-Wildlife menu: on/off, bird and insect sliders (1 = the real numbers, the default; 0 = none), live
-counts, Clean windshield. Nothing is kept while you are more than 800 m above the ground. The
+Wildlife menu: on/off, bird, insect and ground-animal sliders (1 = the real numbers, the default; 0 = none), live
+counts, nearest bird and nearest deer or coyote, fences, Test flock and Test deer buttons, Clean windshield. Nothing is kept while you are more than 800 m above the ground. The
 flock rules run 10 times a second, not every frame; on the cloud bench that is about 1 to 3 ms of
 Nasal a frame with 30 to 40 birds near you. Check the frame rate on the ROCK 5B+ with the Board
 window's wildlife check.
@@ -117,6 +141,19 @@ the activity curves and habitat classes. The bench flight flies the Warrior's pa
 it (the add-on itself never places animals around you), and which
 checks from the rendered positions that no animal goes faster than its limit plus the wind, changes speed
 faster than its acceleration limit, or goes below the ground, and that splats and insect hits happen.
+It also puts three test deer beside the runway 450 m ahead (they must notice the takeoff roll and run)
+and one that never notices on the centreline 380 m ahead (the strike record must be written).
+`python3 launcher/tools/tests/test_fences.py` checks the fence reader on a made-up OpenStreetMap answer.
+
+The deer and coyote are Quaternius' "Ultimate Animated Animal Pack" (CC0 1.0,
+https://quaternius.com/packs/ultimateanimatedanimals.html): does from its Deer, bucks from its Stag (a red-deer
+style rack, the nearest the pack has to a white-tailed buck), the coyote from its Wolf scaled to a coyote's
+0.6 m shoulder and coloured buff-grey. FlightGear can't play their rigged animations, so
+`tools/quaternius_models.py --src DIR` poses each animation at a few moments (idle; a 9-frame eating loop;
+8-frame walk and gallop; 6-frame jump) and stores every pose as its own object; `Nasal/ground.nas` picks the
+frame from what the animal is doing and how fast it moves, and the deer's coat goes from grey-brown in winter
+to reddish in summer by month. The glTF sources are not in the repository, the baked models are (about 10 MB
+and 3.5 MB). The pack has no frog, so the frog is still made in `tools/ground_models.py`. See Models/CREDITS.md.
 
 ## Not in this add-on
 

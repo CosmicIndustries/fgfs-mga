@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-ambient: real background sound that follows the sim (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-ambient</identifier>
+        <name type="string">MGA ambient sound</name>
+        <version type="string">0.3.3</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">Rain, wind, birds, insects, frogs and distant traffic from real recordings, at real levels, following the weather, time, season and place.</short-description>
+        <long-description type="string">Plays real field recordings (CC0 and CC BY, credited in CREDITS.md) under the aircraft's own sounds. How loud each one is comes from the sim: the weather FlightGear holds (live METAR when it has one), the sun's height, the month, the air temperature, the scenery around you and your height above it. A closed cabin cuts outside sound by about 20 dB. The Ambient sound menu shows what is playing and why.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">sound</tag>
+            <tag type="string">environment</tag>
+        </tags>
+    </addon>
+</PropertyList>

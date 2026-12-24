@@ -102,12 +102,23 @@ def hangar():
 
 
 def house():
-    """A one-storey house, 12 m by 9 m, gable roof."""
+    """A one-storey house, 12 m by 9 m, gable roof, with a room inside: an open front door (-X side),
+    a floor and a ceiling. Your career photos hang inside on the back wall; that gallery is a
+    separate model the add-on writes from your own photos (Nasal/career.nas, writeGallery)."""
     m = Model()
-    m.box("walls", "wall", 0.0, 9.0, 0.0, 3.0, -6.0, 6.0)
+    t = 0.2                                     # wall thickness
+    m.box("floor", "slab", 0.0, 9.0, 0.0, 0.05, -6.0, 6.0)
+    m.box("wall-back", "wall", 9.0 - t, 9.0, 0.0, 3.0, -6.0, 6.0)
+    m.box("wall-left", "wall", 0.0, 9.0, 0.0, 3.0, 6.0 - t, 6.0)
+    m.box("wall-right", "wall", 0.0, 9.0, 0.0, 3.0, -6.0, -6.0 + t)
+    # front wall with a doorway 1.0 m wide and 2.2 m high in the middle
+    m.box("wall-front-l", "wall", 0.0, t, 0.0, 3.0, 0.5, 6.0)
+    m.box("wall-front-r", "wall", 0.0, t, 0.0, 3.0, -6.0, -0.5)
+    m.box("wall-front-top", "wall", 0.0, t, 2.2, 3.0, -0.5, 0.5)
+    m.box("ceiling", "trim", 0.0, 9.0, 2.95, 3.0, -6.0, 6.0)
     m.gable("roof", "roof", -0.5, 9.5, 3.0, 5.2, -6.5, 6.5)
     m.box("porch", "slab", -2.0, 0.0, 0.0, 0.2, -2.0, 2.0)
-    m.box("door", "roof", -0.04, 0.0, 0.2, 2.2, -0.5, 0.5)
+    m.box("door", "roof", t, t + 0.95, 0.05, 2.15, 0.5, 0.55)   # swung open, inside
     for i, z in enumerate((-4.2, -2.4, 2.4, 4.2)):
         m.box(f"window-{i}", "window", -0.04, 0.0, 1.0, 2.1, z - 0.6, z + 0.6)
         m.box(f"sill-{i}", "trim", -0.10, 0.0, 0.92, 1.0, z - 0.7, z + 0.7)

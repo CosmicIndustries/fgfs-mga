@@ -1,0 +1,380 @@
+#!/usr/bin/env python3
+"""fgfs-mga-fences: real fences around the start, from OpenStreetMap, for mga-wildlife (fgfs-mga)
+
+  fgfs-mga-fences build LAT LON [--km KM] [--fg-root DIR --fg-scenery DIRS]   fetch and build (KM 5)
+  fgfs-mga-fences status                                                       what was built
+
+Only fences that OpenStreetMap has are drawn: ways tagged barrier=fence or barrier=wall within KM of the
+start, with their fence_type, height and material tags where mappers gave them. Nothing is invented: a
+field with no mapped fence gets none, and the deer can walk in, as at most small Georgia airfields.
+Gates (barrier=gate, lift_gate, swing_gate, sliding_gate on the fence line) are left as gaps.
+
+Data is asked for live each launch (Overpass API, OpenStreetMap data under the ODbL). When no server
+answers, the saved copy from the last good download is used and the status says so, with its date.
+
+Writes ~/.cache/fgfs-mga/fences/:
+  fences.txt         what mga-wildlife reads: one F line per fence run (for the animals) and one M line
+                     per drawn piece of fence (model path and where it stands)
+  models/*.ac        the drawn pieces, about 60 m each: posts, a see-through chain-link panel, or wires
+  status.txt         source and date, counts
+Heights: the height tag (m or ft); where none, the usual height for the type (ENGINEERING ESTIMATES):
+chain-link and metal 2.4 m (an 8 ft airport perimeter fence, the common FAA spec of 7 ft fabric plus
+barbed wire), wire and barbed wire 1.2 m, wood and rail 1.2 m, wall 2.0 m. Which animals a fence keeps
+out (mga-wildlife/Nasal/ground.nas): deer are kept out by fences 2.4 m (8 ft) and taller of chain-link,
+metal, mesh, palisade or wall (FAA wildlife guidance asks 10-12 ft; an 8 ft fence keeps most deer out,
+a frightened deer sometimes clears it); coyotes by chain-link, metal, mesh, palisade and walls 1.2 m and
+taller; wire, barbed wire, electric, wood and rail farm fences keep neither out.
+"""
+import json, math, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+
+HOME = os.path.expanduser("~")
+CACHE = os.environ.get("FGFS_MGA_FENCES_CACHE", os.path.join(HOME, ".cache", "fgfs-mga", "fences"))
+ENDPOINTS = os.environ.get("FGFS_MGA_OVERPASS", "").split() or [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter"]
+UA = "fgfs-mga-fences/1.0"
+KM = float(os.environ.get("FGFS_MGA_FENCES_KM", "5"))
+CHUNK_M = 60.0
+GATE_GAP_M = 4.0
+STRONG = {"chain_link", "metal", "mesh", "palisade", "wall", "concrete", "brick", "stone", "metal_bars", "welded_mesh"}
+DEFAULT_H = {"chain_link": 2.4, "metal": 2.4, "mesh": 2.4, "welded_mesh": 2.4, "metal_bars": 2.0, "palisade": 2.0,
+             "wall": 2.0, "concrete": 2.0, "brick": 2.0, "stone": 1.5, "wire": 1.2, "barbed_wire": 1.2,
+             "electric": 1.2, "wood": 1.2, "split_rail": 1.2, "pole": 1.2, "railing": 1.0, "fence": 1.5}
+GATES = {"gate", "lift_gate", "swing_gate", "sliding_gate", "kissing_gate"}
+
+
+def say(msg):
+    print(time.strftime("%H:%M:%S ") + "fgfs-mga-fences: " + msg, flush=True)
+
+
+# ---------------------------------------------------------------- data
+def query(lat, lon, km):
+    r = int(km * 1000)
+    return ("[out:json][timeout:60];("
+            'way["barrier"~"^(fence|wall)$"](around:%d,%.6f,%.6f);'
+            'node["barrier"~"^(gate|lift_gate|swing_gate|sliding_gate|kissing_gate)$"](around:%d,%.6f,%.6f);'
+            ");out body;>;out skel qt;" % (r, lat, lon, r, lat, lon))
+
+
+def fetch(lat, lon, km, dest):
+    """Ask each Overpass server in turn. Returns ('live', date) or ('saved', date); raises on neither."""
+    data = urllib.parse.urlencode({"data": query(lat, lon, km)}).encode()
+    last = ""
+    for url in ENDPOINTS:
+        try:
+            req = urllib.request.Request(url, data=data, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=90) as r:
+                body = r.read()
+            js = json.loads(body)
+            if "elements" not in js:
+                raise ValueError("no elements in the answer")
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest + ".part", "wb") as f:
+                f.write(body)
+            os.replace(dest + ".part", dest)
+            json.dump({"lat": lat, "lon": lon, "km": km, "server": urllib.parse.urlsplit(url).netloc,
+                       "date": time.strftime("%Y-%m-%d %H:%M")}, open(dest + ".meta.json", "w"))
+            return "live", time.strftime("%Y-%m-%d")
+        except urllib.error.HTTPError as e:
+            last = "%s: HTTP %d" % (urllib.parse.urlsplit(url).netloc, e.code)
+        except Exception as e:   # unreachable, timeout, bad answer: try the next server
+            last = "%s: %s" % (urllib.parse.urlsplit(url).netloc, getattr(e, "reason", e))
+        say("no answer from %s; trying the next server" % last)
+    if os.path.exists(dest):
+        try:
+            meta = json.load(open(dest + ".meta.json"))
+        except (OSError, ValueError):
+            meta = {}
+        same = meta.get("lat") is not None and abs(meta["lat"] - lat) < 0.02 and abs(meta["lon"] - lon) < 0.02
+        if same:
+            day = time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(dest)))
+            say("couldn't reach OpenStreetMap (%s); using the saved fences from %s" % (last, day))
+            return "saved", day
+    raise SystemExit("couldn't reach OpenStreetMap (%s) and there is no saved copy for this place" % last)
+
+
+def num_height(text):
+    if not text:
+        return None
+    t = text.strip().lower().replace(",", ".")
+    m = re.match(r"^([0-9.]+)\s*(m|metres|meters|ft|feet|')?\s*$", t)
+    if not m:
+        m2 = re.match(r"^(\d+)'\s*(\d+)\"?$", t)          # 8'6"
+        if m2:
+            return (int(m2.group(1)) * 12 + int(m2.group(2))) * 0.0254
+        return None
+    v = float(m.group(1))
+    if m.group(2) in ("ft", "feet", "'"):
+        v *= 0.3048
+    return v if 0.3 <= v <= 8 else None
+
+
+def fence_kind(tags):
+    if tags.get("barrier") == "wall":
+        return tags.get("wall", "wall") if tags.get("wall") in ("concrete", "brick", "stone") else "wall"
+    ft = (tags.get("fence_type") or tags.get("material") or "").lower()
+    ft = {"chain-link": "chain_link", "chainlink": "chain_link", "barbed": "barbed_wire", "barbed wire": "barbed_wire",
+          "split rail": "split_rail", "steel": "metal", "iron": "metal", "wooden": "wood"}.get(ft, ft)
+    return ft if ft in DEFAULT_H else "fence"
+
+
+def parse(js):
+    """-> list of fences {kind, h, deer, coyote, pts: [(lat, lon)], src_id}, gates split into gaps."""
+    nodes = {}
+    gate_nodes = set()
+    for el in js.get("elements", []):
+        if el.get("type") == "node":
+            if "lat" in el:
+                nodes[el["id"]] = (el["lat"], el["lon"])
+            if el.get("tags", {}).get("barrier") in GATES:
+                gate_nodes.add(el["id"])
+    out = []
+    for el in js.get("elements", []):
+        if el.get("type") != "way":
+            continue
+        tags = el.get("tags", {})
+        if tags.get("barrier") not in ("fence", "wall"):
+            continue
+        kind = fence_kind(tags)
+        h = num_height(tags.get("height")) or DEFAULT_H.get(kind, 1.5)
+        strong = kind in STRONG or (kind == "fence" and False)
+        deer = 1 if (strong and h >= 2.4) else 0
+        coyote = 1 if (strong and h >= 1.2) else 0
+        run = []
+        ids = el.get("nodes", [])
+        for k, nid in enumerate(ids):
+            if nid not in nodes:
+                continue
+            p = nodes[nid]
+            if nid in gate_nodes and run:
+                # a gap of GATE_GAP_M centred on the gate
+                run.append(_toward(p, run[-1], GATE_GAP_M / 2))
+                if len(run) >= 2:
+                    out.append({"kind": kind, "h": h, "deer": deer, "coyote": coyote, "pts": run, "id": el["id"]})
+                nxt = nodes.get(ids[k + 1]) if k + 1 < len(ids) else None
+                run = [_toward(p, nxt, GATE_GAP_M / 2)] if nxt else []
+                continue
+            run.append(p)
+        if len(run) >= 2:
+            out.append({"kind": kind, "h": h, "deer": deer, "coyote": coyote, "pts": run, "id": el["id"]})
+    return out
+
+
+def _toward(a, b, d):
+    """The point d metres from a toward b."""
+    e, n = en(a, b)
+    L = math.hypot(e, n) or 1e-6
+    t = min(1.0, d / L)
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def en(a, b):
+    """East, north metres from point a to point b (lat, lon)."""
+    k = 111320.0
+    return ((b[1] - a[1]) * k * math.cos(math.radians(a[0])), (b[0] - a[0]) * k)
+
+
+# ---------------------------------------------------------------- terrain
+def find_fgelev():
+    for c in (os.environ.get("FGELEV", ""), shutil.which("fgelev") or "",
+              os.path.join(HOME, "builds/flightgear/build/utils/fgelev/fgelev")):
+        if c and os.access(c, os.X_OK):
+            return c
+    return None
+
+
+def elevations(points, fg_root, scenery):
+    """FlightGear terrain elevation at each (lat, lon), or None when fgelev can't answer."""
+    exe = find_fgelev()
+    if not exe or not fg_root or not points:
+        return None
+    inp = "".join("%d %.8f %.8f\n" % (i, lo, la) for i, (la, lo) in enumerate(points))
+    try:
+        p = subprocess.run([exe, "--expire", "1000000", "--fg-root", fg_root, "--fg-scenery", scenery],
+                           input=inp, capture_output=True, text=True, timeout=300,
+                           env=dict(os.environ, FG_ROOT=fg_root, FG_SCENERY=scenery))
+    except (OSError, subprocess.SubprocessError):
+        return None
+    got = {}
+    for line in p.stdout.splitlines():
+        m = re.match(r"\s*(\d+):\s*(-?[0-9.eE+-]+)", line)
+        if m:
+            got[int(m.group(1))] = float(m.group(2))
+    if len(got) < len(points):
+        return None
+    return [got[i] for i in range(len(points))]
+
+
+# ---------------------------------------------------------------- models
+MATS = {
+    "chain_link": [("post", (0.55, 0.56, 0.57), 0.0), ("fabric", (0.62, 0.63, 0.64), 0.72)],
+    "metal": [("post", (0.30, 0.31, 0.32), 0.0), ("fabric", (0.35, 0.36, 0.37), 0.6)],
+    "wire": [("post", (0.40, 0.31, 0.21), 0.0), ("fabric", (0.45, 0.45, 0.45), 0.0)],
+    "wood": [("post", (0.45, 0.35, 0.24), 0.0), ("fabric", (0.50, 0.40, 0.28), 0.0)],
+    "wall": [("post", (0.62, 0.60, 0.56), 0.0), ("fabric", (0.66, 0.64, 0.60), 0.0)],
+}
+STYLE = {"chain_link": "chain_link", "mesh": "chain_link", "welded_mesh": "chain_link", "metal": "metal",
+         "metal_bars": "metal", "palisade": "metal", "wire": "wire", "barbed_wire": "wire", "electric": "wire",
+         "pole": "wire", "fence": "wire", "wood": "wood", "split_rail": "wood", "railing": "wood",
+         "wall": "wall", "concrete": "wall", "brick": "wall", "stone": "wall"}
+
+
+def chunk_runs(pts):
+    """Split a fence run into pieces of about CHUNK_M along its length."""
+    pieces, cur, length = [], [pts[0]], 0.0
+    for a, b in zip(pts, pts[1:]):
+        seg = math.hypot(*en(a, b))
+        if length + seg > CHUNK_M and len(cur) >= 1 and length > 0:
+            pieces.append(cur)
+            cur, length = [a], 0.0
+        while seg > CHUNK_M:                      # one long straight side: cut it
+            mid = _toward(a, b, CHUNK_M - length)
+            cur.append(mid)
+            pieces.append(cur)
+            cur, length = [mid], 0.0
+            a = mid
+            seg = math.hypot(*en(a, b))
+        cur.append(b)
+        length += seg
+    if len(cur) >= 2:
+        pieces.append(cur)
+    return pieces
+
+
+def piece_ac(pts, z_rel, kind, h):
+    """AC3D text for one piece. Model frame at pts[0], heading 0: FG (x, y, z) = (south, east, up);
+    AC (x, y, z) = (FG x, FG z, -FG y)."""
+    style = STYLE.get(kind, "wire")
+    mats = MATS[style]
+    verts, faces = [], []
+
+    def v(e, n, u):
+        verts.append((-n, u, -e))
+        return len(verts) - 1
+
+    def post(e, n, z0, top, w):
+        a = [v(e - w, n - w, z0), v(e + w, n - w, z0), v(e + w, n + w, z0), v(e - w, n + w, z0)]
+        b = [v(e - w, n - w, top), v(e + w, n - w, top), v(e + w, n + w, top), v(e - w, n + w, top)]
+        for k in range(4):
+            faces.append((0, [a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]]))
+
+    def panel(p, q, z0a, z0b, lo, hi, mat):
+        faces.append((mat, [v(p[0], p[1], z0a + lo), v(q[0], q[1], z0b + lo), v(q[0], q[1], z0b + hi), v(p[0], p[1], z0a + hi)]))
+
+    loc = [en(pts[0], p) for p in pts]
+    spacing = {"chain_link": 3.0, "metal": 2.5, "wire": 4.0, "wood": 2.5, "wall": 1e9}[style]
+    w = {"chain_link": 0.03, "metal": 0.04, "wire": 0.05, "wood": 0.06, "wall": 0.12}[style]
+    walked = 0.0
+    for i in range(len(loc) - 1):
+        p, q = loc[i], loc[i + 1]
+        za, zb = z_rel[i], z_rel[i + 1]
+        L = math.hypot(q[0] - p[0], q[1] - p[1])
+        if style == "wall":
+            for side in (-w, w):
+                ux, uy = (q[1] - p[1]) / (L or 1), -(q[0] - p[0]) / (L or 1)
+                panel((p[0] + ux * side, p[1] + uy * side), (q[0] + ux * side, q[1] + uy * side), za, zb, 0, h, 1)
+            continue
+        # posts along the segment
+        s = (spacing - walked % spacing) % spacing
+        while s <= L:
+            t = s / L if L else 0
+            post(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, za + (zb - za) * t - 0.2, za + (zb - za) * t + h, w)
+            s += spacing
+        walked += L
+        if style in ("chain_link", "metal"):
+            panel(p, q, za, zb, 0.02, h - 0.05, 1)
+        elif style == "wood":
+            for z in (0.4 * h, 0.85 * h):
+                panel(p, q, za, zb, z, z + 0.12, 1)
+        else:
+            for z in (0.35 * h, 0.65 * h, 0.95 * h):          # wires: thin strips, seen only close up
+                panel(p, q, za, zb, z, z + 0.012, 1)
+    out = ["AC3Db"]
+    for name, rgb, trans in mats:
+        out.append('MATERIAL "%s" rgb %.3f %.3f %.3f amb 0.4 0.4 0.4 emis 0 0 0 spec 0.05 0.05 0.05 shi 6 trans %.2f'
+                   % (name, rgb[0], rgb[1], rgb[2], trans))
+    out += ["OBJECT world", "kids 1", "OBJECT poly", 'name "Fence"', "crease 30.0", "numvert %d" % len(verts)]
+    out += ["%.3f %.3f %.3f" % p for p in verts]
+    out.append("numsurf %d" % len(faces))
+    for mat, idx in faces:
+        out += ["SURF 0x30", "mat %d" % mat, "refs %d" % len(idx)] + ["%d 0 0" % i for i in idx]
+    out.append("kids 0")
+    return "\n".join(out) + "\n", len(faces)
+
+
+# ---------------------------------------------------------------- build
+def build(lat, lon, km, fg_root, scenery):
+    os.makedirs(CACHE, exist_ok=True)
+    raw = os.path.join(CACHE, "osm.json")
+    source, day = fetch(lat, lon, km, raw)
+    fences = parse(json.load(open(raw)))
+    models = os.path.join(CACHE, "models")
+    if os.path.isdir(models):
+        for f in os.listdir(models):
+            if f.startswith("piece-") and f.endswith(".ac"):
+                os.remove(os.path.join(models, f))
+    os.makedirs(models, exist_ok=True)
+    pieces = []
+    for f in fences:
+        for pts in chunk_runs(f["pts"]):
+            pieces.append((f, pts))
+    allpts = [p for _, pts in pieces for p in pts]
+    elev = elevations(allpts, fg_root, scenery)
+    lines = ["# fgfs-mga-fences: OpenStreetMap fences within %.1f km of %.5f %.5f (%s %s; ODbL)" % (km, lat, lon, source, day),
+             "# F kind height_m deer_proof coyote_proof lat lon lat lon ...",
+             "# M model lat lon elev_m (nan: the add-on finds the ground)"]
+    for f in fences:
+        lines.append("F %s %.2f %d %d %s" % (f["kind"], f["h"], f["deer"], f["coyote"],
+                                            " ".join("%.7f %.7f" % p for p in f["pts"])))
+    k = 0
+    faces = 0
+    for i, (f, pts) in enumerate(pieces):
+        z = elev[k:k + len(pts)] if elev else [0.0] * len(pts)
+        k += len(pts)
+        z_rel = [zz - z[0] for zz in z]
+        text, nf = piece_ac(pts, z_rel, f["kind"], f["h"])
+        faces += nf
+        name = "piece-%04d.ac" % i
+        with open(os.path.join(models, name), "w") as fh:
+            fh.write(text)
+        lines.append("M %s %.7f %.7f %s" % (os.path.join(models, name), pts[0][0], pts[0][1], ("%.2f" % z[0]) if elev else "nan"))
+    with open(os.path.join(CACHE, "fences.txt.part"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    os.replace(os.path.join(CACHE, "fences.txt.part"), os.path.join(CACHE, "fences.txt"))
+    deer = sum(1 for f in fences if f["deer"])
+    note = "%s %s" % ("live" if source == "live" else "saved copy", day)
+    status = {"source": note, "fences": len(fences), "deer_proof": deer, "pieces": len(pieces), "faces": faces,
+              "ground": "fgelev" if elev else "the add-on finds it", "lat": lat, "lon": lon, "km": km}
+    json.dump(status, open(os.path.join(CACHE, "status.json"), "w"), indent=1)
+    with open(os.path.join(CACHE, "source.txt"), "w") as fh:
+        fh.write(note + "\n")
+    say("%d fence runs within %.0f km (%d keep deer out), %d drawn pieces, %s" % (len(fences), km, deer, len(pieces), note))
+    return status
+
+
+def main(argv):
+    if len(argv) >= 3 and argv[0] == "build":
+        lat, lon = float(argv[1]), float(argv[2])
+        km, fg_root, scenery = KM, "", ""
+        rest = argv[3:]
+        while rest:
+            a = rest.pop(0)
+            if a == "--km":
+                km = float(rest.pop(0))
+            elif a == "--fg-root":
+                fg_root = rest.pop(0)
+            elif a == "--fg-scenery":
+                scenery = rest.pop(0)
+        build(lat, lon, km, fg_root, scenery)
+        return 0
+    if argv[:1] == ["status"]:
+        p = os.path.join(CACHE, "status.json")
+        print(open(p).read() if os.path.exists(p) else "nothing built yet")
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

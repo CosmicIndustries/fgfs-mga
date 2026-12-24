@@ -167,6 +167,8 @@ else
 #   fgfs-mga board [update|checks|fly N|report]  the Board window: update this board from GitHub (pull and
 #                                   install everything, backups first), then fly the 2-minute checks as a
 #                                   list you tick off (also in the menu entry's right-click actions)
+#   fgfs-mga memcheck [--only RUNS] fly a few short flights, each with one part left out (photo scenery,
+#                                   OSM, add-ons, ...), and say how much memory each part takes
 #   fgfs-mga scenery-audit          (was fgfs-mga-scenery-fleet-audit)
 #   fgfs-mga aeonwave-test          (was aeonwave-output-test)
 #   fgfs-mga sound-test [-n]        play a test chime (left, right, then both) on the output a flight uses
@@ -210,6 +212,8 @@ else
 #                           straight-and-level, warrior-xc-kezm-kmcn, warrior-ils-kmcn,
 #                           r22-autorotation, or your
 #                           own (mga-lessons add-on; Ctrl-D coach)
+#       --career-test       career mode in a separate test career (Export/mga-career-test), so
+#                           trying things never touches your own balance, ledger, photos or house
 #       --career            turn career mode on (pay for graded lessons, rental by the Hobbs,
 #                           savings for a hangar and a house; mga-career add-on, Ctrl-Q window)
 #       --bigfoot           start the Bigfoot photo hunt when the sim is ready (Ctrl-O takes a photo)
@@ -226,6 +230,7 @@ else
 #                           Global ML Building Footprints (CDLA Permissive 2.0) within BUILDINGS_KM (15),
 #                           heights from USGS lidar (within LIDAR_KM, 6), the FAA obstacle file or Microsoft's
 #                           estimate, on FlightGear's own ground; every source checked live each launch
+#       --no-fences         don't fetch or draw the real fences (OpenStreetMap) mga-wildlife uses
 #       --osm-download      first fetch the OSM 3D scenery for the tiles around the airport (OSM_RING tiles
 #                           each way; 1 = the 9 tiles around KEZM: Eastman, Cochran, Macon, Dublin, McRae)
 #       --aa N              anti-aliasing: 0 (off), 2, 4 or 8 samples (default: the preset's; balanced/training/high 4)
@@ -241,7 +246,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.10.5"
+VERSION="1.11.2"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -276,7 +281,7 @@ ADDON_ROOT=""                       # old setting; if set, the only add-on folde
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
 # mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
-ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lightbar mga-lessons mga-career mga-wildlife mga-menu"
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lightbar mga-lessons mga-career mga-wildlife mga-ambient mga-menu"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -287,6 +292,8 @@ OSM_LAYERS="auto"                   # FlightGear's OSM 3D scenery (osm2city) lay
 OSM_RING=1                          # --osm-download: tiles each way around the airport (1 = 3x3 tiles)
 BUILDINGS_KM=15                     # --buildings: add the buildings OpenStreetMap lacks this far around the start
 LIDAR_KM=6                          # --buildings: measure heights from USGS lidar this far around the start
+FENCES=1                            # mga-wildlife: real fences from OpenStreetMap (checked live each launch) within
+FENCES_KM=5                         #   FENCES_KM of the start, drawn where mapped and kept by deer and coyotes; 0 = off
 PHOTOSCENERY=1                      # turn on the photoscenery overlay when Scenery-Addons/Orthophotos exists
 SKY=1                               # fgfs-mga sky overlay: above 20,000 ft the haze thins with the air and the
                                     #   ground past the drawn scenery shows through it (0 = FlightGear's own sky)
@@ -533,6 +540,7 @@ tool_file() {
     scenery-audit) echo fgfs-mga-scenery-fleet-audit ;;
     aeonwave-test) echo aeonwave-output-test ;;
     board)         echo fgfs-mga-board ;;
+    memcheck)      echo fgfs-mga-memcheck ;;
     *) return 1 ;;
   esac
 }
@@ -1041,7 +1049,7 @@ do_demo() {
 # Totals from the Logbook add-on's database (read-only). By default all flights; --pilot keeps the
 # ones logged under that callsign (fgfs-mga --pilot NAME), --home picks the home base.
 do_logbook() {
-  local pilot="$PILOT" home="${HOME_BASE:-$DEFAULT_AIRPORT}" db=""
+  local pilot="$PILOT" home="${HOME_BASE:-$DEFAULT_AIRPORT}" db="" photos="$FG_HOME_DIR/Export/mga-career/photos.jsonl"
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --pilot) need_v "$@"; pilot="$2"; shift ;;
@@ -1051,7 +1059,9 @@ do_logbook() {
       --home=*) home="${1#*=}" ;;
       --db) need_v "$@"; db="$2"; shift ;;
       --db=*) db="${1#*=}" ;;
-      -h|--help) say "fgfs-mga logbook [--pilot NAME | --all] [--home ICAO] [--db FILE]"; return 0 ;;
+      --photos) need_v "$@"; photos="$2"; shift ;;
+      --photos=*) photos="${1#*=}" ;;
+      -h|--help) say "fgfs-mga logbook [--pilot NAME | --all] [--home ICAO] [--db FILE] [--photos FILE]"; return 0 ;;
       *) die "logbook: don't know '$1' (fgfs-mga logbook --help)" ;;
     esac
     shift
@@ -1063,11 +1073,65 @@ do_logbook() {
       [[ -n "$f" ]] && db="$f"
     fi
   fi
-  [[ -f "$db" ]] || die "no Logbook database yet ($db). Fly one take-off and landing with the Logbook add-on loaded."
+  [[ -f "$db" || -f "$photos" ]] || die "no Logbook database yet ($db). Fly one take-off and landing with the Logbook add-on loaded."
   command -v python3 >/dev/null || die "fgfs-mga logbook needs python3"
-  python3 - "$db" "$pilot" "${home^^}" <<'PY'
-import sqlite3, sys
-db, pilot, home = sys.argv[1], sys.argv[2], sys.argv[3]
+  python3 - "$db" "$pilot" "${home^^}" "$photos" <<'PY'
+import sqlite3, sys, os, json, datetime
+db, pilot, home, photos_file = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+
+# Career photos (mga-career photos.jsonl), listed under the flight they were taken on
+def read_photos():
+    out = []
+    if not os.path.isfile(photos_file):
+        return out
+    with open(photos_file, encoding="utf-8") as fh:
+        for ln in fh:
+            try:
+                p = json.loads(ln)
+                p["_t"] = datetime.datetime.strptime(p.get("real_local", ""), "%Y-%m-%d %H:%M:%S")
+            except (ValueError, TypeError):
+                continue
+            if pilot and p.get("pilot", "") != pilot:
+                continue
+            out.append(p)
+    return out
+def photo_line(p):
+    where = p.get("airport") or f"{p.get('lat', 0):.4f}, {p.get('lon', 0):.4f}"
+    pic = os.path.join(os.path.dirname(photos_file), p["file"]) if p.get("file") else "no picture saved"
+    return (f"    {p['_t']:%Y-%m-%d %H:%M} {p.get('subject', '?')}, {p.get('grade', '?')} photo from "
+            f"{p.get('range_ft', 0)} ft, at {where}, {p.get('aircraft', '')}: {pic}")
+def show_photos(rows):
+    ph = read_photos()
+    if not ph:
+        return
+    flights = []
+    for r in rows:
+        try:
+            st = datetime.datetime.strptime(f"{r['date']} {r['time']}", "%Y-%m-%d %H:%M")
+        except (ValueError, TypeError, IndexError, KeyError):
+            continue
+        dur = float(r["duration"] or 0)
+        flights.append((st, st + datetime.timedelta(hours=dur, minutes=2), r))
+    print(f"Photos: {len(ph)}")
+    used = set()
+    for st, en, r in sorted(flights, key=lambda f: f[0]):
+        mine = [i for i, p in enumerate(ph) if i not in used and st <= p["_t"] <= en]
+        if not mine:
+            continue
+        used.update(mine)
+        print(f"  Flight {st:%Y-%m-%d %H:%M} {r['variant'] or r['aircraft']} {r['from'] or '?'} to {r['to'] or '?'}:")
+        for i in mine:
+            print(photo_line(ph[i]))
+    rest = [p for i, p in enumerate(ph) if i not in used]
+    if rest:
+        print("  Not on a logged flight (taken on the ground, or the Logbook kept no flight then):")
+        for p in rest:
+            print(photo_line(p))
+
+if not os.path.isfile(db):
+    print(f"No Logbook flights yet ({db}).")
+    show_photos([])
+    sys.exit(0)
 con = sqlite3.connect("file:" + db + "?mode=ro", uri=True)
 con.row_factory = sqlite3.Row
 cols = {r[1] for r in con.execute("PRAGMA table_info(logbooks)")}
@@ -1094,6 +1158,7 @@ if not rows:
     others = [r[0] for r in con.execute("SELECT DISTINCT callsign FROM logbooks WHERE callsign <> ''")]
     if pilot and others:
         print("  pilots in this logbook: " + ", ".join(sorted(others)))
+    show_photos(rows)
     sys.exit(0)
 fr = [r for r in rows if (r["from"] or "").upper() == home]
 at = sum(1 for r in rows if (r["to"] or "").upper() == home and num(r, "landing") >= 1)
@@ -1109,6 +1174,7 @@ def table(title, key):
         print(f"  {k:<24} {c:>4} flights {hh:>7.1f} h {l:>4} landings")
 table("By aircraft type:", "aircraft_type")
 table("By aircraft:", "variant")
+show_photos(rows)
 PY
 }
 need_v() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
@@ -1126,7 +1192,7 @@ case "${1:-}" in
   trainer|panel-trainer) shift; do_trainer "$@"; exit 0 ;;
   carrier) shift; do_carrier "$@" ;;
   logbook) shift; do_logbook "$@"; exit $? ;;
-  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test|board)
+  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test|board|memcheck)
            DRY=0; t="$1"; shift
            [[ "${1:-}" == -n || "${1:-}" == --dry-run ]] && { DRY=1; shift; }
            # the launcher window's Location page lists USS Nimitz: move it to the latest reported area first
@@ -1188,6 +1254,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --lesson)      need "$@"; PASS+=("--prop:/sim/mga-lessons/autostart=$2"); shift ;;
     --lesson=*)    PASS+=("--prop:/sim/mga-lessons/autostart=${1#*=}") ;;
     --career)      PASS+=("--prop:/sim/mga-career/autostart=true") ;;
+    --career-test) PASS+=("--prop:/sim/mga-career/autostart=true" "--prop:string:/sim/mga-career/profile=test") ;;
     --bigfoot)     PASS+=("--prop:/sim/mga-career/bigfoot/autostart=true") ;;
     --aeonwave)    AUDIO=aeonwave ;;
     --new|--fg2024) NEW_BUILD=1 ;;
@@ -1212,6 +1279,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-osm)      OSM_RUN=off ;;
     --osm-download) OSM_DL=1 ;;
     --buildings)   BLD_FILL=1 ;;
+    --no-fences)   FENCES=0 ;;
     --aa)          need "$@"; AA="$2"; [[ "$AA" =~ ^(0|2|4|8)$ ]] || die "--aa takes 0, 2, 4 or 8"; shift ;;
     --shadows)     SHADOWS=1 ;;
     --no-shadows)  SHADOWS=0 ;;
@@ -1524,6 +1592,25 @@ if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
     warn "sky overlay left out: made for another FlightGear data version (rebuild: python3 launcher/sky/make-sky-overlay.py)"
   fi
 fi
+# Live weather source. FlightGear asks one fixed server (NWS tgftp) for METARs and flies set weather, without a
+# word, when that gives nothing (board, Dec 23-24: "live asked for, no report"). live-metar.py finds the first
+# National Weather Service source that answers from here (aviationweather.gov's data API, then tgftp) and
+# FlightGear is pointed at it; the launch line says which answered, or why none did. Left alone when live
+# weather is switched off on the command line or by the preset (training's fixed METAR).
+METAR_NOTE=""
+if [[ -f "$SKY_OVERLAY/live-metar.py" ]] && (( ! DRY )); then
+  set_wx=0
+  for a in "${PRESET_ARGS[@]}" "${PASS[@]}" "${EXTRA_ARGS[@]}"; do
+    [[ "$a" == --disable-real-weather-fetch || "$a" == --metar=* || "$a" == --prop:*realwx/metar-url=* ]] && set_wx=1
+  done
+  stn="${AIRPORT^^}"
+  if (( ! set_wx )) && [[ "$stn" =~ ^[A-Z0-9]{3,4}$ ]]; then
+    lm="$(timeout 20 python3 "$SKY_OVERLAY/live-metar.py" "$stn" 2>/dev/null)" || lm=""
+    lm_url="$(sed -n 1p <<<"$lm")"; lm_note="$(sed -n 2p <<<"$lm")"
+    [[ "$lm_url" == https://* ]] && ARGS+=("--prop:string:/environment/realwx/metar-url=$lm_url")
+    [[ -n "$lm_note" ]] && METAR_NOTE="$lm_note"
+  fi
+fi
 # FlightGear saves the last sound device; an AeonWave-only name left there makes OpenAL fail over with errors,
 # and the AeonWave "Audio Stream" device writes to a file instead of the speakers. Set it every start.
 if [[ "$AUDIO" == aeonwave ]]; then
@@ -1548,6 +1635,7 @@ LW=""; (( LAUNCHER )) && LW=" (plus the ones the launcher window loads)"
 resolve_sink; set_quantum
 AC_LABEL="${AC_ID:-no aircraft yet}"; (( LAUNCHER && ! AIRCRAFT_GIVEN )) && AC_LABEL="the aircraft you pick in the launcher"
 say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARGS[@]} add-on(s)$LW, input $INPUT$PHOTO$OSM_NOTE$RADIO_NOTE$SINK_NOTE$FFB_NOTE"
+[[ -n "$METAR_NOTE" ]] && say "Live weather: $METAR_NOTE"
 # --osm-download: fetch terrain, objects and the OSM 3D layers for the tiles around the start first
 osm_download() {
   local tool="$SHARE/tools/fgfs-mga-terrasync" lat="" lon="" a prev="" apt own
@@ -1589,6 +1677,41 @@ buildings_fill() {
     || warn "--buildings: build failed (see above); flying without the extra buildings"
 }
 (( BLD_FILL )) && buildings_fill
+
+# mga-wildlife fences: OpenStreetMap barrier=fence/wall around the start, live each launch (the saved copy when
+# offline, and it says so), drawn only where mapped; the add-on keeps deer and coyotes out where they really are.
+wildlife_fences() {
+  local tool="$SHARE/tools/fgfs-mga-fences" lat="${OSM_LAT:-}" lon="${OSM_LON:-}" a prev="" apt own cache fe
+  (( FENCES && USE_ADDONS )) || return 0
+  [[ " $ADDON_LIST " == *" mga-wildlife "* ]] || return 0
+  [[ -x "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/fgfs-mga-fences"
+  [[ -f "$tool" ]] || return 0
+  if [[ -z "$lat" || -z "$lon" ]]; then
+    for a in "${PASS[@]}"; do
+      case "$prev" in --lat) lat="$a" ;; --lon) lon="$a" ;; esac
+      case "$a" in --lat=*) lat="${a#*=}" ;; --lon=*) lon="${a#*=}" ;; esac
+      prev="$a"
+    done
+  fi
+  if [[ -z "$lat" || -z "$lon" ]]; then
+    apt="$FG_ROOT_DIR/Airports/apt.dat.gz"; own="$MGA_SCENERY/NavData/apt/fgfs-mga-${AIRPORT^^}.dat"
+    [[ -f "$own" ]] && apt="$own"
+    read -r lat lon < <(zcat -f "$apt" 2>/dev/null | awk -v icao="${AIRPORT^^}" '
+      ($1=="1" || $1=="16" || $1=="17") && NF >= 5 { if (p) exit; p = ($5 == icao); next }
+      p && $1 == "100" { print $10, $11; exit }')
+  fi
+  [[ "$lat" =~ ^-?[0-9.]+$ && "$lon" =~ ^-?[0-9.]+$ ]] || return 0
+  if (( DRY )); then say "would get fences: python3 $tool build $lat $lon --km $FENCES_KM"; return 0; fi
+  fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
+  cache="${FGFS_MGA_FENCES_CACHE:-$HOME/.cache/fgfs-mga/fences}"
+  if timeout 240 python3 "$tool" build "$lat" "$lon" --km "$FENCES_KM" --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
+     && [[ -f "$cache/fences.txt" ]]; then
+    ARGS+=("--prop:/sim/mga-wildlife/fence-file=$cache/fences.txt" "--prop:/sim/mga-wildlife/fence-source=$(head -1 "$cache/source.txt" 2>/dev/null)")
+  else
+    warn "fences: no OpenStreetMap fence data this flight (see above); the animals roam without fences"
+  fi
+}
+wildlife_fences
 
 # Red Griffin ATC keeps one aircraft type for every plane in ~/.fgfs/Export/RedGriffinATC-config.xml, so a type
 # picked for the Seneca stayed for the Warrior ("Small multi engine", board Dec 23). Set it for the fleet plane
@@ -5097,7 +5220,7 @@ DEFAULT_BUILD="source"                       # source | aeonwave | system
 #FGFS_BIN_SYSTEM="/usr/local/bin/fgfs"
 #FG_ROOT_DIR="\$HOME/.fgfs/fgdata_2024_1"
 #AIRCRAFT_DIRS="\$HOME/.fgfs/Aircraft"
-#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lightbar mga-lessons mga-career mga-wildlife mga-menu"
+#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lightbar mga-lessons mga-career mga-wildlife mga-ambient mga-menu"
 #TERRASYNC=1
 #INPUT_MODE="event"                         # event | joystick | both | off
 #AUDIO_FIX=1                                # unmute the ES8316 codec and fgfs stream at start

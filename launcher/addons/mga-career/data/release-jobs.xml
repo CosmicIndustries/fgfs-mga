@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-career bug drop jobs: sterile insect releases (fgfs-mga, GPL-2.0-or-later). Real figures with
+     sources; estimates say so. Copy to Export/mga-career/release-jobs.xml to change it.
+
+     Medfly Preventive Release Program (PRP), USDA APHIS PPQ "Mediterranean Fruit Fly Preventive Release
+     Program" review, April 2014 (comparison chart of the Los Alamitos, CA and Sarasota, FL facilities):
+       King Air twin turboprops; release speed 140-143 kt; lines 4 per mile flown (1/4 mile apart, Los
+       Angeles) or 3 per mile (1/6 mile, Florida); release altitude target 2,000 ft AGL (Los Angeles,
+       1,000-5,500 ft MSL) or 1,400-1,700 ft (Florida); a 24-inch release box holds about 6.4 million
+       flies; 60-65 sq mi a load (Los Angeles), 83-120 (Florida); flights 2.5-3.3 h with ferry and taxi;
+       flies are chilled to 38 F or below ("knockdown") before loading; no release when the air is below
+       0 C. Density: no less than 62,500 sterile flies per square mile a week, two releases of 31,250
+       (CDFA, as quoted in the State Water Board's 2011 CDFA monitoring plan).
+     New World screwworm: USDA APHIS "Sterile Fly Release Methods for Controlling Screwworm" (chilled
+       adult flies in chambers in the aircraft, fed by an auger out through release tubes); about 100
+       million sterile flies a week in about 40 dispersal flights (USDA via Drovers, 2026), so about 2.5
+       million a flight; the Moore Air Base dispersal facility, Edinburg TX, began operating in early
+       2026 and APHIS moved dispersal to the US border on Jan 30, 2026. Line spacing, altitude and
+       density for screwworm are not in these sources: the Los Angeles medfly lines and altitude stand in,
+       and 2.5 million flies over a 64 sq mi block gives about 39,000 per sq mi (estimates).
+     Pay: not published. Estimate: $40 per square mile per release, about half of the Los Angeles
+       program's whole 2014 cost per square mile per release ($8,457 a year / 104 releases = $81),
+       taken as the flying share. Beneficial insects: US releases are by drone or on the ground today;
+       no fixed-wing program was found, so none is offered. -->
+<PropertyList>
+    <pay-per-sq-mi type="double">40</pay-per-sq-mi>
+    <done-fraction type="double">0.95</done-fraction>
+    <take-within-nm type="double">60</take-within-nm>
+    <program>
+        <id>medfly-la</id><name>Sterile Medfly release, Los Angeles Basin</name><insect>Mediterranean fruit fly (sterile males)</insect>
+        <base>KSLI</base><base-name>Los Alamitos (the release facility)</base-name>
+        <lat type="double">33.98</lat><lon type="double">-118.15</lon>
+        <line-mi type="double">0.25</line-mi><agl-min-ft type="double">1000</agl-min-ft><agl-max-ft type="double">3000</agl-max-ft>
+        <target-agl-ft type="double">2000</target-agl-ft><kt type="double">140</kt>
+        <per-sq-mi type="double">31250</per-sq-mi><box-flies type="double">6400000</box-flies><min-air-c type="double">0</min-air-c>
+    </program>
+    <program>
+        <id>medfly-tampa</id><name>Sterile Medfly release, Tampa Bay port area</name><insect>Mediterranean fruit fly (sterile males)</insect>
+        <base>KSRQ</base><base-name>Sarasota-Bradenton (the release facility)</base-name>
+        <lat type="double">27.95</lat><lon type="double">-82.46</lon>
+        <line-mi type="double">0.1667</line-mi><agl-min-ft type="double">1400</agl-min-ft><agl-max-ft type="double">1700</agl-max-ft>
+        <target-agl-ft type="double">1550</target-agl-ft><kt type="double">140</kt>
+        <per-sq-mi type="double">31250</per-sq-mi><box-flies type="double">7000000</box-flies><min-air-c type="double">0</min-air-c>
+    </program>
+    <program>
+        <id>medfly-miami</id><name>Sterile Medfly release, Miami port area</name><insect>Mediterranean fruit fly (sterile males)</insect>
+        <base>KSRQ</base><base-name>Sarasota-Bradenton (the release facility)</base-name>
+        <lat type="double">25.80</lat><lon type="double">-80.30</lon>
+        <line-mi type="double">0.1667</line-mi><agl-min-ft type="double">1400</agl-min-ft><agl-max-ft type="double">1700</agl-max-ft>
+        <target-agl-ft type="double">1550</target-agl-ft><kt type="double">140</kt>
+        <per-sq-mi type="double">31250</per-sq-mi><box-flies type="double">7000000</box-flies><min-air-c type="double">0</min-air-c>
+    </program>
+    <program>
+        <id>screwworm-texas</id><name>Sterile New World screwworm release, south Texas border</name><insect>New World screwworm (sterile flies)</insect>
+        <base>KMFE</base><base-name>McAllen (near the Moore Air Base dispersal facility, Edinburg)</base-name>
+        <lat type="double">26.35</lat><lon type="double">-98.45</lon>
+        <line-mi type="double">0.25</line-mi><agl-min-ft type="double">1000</agl-min-ft><agl-max-ft type="double">3000</agl-max-ft>
+        <target-agl-ft type="double">2000</target-agl-ft><kt type="double">140</kt>
+        <per-sq-mi type="double">39000</per-sq-mi><box-flies type="double">2500000</box-flies><min-air-c type="double">0</min-air-c>
+    </program>
+</PropertyList>

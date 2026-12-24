@@ -98,10 +98,24 @@ need(k.get("mission") and k["mission"][0]["amount_cents"] >= 150000 and k["missi
 need(k.get("purchase") and k["purchase"][0]["amount_cents"] == -100000, "hangar bought for $1,000")
 need(k.get("lesson") and k["lesson"][0]["amount_cents"] > 0, "lesson pay for the pattern")
 need(k.get("rental") and k["rental"][-1]["amount_cents"] < 0 and k["rental"][-1]["hobbs_tenths"] >= 1, "rental by the Hobbs")
+need(k.get("tax-estimate") and k["tax-estimate"][0]["amount_cents"] < 0 and k["tax-estimate"][0]["tax_year"] == 2026, "estimated tax paid")
+need(k.get("tax-federal") and k["tax-federal"][0]["tax_year"] == 2026, "2026 federal return")
+need(k.get("tax-state") and k["tax-state"][0]["amount_cents"] < 0, "Georgia return")
+need(k.get("job") and k["job"][0]["amount_cents"] > 0 and k["job"][0]["acres_billed"] == k["job"][0]["field_acres"]
+     and k["job"][0]["farm_avgas_gal"] > 0, "ag job billed with the fuel burned")
+need([j for j in k.get("job", []) if j.get("job") == "medfly-la" and j["flies_released"] > 0 and "farm_avgas_gal" not in j],
+     "bug drop job billed with the flies released (no farm fuel credit)")
 m = [json.loads(l) for l in open(sys.argv[2]) if l.strip()][-1]
 g = [p["grade"] for p in m["photos"]]
 print("  photos:", g, "paid", m["paid_cents"])
 need(g[-3:] == ["not-in-frame", "blurry", "clear"] and m["outcome"] == "clear photo", "photo grades")
+PY
+  python3 -I - "$EX/mga-career/photos.jsonl" <<'PY' && ok "each photo kept for the logbook" || bad "photos.jsonl"
+import json, sys
+ph = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+print("  photos kept:", [(p["grade"], p["airport"], p["file"]) for p in ph])
+assert [p["grade"] for p in ph][-3:] == ["not-in-frame", "blurry", "clear"]
+assert all(p["schema"] == "mga-career-photo/1" and p["real_local"] and p["subject"] == "Bigfoot" for p in ph)
 PY
 }
 

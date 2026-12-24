@@ -1,4 +1,4 @@
-# mga-wildlife: birds, midge swarms and dragonflies around your aircraft, with insect splats on the
+# mga-wildlife: birds, midge swarms, dragonflies, deer, coyotes and frogs around your aircraft, with insect splats on the
 # windshield (fgfs-mga, GPL-2.0-or-later), 2026-12-17. Wildlife menu: density sliders, Clean windshield.
 # See README.md. Contacts are published under /sim/mga-wildlife/strike and /sim/mga-wildlife/insects.
 var main = func(addon) {
@@ -10,8 +10,11 @@ var main = func(addon) {
     globals[ns] = { kernel: globals[ns ~ "_kernel"], activity: globals[ns ~ "_activity"],
                     splats: globals[ns ~ "_splats"] };
     io.load_nasal(base ~ "/Nasal/wildlife.nas", ns);
+    io.load_nasal(base ~ "/Nasal/ground.nas", ns ~ "_ground");
+    mgaWildlife.ground = globals[ns ~ "_ground"];
+    mgaWildlife.ground.init(mgaWildlife);
     var n = props.globals.getNode("/sim/mga-wildlife", 1);
-    foreach (var k; [["enabled", 1], ["bird-density", 1.0], ["bug-density", 1.0], ["announce-strikes", 1]])
+    foreach (var k; [["enabled", 1], ["bird-density", 1.0], ["bug-density", 1.0], ["announce-strikes", 1], ["ground-density", 1.0]])
         if (n.getNode(k[0]) == nil or n.getValue(k[0]) == nil) n.setValue(k[0], k[1]);
     mgaWildlife.splats.init();
     var t = maketimer(0, func mgaWildlife.splats.update(getprop("/sim/time/delta-realtime-sec") or 0));

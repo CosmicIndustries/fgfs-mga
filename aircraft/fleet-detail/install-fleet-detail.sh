@@ -52,7 +52,9 @@ if (( UNDO )); then
     if [[ -n "$last" && -f "$last/$f" ]]; then cp -p "$last/$f" "$AC/$f"; echo "restored $f"
     elif [[ -f "$AC/$f" ]]; then rm -f -- "$AC/$f"; echo "removed $f"; fi
   done
-  for plane in "${PLANES[@]}"; do rmdir "$AC/$plane/Models/Detail" 2>/dev/null || true; done
+  for plane in "${PLANES[@]}"; do
+    rm -f -- "$AC/$plane/Models/Detail/.dds-sources"; rmdir "$AC/$plane/Models/Detail" 2>/dev/null || true
+  done
   # that backup is used up; the next --undo goes one install further back
   [[ -n "$last" ]] && mv -- "$last" "$last.undone"
   exit 0
@@ -61,12 +63,14 @@ fi
 CONVERT=""
 if (( ! PNG )) && command -v convert >/dev/null 2>&1; then CONVERT=convert; fi
 
-put() {  # put SRC DST : write DST from SRC atomically, backing up an older DST
+put() {  # put SRC DST : write DST from SRC atomically, backing up an older DST (nothing when it is the same)
   local src="$1" dst="$2" rel="${2#"$AC"/}"
   [[ -L "$dst" ]] && { echo "refusing symlink: $dst" >&2; exit 1; }
+  if [[ -f "$dst" ]] && cmp -s "$src" "$dst"; then same=$((same+1)); return 0; fi
   mkdir -p "$(dirname "$dst")"
   if [[ -f "$dst" ]]; then mkdir -p "$BK/$(dirname "$rel")"; cp -p "$dst" "$BK/$rel"; fi
   cp "$src" "$dst.tmp.$$" && chmod 644 "$dst.tmp.$$" && mv -f "$dst.tmp.$$" "$dst"
+  written=$((written+1))
 }
 
 to_dds() {  # to_dds PNG DDS : flipped DXT with every mip level
@@ -80,13 +84,19 @@ to_dds() {  # to_dds PNG DDS : flipped DXT with every mip level
   rm -f -- "$tmp"; return 1
 }
 
-total=0
+total=0; same=0; kept=0; written=0
 for plane in "${PLANES[@]}"; do
   if [[ ! -d "$AC/$plane/Models" ]]; then echo "skip $plane: not installed in $AC"; continue; fi
   use_png=0
+  # Which PNG each installed .dds was made from (sha256), so an Update only converts the ones that changed.
+  srcs="$AC/$plane/Models/Detail/.dds-sources"; newsrcs="$(mktemp "${TMPDIR:-/tmp}/fleet-detail.XXXXXX")"
   # textures first: a .dds per baked PNG (or the PNG itself)
   while read -r rel; do
-    if [[ -n "$CONVERT" ]] && to_dds "$HERE/built/$rel" "$AC/${rel%.png}.dds"; then :
+    h="$(sha256sum "$HERE/built/$rel" | cut -d' ' -f1)"
+    if [[ -n "$CONVERT" && -s "$AC/${rel%.png}.dds" && -f "$srcs" ]] && grep -qxF "$h $rel" "$srcs"; then
+      kept=$((kept+1)); echo "$h $rel" >> "$newsrcs"
+    elif [[ -n "$CONVERT" ]] && to_dds "$HERE/built/$rel" "$AC/${rel%.png}.dds"; then
+      echo "$h $rel" >> "$newsrcs"
     else use_png=1; fi
     put "$HERE/built/$rel" "$AC/$rel"
     total=$((total+1))
@@ -113,8 +123,9 @@ for plane in "${PLANES[@]}"; do
     fi
   done < "$HERE/built/$plane/Models/Detail/models.txt"
   put "$keep" "$AC/$plane/Models/Detail/models.txt"; rm -f -- "$keep"
+  mv -f -- "$newsrcs" "$srcs"; chmod 644 "$srcs"
   kind="DDS with mipmaps"; (( use_png )) && kind="PNG (FlightGear makes the mipmaps)"
   echo "fleet detail on $plane: $(grep -vc '^#' "$AC/$plane/Models/Detail/models.txt") models, textures as $kind"
 done
 [[ -d "$BK" ]] && echo "backup of older fleet-detail files: $BK"
-echo "$total files written. fgfs-mga flies the worn models by itself; --no-detail for the plain ones."
+echo "$total files in place: $written written, $same already the same; $kept textures already made from the same image (not converted again). fgfs-mga flies the worn models by itself; --no-detail for the plain ones."

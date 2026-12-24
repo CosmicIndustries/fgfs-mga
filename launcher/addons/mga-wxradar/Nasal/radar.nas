@@ -109,7 +109,7 @@ var drawFrame = func(g) {
 };
 
 var buildUI = func(c) {
-    ui = {};
+    ui = {synText: ""};
     var g = c.createGroup();
     ui.echoes = g.createChild("group");
     ui.radials = [];
@@ -192,7 +192,8 @@ var tick = func {
     if (cached == nil or radial == 0 or radial == nrad - 1) {
         if (root.getValue("source") == "synthetic") {
             cached = localCells();
-            ui.syn.setText("SIMULATED: instructor storm cells, not real weather");
+            ui.synText = "SIMULATED: instructor storm cells, not real weather";
+            ui.syn.setText(ui.synText);
             ui.syn.setColor(1, 0.75, 0.2);
         } else {
             var lv = liveRegions(rng * NM);
@@ -200,11 +201,21 @@ var tick = func {
             root.setValue("status", lv.note);
             root.setValue("live-source", lv.source);
             root.setIntValue("live-regions", size(lv.regions));
-            ui.syn.setText("LIVE: FlightGear's " ~ lv.source ~ " (rain and snow; clouds alone give no echo)");
-            ui.syn.setColor(0.4, 1, 0.4);
+            var wx = weatherSource();
+            root.setValue("weather-source", wx);
+            ui.synText = "LIVE: " ~ lv.source ~ ", " ~ wx;
+            ui.syn.setText(ui.synText);
+            # live METAR in green, set weather in amber: the picture is only as real as the weather behind it
+            if (find("METAR ", wx) == 0) ui.syn.setColor(0.4, 1, 0.4); else ui.syn.setColor(1, 0.75, 0.2);
         }
     }
-    ui.cells.setText(root.getValue("status") or "");
+    # The two status texts share one line: shorten the right one so they never run into each other
+    # (13 px Liberation Sans is about 6.5 px a character; the window is 560 px).
+    var st = root.getValue("status") or "";
+    var room = int((W - 40) / 6.5) - size(ui.synText);
+    if (size(st) > room) st = string.replace(string.replace(st, " in range", ""), "rain/snow ", "");
+    if (size(st) > room) st = "";
+    ui.cells.setText(st);
     var cfg = cfgNow();
     drawRadial(radial, cached, cfg, R / cfg.max_range_m);
     radial += dir;

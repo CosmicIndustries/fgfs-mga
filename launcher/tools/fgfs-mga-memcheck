@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""fgfs-mga-memcheck: how much memory each part of an fgfs-mga flight takes (fgfs-mga, GPL-2.0-or-later).
+
+Flies the same plane a few times through fgfs-mga, each time with one part left out, and records the sim's
+own memory (resident set) and the whole board's memory in use. The difference from the full flight is what
+that part costs. Each flight lasts --seconds (default 150: about a minute to load, then the flight), then the
+sim is closed. Nothing is changed in the settings.
+
+  fgfs-mga-memcheck                 all parts, about 20 minutes
+  fgfs-mga-memcheck --only full,no-osm --seconds 120
+  fgfs-mga-memcheck --list
+
+Results go to the screen and to ~/.fgfs/Export/memcheck-<date>.txt. Close the sim before starting it.
+"""
+import argparse, datetime, os, re, shlex, signal, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+
+
+def default_addons(launcher):
+    """The add-ons the launcher loads: the user's config if it sets ADDONS, else the launcher's default."""
+    for path in (os.environ.get("FGFS_MGA_CONF") or os.path.expanduser("~/.config/fgfs-mga/config"),
+                 launcher, os.path.join(REPO, "launcher/src/fgfs-mga")):
+        try:
+            m = re.search(r'^ADDONS="([^"]*)"', open(path, encoding="utf-8", errors="replace").read(), re.M)
+        except OSError:
+            continue
+        if m:
+            return m.group(1).split()
+    return []
+
+
+def runs(launcher):
+    addons = default_addons(launcher)
+    r = [("full", "everything as you fly it", []),
+         ("no-photoscenery", "without the photo scenery", ["--no-photoscenery"]),
+         ("no-osm", "without the OpenStreetMap 3D buildings and roads", ["--no-osm"]),
+         ("no-addons", "without any add-on", ["--no-addons"]),
+         ("no-detail", "without the worn fleet textures", ["--no-detail"]),
+         ("no-sky", "without the sky overlay and satellites", ["--no-sky", "--no-satellites"])]
+    if "mga-ambient" in addons:
+        r.append(("no-ambient", "without the ambient sound",
+                  ["--addons", " ".join(a for a in addons if a != "mga-ambient")]))
+    return r
+
+
+def meminfo():
+    v = {}
+    with open("/proc/meminfo") as f:
+        for line in f:
+            k, rest = line.split(":", 1)
+            v[k] = int(rest.split()[0]) // 1024          # MB
+    return v["MemTotal"], v["MemAvailable"]
+
+
+def sim_pids(name):
+    out = subprocess.run(["pgrep", "-x", name], capture_output=True, text=True).stdout.split()
+    return [int(p) for p in out]
+
+
+def rss_mb(pid):
+    try:
+        with open("/proc/%d/status" % pid) as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) // 1024
+    except OSError:
+        pass
+    return 0
+
+
+def stop(pids, launcher_proc):
+    for p in pids:
+        try:
+            os.kill(p, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    end = time.time() + 20
+    while time.time() < end and any(os.path.exists("/proc/%d" % p) for p in pids):
+        time.sleep(0.5)
+    for p in pids:
+        try:
+            os.kill(p, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    try:
+        launcher_proc.wait(timeout=20)
+    except subprocess.TimeoutExpired:
+        launcher_proc.kill()
+
+
+def fly(launcher, plane, extra, seconds, sim_name, log):
+    total, avail0 = meminfo()
+    cmd = [launcher, plane, *extra, "--", "--prop:/sim/mga-menu/back-to=board"]
+    log.write("$ %s\n" % " ".join(shlex.quote(c) for c in cmd)); log.flush()
+    p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    t0 = time.time()
+    peak_rss, low_avail, seen = 0, avail0, set()
+    last_rss = 0
+    while time.time() - t0 < seconds:
+        if p.poll() is not None and not sim_pids(sim_name):
+            break                                        # the sim closed or never started
+        for pid in sim_pids(sim_name):
+            seen.add(pid)
+            last_rss = rss_mb(pid)
+            peak_rss = max(peak_rss, last_rss)
+        low_avail = min(low_avail, meminfo()[1])
+        time.sleep(2)
+    stop(sorted(seen | set(sim_pids(sim_name))), p)
+    time.sleep(8)                                        # let the board give the memory back
+    return {"sim_peak": peak_rss, "sim_end": last_rss, "board_peak": total - low_avail,
+            "board_before": total - avail0, "total": total, "ran_s": time.time() - t0, "started": bool(seen)}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--plane", default="warrior")
+    ap.add_argument("--seconds", type=int, default=150)
+    ap.add_argument("--only", default="", help="comma-separated run names (see --list)")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--launcher", default=os.path.expanduser("~/.local/bin/fgfs-mga"))
+    ap.add_argument("--sim-name", default="fgfs", help=argparse.SUPPRESS)
+    ap.add_argument("--out", default=os.path.expanduser("~/.fgfs/Export"))
+    a = ap.parse_args()
+    sys.stdout.reconfigure(line_buffering=True)
+    todo = runs(a.launcher)
+    if a.list:
+        for name, what, extra in todo:
+            print("%-16s %s  (fgfs-mga %s %s)" % (name, what, a.plane, " ".join(shlex.quote(x) for x in extra)))
+        return 0
+    if a.only:
+        want = a.only.split(",")
+        todo = [r for r in todo if r[0] in want]
+    if sim_pids(a.sim_name):
+        print("The sim is running: close it first, then start this again.")
+        return 1
+    os.makedirs(a.out, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
+    logpath = os.path.join(a.out, "memcheck-%s.log" % stamp)
+    respath = os.path.join(a.out, "memcheck-%s.txt" % stamp)
+    print("%d flights of %d s each, about %d minutes; the sim opens and closes by itself each time."
+          % (len(todo), a.seconds, len(todo) * (a.seconds + 30) // 60 + 1))
+    res = []
+    with open(logpath, "w") as log:
+        for i, (name, what, extra) in enumerate(todo, 1):
+            print("%d/%d %s ..." % (i, len(todo), what))
+            r = fly(a.launcher, a.plane, extra, a.seconds, a.sim_name, log)
+            res.append((name, what, r))
+            print("    sim %d MB at most, board %d of %d MB in use at most%s"
+                  % (r["sim_peak"], r["board_peak"], r["total"], "" if r["started"] else " (the sim did not start)"))
+    full = next((r for n, w, r in res if n == "full"), None)
+    lines = ["fgfs-mga memory by part, %s, %s, %d s flights" % (stamp, a.plane, a.seconds), "",
+             "%-16s %10s %12s   %s" % ("run", "sim MB", "board MB", "what it costs (full minus this run)")]
+    for name, what, r in res:
+        cost = ""
+        if full and name != "full" and r["started"]:
+            cost = "sim %+d MB, board %+d MB" % (full["sim_peak"] - r["sim_peak"], full["board_peak"] - r["board_peak"])
+        lines.append("%-16s %10d %12d   %s" % (name, r["sim_peak"], r["board_peak"], cost or what))
+    lines += ["", "sim MB: the sim's own resident memory at its highest. board MB: all memory in use on the board at "
+              "its highest (the graphics share it). Before the first flight the board had %d MB in use."
+              % (res[0][2]["board_before"] if res else 0), "Launcher output: %s" % logpath]
+    text = "\n".join(lines)
+    print("\n" + text)
+    with open(respath, "w") as f:
+        f.write(text + "\n")
+    print("\nSaved: %s" % respath)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

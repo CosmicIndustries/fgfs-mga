@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-seasons: the red nose, a December 24 Easter egg (Nasal/red-nose.nas places it).
+     It moves with the aircraft (the add-model properties follow /position and /orientation), and
+     these translations put it at the nose, worked out from the aircraft's pilot view.
+     GPL-2.0-or-later (fgfs-mga). -->
+<PropertyList>
+  <path>red-nose.ac</path>
+  <animation>
+    <type>translate</type>
+    <object-name>lens</object-name><object-name>beam</object-name>
+    <property>/sim/mga-seasons/red-nose/x-m</property>
+    <axis><x>1</x><y>0</y><z>0</z></axis>
+  </animation>
+  <animation>
+    <type>translate</type>
+    <object-name>lens</object-name><object-name>beam</object-name>
+    <property>/sim/mga-seasons/red-nose/y-m</property>
+    <axis><x>0</x><y>1</y><z>0</z></axis>
+  </animation>
+  <animation>
+    <type>translate</type>
+    <object-name>lens</object-name><object-name>beam</object-name>
+    <property>/sim/mga-seasons/red-nose/z-m</property>
+    <axis><x>0</x><y>0</y><z>1</z></axis>
+  </animation>
+  <!-- the beam only while the aircraft's own landing light switch is on (red-nose.nas points
+       beam at the switch property this aircraft uses) -->
+  <animation>
+    <type>select</type>
+    <object-name>beam</object-name>
+    <condition>
+      <property>/sim/mga-seasons/red-nose/beam</property>
+    </condition>
+  </animation>
+  <animation>
+    <type>noshadow</type>
+    <object-name>beam</object-name>
+  </animation>
+</PropertyList>
