@@ -250,7 +250,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.12.2"
+VERSION="1.13.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -299,6 +299,9 @@ LIDAR_KM=6                          # --buildings: measure heights from USGS lid
 TREES_KM_FAST=1.5                   # --real-trees: how far around the start to plant the lidar's trees, by preset;
 TREES_KM_BALANCED=3                 # the board draws balanced at about 4 to 8 fps over Eastman (Dec 23), so it
 TREES_KM_HIGH=6                     # gets 3 km; high takes the whole lidar area, --real-trees=KM goes further
+SITE_TEX_FAST=512                   # --buildings: pixels of the USDA aerial photo on the MGA campus roofs, by preset;
+SITE_TEX_BALANCED=1024              # 1024 over the 520 m site is about the photo's own 0.6 m detail, so high
+                                    # gets the same (more pixels would add memory, not detail); 0 = plain roofs
 FENCES=1                            # mga-wildlife: real fences from OpenStreetMap (checked live each launch) within
 FENCES_KM=5                         #   FENCES_KM of the start, drawn where mapped and kept by deer and coyotes; 0 = off
 PHOTOSCENERY=1                      # turn on the photoscenery overlay when Scenery-Addons/Orthophotos exists
@@ -1690,6 +1693,13 @@ osm_download() {
 }
 (( OSM_DL || BLD_FILL )) || [[ -n "$TREES_KM" ]] && osm_download
 # --buildings: real footprints where OpenStreetMap has none (needs the terrain and OSM tiles from above)
+# pixels of the campus roof photo for this preset
+site_tex() {
+  case "$(preset_alias "$PRESET")" in
+    fast) echo "$SITE_TEX_FAST" ;;
+    *) echo "$SITE_TEX_BALANCED" ;;
+  esac
+}
 buildings_fill() {
   local tool="$SHARE/tools/fgfs-mga-buildings" fe
   [[ -x "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/fgfs-mga-buildings"
@@ -1698,7 +1708,7 @@ buildings_fill() {
   fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
   if (( DRY )); then
     say "would then add buildings: python3 $tool build $OSM_LAT $OSM_LON $OSM_RING --km $BUILDINGS_KM --if-needed (lidar heights within $LIDAR_KM km)"
-    say "would model the MGA campus from the lidar: python3 $tool models $OSM_LAT $OSM_LON $BUILDINGS_KM --if-needed"
+    say "would model the MGA campus from the lidar, roofs from the USDA aerial photo: python3 $tool models $OSM_LAT $OSM_LON $BUILDINGS_KM --if-needed --tex $(site_tex)"
     return 0
   fi
   python3 "$tool" fetch "$OSM_LAT" "$OSM_LON" "$OSM_RING" --km "$BUILDINGS_KM" \
@@ -1707,7 +1717,7 @@ buildings_fill() {
   python3 "$tool" lidar "$OSM_LAT" "$OSM_LON" "$LIDAR_KM" --if-needed \
     || warn "--buildings: no lidar heights this time (see above); using the FAA and Microsoft heights"
   # places drawn as their own model from the lidar (the MGA campus at KEZM); before the build, so it skips them
-  python3 "$tool" models "$OSM_LAT" "$OSM_LON" "$BUILDINGS_KM" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
+  python3 "$tool" models "$OSM_LAT" "$OSM_LON" "$BUILDINGS_KM" --if-needed --tex "$(site_tex)" --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
     || warn "--buildings: the MGA campus model wasn't made this time (see above)"
   python3 "$tool" build "$OSM_LAT" "$OSM_LON" "$OSM_RING" --km "$BUILDINGS_KM" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
     || warn "--buildings: build failed (see above); flying without the extra buildings"

@@ -7,7 +7,9 @@
   fgfs-mga-buildings install-lidar              install the lidar reader (laspy, lazrs) in its own folder
   fgfs-mga-buildings remove-lidar               remove that folder again
   fgfs-mga-buildings trees LAT LON [KM]         plant the trees the USGS lidar shows within KM (3)
-  fgfs-mga-buildings models LAT LON [KM]        model the places in SITES (the MGA campus) within KM, from the lidar
+  fgfs-mga-buildings models LAT LON [KM] [--tex PX]
+                                                model the places in SITES (the MGA campus) within KM, from the lidar,
+                                                roofs from the USDA NAIP aerial photo at PX pixels (default 1024, 0 plain)
   fgfs-mga-buildings status                     what was built, with counts by height source
 
 FlightGear's OpenStreetMap 3D scenery (osm2city) only has the buildings people mapped in OpenStreetMap,
@@ -1259,9 +1261,13 @@ STG_BEGIN, STG_END = "# fgfs-mga lidar models begin", "# fgfs-mga lidar models e
 # record named in "source"; nothing about its shape is guessed.
 SITES = [
     {"id": "mga-eastman-campus", "name": "MGA School of Aviation, Eastman campus (KEZM)",
-     "lat": 32.20785, "lon": -83.12829, "half_m": 170.0,
+     "lat": 32.20785, "lon": -83.12829, "half_m": 260.0,
      "source": "FEMA/ORNL USA Structures (CC BY 4.0): 'Colleges/Universities', 16,918 m2, centroid 32.20785 -83.12829"},
 ]
+# Roof photo: USDA NAIP aerial imagery (US public domain), asked live for each site's box in web mercator.
+NAIP_URL = os.environ.get("FGFS_MGA_NAIP_URL", "https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/"
+                          "conus_naip/ImageServer/exportImage")
+SITE_TEX_PX = 1024                                 # NAIP is about 0.6 m a pixel: 1024 over a 520 m site is its own detail
 if os.environ.get("FGFS_MGA_SITES"):                 # tests (and anyone adding a place) give their own list
     SITES = json.load(open(os.environ["FGFS_MGA_SITES"]))
 
@@ -1771,7 +1777,7 @@ def site_blocks(ctx, site):
         mask = (mask & (cnt >= 4)) | (~mask & (cnt >= 6))
     frame = (-half * 1.42, -half * 1.42, cs, sb, cb)
     out = []
-    for cells in _components(np, mask, int(40 / cs ** 2)):
+    for cells in _components(np, mask, int(60 / cs ** 2)):
         hs = np.array([filled[c] for c in cells])
         level = _levels(np, hs)
         lv = {c: level(filled[c]) for c in cells}
@@ -1799,15 +1805,58 @@ def _site_en(frame, i, j):
     return u * sb - v * cb, u * cb + v * sb
 
 
-def write_site_model(path, site, blocks, anchor, ground_at, aelev):
+def _png_size(path):
+    """(width, height) of a PNG file, or None."""
+    try:
+        with open(path, "rb") as f:
+            h = f.read(24)
+    except OSError:
+        return None
+    if len(h) < 24 or h[:8] != b"\x89PNG\r\n\x1a\n" or h[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(h[16:20], "big"), int.from_bytes(h[20:24], "big")
+
+
+def site_photo(site, px):
+    """The site's roof photo from USDA NAIP, kept live like the other sources: dict (path, mercator box,
+    status) or None when it can't be had (the model then gets plain roofs)."""
+    k = 1.0 / math.cos(math.radians(site["lat"]))
+    cx, cy = merc(site["lon"], site["lat"])
+    r = site["half_m"] * k
+    x0, y0, x1, y1 = cx - r, cy - r, cx + r, cy + r
+    url = NAIP_URL + "?" + urllib.parse.urlencode({
+        "bbox": "%.2f,%.2f,%.2f,%.2f" % (x0, y0, x1, y1), "bboxSR": 3857, "imageSR": 3857,
+        "size": "%d,%d" % (px, px), "format": "png", "adjustAspectRatio": "false", "f": "image"})
+    dest = os.path.join(CACHE, "naip", "%s-%d.png" % (site["id"], px))
+    try:
+        status = fresh(url, dest, "USDA NAIP aerial photo of %s" % site["name"],
+                       check=lambda f: _png_size(f) == (px, px))
+    except Refused as e:
+        say("%s: no roof photo (%s); plain roofs" % (site["name"], e))
+        return None
+    if _png_size(dest) != (px, px):
+        say("%s: the roof photo isn't usable; plain roofs" % site["name"])
+        return None
+    return {"path": dest, "box": (x0, y0, x1, y1), "status": status,
+            "sha": hashlib.sha1(open(dest, "rb").read()).hexdigest()[:10]}
+
+
+def write_site_model(path, site, blocks, anchor, ground_at, aelev, photo=None):
     """An AC3D file of stepped blocks, written as osm2city writes them: -north, height, -east (AC3D counts
-    height on its second axis; SimGear turns it to FlightGear's x south, y east, z up as it loads). Two plain colours:
+    height on its second axis; SimGear turns it to FlightGear's x south, y east, z up as it loads).
+    With a photo ({"file": texture name next to the model, "box": its mercator box}) the roofs show the
+    aerial photo where they stand; walls stay one plain colour, since a photo from above doesn't show them. Two plain colours:
     no free photos of these buildings could be used for their look."""
     import numpy as np
     verts, faces = [], []          # faces: (material, [vertex indices]) counter-clockwise from outside
+    uv = {}
 
     def v(e, n, z):
         verts.append((-n, z, -e))
+        if photo:
+            x, y = merc(*anchor.lonlat(e, n))
+            bx0, by0, bx1, by1 = photo["box"]
+            uv[len(verts) - 1] = ((x - bx0) / (bx1 - bx0), (y - by0) / (by1 - by0))
         return len(verts) - 1
     quads = 0
     for b in blocks:
@@ -1857,17 +1906,30 @@ def write_site_model(path, site, blocks, anchor, ground_at, aelev):
                         run = (hi_lo, b_)
         wall_runs(0)
         wall_runs(1)
+    roof_rgb = "0.95 0.95 0.95" if photo else "0.62 0.63 0.64"       # white lets the photo show as it is
+    parts = [("roofs", 0, photo["file"] if photo else None), ("walls", 1, None)]
     with open(path + ".part", "w") as f:
         f.write("AC3Db\n")
-        f.write('MATERIAL "roof" rgb 0.62 0.63 0.64  amb 0.6 0.6 0.6  emis 0 0 0  spec 0.1 0.1 0.1  shi 8  trans 0\n')
+        f.write('MATERIAL "roof" rgb %s  amb 0.6 0.6 0.6  emis 0 0 0  spec 0.1 0.1 0.1  shi 8  trans 0\n' % roof_rgb)
         f.write('MATERIAL "wall" rgb 0.78 0.74 0.66  amb 0.6 0.6 0.6  emis 0 0 0  spec 0 0 0  shi 0  trans 0\n')
-        f.write("OBJECT world\nkids 1\nOBJECT poly\nname \"%s\"\nnumvert %d\n" % (site["id"], len(verts)))
-        f.writelines("%.2f %.2f %.2f\n" % p for p in verts)
-        f.write("numsurf %d\n" % len(faces))
-        for mat, idx in faces:
-            f.write("SURF 0x30\nmat %d\nrefs %d\n" % (mat, len(idx)))
-            f.writelines("%d 0 0\n" % i for i in idx)
-        f.write("kids 0\n")
+        f.write("OBJECT world\nname \"%s\"\nkids %d\n" % (site["id"], len(parts)))
+        for name, mat, tex in parts:
+            mine = [idx for m, idx in faces if m == mat]
+            used = sorted({i for idx in mine for i in idx})
+            local = {g: k for k, g in enumerate(used)}
+            f.write("OBJECT poly\nname \"%s\"\n" % name)
+            if tex:
+                f.write("texture \"%s\"\n" % tex)
+            f.write("numvert %d\n" % len(used))
+            f.writelines("%.2f %.2f %.2f\n" % verts[g] for g in used)
+            f.write("numsurf %d\n" % len(mine))
+            for idx in mine:
+                f.write("SURF 0x30\nmat %d\nrefs %d\n" % (mat, len(idx)))
+                if tex:
+                    f.writelines("%d %.5f %.5f\n" % ((local[i],) + uv[i]) for i in idx)
+                else:
+                    f.writelines("%d 0 0\n" % local[i] for i in idx)
+            f.write("kids 0\n")
     os.replace(path + ".part", path)
     return quads
 
@@ -1901,7 +1963,7 @@ def model_hulls():
         return []
 
 
-def cmd_models(lat, lon, km, if_needed, fg_root, scenery):
+def cmd_models(lat, lon, km, if_needed, fg_root, scenery, tex=SITE_TEX_PX):
     near = [s for s in SITES if math.hypot(*Local(lon, lat).en(s["lon"], s["lat"])) <= km * 1000]
     mark = os.path.join(OUT, "Objects", MODELS_MARK)
     old = {}
@@ -1917,7 +1979,10 @@ def cmd_models(lat, lon, km, if_needed, fg_root, scenery):
     ctx = lidar_open(near[0]["lat"], near[0]["lon"])
     if not ctx:
         return 3
-    stamp = "models depth %d %s v-%s code %s" % (LIDAR_DEPTH, ctx["name"], ctx["version"], MODEL_CODE)
+    photos = {s["id"]: site_photo(s, tex) if tex else None for s in near}
+    stamp = "models depth %d %s v-%s code %s photo %s" % (
+        LIDAR_DEPTH, ctx["name"], ctx["version"], MODEL_CODE,
+        ",".join("%s:%s" % (i, (ph or {}).get("sha", "none")) for i, ph in sorted(photos.items())))
     done = {s["id"] for s in old.get("sites", []) if old.get("stamp") == stamp}
     if if_needed and all(s["id"] in done for s in near):
         say("site models already built (%s); nothing to do" % ", ".join(s["name"] for s in near))
@@ -1938,22 +2003,33 @@ def cmd_models(lat, lon, km, if_needed, fg_root, scenery):
         aelev = ground_at(site["lon"], site["lat"])
         anchor = Local(site["lon"], site["lat"])
         ac = "fgfs-mga-%s.ac" % site["id"]
-        quads = write_site_model(os.path.join(d, ac), site, blocks, anchor, ground_at, aelev)
+        ph, photo = photos.get(site["id"]), None
+        tex_name = "fgfs-mga-%s-roof.png" % site["id"]
+        if ph:
+            shutil.copyfile(ph["path"], os.path.join(d, tex_name + ".part"))
+            os.replace(os.path.join(d, tex_name + ".part"), os.path.join(d, tex_name))
+            photo = {"file": tex_name, "box": ph["box"]}
+        elif os.path.exists(os.path.join(d, tex_name)):
+            os.remove(os.path.join(d, tex_name))
+        quads = write_site_model(os.path.join(d, ac), site, blocks, anchor, ground_at, aelev, photo)
         _put_stg_lines(os.path.join(d, "%d.stg" % b.index),
                        ["OBJECT_STATIC %s %.7f %.7f %.2f 0\n" % (ac, site["lon"], site["lat"], aelev)])
         tall = max(max(bb["cells"].values()) for bb in blocks)
         area = sum(bb["area_m2"] for bb in blocks)
         sites.append({"id": site["id"], "name": site["name"], "source": site["source"], "buildings": len(blocks),
                       "roof_m2": area, "tallest_m": tall, "faces": quads, "file": os.path.join(ten, one, ac),
+                      "roof_photo": ("USDA NAIP (US public domain), %d px, %s" % (tex, ph["status"])) if ph else None,
                       "hulls": [bb["hull"] for bb in blocks]})
-        say("%s: %d buildings from the lidar, %.0f m2 of roof, tallest %.0f m, %d faces"
-            % (site["name"], len(blocks), area, tall, quads))
+        say("%s: %d buildings from the lidar, %.0f m2 of roof, tallest %.0f m, %d faces; %s"
+            % (site["name"], len(blocks), area, tall, quads,
+               "roofs from the USDA NAIP aerial photo (%d px%s)" % (tex, ", saved copy: offline" if ph["status"] == "offline" else "")
+               if ph else "plain roofs (no photo)"))
     json.dump({"stamp": stamp, "sites": sites, "source": "USGS 3DEP lidar %s (US public domain)" % ctx["name"],
                "built": time.strftime("%Y-%m-%d %H:%M")}, open(mark, "w"), indent=1)
     return 0
 
 
-MODEL_CODE = "2"                                  # bump when the model maker changes, so models are made again
+MODEL_CODE = "3"                                  # bump when the model maker changes, so models are made again
 
 
 def main(argv):
@@ -1999,7 +2075,7 @@ def main(argv):
     if argv[1] in ("trees", "models"):
         args = argv[2:]
         opts = {"--fg-root": os.environ.get("FG_ROOT", os.path.join(FG_HOME, "fgdata_2024_1")),
-                "--fg-scenery": os.environ.get("FG_SCENERY", TERRASYNC)}
+                "--fg-scenery": os.environ.get("FG_SCENERY", TERRASYNC), "--tex": str(SITE_TEX_PX)}
         pos, i = [], 0
         while i < len(args):
             if args[i] in opts and i + 1 < len(args):
@@ -2017,8 +2093,16 @@ def main(argv):
         if not (-90 < lat < 90 and -180 <= lon <= 180 and 0.2 <= km <= 30):
             print("LAT -90..90, LON -180..180, KM 0.2..30")
             return 2
-        f = cmd_trees if argv[1] == "trees" else cmd_models
-        return f(lat, lon, km, if_needed, opts["--fg-root"], opts["--fg-scenery"])
+        if argv[1] == "trees":
+            return cmd_trees(lat, lon, km, if_needed, opts["--fg-root"], opts["--fg-scenery"])
+        try:
+            tex = int(opts["--tex"])
+        except ValueError:
+            tex = -1
+        if tex != 0 and not (64 <= tex <= 2048 and tex & (tex - 1) == 0):
+            print("--tex: 0 (plain roofs) or a power of two from 64 to 2048")
+            return 2
+        return cmd_models(lat, lon, km, if_needed, opts["--fg-root"], opts["--fg-scenery"], tex)
     if argv[1] == "status":
         p = os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json")
         print(open(p).read() if os.path.exists(p) else "nothing built yet")
