@@ -307,6 +307,16 @@ BLD_TOOL="${TS_TOOL%/*}/fgfs-mga-buildings"; install -m 755 "$ROOT/src/fgfs-mga-
 out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "would first download scenery" "--buildings fetches the OSM tiles first (overlap check, ground)"
 has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --km 15 --if-needed" "--buildings builds the 3x3 tiles around the airport"
 has "$out" "lidar heights within 6 km" "--buildings measures lidar heights within 6 km of the start"
+has "$out" "fgfs-mga-buildings models 32.20500000 -83.12900000 15 --if-needed" "--buildings models the MGA campus from the lidar"
+has "$out" "fgfs-mga-buildings trees 32.20500000 -83.12900000 3 --if-needed" "--buildings plants the lidar's trees, 3 km on balanced"
+has "$out" "scenery-path-suffix\\[5\\]/enabled=true" "real trees: FlightGear's Trees layer is drawn"
+out="$(fgfs-mga high --buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 6 --if-needed" "high plants trees over the whole lidar area (6 km)"
+out="$(fgfs-mga fast --buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 1.5 --if-needed" "fast plants 1.5 km"
+out="$(fgfs-mga --buildings --real-trees=10 --osm buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 10 --if-needed" "--real-trees=KM: a fast machine plants further"
+has "$out" "scenery-path-suffix\\[5\\]/enabled=true" "--osm without trees still draws the Trees layer for the lidar trees"
+out="$(fgfs-mga --buildings --no-real-trees -n 2>&1)"; grep -qF "plant the lidar's trees" <<<"$out" && bad "--no-real-trees still plants" || ok "--no-real-trees leaves the trees out"
+out="$(fgfs-mga --real-trees=99 -n 2>&1)"; has "$out" "KM is 0.2 to 15" "--real-trees=KM out of range is refused"
+out="$(fgfs-mga --real-trees -n 2>&1)"; has "$out" "would first download scenery" "--real-trees alone fetches the tiles it needs first"
 # a refused building download must not stop the flight (board, Dec 23: the old Georgia link answered 409 forever)
 # a local server that answers 404 to everything; it writes its port to a file once it listens
 python3 -c 'import http.server,sys

@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before real trees and the MGA campus from the lidar (fgfs-mga 1.12.0) | `6370927` | `main` without lidar trees or site models; on the board also remove `~/.fgfs/fgfs-mga-scenery/Trees` and the campus model and its marked STG lines in `Objects` |
 | Before the military jets round (modulated burner, SR-72 scramjet, F-22 turbulence) | `5006634` | `main`; undo with `git revert <commit>`, then Board window > Update puts the old jets back |
 | Before holiday moons (mga-seasons 1.2.0) | `e92339d` | `main`; undo with `git revert <commit>`, or switch off with Seasons > Holiday moon on / off |
 | Before the Quaternius deer and coyote (mga-wildlife 1.3.1) | `0e9c10f` | `main`; undo with `git revert <commit>` (brings back 1.3.0's home-made deer and coyote) |

@@ -6,6 +6,8 @@
   fgfs-mga-buildings lidar LAT LON [KM]         measure heights from USGS lidar for footprints within KM (6)
   fgfs-mga-buildings install-lidar              install the lidar reader (laspy, lazrs) in its own folder
   fgfs-mga-buildings remove-lidar               remove that folder again
+  fgfs-mga-buildings trees LAT LON [KM]         plant the trees the USGS lidar shows within KM (3)
+  fgfs-mga-buildings models LAT LON [KM]        model the places in SITES (the MGA campus) within KM, from the lidar
   fgfs-mga-buildings status                     what was built, with counts by height source
 
 FlightGear's OpenStreetMap 3D scenery (osm2city) only has the buildings people mapped in OpenStreetMap,
@@ -582,7 +584,8 @@ def tiles_around(lat, lon, ring):
 
 
 def build(lat, lon, ring, footprints_path, dof_path, heights_paths, fg_root, scenery, km=BUILD_KM):
-    made = {"buildings": 0, "skipped_osm": 0, "skipped_small": 0, "osm_seen": 0,
+    hulls = model_hulls()
+    made = {"buildings": 0, "skipped_osm": 0, "skipped_small": 0, "skipped_model": 0, "osm_seen": 0,
             "height_sources": {}, "tiles": []}
     tiles = tiles_around(lat, lon, ring)
     centre = Local(lon, lat)
@@ -629,6 +632,9 @@ def build(lat, lon, ring, footprints_path, dof_path, heights_paths, fg_root, sce
                 made["skipped_osm"] += 1
                 continue
             cx = sum(p[0] for p in ring_pts) / len(ring_pts); cy = sum(p[1] for p in ring_pts) / len(ring_pts)
+            if any(point_in_poly(cx, cy, h) for h in hulls):
+                made["skipped_model"] += 1                 # a site model (the MGA campus) draws this one
+                continue
             per_bucket.setdefault(Bucket(cx, cy).index, []).append((ring_pts, area, (cx, cy), est))
         if not per_bucket:
             continue
@@ -1227,6 +1233,725 @@ def cmd_lidar(lat, lon, km, if_needed):
     return 0
 
 
+# ---------------------------------------------------------------- trees and site models from the lidar
+# Dec 24 (the user: "Plant real trees", "use les polys im needed", "but allow for scaling on better
+# hardware"; "the school still hasnt been buillt"). The same USGS 3DEP survey the heights come from also
+# shows every tree crown and every roof, so both are drawn from it, not made up.
+TREES_KM = float(os.environ.get("FGFS_MGA_TREES_KM", "3"))
+TREES_CSV = os.path.join(CACHE, "lidar-trees.csv")
+TREE_CELL_M = 1.5                                 # canopy grid; the survey has about one point per 1.5 m2
+TREE_MIN_H = 4.0                                  # lower than this is brush, not a tree
+TREE_MAX_H = 45.0                                 # taller is a mast or noise marked as vegetation (Georgia pines top out near 40 m)
+TREE_OSM_GAP_M = 4.0                              # a lidar crown this close to an OpenStreetMap tree is that tree
+TREE_GROUND_STEP_M = 40.0                         # FlightGear's terrain read on this grid, then interpolated
+# FlightGear draws a TREE_LIST at one size per material, so the measured height picks the material whose
+# tree is nearest it (fgdata 2024.1 Materials/regions/global-summer.xml tree-height-m).
+TREE_BINS = ((22.5, "MixedForest", 25.0), (17.5, "MixedCrop", 20.0), (13.5, "DeciduousNeedleCover", 15.0),
+             (11.0, "Town", 12.0), (0.0, "GardenVegetation", 10.0))
+TREES_MARK = "fgfs-mga-trees.json"
+MODELS_MARK = "fgfs-mga-models.json"
+MODEL_CELL_M = 2.0
+STG_BEGIN, STG_END = "# fgfs-mga lidar models begin", "# fgfs-mga lidar models end"
+# Places drawn as their own model, shape and heights from the lidar. Where the place is comes from a public
+# record named in "source"; nothing about its shape is guessed.
+SITES = [
+    {"id": "mga-eastman-campus", "name": "MGA School of Aviation, Eastman campus (KEZM)",
+     "lat": 32.20785, "lon": -83.12829, "half_m": 170.0,
+     "source": "FEMA/ORNL USA Structures (CC BY 4.0): 'Colleges/Universities', 16,918 m2, centroid 32.20785 -83.12829"},
+]
+if os.environ.get("FGFS_MGA_SITES"):                 # tests (and anyone adding a place) give their own list
+    SITES = json.load(open(os.environ["FGFS_MGA_SITES"]))
+
+
+def _need_lidar_reader():
+    try:
+        import numpy, laspy  # noqa: F401
+        return True
+    except ImportError:
+        if sys.prefix == sys.base_prefix and os.path.exists(_venv_py()) and not os.environ.get("FGFS_MGA_LIDAR_EXEC"):
+            os.environ["FGFS_MGA_LIDAR_EXEC"] = "1"
+            os.execv(_venv_py(), [_venv_py(), "-I", os.path.abspath(__file__)] + sys.argv[1:])
+        say("lidar reader not installed (fgfs-mga-buildings install-lidar)")
+        return False
+
+
+def lidar_open(lat, lon):
+    """The newest survey over the point, its index read: dict or None (and says why)."""
+    proj = lidar_project(lon, lat)
+    if not proj:
+        say("no USGS lidar covers %.3f %.3f" % (lat, lon))
+        return None
+    name, ept_url = proj
+    base = ept_url.rsplit("/", 1)[0] + "/"
+    proot = os.path.join(CACHE, "lidar", name)
+    fresh(ept_url, os.path.join(proot, "ept.json"), "lidar %s" % name, check=_json_ok)
+    raw = open(os.path.join(proot, "ept.json"), "rb").read()
+    ept = json.loads(raw)
+    version = hashlib.sha1(raw).hexdigest()[:10]
+    if str((ept.get("srs") or {}).get("horizontal")) != "3857":
+        say("lidar %s isn't in web mercator; skipping it" % name)
+        return None
+    bx0, by0, _, bx1 = ept["bounds"][:4]
+    return {"name": name, "base": base, "proot": proot, "pdir": os.path.join(proot, "v-" + version),
+            "version": version, "x0": bx0, "y0": by0, "width": bx1 - bx0, "cells": 2 ** LIDAR_DEPTH}
+
+
+def lidar_cells_in(ctx, x0, y0, x1, y1):
+    w, c = ctx["width"], ctx["cells"]
+    i0, j0 = int((x0 - ctx["x0"]) / w * c), int((y0 - ctx["y0"]) / w * c)
+    i1, j1 = int((x1 - ctx["x0"]) / w * c), int((y1 - ctx["y0"]) / w * c)
+    return {(i, j) for i in range(i0, i1 + 1) for j in range(j0, j1 + 1)}
+
+
+def lidar_nodes(ctx, want):
+    """Octree nodes (depth 0 to LIDAR_DEPTH) holding points of the wanted depth-LIDAR_DEPTH cells."""
+    D, base, pdir = LIDAR_DEPTH, ctx["base"], ctx["pdir"]
+    fresh(base + "ept-hierarchy/0-0-0-0.json", os.path.join(pdir, "hierarchy", "0-0-0-0.json"), "lidar index", check=_json_ok)
+    hier = {k: v for k, v in json.load(open(os.path.join(pdir, "hierarchy", "0-0-0-0.json"))).items() if k[:1].isdigit()}
+    cols = {}
+    for k in list(hier):
+        d, x, y, _z = map(int, k.split("-"))
+        cols.setdefault((d, x, y), []).append(k)
+    for (i, j) in ({(i >> (D - 6), j >> (D - 6)) for i, j in want} if D > 6 else set()):
+        for k in cols.get((6, i, j), []):
+            if hier.get(k) == -1:
+                sub = _json_cached(base + "ept-hierarchy/%s.json" % k, os.path.join(pdir, "hierarchy", k + ".json"), 365)
+                for kk, v in sub.items():
+                    hier[kk] = v
+                    d, x, y, _z = map(int, kk.split("-"))
+                    if kk != k:
+                        cols.setdefault((d, x, y), []).append(kk)
+    nodes = {}
+    for i, j in want:
+        for d in range(0, D + 1):
+            for k in cols.get((d, i >> (D - d), j >> (D - d)), []):
+                if hier.get(k, 0) > 0:
+                    nodes.setdefault(k, set()).add((i, j))
+    return nodes
+
+
+def lidar_download(ctx, keys, what):
+    """Fetch the tiles not yet here. Returns the keys that failed (None when it gave up)."""
+    from concurrent.futures import ThreadPoolExecutor
+    pdir, base = ctx["pdir"], ctx["base"]
+    todo = [k for k in sorted(keys) if not os.path.exists(os.path.join(pdir, "data", k + ".laz"))]
+    say("lidar %s: %d tiles for %s (%d already here)" % (ctx["name"], len(keys), what, len(keys) - len(todo)))
+    failed = []
+
+    def get(k):
+        fetch(base + "ept-data/%s.laz" % k, os.path.join(pdir, "data", k + ".laz"), tries=3)
+    with ThreadPoolExecutor(8) as ex:
+        futs = {ex.submit(get, k): k for k in todo}
+        for n, fu in enumerate(futs):
+            try:
+                fu.result()
+            except Exception as e:
+                failed.append(futs[fu])
+                if isinstance(e, Refused) and len(failed) == 1:
+                    say(str(e))
+                if len(failed) > 20 and len(failed) > len(futs) // 2:
+                    say("lidar download keeps failing; stopping it")
+                    for f2 in futs:
+                        f2.cancel()
+                    return None
+            if n and n % 200 == 0:
+                say("lidar: %d of %d tiles" % (n, len(futs)))
+    return failed
+
+
+def lidar_points(ctx, keys, box):
+    """x, y, z, class, number of returns of the points inside box (mercator x0, y0, x1, y1)."""
+    import numpy as np
+    import laspy
+    parts = []
+    for k in sorted(keys):
+        p = os.path.join(ctx["pdir"], "data", k + ".laz")
+        if not os.path.exists(p):
+            continue
+        try:
+            las = laspy.read(p)
+        except Exception:
+            os.remove(p)
+            continue
+        x = np.asarray(las.x); y = np.asarray(las.y)
+        m = (x >= box[0]) & (x < box[2]) & (y >= box[1]) & (y < box[3])
+        if m.any():
+            parts.append((x[m], y[m], np.asarray(las.z)[m].astype(np.float32),
+                          np.asarray(las.classification)[m], np.asarray(las.number_of_returns)[m]))
+    if not parts:
+        e = np.zeros(0)
+        return e, e, e.astype(np.float32), e.astype(np.uint8), e.astype(np.uint8)
+    return tuple(np.concatenate([p[n] for p in parts]) for n in range(5))
+
+
+def _fill_holes(np, grid, known, rounds=200):
+    """Unknown cells take the mean of their known neighbours, ring by ring."""
+    for _ in range(rounds):
+        if known.all():
+            break
+        v = np.where(known, grid, 0.0); w = known.astype(np.float32)
+        S = np.zeros_like(v); W = np.zeros_like(w)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                S += np.roll(np.roll(v, dx, 0), dy, 1); W += np.roll(np.roll(w, dx, 0), dy, 1)
+        new = (~known) & (W > 0)
+        grid[new] = S[new] / W[new]
+        known = known | new
+    return grid
+
+
+def _ground_grid(np, X, Y, Z, C, x0, y0, cs, nx, ny):
+    gi = ((X - x0) / cs).astype(np.int64); gj = ((Y - y0) / cs).astype(np.int64)
+    ok = (C == 2) & (gi >= 0) & (gi < nx) & (gj >= 0) & (gj < ny)
+    dtm = np.full((nx, ny), np.inf, dtype=np.float32)
+    np.minimum.at(dtm, (gi[ok], gj[ok]), Z[ok])
+    known = np.isfinite(dtm)
+    if not known.any():
+        return None
+    return _fill_holes(np, dtm, known)
+
+
+def find_trees(ctx, lat, lon, km):
+    """Tree tops in the canopy height model (local maxima): list of (lon, lat, height m)."""
+    import numpy as np
+    k = 1.0 / math.cos(math.radians(lat))               # mercator units per metre here
+    cx, cy = merc(lon, lat)
+    r = km * 1000 * k
+    want = {c for c in lidar_cells_in(ctx, cx - r, cy - r, cx + r, cy + r)}
+    cw = ctx["width"] / ctx["cells"]
+    def cell_dist(c):                                   # nearest point of the cell to the centre, mercator
+        x0 = ctx["x0"] + c[0] * cw; y0 = ctx["y0"] + c[1] * cw
+        dx = max(x0 - cx, 0, cx - x0 - cw); dy = max(y0 - cy, 0, cy - y0 - cw)
+        return math.hypot(dx, dy)
+    want = {c for c in want if cell_dist(c) <= r}
+    nodes = lidar_nodes(ctx, want)
+    failed = lidar_download(ctx, nodes, "trees within %.1f km" % km)
+    if failed is None:
+        return None, None
+    cs = TREE_CELL_M * k
+    halo = 12.0 * k
+    blocks = {}
+    for i, j in want:
+        blocks.setdefault((i // 8, j // 8), set()).add((i, j))
+    trees = []
+    for (bi, bj), cells in sorted(blocks.items()):
+        bx0 = ctx["x0"] + min(i for i, _ in cells) * cw; bx1 = ctx["x0"] + (max(i for i, _ in cells) + 1) * cw
+        by0 = ctx["y0"] + min(j for _, j in cells) * cw; by1 = ctx["y0"] + (max(j for _, j in cells) + 1) * cw
+        # one grid for the whole area, so a crown on the line between two blocks is one tree, not two
+        ox = math.floor((bx0 - halo - ctx["x0"]) / cs); oy = math.floor((by0 - halo - ctx["y0"]) / cs)
+        box = (ctx["x0"] + ox * cs, ctx["y0"] + oy * cs, bx1 + halo, by1 + halo)
+        keys = [n for n, cs_ in nodes.items() if cs_ & cells or any(
+            abs(a - i) <= 1 and abs(b - j) <= 1 for a, b in cs_ for i, j in cells)]
+        X, Y, Z, C, _N = lidar_points(ctx, keys, box)
+        if len(X) < 100:
+            continue
+        nx = int((box[2] - box[0]) / cs) + 1; ny = int((box[3] - box[1]) / cs) + 1
+        dtm = _ground_grid(np, X, Y, Z, C, box[0], box[1], cs, nx, ny)
+        if dtm is None:
+            continue
+        veg = np.isin(C, (3, 4, 5))
+        gi = ((X[veg] - box[0]) / cs).astype(np.int64); gj = ((Y[veg] - box[1]) / cs).astype(np.int64)
+        top = np.full((nx, ny), -np.inf, dtype=np.float32)
+        np.maximum.at(top, (gi, gj), Z[veg])
+        chm = np.where(np.isfinite(top), top - dtm, 0.0).astype(np.float32)
+        chm[chm < 0] = 0
+        sm = sum(np.roll(np.roll(chm, dx, 0), dy, 1) for dx in (-1, 0, 1) for dy in (-1, 0, 1)) / 9.0
+        ii, jj = np.indices(sm.shape)                    # a flat crown has one top, not one per cell
+        sm = sm + (((ii + ox) * 7 + (jj + oy) * 13) % 97).astype(np.float32) * 1e-4
+        near = sm.copy(); wide = sm.copy()
+        for dx in range(-3, 4):
+            for dy in range(-3, 4):
+                d2 = dx * dx + dy * dy
+                if d2 <= 5:
+                    near = np.maximum(near, np.roll(np.roll(sm, dx, 0), dy, 1))
+                if d2 <= 10:
+                    wide = np.maximum(wide, np.roll(np.roll(sm, dx, 0), dy, 1))
+        raw = chm.copy()
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                raw = np.maximum(raw, np.roll(np.roll(chm, dx, 0), dy, 1))
+        # a crown top: highest in about 3 m, or in about 4.5 m for trees over 18 m (their crowns are wider)
+        peak = (sm >= near) & (sm >= TREE_MIN_H) & ((sm < 18.0) | (sm >= wide)) & (raw <= TREE_MAX_H)
+        pi, pj = np.nonzero(peak)
+        px = box[0] + (pi + 0.5) * cs; py = box[1] + (pj + 0.5) * cs
+        keep = (px >= bx0) & (px < bx1) & (py >= by0) & (py < by1) & ((px - cx) ** 2 + (py - cy) ** 2 <= r * r)
+        for x, y, h in zip(px[keep], py[keep], raw[pi[keep], pj[keep]]):
+            trees.append((math.degrees(x / EQURAD), math.degrees(2 * math.atan(math.exp(y / EQURAD)) - math.pi / 2),
+                          round(float(h), 1)))
+    return trees, failed
+
+
+def read_osm_trees(scenery, box):
+    """Positions (lon, lat) of the trees osm2city put in TerraSync's Trees layer (TREE_LIST files)."""
+    out = []
+    w, s, e, n = box
+    for root in [p for p in scenery.split(":") if p]:
+        if os.path.abspath(root) == os.path.abspath(OUT):
+            continue
+        for lo in range(math.floor(w), math.floor(e) + 1):
+            for la in range(math.floor(s), math.floor(n) + 1):
+                ten, one = Bucket(lo + 0.5, la + 0.5).path
+                d = os.path.join(root, "Trees", ten, one)
+                if not os.path.isdir(d):
+                    continue
+                for f in os.listdir(d):
+                    if not f.endswith(".stg"):
+                        continue
+                    for line in _open_text(os.path.join(d, f)):
+                        t = line.split()
+                        if len(t) >= 6 and t[0] == "TREE_LIST":
+                            try:
+                                anchor = Local(float(t[3]), float(t[4]))
+                                for row in _open_text(os.path.join(d, t[1])):
+                                    v = row.split("#")[0].split()
+                                    if len(v) >= 2:
+                                        out.append(anchor.lonlat(float(v[1]), -float(v[0])))
+                            except (OSError, ValueError):
+                                continue
+    return out
+
+
+def _ground_sampler(points, fg_root, scenery, step):
+    """FlightGear terrain height at any point near the given ones: fgelev on a grid, then bilinear."""
+    w = min(p[0] for p in points); e = max(p[0] for p in points)
+    s = min(p[1] for p in points); n = max(p[1] for p in points)
+    L = Local(w, s)
+    E, N = L.en(e, n)
+    nx = int(E / step) + 2; ny = int(N / step) + 2
+    grid = [L.lonlat(i * step, j * step) for j in range(ny) for i in range(nx)]
+    hs = ground(grid, fg_root, scenery)
+
+    def at(lon, lat):
+        ee, nn = L.en(lon, lat)
+        fi = min(max(ee / step, 0), nx - 1.001); fj = min(max(nn / step, 0), ny - 1.001)
+        i, j = int(fi), int(fj); a, b = fi - i, fj - j
+        h = lambda ii, jj: hs[jj * nx + ii]
+        return (h(i, j) * (1 - a) * (1 - b) + h(i + 1, j) * a * (1 - b) + h(i, j + 1) * (1 - a) * b
+                + h(i + 1, j + 1) * a * b)
+    return at
+
+
+def tree_material(h):
+    for low, mat, _size in TREE_BINS:
+        if h >= low:
+            return mat
+    return TREE_BINS[-1][1]
+
+
+def cmd_trees(lat, lon, km, if_needed, fg_root, scenery):
+    if not _need_lidar_reader():
+        return 4
+    ctx = lidar_open(lat, lon)
+    if not ctx:
+        return 3
+    stamp = "# trees around %.3f %.3f %.1f km depth %d %s v-%s" % (lat, lon, km, LIDAR_DEPTH, ctx["name"], ctx["version"])
+    mark = os.path.join(OUT, "Trees", TREES_MARK)
+    if if_needed and os.path.exists(TREES_CSV) and os.path.exists(mark):
+        try:
+            same = open(TREES_CSV).readline().strip() == stamp and json.load(open(mark)).get("stamp") == stamp
+        except (OSError, ValueError):
+            same = False
+        if same:
+            say("trees around %.2f %.2f already planted from the current survey (%d); nothing to do"
+                % (lat, lon, json.load(open(mark)).get("trees", 0)))
+            return 0
+    trees, failed = find_trees(ctx, lat, lon, km)
+    if trees is None:
+        return 3
+    box = km_box(lat, lon, km + 1)
+    osm = read_osm_trees(scenery, box)
+    left = 0
+    if osm:
+        L = Local(lon, lat)
+        seen = {}
+        for o in osm:
+            e, n = L.en(*o)
+            seen.setdefault((int(e // TREE_OSM_GAP_M), int(n // TREE_OSM_GAP_M)), []).append((e, n))
+        kept = []
+        for t in trees:
+            e, n = L.en(t[0], t[1]); gi, gj = int(e // TREE_OSM_GAP_M), int(n // TREE_OSM_GAP_M)
+            if any((e - a) ** 2 + (n - b) ** 2 < TREE_OSM_GAP_M ** 2
+                   for di in (-1, 0, 1) for dj in (-1, 0, 1) for a, b in seen.get((gi + di, gj + dj), ())):
+                left += 1
+                continue
+            kept.append(t)
+        trees = kept
+    os.makedirs(CACHE, exist_ok=True)
+    with open(TREES_CSV + ".part", "w") as f:
+        f.write(stamp + "\nlon,lat,height_m\n" + "".join("%.7f,%.7f,%.1f\n" % t for t in trees))
+    os.replace(TREES_CSV + ".part", TREES_CSV)
+    if not trees:
+        say("no trees found in the lidar within %.1f km" % km)
+        return 0
+    at = _ground_sampler([(t[0], t[1]) for t in trees], fg_root, scenery, TREE_GROUND_STEP_M)
+    tdir = os.path.join(OUT, "Trees")
+    if os.path.exists(mark):                            # only our own planting is cleared
+        shutil.rmtree(tdir, ignore_errors=True)
+    by_bucket = {}
+    for t in trees:
+        by_bucket.setdefault(Bucket(t[0], t[1]).index, []).append(t)
+    files = 0
+    for idx, ts in by_bucket.items():
+        b = Bucket(ts[0][0], ts[0][1])
+        ten, one = b.path
+        d = os.path.join(tdir, ten, one)
+        os.makedirs(d, exist_ok=True)
+        alon, alat = b.center
+        aelev = at(alon, alat)
+        anchor = Local(alon, alat)
+        rows = {}
+        for lo, la, h in ts:
+            e, n = anchor.en(lo, la)
+            z = at(lo, la) - aelev - horizon_drop(e, n)
+            rows.setdefault(tree_material(h), []).append("%.1f %.1f %.2f\n" % (-n, e, z))
+        stg = ["# fgfs-mga lidar trees: USGS 3DEP %s, US public domain\n" % ctx["name"]]
+        for mat, rr in sorted(rows.items()):
+            name = "%d-fgfs-mga-trees-%s.txt" % (idx, mat)
+            with open(os.path.join(d, name), "w") as f:
+                f.writelines(rr)
+            stg.append("TREE_LIST %s %s %.7f %.7f %.2f\n" % (name, mat, alon, alat, aelev))
+            files += 1
+        with open(os.path.join(d, "%d.stg" % idx), "w") as f:
+            f.writelines(stg)
+    hs = sorted(t[2] for t in trees)
+    counts = {}
+    for t in trees:
+        counts[tree_material(t[2])] = counts.get(tree_material(t[2]), 0) + 1
+    json.dump({"stamp": stamp, "trees": len(trees), "km": km, "around": [lat, lon], "left_to_osm": left,
+               "materials": counts, "source": "USGS 3DEP lidar %s (US public domain), %s" % (ctx["name"], LIDAR_BUCKET),
+               "planted": time.strftime("%Y-%m-%d %H:%M")}, open(mark, "w"), indent=1)
+    say("planted %d trees from the USGS lidar within %.1f km (%d left to OpenStreetMap's own trees%s); "
+        "heights: median %.0f m, tallest %.0f m; %d tree files in %d tiles"
+        % (len(trees), km, left, ", %d lidar tiles missing" % len(failed) if failed else "",
+           hs[len(hs) // 2], hs[-1], files, len(by_bucket)))
+    return 0
+
+
+# ---- site models: stepped low-poly blocks, one height per roof level, from the lidar's roof points
+def _rects(mask):
+    """Cover a boolean grid with rectangles (greedy, row-major): list of (i0, j0, i1, j1) exclusive."""
+    m = mask.copy()
+    out = []
+    nx, ny = m.shape
+    for i in range(nx):
+        j = 0
+        while j < ny:
+            if not m[i, j]:
+                j += 1
+                continue
+            j1 = j
+            while j1 < ny and m[i, j1]:
+                j1 += 1
+            i1 = i + 1
+            while i1 < nx and m[i1, j:j1].all():
+                i1 += 1
+            m[i:i1, j:j1] = False
+            out.append((i, j, i1, j1))
+            j = j1
+    return out
+
+
+def _site_raster(np, U, V, Z, C, N, u0, v0, cs, n):
+    """Ground, roof-height grid and building mask on an (u, v) grid of n x n cells."""
+    gi = ((U - u0) / cs).astype(np.int64); gj = ((V - v0) / cs).astype(np.int64)
+    ok = (gi >= 0) & (gi < n) & (gj >= 0) & (gj < n)
+    U, V, Z, C, N, gi, gj = U[ok], V[ok], Z[ok], C[ok], N[ok], gi[ok], gj[ok]
+    dtm = np.full((n, n), np.inf, dtype=np.float32)
+    g = C == 2
+    np.minimum.at(dtm, (gi[g], gj[g]), Z[g])
+    known = np.isfinite(dtm)
+    if not known.any():
+        return None
+    dtm = _fill_holes(np, dtm, known)
+    hgt = Z - dtm[gi, gj]
+    roof = ~np.isin(C, NOT_ROOF) & (N <= 1) & (hgt > 2.5) & (hgt < 60)
+    top = np.full((n, n), -1.0, dtype=np.float32)
+    np.maximum.at(top, (gi[roof], gj[roof]), hgt[roof])
+    has = top > 0
+    grow = has.copy()                                   # close one-cell gaps between scan lines
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            grow |= np.roll(np.roll(has, dx, 0), dy, 1)
+    mask = grow.copy()
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            mask &= np.roll(np.roll(grow, dx, 0), dy, 1)
+    filled = _fill_holes(np, np.where(has, top, 0.0).astype(np.float32), has.copy(), rounds=4)
+    return mask, filled
+
+
+def _components(np, mask, min_cells):
+    n0, n1 = mask.shape
+    comp = np.zeros(mask.shape, dtype=np.int32)
+    out, cur = [], 0
+    for i0, j0 in zip(*np.nonzero(mask)):
+        if comp[i0, j0]:
+            continue
+        cur += 1
+        stack, cells = [(int(i0), int(j0))], []
+        comp[i0, j0] = cur
+        while stack:
+            i, j = stack.pop()
+            cells.append((i, j))
+            for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                if 0 <= a < n0 and 0 <= b < n1 and mask[a, b] and not comp[a, b]:
+                    comp[a, b] = cur
+                    stack.append((a, b))
+        if len(cells) >= min_cells:
+            out.append(cells)
+    return out
+
+
+def _levels(np, hs):
+    """Roof levels: heights within 1.5 m of a level's lowest are one level (a flat or low-pitched roof);
+    each level's height is its median. Returns a function height -> level height."""
+    q = sorted(set(float(x) for x in np.round(hs * 2) / 2))
+    groups = []
+    for h in q:
+        if groups and h - groups[-1][0] <= 1.5:
+            groups[-1].append(h)
+        else:
+            groups.append([h])
+    meds = []
+    for g in groups:
+        sel = [float(x) for x in hs if g[0] - 0.01 <= round(float(x) * 2) / 2 <= g[-1] + 0.01]
+        meds.append((g[0], round(float(np.median(sel)), 1)))
+
+    def level(h):
+        best = meds[0][1]
+        for lo, med in meds:
+            if round(float(h) * 2) / 2 >= lo - 0.01:
+                best = med
+        return best
+    return level
+
+
+def site_blocks(ctx, site):
+    """Buildings of a site from the lidar, on a grid turned to the buildings' own walls so the model needs
+    few faces: list of dicts (cells (i, j) -> roof height above ground, frame, outline)."""
+    import numpy as np
+    k = 1.0 / math.cos(math.radians(site["lat"]))
+    cx, cy = merc(site["lon"], site["lat"])
+    r = site["half_m"] * k
+    box = (cx - r, cy - r, cx + r, cy + r)
+    want = lidar_cells_in(ctx, *box)
+    nodes = lidar_nodes(ctx, want)
+    failed = lidar_download(ctx, nodes, site["name"])
+    if failed is None:
+        return None
+    X, Y, Z, C, N = lidar_points(ctx, nodes, box)
+    if len(X) < 100:
+        return []
+    L = Local(site["lon"], site["lat"])
+    lon = np.degrees(X / EQURAD); lat = np.degrees(2 * np.arctan(np.exp(Y / EQURAD)) - math.pi / 2)
+    E = L.r2 * np.radians(lon - L.lon) * L.cos; Nn = L.r1 * np.radians(lat - L.lat)
+    cs, half = MODEL_CELL_M, site["half_m"]
+    n = int(2 * half / cs) + 1
+    first = _site_raster(np, E, Nn, Z, C, N, -half, -half, cs, n)
+    if first is None:
+        return []
+    comps = _components(np, first[0], int(40 / cs ** 2))
+    if not comps:
+        return []
+    big = max(comps, key=len)                           # the walls of the biggest building set the grid
+    rect = min_rect([(-half + (i + 0.5) * cs, -half + (j + 0.5) * cs) for i, j in big])
+    b = math.radians(rect[3]) if rect else 0.0
+    sb, cb = math.sin(b), math.cos(b)
+    U = E * sb + Nn * cb; V = -E * cb + Nn * sb            # u along the long walls, v across (right-handed)
+    m = int(2 * half * 1.42 / cs) + 1
+    second = _site_raster(np, U, V, Z, C, N, -half * 1.42, -half * 1.42, cs, m)
+    if second is None:
+        return []
+    mask, filled = second
+    for _ in range(2):                                  # smooth ragged edges: lone spurs go, notches fill, corners stay
+        cnt = sum(np.roll(np.roll(mask.astype(np.int8), dx, 0), dy, 1) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+        mask = (mask & (cnt >= 4)) | (~mask & (cnt >= 6))
+    frame = (-half * 1.42, -half * 1.42, cs, sb, cb)
+    out = []
+    for cells in _components(np, mask, int(40 / cs ** 2)):
+        hs = np.array([filled[c] for c in cells])
+        level = _levels(np, hs)
+        lv = {c: level(filled[c]) for c in cells}
+        for _ in range(2):                              # one-cell specks of another level take their neighbours'
+            new = {}
+            for (i, j), h in lv.items():
+                around = [lv[(i + a, j + b)] for a in (-1, 0, 1) for b in (-1, 0, 1) if (i + a, j + b) in lv]
+                best = max(set(around), key=around.count)
+                new[(i, j)] = best if around.count(best) > around.count(h) else h
+            lv = new
+        blk = {"cells": lv, "frame": frame}
+        pts = [_site_en(frame, i + 0.5, j + 0.5) for i, j in cells]
+        lonlat = [L.lonlat(e, nn) for e, nn in pts]
+        blk["centre"] = (sum(p[0] for p in lonlat) / len(lonlat), sum(p[1] for p in lonlat) / len(lonlat))
+        blk["hull"] = hull(lonlat)
+        blk["area_m2"] = len(cells) * cs * cs
+        out.append(blk)
+    return out
+
+
+def _site_en(frame, i, j):
+    """East, north (m from the site centre) of grid point (i, j) of a turned site grid."""
+    u0, v0, cs, sb, cb = frame
+    u, v = u0 + i * cs, v0 + j * cs
+    return u * sb - v * cb, u * cb + v * sb
+
+
+def write_site_model(path, site, blocks, anchor, ground_at, aelev):
+    """An AC3D file of stepped blocks, x south, y east, z up as osm2city writes them. Two plain colours:
+    no free photos of these buildings could be used for their look."""
+    import numpy as np
+    verts, faces = [], []          # faces: (material, [vertex indices]) counter-clockwise from outside
+
+    def v(e, n, z):
+        verts.append((-n, e, z))
+        return len(verts) - 1
+    quads = 0
+    for b in blocks:
+        def en(i, j, fr=b["frame"]):
+            return _site_en(fr, i, j)
+        base = ground_at(*b["centre"]) - aelev
+        foot = base - 1.5                                      # walls reach a little below FlightGear's ground
+        cells = b["cells"]
+        ii = [c[0] for c in cells]; jj = [c[1] for c in cells]
+        i0, j0 = min(ii), min(jj)
+        H = np.zeros((max(ii) - i0 + 3, max(jj) - j0 + 3), dtype=np.float32)
+        for (i, j), h in cells.items():
+            H[i - i0 + 1, j - j0 + 1] = h
+        # roofs: one rectangle cover per level
+        for h in sorted(set(cells.values())):
+            for a0, b0, a1, b1 in _rects(H == h):
+                p = [en(a0 + i0 - 1, b0 + j0 - 1), en(a1 + i0 - 1, b0 + j0 - 1),
+                     en(a1 + i0 - 1, b1 + j0 - 1), en(a0 + i0 - 1, b1 + j0 - 1)]
+                faces.append((0, [v(e, n, base + h) for e, n in p]))
+                quads += 1
+        # walls: where a cell meets a lower one (or open ground), merged along each grid line
+        def wall_runs(axis):
+            nonlocal quads
+            A = H if axis == 0 else H.T
+            for a in range(A.shape[0] - 1):
+                run = None
+                for b_ in range(A.shape[1] + 1):
+                    hi_lo = None
+                    if b_ < A.shape[1]:
+                        p, q = float(A[a, b_]), float(A[a + 1, b_])
+                        if p != q:
+                            hi_lo = (max(p, q), min(p, q), p > q)
+                    if run and (hi_lo is None or hi_lo != run[0]):
+                        (top, low, pfirst), s0 = run
+                        g0, g1 = (a + 1, s0), (a + 1, b_)
+                        if axis == 1:
+                            g0, g1 = (s0, a + 1), (b_, a + 1)
+                        e0, n0 = en(g0[0] + i0 - 1, g0[1] + j0 - 1); e1, n1 = en(g1[0] + i0 - 1, g1[1] + j0 - 1)
+                        zlo = base + low if low > 0 else foot
+                        ring = [(e0, n0, zlo), (e1, n1, zlo), (e1, n1, base + top), (e0, n0, base + top)]
+                        if (axis == 0) != pfirst:
+                            ring.reverse()
+                        faces.append((1, [v(*q) for q in ring]))
+                        quads += 1
+                        run = None
+                    if hi_lo and not run:
+                        run = (hi_lo, b_)
+        wall_runs(0)
+        wall_runs(1)
+    with open(path + ".part", "w") as f:
+        f.write("AC3Db\n")
+        f.write('MATERIAL "roof" rgb 0.62 0.63 0.64  amb 0.6 0.6 0.6  emis 0 0 0  spec 0.1 0.1 0.1  shi 8  trans 0\n')
+        f.write('MATERIAL "wall" rgb 0.78 0.74 0.66  amb 0.6 0.6 0.6  emis 0 0 0  spec 0 0 0  shi 0  trans 0\n')
+        f.write("OBJECT world\nkids 1\nOBJECT poly\nname \"%s\"\nnumvert %d\n" % (site["id"], len(verts)))
+        f.writelines("%.2f %.2f %.2f\n" % p for p in verts)
+        f.write("numsurf %d\n" % len(faces))
+        for mat, idx in faces:
+            f.write("SURF 0x30\nmat %d\nrefs %d\n" % (mat, len(idx)))
+            f.writelines("%d 0 0\n" % i for i in idx)
+        f.write("kids 0\n")
+    os.replace(path + ".part", path)
+    return quads
+
+
+def _put_stg_lines(stg, lines):
+    """Our lines between markers in an STG; anything else in the file is kept."""
+    old = open(stg).read().splitlines(True) if os.path.exists(stg) else []
+    keep, inside = [], False
+    for l in old:
+        if l.strip() == STG_BEGIN:
+            inside = True
+        elif l.strip() == STG_END:
+            inside = False
+        elif not inside:
+            keep.append(l)
+    body = keep + ([STG_BEGIN + "\n"] + lines + [STG_END + "\n"] if lines else [])
+    if body:
+        os.makedirs(os.path.dirname(stg), exist_ok=True)
+        with open(stg, "w") as f:
+            f.writelines(body)
+    elif os.path.exists(stg):
+        os.remove(stg)
+
+
+def model_hulls():
+    """Outlines (lon, lat lists) of the buildings our site models draw, so the footprint fill skips them."""
+    p = os.path.join(OUT, "Objects", MODELS_MARK)
+    try:
+        return [h for s in json.load(open(p)).get("sites", []) for h in s.get("hulls", [])]
+    except (OSError, ValueError):
+        return []
+
+
+def cmd_models(lat, lon, km, if_needed, fg_root, scenery):
+    near = [s for s in SITES if math.hypot(*Local(lon, lat).en(s["lon"], s["lat"])) <= km * 1000]
+    mark = os.path.join(OUT, "Objects", MODELS_MARK)
+    old = {}
+    try:
+        old = json.load(open(mark))
+    except (OSError, ValueError):
+        pass
+    if not near:
+        say("no site models within %.0f km" % km)
+        return 0
+    if not _need_lidar_reader():
+        return 4
+    ctx = lidar_open(near[0]["lat"], near[0]["lon"])
+    if not ctx:
+        return 3
+    stamp = "models depth %d %s v-%s code %s" % (LIDAR_DEPTH, ctx["name"], ctx["version"], MODEL_CODE)
+    done = {s["id"] for s in old.get("sites", []) if old.get("stamp") == stamp}
+    if if_needed and all(s["id"] in done for s in near):
+        say("site models already built (%s); nothing to do" % ", ".join(s["name"] for s in near))
+        return 0
+    sites = [s for s in old.get("sites", []) if old.get("stamp") == stamp and s["id"] not in {x["id"] for x in near}]
+    for site in near:
+        blocks = site_blocks(ctx, site)
+        if blocks is None:
+            continue
+        if not blocks:
+            say("%s: no roofs in the lidar" % site["name"])
+            continue
+        b = Bucket(site["lon"], site["lat"])
+        ten, one = b.path
+        d = os.path.join(OUT, "Objects", ten, one)
+        os.makedirs(d, exist_ok=True)
+        ground_at = _ground_sampler([bb["centre"] for bb in blocks] + [(site["lon"], site["lat"])], fg_root, scenery, 20.0)
+        aelev = ground_at(site["lon"], site["lat"])
+        anchor = Local(site["lon"], site["lat"])
+        ac = "fgfs-mga-%s.ac" % site["id"]
+        quads = write_site_model(os.path.join(d, ac), site, blocks, anchor, ground_at, aelev)
+        _put_stg_lines(os.path.join(d, "%d.stg" % b.index),
+                       ["OBJECT_STATIC %s %.7f %.7f %.2f 0\n" % (ac, site["lon"], site["lat"], aelev)])
+        tall = max(max(bb["cells"].values()) for bb in blocks)
+        area = sum(bb["area_m2"] for bb in blocks)
+        sites.append({"id": site["id"], "name": site["name"], "source": site["source"], "buildings": len(blocks),
+                      "roof_m2": area, "tallest_m": tall, "faces": quads, "file": os.path.join(ten, one, ac),
+                      "hulls": [bb["hull"] for bb in blocks]})
+        say("%s: %d buildings from the lidar, %.0f m2 of roof, tallest %.0f m, %d faces"
+            % (site["name"], len(blocks), area, tall, quads))
+    json.dump({"stamp": stamp, "sites": sites, "source": "USGS 3DEP lidar %s (US public domain)" % ctx["name"],
+               "built": time.strftime("%Y-%m-%d %H:%M")}, open(mark, "w"), indent=1)
+    return 0
+
+
+MODEL_CODE = "1"                                  # bump when the model maker changes, so models are made again
+
+
 def main(argv):
     if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__)
@@ -1267,6 +1992,29 @@ def main(argv):
             print("LAT -90..90, LON -180..180, KM 0.5..30")
             return 2
         return cmd_lidar(lat, lon, km, "--if-needed" in argv)
+    if argv[1] in ("trees", "models"):
+        args = argv[2:]
+        opts = {"--fg-root": os.environ.get("FG_ROOT", os.path.join(FG_HOME, "fgdata_2024_1")),
+                "--fg-scenery": os.environ.get("FG_SCENERY", TERRASYNC)}
+        pos, i = [], 0
+        while i < len(args):
+            if args[i] in opts and i + 1 < len(args):
+                opts[args[i]] = args[i + 1]; i += 2
+            else:
+                pos.append(args[i]); i += 1
+        if_needed = "--if-needed" in pos
+        pos = [a for a in pos if a != "--if-needed"]
+        try:
+            lat, lon = float(pos[0]), float(pos[1])
+            km = float(pos[2]) if len(pos) > 2 else (TREES_KM if argv[1] == "trees" else BUILD_KM)
+        except (IndexError, ValueError):
+            print("usage: fgfs-mga-buildings %s LAT LON [KM] [--if-needed] [--fg-root DIR] [--fg-scenery DIRS]" % argv[1])
+            return 2
+        if not (-90 < lat < 90 and -180 <= lon <= 180 and 0.2 <= km <= 30):
+            print("LAT -90..90, LON -180..180, KM 0.2..30")
+            return 2
+        f = cmd_trees if argv[1] == "trees" else cmd_models
+        return f(lat, lon, km, if_needed, opts["--fg-root"], opts["--fg-scenery"])
     if argv[1] == "status":
         p = os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json")
         print(open(p).read() if os.path.exists(p) else "nothing built yet")
@@ -1308,7 +2056,8 @@ def main(argv):
             old = json.load(open(stamp))
             same = old.get("around") == [round(lat, 2), round(lon, 2), ring, km]
             inputs = (_footprint_files(opts["--footprints"], km_box(lat, lon, km)) + ([opts["--dof"]] if os.path.exists(opts["--dof"]) else [])
-                      + ([LIDAR_CSV] if os.path.exists(LIDAR_CSV) else []) + heights)
+                      + ([LIDAR_CSV] if os.path.exists(LIDAR_CSV) else []) + heights
+                      + [p for p in [os.path.join(OUT, "Objects", MODELS_MARK)] if os.path.exists(p)])
             newer = all(os.path.getmtime(stamp) > os.path.getmtime(p) for p in inputs)
             if same and newer:
                 say("buildings around %.2f %.2f already built (%d); nothing to do" % (lat, lon, old.get("buildings", 0)))
@@ -1332,8 +2081,9 @@ def main(argv):
     os.makedirs(os.path.join(OUT, "Buildings"), exist_ok=True)
     with open(os.path.join(OUT, "Buildings", "fgfs-mga-buildings.json"), "w") as f:
         json.dump(made, f, indent=1)
-    say("added %d buildings in %s; left out %d that OpenStreetMap already has (%d OSM buildings seen), %d too small"
-        % (made["buildings"], ", ".join(made["tiles"]) or "no tile", made["skipped_osm"], made["osm_seen"], made["skipped_small"]))
+    say("added %d buildings in %s; left out %d that OpenStreetMap already has (%d OSM buildings seen), %d too small%s"
+        % (made["buildings"], ", ".join(made["tiles"]) or "no tile", made["skipped_osm"], made["osm_seen"], made["skipped_small"],
+           ", %d drawn by a site model" % made["skipped_model"] if made.get("skipped_model") else ""))
     say("heights: " + ", ".join("%s %d" % kv for kv in sorted(made["height_sources"].items())))
     tall = sorted(made.get("tall", []), reverse=True)
     say("ours over 15 m: %d%s" % (len(tall), "; tallest " + "; ".join("%.0f m at %.4f %.4f (%s)" % (t[0], t[2], t[1], t[3]) for t in tall[:3]) if tall else ""))

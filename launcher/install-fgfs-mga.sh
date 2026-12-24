@@ -229,7 +229,11 @@ else
 #       --buildings         after --osm-download, add real buildings OpenStreetMap doesn't have yet: Microsoft's
 #                           Global ML Building Footprints (CDLA Permissive 2.0) within BUILDINGS_KM (15),
 #                           heights from USGS lidar (within LIDAR_KM, 6), the FAA obstacle file or Microsoft's
-#                           estimate, on FlightGear's own ground; every source checked live each launch
+#                           estimate, on FlightGear's own ground; every source checked live each launch.
+#                           Also plants the real trees and models the MGA campus from the lidar (below)
+#       --real-trees[=KM]   plant the trees the USGS lidar shows, one per measured crown, within KM of the start
+#                           (default by preset: fast 1.5, balanced/training 3, high 6; up to 15 on a fast
+#                           machine). On with --buildings; --no-real-trees leaves them out
 #       --no-fences         don't fetch or draw the real fences (OpenStreetMap) mga-wildlife uses
 #       --osm-download      first fetch the OSM 3D scenery for the tiles around the airport (OSM_RING tiles
 #                           each way; 1 = the 9 tiles around KEZM: Eastman, Cochran, Macon, Dublin, McRae)
@@ -246,7 +250,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.11.2"
+VERSION="1.12.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -292,6 +296,9 @@ OSM_LAYERS="auto"                   # FlightGear's OSM 3D scenery (osm2city) lay
 OSM_RING=1                          # --osm-download: tiles each way around the airport (1 = 3x3 tiles)
 BUILDINGS_KM=15                     # --buildings: add the buildings OpenStreetMap lacks this far around the start
 LIDAR_KM=6                          # --buildings: measure heights from USGS lidar this far around the start
+TREES_KM_FAST=1.5                   # --real-trees: how far around the start to plant the lidar's trees, by preset;
+TREES_KM_BALANCED=3                 # the board draws balanced at about 4 to 8 fps over Eastman (Dec 23), so it
+TREES_KM_HIGH=6                     # gets 3 km; high takes the whole lidar area, --real-trees=KM goes further
 FENCES=1                            # mga-wildlife: real fences from OpenStreetMap (checked live each launch) within
 FENCES_KM=5                         #   FENCES_KM of the start, drawn where mapped and kept by deer and coyotes; 0 = off
 PHOTOSCENERY=1                      # turn on the photoscenery overlay when Scenery-Addons/Orthophotos exists
@@ -1223,7 +1230,7 @@ if [[ "$MODE" == raw ]]; then
   done
 fi
 
-AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; RAMP=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""; DETAIL=1; OSM_RUN="$OSM_LAYERS"; OSM_DL=0; BLD_FILL=0
+AIRCRAFT=""; PRESET=""; AIRPORT="$DEFAULT_AIRPORT"; RUNWAY=""; RAMP=""; FULLSCREEN=0; WINDOW=""; FPS=0; AA=""; SHADOWS=""; TREES=""; DETAIL=1; OSM_RUN="$OSM_LAYERS"; OSM_DL=0; BLD_FILL=0; REAL_TREES=""
 INPUT="$INPUT_MODE"
 TELEMETRY=0; WEATHER_IN=0; FFB_RUN="$FFB"; CARRIER_START=""; PLACE_GIVEN=0; AIRPORT_GIVEN=0
 
@@ -1279,6 +1286,12 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-osm)      OSM_RUN=off ;;
     --osm-download) OSM_DL=1 ;;
     --buildings)   BLD_FILL=1 ;;
+    --real-trees)  REAL_TREES=on ;;
+    --real-trees=*) REAL_TREES="${1#*=}"
+                   if ! [[ "$REAL_TREES" =~ ^[0-9]+(\.[0-9]+)?$ ]] || ! awk -v k="$REAL_TREES" 'BEGIN{exit !(k >= 0.2 && k <= 15)}'; then
+                     die "--real-trees=KM: KM is 0.2 to 15"
+                   fi ;;
+    --no-real-trees) REAL_TREES=0 ;;
     --no-fences)   FENCES=0 ;;
     --aa)          need "$@"; AA="$2"; [[ "$AA" =~ ^(0|2|4|8)$ ]] || die "--aa takes 0, 2, 4 or 8"; shift ;;
     --shadows)     SHADOWS=1 ;;
@@ -1433,7 +1446,23 @@ elif [[ -n "$AA" ]]; then ARGS+=(--prop:/sim/rendering/multi-sample-buffers=true
 [[ "$TREES" == 0 ]] && ARGS+=(--disable-random-vegetation)
 # OpenStreetMap 3D scenery (osm2city world build, fetched by TerraSync). FlightGear 2024.1 ships with these
 # scenery-path-suffix layers off (defaults.xml), so they were never drawn. Index = defaults.xml's n.
-osm_layers "$OSM_RUN" "$PRESET"; ARGS+=("${OSM_ARGS[@]}")
+osm_layers "$OSM_RUN" "$PRESET"
+# Real trees from the lidar: how far, by preset (or --real-trees=KM). They sit in FlightGear's Trees layer.
+[[ -z "$REAL_TREES" ]] && { (( BLD_FILL )) && REAL_TREES=on || REAL_TREES=0; }
+TREES_KM=""
+if [[ "$REAL_TREES" != 0 ]]; then
+  case "$(preset_alias "$PRESET")" in
+    fast) TREES_KM="$TREES_KM_FAST" ;;
+    high) TREES_KM="$TREES_KM_HIGH" ;;
+    *) TREES_KM="$TREES_KM_BALANCED" ;;
+  esac
+  [[ "$REAL_TREES" != on ]] && TREES_KM="$REAL_TREES"
+  for i in "${!OSM_ARGS[@]}"; do   # the Trees layer has to be drawn for them, even with --osm leaving it out
+    [[ "${OSM_ARGS[$i]}" == "--prop:bool:/sim/rendering/scenery-path-suffix[5]/enabled=false" ]] \
+      && OSM_ARGS[i]="--prop:bool:/sim/rendering/scenery-path-suffix[5]/enabled=true"
+  done
+fi
+ARGS+=("${OSM_ARGS[@]}")
 if (( OSM_BUILDINGS )); then   # one --disable-random-buildings only: fgfs ignores a second one of the same option
   # Random objects are made-up buildings too: on Urban land FlightGear drops apartment blocks and glass
   # offices (fgdata Materials/base/urban-buildings.xml), 8 storeys among Eastman's real houses (board, Dec 23).
@@ -1659,7 +1688,7 @@ osm_download() {
   say "fgfs-mga: downloading scenery and OSM 3D models around $lat $lon ($(( (2*OSM_RING+1)**2 )) tiles; checks each one and downloads only what changed)"
   python3 "$tool" "$lat" "$lon" "$OSM_RING" || warn "--osm-download: some tiles didn't download (see ~/.local/share/fgfs-mga/terrasync.log); TerraSync will keep trying in flight"
 }
-(( OSM_DL || BLD_FILL )) && osm_download
+(( OSM_DL || BLD_FILL )) || [[ -n "$TREES_KM" ]] && osm_download
 # --buildings: real footprints where OpenStreetMap has none (needs the terrain and OSM tiles from above)
 buildings_fill() {
   local tool="$SHARE/tools/fgfs-mga-buildings" fe
@@ -1667,16 +1696,35 @@ buildings_fill() {
   [[ -f "$tool" ]] || { warn "--buildings: fgfs-mga-buildings isn't installed (run install.sh)"; return 0; }
   [[ -n "${OSM_LAT:-}" ]] || { warn "--buildings: no position; skipped"; return 0; }
   fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
-  if (( DRY )); then say "would then add buildings: python3 $tool build $OSM_LAT $OSM_LON $OSM_RING --km $BUILDINGS_KM --if-needed (lidar heights within $LIDAR_KM km)"; return 0; fi
+  if (( DRY )); then
+    say "would then add buildings: python3 $tool build $OSM_LAT $OSM_LON $OSM_RING --km $BUILDINGS_KM --if-needed (lidar heights within $LIDAR_KM km)"
+    say "would model the MGA campus from the lidar: python3 $tool models $OSM_LAT $OSM_LON $BUILDINGS_KM --if-needed"
+    return 0
+  fi
   python3 "$tool" fetch "$OSM_LAT" "$OSM_LON" "$OSM_RING" --km "$BUILDINGS_KM" \
     || { warn "--buildings: the building download didn't work (see above); flying with the OpenStreetMap buildings only"; return 0; }
   # measured heights from USGS lidar near the start (reader from install.sh: fgfs-mga-buildings install-lidar)
   python3 "$tool" lidar "$OSM_LAT" "$OSM_LON" "$LIDAR_KM" --if-needed \
     || warn "--buildings: no lidar heights this time (see above); using the FAA and Microsoft heights"
+  # places drawn as their own model from the lidar (the MGA campus at KEZM); before the build, so it skips them
+  python3 "$tool" models "$OSM_LAT" "$OSM_LON" "$BUILDINGS_KM" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
+    || warn "--buildings: the MGA campus model wasn't made this time (see above)"
   python3 "$tool" build "$OSM_LAT" "$OSM_LON" "$OSM_RING" --km "$BUILDINGS_KM" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
     || warn "--buildings: build failed (see above); flying without the extra buildings"
 }
 (( BLD_FILL )) && buildings_fill
+# --real-trees: one tree per crown the USGS lidar measured, at its measured height
+trees_plant() {
+  local tool="$SHARE/tools/fgfs-mga-buildings" fe
+  [[ -x "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/fgfs-mga-buildings"
+  [[ -f "$tool" ]] || { warn "--real-trees: fgfs-mga-buildings isn't installed (run install.sh)"; return 0; }
+  [[ -n "${OSM_LAT:-}" ]] || { warn "--real-trees: no position; skipped"; return 0; }
+  fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
+  if (( DRY )); then say "would plant the lidar's trees: python3 $tool trees $OSM_LAT $OSM_LON $TREES_KM --if-needed"; return 0; fi
+  python3 "$tool" trees "$OSM_LAT" "$OSM_LON" "$TREES_KM" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
+    || warn "--real-trees: no lidar trees this time (see above)"
+}
+[[ -n "$TREES_KM" ]] && trees_plant
 
 # mga-wildlife fences: OpenStreetMap barrier=fence/wall around the start, live each launch (the saved copy when
 # offline, and it says so), drawn only where mapped; the add-on keeps deer and coyotes out where they really are.

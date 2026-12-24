@@ -160,6 +160,57 @@ def main():
     vers = [d for d in os.listdir(os.path.join(tmp, "cache", "lidar", "TEST_Survey_2019")) if d.startswith("v-")]
     check(p.returncode == 0 and "lidar heights for 1 of 3" in p.stdout and len(vers) == 1,
           "live: a newer version of the survey is measured again and the old tiles go (%s)" % vers)
+    # trees: one per crown the lidar measured, at its height, in FlightGear's Trees layer
+    fake = os.path.join(tmp, "fgelev")
+    open(fake, "w").write("#!/usr/bin/env python3\nimport sys\nfor l in sys.stdin:\n    print(l.split()[0] + ': 25.000 solid')\n")
+    os.chmod(fake, 0o755)
+    ts = os.path.join(tmp, "TerraSync")
+    benv = dict(env, FGELEV=fake, FGFS_MGA_SCENERY=os.path.join(tmp, "out"), FGFS_MGA_TERRASYNC=ts)
+    p = subprocess.run([sys.executable, "-I", TOOL, "trees", str(lat0), str(lon0), "0.3"], env=benv, capture_output=True, text=True)
+    tcsv = os.path.join(tmp, "cache", "lidar-trees.csv")
+    trees = [tuple(float(v) for v in l.split(",")) for l in open(tcsv).read().splitlines()[2:]] if os.path.exists(tcsv) else []
+    def near(c, r_m):
+        tx, ty = unmerc(*c)
+        return [t for t in trees if math.hypot((t[0] - tx) * 111320 * math.cos(math.radians(lat0)), (t[1] - ty) * 110570) <= r_m]
+    big = near(tree_c, 3)
+    check(p.returncode == 0 and len(big) == 1 and abs(big[0][2] - 15) < 0.6,
+          "trees: the 15 m tree east of the house is found once, at its height (%s; %s)" % (big, p.stdout.strip()[-200:]))
+    pines = near(shaded_c, 9)
+    check(len(pines) >= 1 and all(abs(t[2] - 12) < 0.6 for t in pines), "trees: the pines over the shaded house, 12 m (%s)" % pines)
+    check(not near(house_c, 4) and not near(field_c, 8), "trees: none on the flat roof (not vegetation) or the empty field")
+    stg = [os.path.join(dp, f) for dp, _d, fs in os.walk(os.path.join(tmp, "out", "Trees")) for f in fs if f.endswith(".stg")]
+    body = open(stg[0]).read() if stg else ""
+    check(len(stg) == 1 and "TREE_LIST" in body and "DeciduousNeedleCover" in body and "Town" in body,
+          "trees: written as FlightGear TREE_LISTs, the material by measured height (15 m, 12 m) (%s)" % body[:200])
+    p = subprocess.run([sys.executable, "-I", TOOL, "trees", str(lat0), str(lon0), "0.3", "--if-needed"], env=benv, capture_output=True, text=True)
+    check(p.returncode == 0 and "already planted" in p.stdout, "trees --if-needed: same survey and area: not planted again")
+    # a tree OpenStreetMap already has (osm2city's Trees layer) is left to it, so none stands twice
+    from_osm = os.path.join(ts, "Trees", "w090n30", "w084n32"); os.makedirs(from_osm)
+    tx, ty = unmerc(*tree_c)
+    open(os.path.join(from_osm, "1580683.stg"), "w").write("TREE_LIST osm-trees.txt DeciduousForest %.7f %.7f 25\n" % (tx, ty))
+    open(os.path.join(from_osm, "osm-trees.txt"), "w").write("1.0 0.5 0\n")
+    p = subprocess.run([sys.executable, "-I", TOOL, "trees", str(lat0), str(lon0), "0.3"], env=benv, capture_output=True, text=True)
+    check(p.returncode == 0 and "1 left to OpenStreetMap's own trees" in p.stdout, "trees: one OpenStreetMap already has is left to it (%s)" % p.stdout.strip()[-200:])
+    # site models: the house as its own low-poly model, from its lidar roof
+    sites = os.path.join(tmp, "sites.json")
+    json.dump([{"id": "test-site", "name": "Test site", "lat": unmerc(*house_c)[1], "lon": unmerc(*house_c)[0], "half_m": 40,
+                "source": "test"}], open(sites, "w"))
+    menv = dict(benv, FGFS_MGA_SITES=sites)
+    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2"], env=menv, capture_output=True, text=True)
+    acs = [os.path.join(dp, f) for dp, _d, fs in os.walk(os.path.join(tmp, "out", "Objects")) for f in fs if f.endswith(".ac")]
+    check(p.returncode == 0 and "Test site: 1 buildings" in p.stdout and "tallest 7 m" in p.stdout and len(acs) == 1,
+          "models: the house is one building, 7 m, from the lidar; the pines over the other house are no roof (%s)" % p.stdout.strip()[-200:])
+    faces = int(p.stdout.split(" faces")[0].rsplit(" ", 1)[-1]) if " faces" in p.stdout else -1
+    check(0 < faces <= 6, "models: a box is a roof and four walls, low poly (%d faces)" % faces)
+    stgm = [os.path.join(dp, f) for dp, _d, fs in os.walk(os.path.join(tmp, "out", "Objects")) for f in fs if f.endswith(".stg")]
+    check(len(stgm) == 1 and "OBJECT_STATIC fgfs-mga-test-site.ac" in open(stgm[0]).read(), "models: placed by an OBJECT_STATIC line")
+    open(stgm[0], "a").write("OBJECT_SHARED Models/other.xml -83.1 32.2 30 0\n")
+    subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2"], env=menv, capture_output=True, text=True)
+    sb = open(stgm[0]).read()
+    check(sb.count("OBJECT_STATIC fgfs-mga-test-site.ac") == 1 and "Models/other.xml" in sb, "models: made again, other lines in the STG are kept")
+    p = subprocess.run([sys.executable, "-I", TOOL, "build", str(lat0), str(lon0), "0"], env=menv, capture_output=True, text=True)
+    check(p.returncode == 0 and "1 drawn by a site model" in p.stdout, "build: the footprint the site model draws is left out (%s)" % p.stdout.strip()[-200:])
+    shutil.rmtree(os.path.join(tmp, "out", "Objects"), ignore_errors=True)
     httpd.shutdown(); httpd.server_close()
     p = subprocess.run([sys.executable, "-I", TOOL, "lidar", str(lat0), str(lon0), "1", "--if-needed"], env=env, capture_output=True, text=True)
     check(p.returncode == 0 and "using the saved copy" in p.stdout and "nothing to do" in p.stdout,
