@@ -2,6 +2,12 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (ambient Level slider to +30 dB and kept between flights; mga-ambient 0.3.4)
+- **Why:** the user still sets the Level slider to +10 to hear the ambient layers, with good hearing ("i can hear an entire convo 30-40 ft away").
+- **Change:** `gui/dialogs/mga-ambient.xml`: Level slider -20 to +30 dB (was +10); its note says 0 is the real level next to the engine and the speakers set how loud that is. `addon-main.nas`: `trim-db` and `enabled` are marked userarchive, so FlightGear keeps them in its autosave file between flights. README says so. The levels at 0 are unchanged.
+- **Tests:** `tests/test_nasal.sh` pass; bench `amb-w6` 26 of 26 ok, and the bench's autosave file then held the probe's `trim-db` (it is saved).
+- **Rollback:** revert this commit (back to 18d54c5).
+
 ## 2026-12-24 (the Warrior's steady hiss on the ground: stock wind and avionics fan tidied; check ambient-sound rev 5)
 - **Why:** the user heard a constant white noise; it stayed with the ambient sound off ("It stays") and went with all sound off ("that turns off all sounds like it should"), so it came from the aircraft's own sound file.
 - **Found:** FlightGear's own PA28 `Sounds/sound.xml` (FGAddon trunk, fetched Dec 24; the Warriors fly it unchanged): `wind` has `<min>0.01</min>`, so airflow noise plays at 0 kt, outside the plane too; `avfan` (avionics cooling fan) plays at up to 0.1 (about 20 dB under the engine loop, some 72 dBA) with no cockpit-only condition.
