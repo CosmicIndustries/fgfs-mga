@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: the leftover ambient-sound branch is left to the user to delete
+- The user said "delete the branch". GitHub access from the cloud session refuses branch deletes, and a refused step is not worked around, so the user deletes it on GitHub. Nothing on `main` uses it.
+
 
 
 

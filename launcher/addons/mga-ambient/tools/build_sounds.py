@@ -53,7 +53,7 @@ def meta(page, prop):
 
 def _get(url):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:
         return r.geturl(), r.read()
 
 
@@ -85,6 +85,7 @@ def fetch(sources, dl, get=_get, pause=1.0):
             mp3 = os.path.join(dl, "%d.mp3" % sid)
             if sid in old and old[sid].get("status") == "ok" and os.path.exists(mp3):
                 index.append(old[sid]); continue
+            print("  %-14s %7d  downloading..." % (layer, sid))
             try:
                 url, body = get("https://freesound.org/s/%d/" % sid)
                 rec = describe(sid, url, body.decode("utf-8", "replace"))
@@ -106,8 +107,8 @@ def fetch(sources, dl, get=_get, pause=1.0):
 
 # ------------------------------------------------------------------ audio
 def decode(path):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-t", "300", "-i", path, "-ac", "1", "-ar", str(RATE),
-                          "-af", "highpass=f=30", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-t", "300", "-i", path, "-ac", "1", "-ar", str(RATE),
+                          "-af", "highpass=f=30", "-f", "f32le", "-"], stdin=subprocess.DEVNULL, capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype="<f4").astype(np.float64)
 
 
@@ -245,6 +246,8 @@ def sources_hash(path):
 
 
 def main(argv):
+    # Show each line as it happens, also when the Board window reads this through a pipe.
+    sys.stdout.reconfigure(line_buffering=True)
     if len(argv) == 4 and argv[1] == "uptodate":
         try:
             with open(os.path.join(argv[3], ".built-from")) as f:
@@ -257,11 +260,14 @@ def main(argv):
     with open(argv[2]) as f:
         sources = json.load(f)
     if argv[1] in ("fetch", "all"):
+        n = sum(len(spec["ids"]) for spec in sources["layers"].values())
+        print("  downloading up to %d recordings from Freesound (a few minutes; each prints when it lands)" % n)
         idx = fetch(sources, argv[3])
         print("%d of %d recordings kept" % (sum(r["status"] == "ok" for r in idx), len(idx)))
     if argv[1] in ("cut", "all"):
         if len(argv) < 5:
             sys.exit(__doc__)
+        print("  cutting the clips (a minute or two)")
         made = cut(sources, argv[3], argv[4])
         with open(os.path.join(argv[4], ".built-from"), "w") as f:
             f.write(sources_hash(argv[2]) + "\n")

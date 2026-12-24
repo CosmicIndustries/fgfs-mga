@@ -311,7 +311,7 @@ def install(repo, dry):
             raise Stop("not downloaded (FGFS_MGA_NO_AMBIENT_DOWNLOAD is set); the add-on plays nothing until it is")
         if dry:
             return "[dry-run] would download the recordings into %s and cut them into %s" % (dl, out)
-        sh(sys.executable, "-I", tool, "all", src, dl, out)
+        sh(sys.executable, "-I", "-u", tool, "all", src, dl, out)
         return "recordings made; who recorded each one: %s" % os.path.join(out, "CREDITS.md")
 
     step("2. launcher, tools and add-ons (install.sh)", lambda: sh("bash", "install.sh", *(["--dry-run"] if dry else [])))
