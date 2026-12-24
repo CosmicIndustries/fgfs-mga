@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the Bigfoot swaps on a clock change (mga-career 0.2.3) | `f29c4e1` | `main` that picked the model only at the start of a hunt; undo with `git revert <commit>` |
 | Before creepy Bigfoot on Halloween only (mga-career 0.2.2) | `233fa1f` | `main` with creepy on any 3 AM or rare night; undo with `git revert <commit>`, or set `creepy-halloween-only=0` |
 | Before the creepy Bigfoot Easter egg (mga-career 0.2.1) | `b1ebac5` | `main` with the friendly Bigfoot only; undo with `git revert <commit>`, or set `creepy-at-3am=0` and `creepy-night-chance=0` |
 | Before wildlife 1.2.1 (nearest bird, test flock, 550 m) | `0453d93` | `main` before the second commit on branch `wildlife-r3`; undo with `git revert <commit>` |
