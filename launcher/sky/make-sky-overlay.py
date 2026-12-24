@@ -245,7 +245,7 @@ texts.update(NEW)
 texts.update(satellite_files())
 texts.update(globe_files())
 for extra in ("space-weather.py", "mga-aurora.nas", "satellites.py", "mga-satellites.nas", "mga-globe.nas",
-              "winds-aloft.py", "mga-winds.nas"):   # live aurora, run by fgfs-mga (LIVE_SKY)
+              "winds-aloft.py", "mga-winds.nas", "live-metar.py"):   # live aurora, run by fgfs-mga (LIVE_SKY)
     src = pathlib.Path(__file__).resolve().parent / extra
     if src.exists():
         texts[extra] = src.read_text()

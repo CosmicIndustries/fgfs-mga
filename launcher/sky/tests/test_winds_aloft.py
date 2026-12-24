@@ -103,7 +103,26 @@ class Output(unittest.TestCase):
             self.assertIn("34000/270/103/-51", s["MCN"])
             self.assertIn("mga-winds/file=", printed)
             self.assertIn("station-count=8", printed)
-            self.assertEqual(self.fetches, 6)                       # 2 regions x 3 forecasts tried
+            self.assertEqual(self.fetches, 12)                      # 2 regions x 3 forecasts x 2 API paths tried
+
+    def test_site_path_when_data_path_fails(self):
+        class Resp:
+            def __init__(self, b): self.b = b
+            def read(self, n): return self.b
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        seen = []
+        def net(req, timeout=0):
+            seen.append(req.full_url)
+            if "/api/data/" in req.full_url:
+                raise OSError("404")
+            return Resp(SAMPLE.encode())
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            rc, printed = self.run_main(d, d / "out.txt", "all", net)
+            self.assertIn("station-count=", printed)
+            self.assertTrue(any("/api/site/windtemp" in u for u in seen))
+            self.assertTrue((d / "windtemp-all-06.txt").is_file())
 
     def test_nothing(self):
         with tempfile.TemporaryDirectory() as d:
@@ -125,7 +144,7 @@ class Output(unittest.TestCase):
                 def read(self, n): return b"<html>busy</html>"
             rc, printed = self.run_main(d, d / "out.txt", "all", lambda *a, **k: R())
             self.assertEqual(p.read_text(), SAMPLE)
-            self.assertEqual(self.fetches, 3)                       # 06, 12 and 24 h tried
+            self.assertEqual(self.fetches, 6)                       # 06, 12 and 24 h, each on both API paths
             self.assertIn("station-count=4", printed)
 
     def test_bad_region_names_never_reach_a_path_or_url(self):

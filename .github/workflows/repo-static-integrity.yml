@@ -176,6 +176,8 @@ jobs:
         run: python launcher/sky/tests/test_satellites.py
       - name: Test NOAA winds aloft fetcher (bulletin decoding, times, cache, output)
         run: python launcher/sky/tests/test_winds_aloft.py
+      - name: Live METAR source picker (offline)
+        run: python launcher/sky/tests/test_live_metar.py
       - name: Test photo-snow cache precision and atomic output
         run: python launcher/tools/tests/test-photo-snow-cache.py
       - name: Test carrier scenario XML safety
