@@ -5,6 +5,7 @@
 
 ## 2026-12-24: the creepy Bigfoot is an Easter egg at night, never the default
 - The user's pick ("Both"): always in the 3 AM hour of sim local time, plus about 1 in 10 hunts after dark. Daytime hunts stay friendly so the default the user asked for ("makee me want to hug him") holds. Sim time, not the computer's clock, so a pilot can set the sim to 3 AM to test the legend.
+- Later the same night the user added "also only on haloween": he only comes on Halloween night (sim local Oct 31, and Nov 1 until 6 AM, since the night runs past midnight). The joke start tip stays all year.
 - The "removed creepy Bigfoot" line is only an in-sim tip. The real CHANGELOG stays an honest record.
 
 ## 2026-12-24: Bigfoot is built in Blender from a script, shaped on published jaw data

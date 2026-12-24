@@ -149,6 +149,18 @@ eq("not creepy 3 am when off", creepyTonight(3, 0.5, 0.99, 0, 0.1), 0);
 eq("creepy rare night", creepyTonight(22, 1.9, 0.05, 1, 0.1), 1);
 eq("not creepy most nights", creepyTonight(22, 1.9, 0.5, 1, 0.1), 0);
 eq("never creepy by day", creepyTonight(14, 0.6, 0.0, 1, 0.1), 0);
+eq("not creepy 3 am off Halloween", creepyTonight(3, 0.5, 0.99, 1, 0.1, 0), 0);
+eq("not creepy rare night off Halloween", creepyTonight(22, 1.9, 0.0, 1, 0.1, 0), 0);
+eq("halloween oct 31", isHalloween(10, 31, 20), 1);
+eq("halloween nov 1 3 am", isHalloween(11, 1, 3), 1);
+eq("not halloween nov 1 noon", isHalloween(11, 1, 12), 0);
+eq("not halloween oct 30", isHalloween(10, 30, 23), 0);
+var ld1 = localDate(2026, 11, 1, 3 * 3600, -5 * 3600);
+eq("local date back over a month", ld1[0] * 100 + ld1[1], 1031);
+var ld2 = localDate(2026, 12, 31, 23 * 3600, 2 * 3600);
+eq("local date forward over a year", ld2[0] * 100 + ld2[1], 101);
+var ld3 = localDate(2028, 3, 1, 3600, -2 * 3600);
+eq("local date leap year", ld3[0] * 100 + ld3[1], 229);
 
 # JSON
 eq("json", json({b: jb(1), a: [1, 2.5, "x\"y"], n: nil}), '{"a":[1,2.5,"x\"y"],"b":true,"n":null}');

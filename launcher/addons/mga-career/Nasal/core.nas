@@ -146,10 +146,32 @@ var hourOf = func(t) {
 # Whether tonight's Bigfoot is the creepy one (the user's pick, "Both"): always in the 3 AM hour
 # (sim local time), and otherwise about one hunt in ten after dark. sunRad: /sim/time/sun-angle-rad
 # (pi/2 is the horizon; 1.66 is the sun about 5 deg down). Daytime hunts are never creepy.
-var creepyTonight = func(hour, sunRad, r, at3, nightChance) {
+var creepyTonight = func(hour, sunRad, r, at3, nightChance, halloween = 1) {
+    if (!halloween) return 0;
     if (at3 and hour == 3) return 1;
     if (sunRad != nil and sunRad > 1.66 and r < nightChance) return 1;
     return 0;
+};
+
+# Sim local month and day from FlightGear's UTC date (/sim/time/utc/*), seconds into the UTC day,
+# and /sim/time/local-offset (seconds): [month, day, local seconds into the day].
+var DAYS_IN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+var localDate = func(y, m, d, utcDaySec, offset) {
+    var t = utcDaySec + offset;
+    var dim = func(mm) { mm == 2 and math.mod(y, 4) == 0 and (math.mod(y, 100) != 0 or math.mod(y, 400) == 0) ? 29 : DAYS_IN[mm - 1] };
+    if (t < 0) {
+        t += 86400; d -= 1;
+        if (d < 1) { m -= 1; if (m < 1) m = 12; d = dim(m); }
+    } elsif (t >= 86400) {
+        t -= 86400; d += 1;
+        if (d > dim(m)) { d = 1; m += 1; if (m > 12) m = 1; }
+    }
+    return [m, d, t];
+};
+
+# Halloween night in sim local time: all of Oct 31, and Nov 1 until 6 AM (the night runs past midnight).
+var isHalloween = func(m, d, hour) {
+    return (m == 10 and d == 31) or (m == 11 and d == 1 and hour >= 0 and hour < 6);
 };
 
 # A distance as a spotter would say it: feet inside half a mile, else tenths of a nautical mile.

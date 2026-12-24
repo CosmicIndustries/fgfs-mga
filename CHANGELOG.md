@@ -2,6 +2,12 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (creepy Bigfoot on Halloween only, mga-career 0.2.2)
+- **Why:** right after the Easter egg went out, the user added "also only on haloween".
+- **Change:** `Nasal/core.nas`: `localDate()` (sim local month and day from `/sim/time/utc/*` and `/sim/time/local-offset`, across month, year and leap-day edges), `isHalloween()` (Oct 31, and Nov 1 until 6 AM), `creepyTonight()` takes a Halloween flag. `Nasal/bigfoot.nas` passes it. `addon-config.xml`: `creepy-halloween-only` (true). The "Patch notes: removed creepy Bigfoot." start tip is unchanged (all year).
+- **Tests:** `career-core-test.nas` 98 checks; full `career-bench-test.sh all` passes; bench nights: Dec 24 midnight with the night chance forced loaded the friendly `bigfoot.ac`; Oct 31 10 PM (`--start-date-lat=2026:10:31:22:00:00`) loaded `bigfoot-creepy.ac`.
+- **Rollback:** revert this commit (back to 233fa1f: creepy on any 3 AM or rare night), or set `--prop:/sim/mga-career/bigfoot/creepy-halloween-only=0` for the same.
+
 ## 2026-12-24 (creepy Bigfoot Easter egg, mga-career 0.2.1)
 - **Why:** the user asked for a Herobrine-style joke: an in-game "removed creepy Bigfoot" note, and "every so often at a certain time creepy bigfeets is loaded in". Asked when, the user picked "Both": the 3 AM hour plus a rare night chance.
 - **Change:** `Nasal/core.nas`: `startTip()` (four ordinary tips; about 1 in 12 starts gets the joke line "Patch notes: removed creepy Bigfoot."), `hourOf()`, `creepyTonight()`. `Nasal/career.nas`: a tip 9 s after the career starts or resumes, its timer held in `tipTimer`. `Nasal/bigfoot.nas`: with model `realistic`, each hunt picks the creepy model in the 3 AM hour of sim local time (`/sim/time/local-time-string`) or with chance `creepy-night-chance` when the sun is 5 deg or more below the horizon (`/sim/time/sun-angle-rad` > 1.66); never by day; the chosen model file is logged. `addon-config.xml`: `creepy-at-3am` (true), `creepy-night-chance` (0.1). The joke line is an in-sim tip; this entry is the real record.
