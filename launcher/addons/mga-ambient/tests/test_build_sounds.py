@@ -183,6 +183,10 @@ class EndToEnd(unittest.TestCase):
             n = len(calls)
             b.fetch(src, dl, get=get, pause=0)                           # second run: kept files not fetched again
             self.assertFalse(any(u.endswith(".mp3") for u in calls[n:]))
+            os.remove(os.path.join(dl, "index.json"))                 # a stopped run left the files, not the index
+            n = len(calls)
+            b.fetch(src, dl, get=get, pause=0)
+            self.assertFalse(any(u.endswith(".mp3") for u in calls[n:]))  # pages read again, audio kept
             made = b.cut(src, dl, out, decoder=lambda p: noise(60))
             self.assertEqual(sorted(made), ["birds-song", "rain"])
             self.assertEqual(made["rain"], ["rain-1.wav", "rain-2.wav"])

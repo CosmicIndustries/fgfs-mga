@@ -97,10 +97,11 @@ def fetch(sources, dl, get=_get, pause=1.0, first_only=False):
                     url, body = get("https://freesound.org/s/%d/" % sid)
                     rec = describe(sid, url, body.decode("utf-8", "replace"))
                     if rec["status"] == "ok":
-                        _, audio = get(rec["preview"])
-                        with open(mp3 + ".part", "wb") as f:
-                            f.write(audio)
-                        os.replace(mp3 + ".part", mp3)
+                        if not (os.path.exists(mp3) and os.path.getsize(mp3) > 0):   # else kept from a stopped run
+                            _, audio = get(rec["preview"])
+                            with open(mp3 + ".part", "wb") as f:
+                                f.write(audio)
+                            os.replace(mp3 + ".part", mp3)
                         fetch.new += 1
                 except Exception as e:  # keep going; the index says what failed
                     rec = {"id": sid, "status": "failed: %s" % e}
