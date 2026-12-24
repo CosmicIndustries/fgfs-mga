@@ -9,7 +9,10 @@
 #      the view zoomed to 30 deg (expects blurry), and zoomed to 12 deg (expects clear, which ends
 #      the hunt and pays);
 #   3. makes the bench's airport the home field, buys the hangar (the test copies a rates file where
-#      it costs $1,000) and checks its model is in the scene.
+#      it costs $1,000) and checks its model is in the scene;
+#   4. the In-game Revenue Service: with the test date at May 1, 2026, a $60,000 job, an estimated tax
+#      payment, then on Feb 1, 2027 the 2026 return (federal balance, penalty, Georgia) and a second
+#      filing refused. The test date is set at the start so the whole run lands in 2026.
 # Every check is a "career-driver: PASS/FAIL ..." line in the log; career-bench-test.sh reads them.
 
 var main = func(addon) {
@@ -41,6 +44,7 @@ var main = func(addon) {
         C = globals["mgaCareer"];
         var t = getprop("/sim/time/elapsed-sec") or 0;
         if (t0 == nil) t0 = t;
+        if (step == 0 and t0 == t) setprop("/sim/mga-career/test-date", "2026-03-01");
         if (step == 0 and t - t0 > 8) {
             check("career is on", C.enabled());
             check("start balance from the test rates file", C.balance() == 50000, C.money(C.balance()));
@@ -113,6 +117,32 @@ var main = func(addon) {
         } elsif (step == 3 and t - N.getValue("buy-t") > 3) {
             check("hangar bought", C.owned("hangar"));
             check("hangar model in the scene", modelWith("hangar.ac") != nil);
+            # the In-game Revenue Service
+            setprop("/sim/mga-career/test-date", "2026-05-01");
+            C.post("mission", 6000000, "bench: a $60,000 job for the tax check");
+            var s = C.standing();
+            check("tax: estimate due after a $60,000 job", s.owed > 1000 and C.dateText(s.due_day) == "Jun 15, 2026",
+                  sprintf("%.2f by %s", s.owed, C.dateText(s.due_day)));
+            check("tax: hangar depreciation counted", s.dep > 0, sprintf("%.2f", s.dep));
+            var paid = s.owed;
+            C.payEstimate();
+            check("tax: estimate paid", getprop("/sim/mga-career/last/kind") == "tax-estimate" and
+                  getprop("/sim/mga-career/last/amount-cents") == -int(paid * 100 + 0.5));
+            setprop("/sim/mga-career/test-date", "2027-02-01");
+            var before = C.balance();
+            C.fileReturn();
+            var g = C.stateN.getNode("tax/y2026");
+            var T = C.taxRules(2026);
+            var pp = C.periodProfit(2026); var prof = 0; foreach (var v; pp) prof += v;
+            var r = C.taxReturn(T, prof, C.depreciationFor(2026, T));
+            check("tax: 2026 return filed", g.getValue("filed") == 1 and math.abs(g.getValue("federal-tax") - r.federal) < 0.01,
+                  sprintf("federal %.2f, Georgia %.2f", g.getValue("federal-tax") or -1, g.getValue("georgia-tax") or -1));
+            check("tax: return cost federal balance + penalty + Georgia", before - C.balance() > r.georgia * 100,
+                  C.money(before - C.balance()));
+            var serial = getprop("/sim/mga-career/last/serial");
+            C.fileReturn();
+            check("tax: second filing refused", getprop("/sim/mga-career/last/serial") == serial);
+            setprop("/sim/mga-career/test-date", "");
             step = 4;
             say("done");
         }

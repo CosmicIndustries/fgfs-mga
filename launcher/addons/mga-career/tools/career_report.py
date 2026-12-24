@@ -12,7 +12,8 @@ import os
 import sys
 
 SCHEMA = "mga-career-ledger/1"
-KINDS = ("start", "lesson", "mission", "rental", "purchase")
+KINDS = ("start", "lesson", "mission", "rental", "purchase",
+         "tax-estimate", "tax-federal", "tax-penalty", "tax-state")
 REQUIRED = {"schema": str, "utc": str, "kind": str, "amount_cents": int, "balance_cents": int, "memo": str}
 
 
@@ -43,7 +44,7 @@ def problems(lines):
                 out.append(f"line {n}: balance {b} is not {bal} + {a}")
             bal = b
         k = d.get("kind")
-        if k in ("rental", "purchase") and isinstance(a, int) and a > 0:
+        if k in ("rental", "purchase", "tax-estimate", "tax-penalty", "tax-state") and isinstance(a, int) and a > 0:
             out.append(f"line {n}: a {k} should be negative")
         if k in ("lesson", "mission") and isinstance(a, int) and a < 0:
             out.append(f"line {n}: a {k} should be positive")

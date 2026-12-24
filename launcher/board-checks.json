@@ -491,6 +491,26 @@
         "Start the engine: the background is mostly lost under it, as in a real cockpit",
         "Tell me if anything clicks, gaps, loops in an obvious way or sounds wrong for the weather and time"
       ]
+    },
+    {
+      "id": "career-irs",
+      "rev": 1,
+      "title": "Career taxes: the In-game Revenue Service (no flying, test career)",
+      "args": [
+        "warrior",
+        "--career-test"
+      ],
+      "look": [
+        "The sim starts at KEZM with the test career on (your own career is not touched)",
+        "Career > In-game Revenue Service: where I stand: a tip with 2026 so far (profit, federal tax split into self-employment and income tax, Georgia) and either an estimated tax amount with its due date or \"No estimated tax due now\"",
+        "Career > Pay estimated tax: either \"No estimated tax due right now\" with the next due date, or a payment and the new balance",
+        "Career > Career window (Ctrl-Q): any tax payment shows in the last transactions"
+      ],
+      "from": "career",
+      "covers": [
+        "launcher/addons/mga-career/Nasal/irs.nas",
+        "launcher/addons/mga-career/data/tax-rules.xml"
+      ]
     }
   ],
   "confirmed": [

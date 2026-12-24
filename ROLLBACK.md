@@ -7,6 +7,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before ambient loops that never repeat and the spectrogram pass (mga-ambient 0.2.0) | `408e408` | `main` with two or three clips per layer in a random order; undo with `git revert <commit>`, then Board Update cuts the old way |
 | Before the red nose (mga-seasons 1.1.0) | `0bf898c` | `main` with no red nose; undo with `git revert <commit>`, or Seasons > Red nose on / off |
 | Before the ambient step shows progress | `4db1ca4` | `main` whose step 5b printed nothing until it finished; undo with `git revert <commit>` |
+| Before the In-game Revenue Service (mga-career 0.4.0) | `cb9ef87` | `main` with no taxes in career mode; undo with `git revert <commit>` |
 | Before your photos on the house wall (mga-career 0.3.1) | `b67f9ff` | `main` whose house was a closed box; undo with `git revert <commit>` |
 | Before ambient sound (mga-ambient 0.1.0, fgfs-mga 1.11.0) | `5be5739` | `main` without the ambient sound add-on; undo with `git revert <commit>`, then on the board `bash install.sh --undo` and remove `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-ambient/Sounds` and `~/.cache/fgfs-mga/ambient-recordings` |
 | Before career photos in the logbook and the test career (mga-career 0.3.0, fgfs-mga 1.10.7) | `fa322e1` | `main` with no photo album and no `--career-test`; undo with `git revert <commit>` |

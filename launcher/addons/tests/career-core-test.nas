@@ -162,6 +162,51 @@ eq("local date forward over a year", ld2[0] * 100 + ld2[1], 101);
 var ld3 = localDate(2028, 3, 1, 3600, -2 * 3600);
 eq("local date leap year", ld3[0] * 100 + ld3[1], 229);
 
+# In-game Revenue Service math (2026 rules, single)
+var T26 = {standard_deduction: 16100, brackets: [[0, 0.10], [12400, 0.12], [50400, 0.22], [105700, 0.24],
+           [201775, 0.32], [256225, 0.35], [640600, 0.37]], se_factor: 0.9235, ss_rate: 0.124,
+           ss_wage_base: 184500, medicare_rate: 0.029, se_minimum: 400, qbi_rate: 0.20,
+           estimate_minimum: 1000, underpayment_rate: 0.07, ga_rate: 0.0499, ga_standard_deduction: 15000,
+           avgas_farm_credit: 0.193, jet_farm_credit: 0.243, building_years: 39};
+var near = func(name, got, want, tol = 0.6) { eq(name, got, want, tol); };
+near("income tax 50,000", incomeTax(50000, T26.brackets), 1240 + (50000 - 12400) * 0.12);
+near("income tax 0", incomeTax(0, T26.brackets), 0);
+# $60,000 profit by hand: SE base 55,410; SE 15.3% = 8,477.73; AGI 55,761.14; before QBI 39,661.14;
+# QBI min(20% of 51,761.14, 20% of 39,661.14) = 7,932.23; taxable 31,728.91; tax 1,240 + 12% of 19,328.91
+var r60 = taxReturn(T26, 60000);
+near("SE tax 60k", r60.se, 8477.73);
+near("AGI 60k", r60.agi, 55761.14);
+near("QBI 60k", r60.qbi, 7932.23);
+near("income tax 60k", r60.income_tax, 1240 + 0.12 * (31728.91 - 12400));
+near("Georgia 60k", r60.georgia, (55761.14 - 15000) * 0.0499);
+near("no SE tax under $400", taxReturn(T26, 400).se, 0);
+var rw = taxReturn(T26, 250000);
+near("SE wage base cap", rw.se, 0.124 * 184500 + 0.029 * 250000 * 0.9235);
+near("farm fuel credit", taxReturn(T26, 0, 0, 1000, 500).fuel_credit, 193 + 121.5);
+near("depreciation lowers profit", taxReturn(T26, 10000, 2000).net, 8000);
+eq("day number epoch", dayNumber(1970, 1, 1), 0);
+eq("day number 2026-12-24", dayNumber(2026, 12, 24), 20811);
+eq("day of stamp", dayOf("2026-04-15T10:00:00Z"), dayNumber(2026, 4, 15));
+eq("periods", periodOf(3) * 1000 + periodOf(5) * 100 + periodOf(8) * 10 + periodOf(12), 123);
+var due = installmentDays(2026);
+eq("Jan 15 next year", due[3], dayNumber(2027, 1, 15));
+var none = requiredInstallments(T26, [500, 900, 1200, 1500], taxReturn(T26, 1500).federal);
+eq("no estimates under $1,000 owed", none[0] + none[1] + none[2] + none[3], 0);
+var yt = taxReturn(T26, 60000).federal;
+var req = requiredInstallments(T26, [15000, 25000, 40000, 60000], yt);
+near("installments add to 90% of the tax", req[0] + req[1] + req[2] + req[3], 0.9 * yt, 1.0);
+var reqp = requiredInstallments(T26, [15000, 25000, 40000, 60000], yt, 2000);
+near("prior-year safe harbour caps them", reqp[0] + reqp[1] + reqp[2] + reqp[3], 2000, 1.0);
+near("no penalty when paid on time", estimatePenalty([1000, 1000, 1000, 1000], due,
+     [[due[0], 1000], [due[1], 1000], [due[2], 1000], [due[3], 1000]], dayNumber(2027, 4, 15), 0.07), 0);
+near("penalty for one late quarter", estimatePenalty([1000, 0, 0, 0], due, [[due[0] + 73, 1000]],
+     dayNumber(2027, 4, 15), 0.07), 1000 * 0.07 * 73 / 365);
+near("penalty to filing when never paid", estimatePenalty([1000, 0, 0, 0], due, [],
+     dayNumber(2027, 4, 15), 0.07), 1000 * 0.07 * (dayNumber(2027, 4, 15) - due[0]) / 365);
+near("hangar first year (bought in July)", buildingDepreciation(39000, 39, 2026, 7, 2026), 1000 * 5.5 / 12);
+near("hangar second year", buildingDepreciation(39000, 39, 2026, 7, 2027), 1000);
+eq("no depreciation before", buildingDepreciation(39000, 39, 2026, 7, 2025), 0);
+
 # JSON
 eq("json", json({b: jb(1), a: [1, 2.5, "x\"y"], n: nil}), '{"a":[1,2.5,"x\"y"],"b":true,"n":null}');
 

@@ -134,6 +134,131 @@ var startTip = func(r) {
     return START_TIPS[i < size(START_TIPS) ? i : size(START_TIPS) - 1];
 };
 
+# ------------------------------------------------------------------ In-game Revenue Service math
+var minv = func(a, b) { a < b ? a : b };
+var maxv = func(a, b) { a > b ? a : b };
+# A game, not tax advice. T is one year's rules from data/tax-rules.xml as a hash (see taxRules in
+# irs.nas). Dollars in, dollars out.
+var incomeTax = func(taxable, brackets) {
+    var tax = 0;
+    forindex (var i; brackets) {
+        var lo = brackets[i][0];
+        var hi = i + 1 < size(brackets) ? brackets[i + 1][0] : 1e15;
+        if (taxable <= lo) break;
+        tax += (minv(taxable, hi) - lo) * brackets[i][1];
+    }
+    return tax;
+};
+
+# One year's return for a self-employed pilot (Schedule C profit already less expenses).
+# depreciation: this year's deduction; farmAvgas, farmJet: gallons used flying for farms.
+var taxReturn = func(T, profit, depreciation = 0, farmAvgas = 0, farmJet = 0) {
+    var net = profit - depreciation;
+    var seBase = maxv(0, net) * T.se_factor;
+    var se = seBase < T.se_minimum ? 0
+           : T.ss_rate * minv(seBase, T.ss_wage_base) + T.medicare_rate * seBase;
+    var agi = net - se / 2;
+    var preQbi = maxv(0, agi - T.standard_deduction);
+    var qbi = minv(T.qbi_rate * maxv(0, net - se / 2), T.qbi_rate * preQbi);
+    var taxable = preQbi - qbi;
+    var income = incomeTax(taxable, T.brackets);
+    var credit = farmAvgas * T.avgas_farm_credit + farmJet * T.jet_farm_credit;
+    var gaTaxable = maxv(0, agi - T.ga_standard_deduction);
+    return {net: net, se: se, agi: agi, qbi: qbi, taxable: taxable, income_tax: income,
+            fuel_credit: credit, federal: income + se - credit,
+            ga_taxable: gaTaxable, georgia: gaTaxable * T.ga_rate};
+};
+
+# Days since 1970-01-01 for a calendar date (Howard Hinnant's days_from_civil).
+var dayNumber = func(y, m, d) {
+    y -= m <= 2;
+    var era = math.floor(y / 400);
+    var yoe = y - era * 400;
+    var mp = math.mod(m + 9, 12);
+    var doy = math.floor((153 * mp + 2) / 5) + d - 1;
+    var doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy;
+    return era * 146097 + doe - 719468;
+};
+# digits to a number, or nil; by hand because career.nas's own num() hides the built-in here
+var intOf = func(t) {
+    if (t == nil or size(t) == 0) return nil;
+    var v = 0;
+    for (var i = 0; i < size(t); i += 1) {
+        var c = t[i] - 48;
+        if (c < 0 or c > 9) return nil;
+        v = v * 10 + c;
+    }
+    return v;
+};
+var dayOf = func(stamp) {     # "2026-12-24..." -> day number, or nil
+    if (stamp == nil or size(stamp) < 10) return nil;
+    var y = intOf(substr(stamp, 0, 4)); var m = intOf(substr(stamp, 5, 2)); var d = intOf(substr(stamp, 8, 2));
+    return (y == nil or m == nil or d == nil) ? nil : dayNumber(y, m, d);
+};
+
+# The four estimated-tax installments of tax year y: due dates (Apr 15, Jun 15, Sep 15, Jan 15)
+# and the period each covers for the annualized method (through Mar 31, May 31, Aug 31, Dec 31).
+var installmentDays = func(y) {
+    return [dayNumber(y, 4, 15), dayNumber(y, 6, 15), dayNumber(y, 9, 15), dayNumber(y + 1, 1, 15)];
+};
+var periodOf = func(m) { m <= 3 ? 0 : (m <= 5 ? 1 : (m <= 8 ? 2 : 3)) };
+var AI_FACTOR = [4, 2.4, 1.5, 1];
+var AI_PCT = [0.225, 0.45, 0.675, 0.90];
+
+# Required installments (dollars, not cumulative) for a year, the smaller of the annualized
+# installment (Form 2210 Schedule AI, from profit through each period) and the regular one
+# (25% of the required annual payment: the smaller of 90% of this year's tax and 100% of last
+# year's). priorTax nil: no prior-year return in career mode, so only the 90% rule.
+# ytd: cumulative profit through the end of each period, 4 numbers. Owing under the minimum: none.
+var requiredInstallments = func(T, ytd, yearTax, priorTax = nil) {
+    var annual = 0.9 * yearTax;
+    if (priorTax != nil) annual = minv(annual, priorTax);
+    if (yearTax < T.estimate_minimum) return [0, 0, 0, 0];
+    var out = []; var cumReq = 0;
+    for (var k = 0; k < 4; k += 1) {
+        var ai = maxv(0, taxReturn(T, ytd[k] * AI_FACTOR[k]).federal * AI_PCT[k]);
+        var regular = annual * (k + 1) / 4;
+        var cum = minv(ai, regular);
+        var inst = maxv(0, cum - cumReq);
+        append(out, inst);
+        cumReq += inst;
+    }
+    return out;
+};
+
+# Underpayment penalty: each installment's unpaid part, from its due day until it is paid or the
+# filing day (Apr 15 next year), at rate a year. payments: [[day, dollars], ...] in date order,
+# applied to the earliest unpaid installment.
+var estimatePenalty = func(required, due, payments, fileDay, rate) {
+    var owed = [];
+    foreach (var r; required) append(owed, r);
+    var pen = 0;
+    var pay = [];
+    foreach (var p; payments) append(pay, [p[0], p[1]]);
+    for (var k = 0; k < 4; k += 1) {
+        var left = owed[k];
+        foreach (var p; pay) {
+            if (left <= 0) break;
+            if (p[1] <= 0) continue;
+            var use = minv(left, p[1]);
+            if (p[0] > due[k]) pen += use * rate * (minv(p[0], fileDay) - due[k]) / 365;
+            p[1] -= use; left -= use;
+        }
+        if (left > 0 and fileDay > due[k]) pen += left * rate * (fileDay - due[k]) / 365;
+    }
+    return pen;
+};
+
+# Straight-line building depreciation (39 years, mid-month): the deduction in tax year y for a
+# building bought in month m of year y0 for basis dollars.
+var buildingDepreciation = func(basis, years, y0, m, y) {
+    if (y < y0) return 0;
+    var perYear = basis / years;
+    if (y == y0) return perYear * (12 - m + 0.5) / 12;
+    var done = perYear * (12 - m + 0.5) / 12 + perYear * (y - y0 - 1);
+    return maxv(0, minv(perYear, basis - done));
+};
+
 # The hour (0-23) from FlightGear's /sim/time/local-time-string ("HH:MM:SS"), or -1.
 var hourOf = func(t) {
     # digits by hand: career.nas has its own num(), which shadows the built-in in this namespace

@@ -147,6 +147,9 @@ var post = func(kind, c, memo, extra = nil) {
         io.close(fh);
     }, [], nil, nil, err);
     if (size(err)) logprint(LOG_ALERT, "mga-career: could not write the ledger: ", err[0]);
+    var e2 = [];
+    call(func record(kind, c, extra), [], nil, nil, e2);       # the In-game Revenue Service's books (irs.nas)
+    if (size(e2)) logprint(LOG_ALERT, "mga-career: tax books: ", e2[0]);
     saveState();
     recent = [line] ~ (size(recent) > 7 ? subvec(recent, 0, 7) : recent);
     careerN.setValue("last/kind", kind);
@@ -157,10 +160,12 @@ var post = func(kind, c, memo, extra = nil) {
 };
 
 # a tip a little after the career starts or resumes (rarely, the creepy-Bigfoot patch note)
-var tipTimer = nil;      # held here so the timer is not collected before it fires
+var tipTimer = nil;
+var irsTimer = nil;      # held here so the timer is not collected before it fires
 var startTipLater = func {
     var ti = careerN.getValue("tip-r");      # tests set it to pick the tip
     tipTimer = later(9, func tell(startTip(ti != nil ? ti : rand()), 7));
+    irsTimer = later(20, func { var e = []; call(remind, [], nil, nil, e); if (size(e)) logprint(LOG_ALERT, "mga-career: tax reminder: ", e[0]); });
 };
 
 var startCareer = func {

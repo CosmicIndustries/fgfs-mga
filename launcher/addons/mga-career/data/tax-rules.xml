@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- In-game Revenue Service: the tax rules career mode uses. A game, not tax advice, and not the
+     real IRS. Every figure is copied from the source named beside it (checked 2026-12-24); a year
+     with no entry uses the newest year here and says so. Amounts in dollars. GPL-2.0-or-later. -->
+<PropertyList>
+  <year n="0">
+    <id type="int">2026</id>
+    <!-- IRS IR-2025-103 (Rev. Proc. 2025-32), tax year 2026, single -->
+    <standard-deduction type="double">16100</standard-deduction>
+    <bracket><over type="double">0</over><rate type="double">0.10</rate></bracket>
+    <bracket><over type="double">12400</over><rate type="double">0.12</rate></bracket>
+    <bracket><over type="double">50400</over><rate type="double">0.22</rate></bracket>
+    <bracket><over type="double">105700</over><rate type="double">0.24</rate></bracket>
+    <bracket><over type="double">201775</over><rate type="double">0.32</rate></bracket>
+    <bracket><over type="double">256225</over><rate type="double">0.35</rate></bracket>
+    <bracket><over type="double">640600</over><rate type="double">0.37</rate></bracket>
+    <!-- Self-employment tax (Schedule SE): 92.35% of net profit; 12.4% social security up to the
+         wage base (SSA, 2026: $184,500), 2.9% Medicare on all; half of it is deducted from income.
+         No SE tax under $400 of net earnings. -->
+    <se-factor type="double">0.9235</se-factor>
+    <ss-rate type="double">0.124</ss-rate>
+    <ss-wage-base type="double">184500</ss-wage-base>
+    <medicare-rate type="double">0.029</medicare-rate>
+    <se-minimum type="double">400</se-minimum>
+    <!-- Qualified business income deduction (section 199A, made permanent in 2025): 20% of the
+         business's income less the deductible half of SE tax, at most 20% of taxable income before
+         it. The wage and property limits that start at high incomes are not modelled. -->
+    <qbi-rate type="double">0.20</qbi-rate>
+    <!-- Estimated tax (Pub. 505): installments due Apr 15, Jun 15, Sep 15 and Jan 15 of the next
+         year; required when you'd owe $1,000 or more. Annualized installments (Form 2210
+         Schedule AI): income through Mar 31, May 31, Aug 31, Dec 31, times 4, 2.4, 1.5, 1, and
+         22.5%, 45%, 67.5%, 90% of the tax on it. Underpayment rate 7% a year (IRS, every quarter
+         of 2026; 8% from Jan 1, 2027). -->
+    <estimate-minimum type="double">1000</estimate-minimum>
+    <underpayment-rate type="double">0.07</underpayment-rate>
+    <!-- Georgia (Department of Revenue, 2026 income tax changes): flat 4.99%, standard deduction
+         $15,000 single. Georgia starts from federal adjusted gross income. -->
+    <ga-rate type="double">0.0499</ga-rate>
+    <ga-standard-deduction type="double">15000</ga-standard-deduction>
+    <!-- Fuel tax credit (Form 4136, Dec 2025 revision): aviation gasoline, other nontaxable use
+         (farming, which aerial application on a farm counts as) $0.193 a gallon; kerosene used in
+         aviation, nontaxable use taxed at $0.244, $0.243 a gallon. -->
+    <avgas-farm-credit type="double">0.193</avgas-farm-credit>
+    <jet-farm-credit type="double">0.243</jet-farm-credit>
+    <!-- Depreciation: a hangar is nonresidential real property, 39-year straight line, mid-month
+         (Pub. 946). The house is personal, so it isn't deducted. -->
+    <building-years type="double">39</building-years>
+  </year>
+</PropertyList>

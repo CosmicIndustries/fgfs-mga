@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: career taxes use the real rules under a fictional name
+- The user asked for "the ingame revenue service". It runs the real 2026 federal and Georgia rules for a sole proprietor so the career carries real paperwork, but it is named the In-game Revenue Service and says it is a game, not tax advice. Figures live in `data/tax-rules.xml` with their sources, so a new year is a new block, not a code change. Dates follow the computer's clock like the ledger, not the sim clock, so a time-of-day change in the sim can't skip a due date.
+
 ## 2026-12-24: ambient loops are varied below hearing, and close intruders are cut by a spectrogram
 - Variety comes from the real recordings, never from made-up sound: more clips from every kept recording, a shuffled order, a 0.75 dB level change per clip and, for steady sounds only, 0 to 1.8 % speed (about a third of a semitone at most; under what a listener notices in rain, wind or insects). Birds keep their real pitch, since their songs are species-specific and two-voiced.
 - The spectrogram pass removes close, loud intruders (a voice, a dog, a car) that the level pass misses; faint distant ones stay. Each animal layer's own range is left out of the check, because its calls are short harmonic bursts by nature. Distant dogs and airfield voices are real and will be their own occasional sounds carried on the sim's wind, not left to chance inside a rain loop.

@@ -101,6 +101,31 @@ back wall, facing the open front door. The house now has a room: floor, ceiling,
 doorway. The gallery is written next to the pictures (`photos/gallery-N.ac`) and placed with the
 house, and it is rebuilt after each new photo.
 
+## The In-game Revenue Service (taxes)
+
+A game, not tax advice, and not the real IRS. Your career is run as a self-employed pilot's
+business, with the real 2026 rules (figures and sources in `data/tax-rules.xml`):
+- Lesson and mission pay is income; aircraft rental is a cost; a hangar you buy is depreciated
+  over 39 years, straight line from mid-month (the house is personal, so it isn't).
+- From the profit: self-employment tax (15.3% of 92.35%, Social Security only up to the $184,500
+  wage base, none under $400), federal income tax (the $16,100 standard deduction, the 20%
+  qualified business income deduction, the 2026 brackets) and Georgia's 4.99% flat tax after its
+  $15,000 standard deduction.
+- Estimated tax is due Apr 15, Jun 15, Sep 15 and Jan 15 once you'd owe $1,000 or more: 25% of
+  90% of this year's tax, or of 100% of last year's once you've filed a year, or less when the
+  money came in late in the year (the annualized method, Schedule AI). A late or short payment
+  costs interest at the IRS underpayment rate (7% for 2026) until it's paid.
+- After the year ends, File last year's tax return: what's left is billed (or refunded), with any
+  underpayment penalty, and Georgia's tax.
+- Fuel used on farm flying gets the Form 4136 credit once farm jobs exist.
+
+Career menu: In-game Revenue Service: where I stand; Pay estimated tax; File last year's tax
+return. A reminder shows when you start the career and an estimate is due within 14 days, is late,
+or last year's return is ready. Dates are your computer's (as the ledger's); a test can set
+`/sim/mga-career/test-date` to `YYYY-MM-DD`. Not modelled: wages, other income, itemized
+deductions, the QBI wage limits, state estimated tax and its penalty, and the first-year rule that
+no prior-year tax means no penalty (here the first year uses the 90% rule).
+
 ## A test career
 
 `fgfs-mga --career-test` (or `--prop:/sim/mga-career/profile=NAME`) runs a separate career in
@@ -112,7 +137,8 @@ Board checks use it, so trying things never touches your own career.
 In `~/.fgfs/Export/mga-career/`:
 - `career.xml`: your career (on/off, balance, Hobbs total, home field, what you own and where).
 - `ledger.jsonl`: one line per transaction (schema `mga-career-ledger/1`): `utc`, `kind`
-  (`start`, `lesson`, `mission`, `rental`, `purchase`), `amount_cents`, `balance_cents`, `memo`,
+  (`start`, `lesson`, `mission`, `rental`, `purchase`, `tax-estimate`, `tax-federal`,
+  `tax-penalty`, `tax-state`), `amount_cents`, `balance_cents`, `memo`,
   and for rentals `hobbs_tenths` and `rate_per_hour`.
 - `missions.jsonl`: one line per finished mission (schema `mga-career-mission/1`).
 - `career-rates.xml` (optional): copy `data/career-rates.xml` here and change any number; the

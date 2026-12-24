@@ -98,6 +98,9 @@ need(k.get("mission") and k["mission"][0]["amount_cents"] >= 150000 and k["missi
 need(k.get("purchase") and k["purchase"][0]["amount_cents"] == -100000, "hangar bought for $1,000")
 need(k.get("lesson") and k["lesson"][0]["amount_cents"] > 0, "lesson pay for the pattern")
 need(k.get("rental") and k["rental"][-1]["amount_cents"] < 0 and k["rental"][-1]["hobbs_tenths"] >= 1, "rental by the Hobbs")
+need(k.get("tax-estimate") and k["tax-estimate"][0]["amount_cents"] < 0 and k["tax-estimate"][0]["tax_year"] == 2026, "estimated tax paid")
+need(k.get("tax-federal") and k["tax-federal"][0]["tax_year"] == 2026, "2026 federal return")
+need(k.get("tax-state") and k["tax-state"][0]["amount_cents"] < 0, "Georgia return")
 m = [json.loads(l) for l in open(sys.argv[2]) if l.strip()][-1]
 g = [p["grade"] for p in m["photos"]]
 print("  photos:", g, "paid", m["paid_cents"])

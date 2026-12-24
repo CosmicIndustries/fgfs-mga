@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (the In-game Revenue Service: career taxes, mga-career 0.4.0; board check career-irs)
+- **Why:** the user: "lets do it build the irs the ingame revenue service" (real rules, a clearly fictional name, tested on the test career).
+- **Change:** `launcher/addons/mga-career/data/tax-rules.xml` (new): 2026 figures with sources (IRS IR-2025-103 brackets and $16,100 standard deduction; SSA $184,500 wage base; IRS 7% underpayment rate for 2026; Georgia DOR 4.99% and $15,000; Form 4136 farm fuel credits; 39-year building life). `Nasal/core.nas`: pure tax math (`taxReturn` with SE tax, QBI, brackets, Georgia, farm fuel credit; `requiredInstallments` with the regular and annualized methods; `estimatePenalty`; `buildingDepreciation`; `dayNumber`, `installmentDays`, `intOf`). `Nasal/irs.nas` (new): reads the rules, books each ledger line into its estimated-tax period (`post()` calls `record()`), hangar basis for depreciation, Career menu items (where I stand, pay estimated tax, file last year's return), a reminder at career start. New ledger kinds `tax-estimate`, `tax-federal`, `tax-penalty`, `tax-state` (`tools/career_report.py`). State in `career.xml` under `tax/`. Board check `career-irs` rev 1.
+- **Tests:** `career-core-test.nas` 123 checks pass (a $60,000 profit hand-checked: SE tax $8,477.73, AGI $55,761.14, QBI $7,932.23; installments, penalty days, depreciation); `career-bench-test.sh all` passes, the driver now books a $60,000 job on May 1, 2026, pays the Jun 15 estimate ($5,725.83), files the 2026 return on Feb 1, 2027 (federal $12,724.06, penalty $86.82, Georgia $2,172.16) and checks a second filing is refused; a separate bench run in the test career booked two jobs and a rental and filed (ledger `--check` OK).
+- **Not modelled:** wages, other income, itemized deductions, QBI wage limits, Georgia estimates and penalty, the no-prior-year-tax exception.
+- **Rollback:** revert this commit (back to cb9ef87).
+
 ## 2026-12-24 (ambient loops that never repeat, a spectrogram pass, mga-ambient 0.2.0)
 Rollback point before this: `408e408` (`main`).
 - **Why:** the user: "we can also do impercievable modulated loops", "dont throw away what you have you ccan just create more samples and pads that way", "use a sspectrogram for a second pass", "birds song is polyphonic", "many calls are poly phonic ... like mammal calls".

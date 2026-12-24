@@ -30,6 +30,12 @@
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.moveHere, "hangar");</script></binding></item>
             <item><label>Move the house in front of me</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.moveHere, "house");</script></binding></item>
+            <item><label>In-game Revenue Service: where I stand</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.irsStatus);</script></binding></item>
+            <item><label>Pay estimated tax</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.payEstimate);</script></binding></item>
+            <item><label>File last year's tax return</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.fileReturn);</script></binding></item>
             <item><label>Make this airport my home field</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.setHome);</script></binding></item>
         </menu>
