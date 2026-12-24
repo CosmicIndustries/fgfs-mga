@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (avionics fan level from a datasheet, not a guess)
+- **Why:** the user's rule "moral and ethical tests over guesses": the avionics fan's cabin level (0.006, "roughly 45-50 dBA") was an estimate.
+- **Found:** no measured figure for the Piper avionics blower (P/N 104423-800) or for a PA-28 cabin with only the avionics fan running (searched Dec 24). The nearest real figure is the datasheet of a comparable 24 V avionics-size blower, Delta BFB0524HH: 45.0 dB(A) (delta-fan.com, also Digi-Key and Mouser).
+- **Change:** `aircraft/real-sounds/src/gen_sounds.py`: `AVFAN_DBA` 45.0 (that datasheet) on the same scale as the engine loop at 92 dBA (`ENGINE_LOOP_DBA`, mga-ambient's REF_DBA), so `AVFAN_MAX` = 10^((45-92)/20) = 0.0045 (was 0.006). The comment says it stands in for the Piper part and that a measurement in a real Warrior would replace it.
+- **Tests:** `tests/test_audio_tools.py` 12 pass.
+- **Rollback:** revert this commit (back to 16b8dbe).
+
 ## 2026-12-24 (military jets: modulated afterburner, SR-72 scramjet past Mach 6, F-22 turbulence, F-47 brake check)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `5006634` (`main`).
 - **Why:** package 10 of the Dec 17 backlog ("military jets"), started on the user's "Yes". The user's rules: fix the aircraft, not FlightGear's world, and check against published data. "turbulence on the 22, flip it" was a typo for "fix it" (user, Dec 24).

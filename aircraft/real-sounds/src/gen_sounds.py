@@ -149,10 +149,14 @@ def _engine_index(fx):
 # - wind with a floor (<min>) plays airflow noise at 0 kt, outside the plane too; real airflow noise is
 #   nothing at rest, so the floor goes and the volume still follows airspeed;
 # - the avionics cooling fan (FlightGear's PA28 "avfan") plays at up to 0.1, about 20 dB under the engine
-#   loop at full power (some 72 dBA), and outside the plane as loud as inside. A small panel fan is heard in
-#   the cabin at roughly 45-50 dBA (an estimate, no published figure found), so it is scaled to a max of
-#   AVFAN_MAX (about 44 dB under the engine loop) and heard in the cockpit view only.
-AVFAN_MAX = 0.006
+#   loop at full power (some 72 dBA), and outside the plane as loud as inside. No measured figure for the
+#   Piper avionics blower (P/N 104423-800) was found (searched Dec 24 2026). The nearest real figure is a
+#   comparable 24 V avionics-size blower's datasheet: Delta BFB0524HH, 45.0 dB(A) (delta-fan.com). So the
+#   fan peaks at 45 dBA on the same scale as the engine loop at 92 dBA (gain 10^((45-92)/20) = 0.0045), is
+#   heard in the cockpit view only, and a measurement in a real Warrior would replace this.
+AVFAN_DBA = 45.0                 # Delta BFB0524HH datasheet, 24 V blower (stand-in for the Piper part)
+ENGINE_LOOP_DBA = 92.0           # the level gain 1.0 stands for, as in mga-ambient's REF_DBA
+AVFAN_MAX = round(10 ** ((AVFAN_DBA - ENGINE_LOOP_DBA) / 20), 4)
 
 
 def tidy_fx(fx):
