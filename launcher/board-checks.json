@@ -347,6 +347,36 @@
       ]
     },
     {
+      "id": "eastman-wildlife",
+      "rev": 1,
+      "title": "Eastman's vultures, wild turkeys and feral hogs",
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=afternoon"
+      ],
+      "look": [
+        "World > Wildlife settings: Turkey vultures up near you and Black vultures up near you show counts on a dry afternoon (a few of each is real; 0 in rain or low cloud); Nearest vulture says which and how far",
+        "Press Test vultures 300 m ahead: a turkey vulture circles low with its wings in a shallow V and rocks side to side; a black vulture higher up holds its wings flat and flaps in quick bursts; both turn on a circle about 40 to 70 m across",
+        "Press Test hogs and turkeys: five hogs (black, brown or grey) rooting with their heads down ahead, and eight turkeys to the right, pecking and walking with their legs in step",
+        "Add power and roll toward them: the hogs look up and run off fast; the turkeys run and a few take off and fly low for a few hundred metres, then land; if you hit one a 'Wildlife strike' tip names it",
+        "Engine at idle, press Test hogs and turkeys again, then run up to about 1800 rpm with the brakes on: the nearest animals look up, the closest ones run. Then, if you can fly a second time at dusk (Environment > Time > Dusk), turn the landing light on (and the master): deer in the beam stare, then run sooner than with the light off; the Wildlife window's 'Landing light seen by animals' reads 1 and 'Engine power animals hear' rises with the throttle",
+        "Frame rate about the same as in the frame-rate check"
+      ],
+      "from": "wildlife add-on (Eastman's own animals)",
+      "covers": [
+        "launcher/addons/mga-wildlife/Nasal/soaring.nas",
+        "launcher/addons/mga-wildlife/Nasal/ground.nas",
+        "launcher/addons/mga-wildlife/tools/vulture_models.py",
+        "launcher/addons/mga-wildlife/tools/eastman_models.py",
+        "launcher/addons/mga-wildlife/Models/turkey-vulture.ac",
+        "launcher/addons/mga-wildlife/Models/black-vulture.ac",
+        "launcher/addons/mga-wildlife/Models/feral-hog.ac",
+        "launcher/addons/mga-wildlife/Models/wild-turkey.ac",
+        "launcher/src/fgfs-mga-fences"
+      ]
+    },
+    {
       "id": "fleet-lesson",
       "rev": 1,
       "title": "Cessna 182S traffic pattern lesson (graded on landing rate)",

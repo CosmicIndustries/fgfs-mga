@@ -42,9 +42,11 @@ if [[ "${DRAW:-0}" != 1 ]]; then
         --prop:/sim/rendering/draw-mask/clouds=false --prop:/sim/rendering/draw-mask/aircraft=false)
 fi
 echo "flying $RUN: $AIRCRAFT at $AIRPORT runway $RUNWAY (about 7 minutes)"
+# a --timeofday= or --start-date-... among the extra words replaces the bench's noon (fgfs would let noon win)
+tod="--timeofday=noon"; for w in "$@"; do [[ "$w" == --timeofday=* || "$w" == --start-date-* ]] && tod=""; done
 HOME="$BH" timeout "${FLIGHT_TIMEOUT:-1500}" dbus-run-session -- xvfb-run -a -s "-screen 0 1024x768x24" \
   bash "$LAUNCHER" "$AIRCRAFT" fast --airport "$AIRPORT" --runway "$RUNWAY" --addons "$ADDON" "$@" -- \
-  --disable-sound --timeofday=noon --wind=0@0 --disable-real-weather-fetch --geometry=320x240 \
+  --disable-sound $tod --wind=0@0 --disable-real-weather-fetch --geometry=320x240 \
   --log-level=info "--prop:/sim/bench/run-name=$RUN" "${draw[@]}" > "$OUT/$RUN.launcher.txt" 2>&1
 rc=$?
 cp "$BH/.fgfs/fgfs.log" "$OUT/$RUN.fgfs.log" 2>/dev/null

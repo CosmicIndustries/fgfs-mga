@@ -32,7 +32,9 @@ CACHE = os.environ.get("FGFS_MGA_FENCES_CACHE", os.path.join(HOME, ".cache", "fg
 ENDPOINTS = os.environ.get("FGFS_MGA_OVERPASS", "").split() or [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter"]
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+TIMEOUT_S = float(os.environ.get("FGFS_MGA_FENCES_TIMEOUT", "25"))   # per server, so a down server never holds the launch long
 UA = "fgfs-mga-fences/1.0"
 KM = float(os.environ.get("FGFS_MGA_FENCES_KM", "5"))
 CHUNK_M = 60.0
@@ -58,13 +60,17 @@ def query(lat, lon, km):
 
 
 def fetch(lat, lon, km, dest):
-    """Ask each Overpass server in turn. Returns ('live', date) or ('saved', date); raises on neither."""
+    """Ask each Overpass server in turn, twice round (a busy server's 502/504 often clears in seconds), at most
+    TIMEOUT_S each. Returns ('live', date) or ('saved', date); raises on neither."""
     data = urllib.parse.urlencode({"data": query(lat, lon, km)}).encode()
     last = ""
-    for url in ENDPOINTS:
+    for k, url in enumerate(ENDPOINTS * 2):
+        if k == len(ENDPOINTS):
+            say("no server answered; asking each once more in 3 s")
+            time.sleep(3)
         try:
             req = urllib.request.Request(url, data=data, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=90) as r:
+            with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
                 body = r.read()
             js = json.loads(body)
             if "elements" not in js:
@@ -80,7 +86,8 @@ def fetch(lat, lon, km, dest):
             last = "%s: HTTP %d" % (urllib.parse.urlsplit(url).netloc, e.code)
         except Exception as e:   # unreachable, timeout, bad answer: try the next server
             last = "%s: %s" % (urllib.parse.urlsplit(url).netloc, getattr(e, "reason", e))
-        say("no answer from %s; trying the next server" % last)
+        if k < 2 * len(ENDPOINTS) - 1:
+            say("no answer from %s; trying the next server" % last)
     if os.path.exists(dest):
         try:
             meta = json.load(open(dest + ".meta.json"))

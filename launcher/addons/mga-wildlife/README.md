@@ -1,6 +1,7 @@
 # mga-wildlife
 
-Birds, midge swarms, dragonflies, white-tailed deer, coyotes and frogs around your aircraft in FlightGear
+Birds, turkey and black vultures, midge swarms, dragonflies, white-tailed deer, coyotes, wild turkeys, feral hogs
+and frogs around your aircraft in FlightGear
 2024.1.x, with insect splats on the windshield and the real fences around the field. Loaded by default by `fgfs-mga` (add-on `mga-wildlife`). Nothing in the aircraft, its
 FDM or FlightGear's world is changed.
 
@@ -50,8 +51,40 @@ swarms 300 m, dragonflies 200 m; a small bird is under a pixel past 400 m); the 
 - **Southern leopard frogs**: on wet ground and ditches on mild nights (above about 7 to 14 C), breeding
   in winter in the South; they sit, and hop away when you come within about 8 m. You only see them up
   close (an 8 cm frog is gone past 40 m).
-  The three only live where they really do: none in Hawaii or outside the Americas, frogs only in the
+  Deer, coyotes and frogs only live where they really do: none in Hawaii or outside the Americas, frogs only in the
   south-eastern US (rough range boxes).
+- **Turkey vultures and black vultures** (`Nasal/soaring.nas`), the two vultures over Eastman and FAA's 8th and
+  4th most hazardous wildlife to aircraft: on the wing at midday 0.80 turkey vultures and 0.43 black vultures
+  per km2 (Florida's transect counts: Stolen 2000, Florida Field Naturalist 28:173), in groups averaging 1.7
+  and 2.3. Turkey vultures keep low (42% under 50 m, 41% 50 to 250 m, 17% higher), black vultures high (9%,
+  33%, 58%). They soar only when there is lift: from about 12 degrees of sun up, best above 30, not in rain or
+  low cloud, fewer in strong wind; more turkey vultures in winter. Each group circles in a thermal 40 to 75 m
+  across, climbs about 1 m/s to the top of its band, glides off 600 to 1500 m at about 10 m/s sinking 1 m/s,
+  and circles again. Turkey vultures rock with their wings in a 15 degree V and flap a few beats every
+  minute or two; black vultures hold their wings flat and flap in quick bursts. Both dive and turn away
+  from an aircraft closing inside 80 m, often too late. Range: none in Hawaii; turkey vultures 55 S to 52
+  N, black vultures 45 S to 41 N in the Americas. Drawn to 3.5 km (a 1.7 m wingspan is about a pixel there).
+- **Wild turkeys**: 250,000 to 300,000 in Georgia (NWTF), about 1.8 per km2; 3 in open ground, 2 to 2.5 in
+  forest and scrub. Flocks of 4 to 15 feed by day and roost at night. They notice a moving aircraft 80 to
+  200 m off and run at up to 10 m/s; about 4 in 10 flush and fly low (up to about 12 m, about 13 m/s) for 10
+  to 20 s, then glide down. Flock sizes, flush share and flight are estimates.
+- **Feral hogs**: in every Georgia county; 200,000 to 600,000 in the state (UGA Extension, 2020), 1.3 to 4.0
+  per km2; the middle, 2.7 per km2, is used: 3.2 in forest and scrub, 4 on wet ground, 2 in open ground,
+  almost none in town (that split is an estimate). Sounders of 3 to 12, mostly black, some brown or grizzled grey
+  (the mix is an estimate), out mostly at night and twilight, more on cool days. They root with their
+  heads down and run at up to 13 m/s. Range: the US Southeast and South-west (a rough box from the APHIS
+  feral swine map) and every main Hawaiian island.
+- **What you can do about it**: in twilight or dark, an animal inside your landing light's beam (30 degrees
+  either side of the nose, 600 m) notices you up to 1.6 times farther off, so it runs sooner, and bolts
+  across your path half as often (aircraft lights lengthened detection and flight distances and turned
+  escapes away from the path in Canada geese: Lunn et al. 2025; the size of the effect for deer is an
+  estimate). A run-up or takeoff power alerts animals even while you stand still, and startles the ones
+  within 60 to 150 m into running (estimate). A low pass works as it does for real: animals that see you
+  coming close enough run. Turn the light on and give them a run-up before you roll.
+- **Holidays** (the user's Easter eggs, by the sim's local date): on December 24 the first deer of every
+  herd has a glowing red nose (it goes with mga-seasons' red nose and its switch, Seasons > Red nose on /
+  off); on Thanksgiving (the fourth Thursday of November) every wild turkey wears a pilgrim hat and is
+  pardoned: a turkey in your path that day is not a strike, and a tip says so.
 - **Fences**: the real ones only, from OpenStreetMap (`launcher/src/fgfs-mga-fences`, fetched live each
   launch within 5 km of the start; the saved copy when no server answers, and the window says so). A
   fence is drawn where OpenStreetMap maps one and nowhere else. Chain-link, metal, mesh, palisade and
@@ -65,7 +98,8 @@ swarms 300 m, dragonflies 200 m; a small bird is under a pixel past 400 m); the 
   This add-on does no damage; a strike model reads the record.
 
 Wildlife menu: on/off, bird, insect and ground-animal sliders (1 = the real numbers, the default; 0 = none), live
-counts, nearest bird and nearest deer or coyote, fences, Test flock and Test deer buttons, Clean windshield. Nothing is kept while you are more than 800 m above the ground. The
+counts (vultures, hogs and turkeys too), nearest bird, nearest vulture and nearest animal on the ground, fences,
+Test flock, Test deer, Test vultures and Test hogs and turkeys buttons, Clean windshield. Nothing is kept while you are more than 800 m above the ground. The
 flock rules run 10 times a second, not every frame; on the cloud bench that is about 1 to 3 ms of
 Nasal a frame with 30 to 40 birds near you. Check the frame rate on the ROCK 5B+ with the Board
 window's wildlife check.
@@ -76,7 +110,9 @@ window's wildlife check.
 | --- | --- |
 | `/sim/mga-wildlife/enabled`, `bird-density`, `bug-density` (0..1), `announce-strikes` | settings |
 | `/sim/mga-wildlife/aircraft-radius-m` | contact half-span (default 5.5, a PA-28); the contact volume is that wide and a third as tall |
-| `/sim/mga-wildlife/count/{sparrow,swarm,dragonfly}` | how many are near you |
+| `/sim/mga-wildlife/count/{sparrow,swarm,dragonfly,deer,coyote,frog,tvulture,bvulture,hog,turkey}` | how many are near you |
+| `/sim/mga-wildlife/ground/{fled,flushed}` | ground animals that ran from you; turkeys that flew |
+| `/sim/mga-wildlife/holiday/{red-noses,thanksgiving}` | true on December 24 (red noses on) and on Thanksgiving |
 | `/sim/mga-wildlife/activity/{sparrow,midge-swarm,dragonfly}` | 0..1 activity now, times the slider |
 | `/sim/mga-wildlife/habitat/{built,open,scrub,wet,forest,water,barren,unknown}` | sparrow sites within reach by habitat |
 | `/sim/mga-wildlife/update-ms` | Nasal time the add-on takes a frame (smoothed) |
@@ -96,6 +132,9 @@ A strike model listens to `strike/signal` and reads `strike/last/*`.
 | `Nasal/activity.nas` | when each animal is about (sun elevation, wind, rain, temperature, month) and the habitat class of a scenery material |
 | `Nasal/wildlife.nas` | world populations (cells, sites, densities), goal steering, contacts, wing beats, drawing |
 | `Nasal/splats.nas` | windshield splats on a screen overlay |
+| `Nasal/ground.nas` | deer, coyotes, frogs, wild turkeys and feral hogs on the ground; fences; ground strikes; the holidays |
+| `Nasal/soaring.nas` | turkey and black vultures: thermals, glides, wing rocking and flapping, escape dives, strikes |
+| `tools/vulture_models.py`, `tools/eastman_models.py` | the vulture, wild turkey and feral hog models (made in code) |
 | `Models/` | built by `tools/build_models.py` from `aircraft/wildlife/models` |
 
 Populations: each 250 m cell has a fixed number of candidate sites per animal, placed and numbered from
@@ -158,5 +197,5 @@ and 3.5 MB). The pack has no frog, so the frog is still made in `tools/ground_mo
 ## Not in this add-on
 
 Strike damage, windshield cracks, prop damage and ingestion (the strike package); flyable sparrow and
-dragonfly (JSBSim); other species (the only meshes so far are the sparrow and the dragonfly: hawks,
-vultures, starlings, swallows, bats and moths need models first); species-calibrated flight forces.
+dragonfly (JSBSim); other species (hawks, starlings, swallows, bats, moths and cottontail rabbits need
+models first); species-calibrated flight forces.
