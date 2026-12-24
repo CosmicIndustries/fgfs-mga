@@ -45,6 +45,9 @@ var main = func(addon) {
             check("career is on", C.enabled());
             check("start balance from the test rates file", C.balance() == 50000, C.money(C.balance()));
             # the board check's close sighting: in the grass off the runway's left side
+            # the friendly model every time here: no 3 AM or rare-night creepy one in this run
+            setprop("/sim/mga-career/bigfoot/creepy-at-3am", 0);
+            setprop("/sim/mga-career/bigfoot/test-creepy-r", 1.0);
             setprop("/sim/mga-career/bigfoot/close", 1);
             C.start();
             step = 10;

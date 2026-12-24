@@ -15,6 +15,8 @@
                 <close-deg type="double">8</close-deg>
                 <close-side-deg type="double">16</close-side-deg>
                 <model type="string">realistic</model>      <!-- realistic (bigfoot.ac), box (bigfoot-box.ac) or creepy (bigfoot-creepy.ac) -->
+                <creepy-at-3am type="bool">true</creepy-at-3am>          <!-- realistic: the creepy one comes in the 3 AM hour -->
+                <creepy-night-chance type="double">0.1</creepy-night-chance>  <!-- and in about 1 night hunt in 10 -->
             </bigfoot>
         </mga-career>
     </sim>

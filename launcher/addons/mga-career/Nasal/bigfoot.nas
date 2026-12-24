@@ -123,7 +123,17 @@ var start = func {
     hunt = {lat: spot[0], lon: spot[1], hdg: bfN.getValue("test-hdg") or rand() * 360, elev: nil,
             hintLat: off[0], hintLon: off[1], model: nil, t0: getprop("/sim/time/elapsed-sec") or 0,
             nextTurn: 0, running: 0, photos: [], best: nil, ruckus: RUCKUS[int(rand() * size(RUCKUS))],
-            moved: 0, stand: bfN.getValue("test-stand") ? 1 : 0, startedUtc: utcStamp(), nextCall: 0, close: close};
+            moved: 0, stand: bfN.getValue("test-stand") ? 1 : 0, startedUtc: utcStamp(), nextCall: 0, close: close,
+            creepy: 0};
+    # every so often the old creepy Bigfoot comes back (3 AM sim time, or a rare night)
+    var mk0 = bfN.getValue("model") or "";
+    if (mk0 == "" or mk0 == "realistic") {
+        var at3 = bfN.getValue("creepy-at-3am"); if (at3 == nil) at3 = 1;
+        var ch = bfN.getValue("creepy-night-chance"); if (ch == nil) ch = 0.1;
+        var tr = bfN.getValue("test-creepy-r");
+        hunt.creepy = creepyTonight(hourOf(getprop("/sim/time/local-time-string")),
+                                    getprop("/sim/time/sun-angle-rad"), tr != nil ? tr : rand(), at3, ch);
+    }
     bfN.setValue("active", 1);
     status("searching");
     updateModel();
@@ -174,7 +184,9 @@ var updateModel = func {
         # bigfoot.ac is the realistic model (Blender-made, one texture); model=box takes the old
         # box figure, model=creepy the first Blender pass, kept for a night hunt
         var mk = bfN.getValue("model") or "";
+        if (hunt.creepy) mk = "creepy";
         var mf = mk == "box" ? "bigfoot-box.ac" : (mk == "creepy" ? "bigfoot-creepy.ac" : "bigfoot.ac");
+        logprint(LOG_INFO, "mga-career: Bigfoot model ", mf);
         var n = props.Node.new({path: basePath ~ "/Models/" ~ mf, name: "mga-career Bigfoot",
                                 "latitude-deg": hunt.lat, "longitude-deg": hunt.lon, "elevation-ft": hunt.elev * M2FT,
                                 "heading-deg": hunt.hdg, "pitch-deg": 0, "roll-deg": 0,

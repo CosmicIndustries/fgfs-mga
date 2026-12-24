@@ -3,6 +3,10 @@
 
 
 
+## 2026-12-24: the creepy Bigfoot is an Easter egg at night, never the default
+- The user's pick ("Both"): always in the 3 AM hour of sim local time, plus about 1 in 10 hunts after dark. Daytime hunts stay friendly so the default the user asked for ("makee me want to hug him") holds. Sim time, not the computer's clock, so a pilot can set the sim to 3 AM to test the legend.
+- The "removed creepy Bigfoot" line is only an in-sim tip. The real CHANGELOG stays an honest record.
+
 ## 2026-12-24: Bigfoot is built in Blender from a script, shaped on published jaw data
 - Two Higgsfield text-to-3D jobs timed out; the user chose "Build him in Blender". A script (`tools/make_bigfoot_blender.py`) rebuilds him the same way every time, so later changes are reviewable diffs, not a hand-edited mesh.
 - Gigantopithecus blacki is known only from teeth and four partial mandibles, so the jaw follows the published tooth sizes and mandible ratios (Zhang and Harrison 2017; Frayer 1973 from Woo 1962). Corpus height (about 80 mm) is derived with an assumed corpus breadth; it is marked derived in `data/gigantopithecus-jaw.json`.
