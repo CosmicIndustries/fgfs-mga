@@ -63,6 +63,22 @@ grass 5 m (16 ft) past the left edge, about 16 deg left of the nose (clear of th
 post and compass), and a photo zoomed in a little with x is clear. Off a runway he stands on open
 ground close-m ahead, close-deg right. `close-side-deg` changes the runway angle.
 
+## The Bigfoot model
+
+`Models/bigfoot.ac` (with `bigfoot.png`) is the realistic one: a Gigantopithecus-style giant ape
+walking upright, 2.74 m (9 ft), 18,000 triangles, one 2048 texture, long hanging locks of hair, a
+friendly face. `tools/make_bigfoot_blender.py` builds it in Blender (the `bpy` module, Blender 5.x,
+headless) and `tools/glb_to_ac.py` turns its GLB into AC3D:
+
+    python3 tools/make_bigfoot_blender.py /tmp/bigfoot --preview
+    python3 tools/glb_to_ac.py /tmp/bigfoot/bigfoot.glb Models/bigfoot.ac --tex 2048
+
+The head and jaw follow `data/gigantopithecus-jaw.json` (lower teeth from Zhang and Harrison 2017;
+jaw ratios from Frayer 1973, using Woo 1962's measurements; values worked out from them are marked
+derived). `model` in the add-on's settings picks another: `box` (the old box figure,
+`bigfoot-box.ac`, from `tools/make_models.py`) or `creepy` (`bigfoot-creepy.ac`, the first Blender
+pass, kept for a night hunt).
+
 ## Files
 
 In `~/.fgfs/Export/mga-career/`:

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Write the mga-career models (AC3D) from simple boxes: Bigfoot, a T-hangar and a house.
+"""Write the mga-career models (AC3D) from simple boxes: the box Bigfoot (bigfoot-box.ac, the
+fallback; the realistic one, bigfoot.ac, comes from make_bigfoot_blender.py), a T-hangar and a house.
 
 All three are original, made here from boxes and prisms. GPL-2.0-or-later (fgfs-mga).
     python3 tools/make_models.py [OUT_DIR]     (default: ../Models next to this file)
@@ -116,7 +117,7 @@ def house():
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Models")
     os.makedirs(out, exist_ok=True)
-    for name, fn in (("bigfoot", bigfoot), ("hangar", hangar), ("house", house)):
+    for name, fn in (("bigfoot-box", bigfoot), ("hangar", hangar), ("house", house)):
         p = os.path.join(out, name + ".ac")
         fn().write(p)
         print(p)

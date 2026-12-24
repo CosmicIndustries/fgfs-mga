@@ -230,7 +230,7 @@
     },
     {
       "id": "career-bigfoot",
-      "rev": 3,
+      "rev": 4,
       "title": "Career mode and the Bigfoot hunt (no flying)",
       "args": [
         "warrior",
@@ -241,7 +241,7 @@
       ],
       "look": [
         "About 5 s after the sim is ready, a tip: your career is on with $500, then a Bigfoot sighting that says he's standing in the grass off the left side of the runway, about 250 ft away at your 11 o'clock",
-        "From the cockpit view (V changes views), he stands in the grass left of the runway, a little left of the nose and clear of the windshield post: a brown, 9-ft figure, not a black shape. Close the Welcome window if it's in the way",
+        "From the cockpit view (V changes views), he stands in the grass left of the runway, a little left of the nose and clear of the windshield post: a 9-ft shaggy brown ape with long hanging hair. Close the Welcome window if it's in the way; zoomed in, his face is warm brown with two brown eyes and a small smile",
         "Zoom in a little with x (keep him in the picture), then Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay",
         "Your career stays on; Career > Pause career turns it off"
       ],

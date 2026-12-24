@@ -3,6 +3,12 @@
 
 
 
+## 2026-12-24: Bigfoot is built in Blender from a script, shaped on published jaw data
+- Two Higgsfield text-to-3D jobs timed out; the user chose "Build him in Blender". A script (`tools/make_bigfoot_blender.py`) rebuilds him the same way every time, so later changes are reviewable diffs, not a hand-edited mesh.
+- Gigantopithecus blacki is known only from teeth and four partial mandibles, so the jaw follows the published tooth sizes and mandible ratios (Zhang and Harrison 2017; Frayer 1973 from Woo 1962). Corpus height (about 80 mm) is derived with an assumed corpus breadth; it is marked derived in `data/gigantopithecus-jaw.json`.
+- The user wanted him friendly ("make me want to hug him"): soft brow, round cheeks, brown eyes with a catchlight, a small smile. The first pass (called creepypasta) is kept as an opt-in model, not deleted ("dont waste something good").
+- Upright, as Bigfoot is in the hunt's stories; the real animal probably moved on all fours. 2.74 m kept from the earlier model.
+
 ## 2026-12-23: far wildlife is drawn at the size the eye would see, not smaller than a pixel
 A real 15 cm bird a few hundred metres off is a dark dot a pilot sees; on a 1920-pixel screen it falls between pixels and vanishes. The add-on draws it at least 2 pixels long, never more than 4 times its size, at its real size close in, and not past 550 m, where the eye loses it (1.2.1; 1.2.0 had 6 times and 900 m). Considered: leave it at real size (rejected: a real sight disappears because of the screen, not the world).
 
