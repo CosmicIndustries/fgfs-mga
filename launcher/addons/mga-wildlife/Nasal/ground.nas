@@ -1,5 +1,5 @@
-# mga-wildlife ground animals: white-tailed deer, coyotes, feral hogs, wild turkeys and southern leopard
-# frogs near your aircraft
+# mga-wildlife ground animals: white-tailed deer, coyotes, feral hogs, wild turkeys, eastern cottontails and
+# southern leopard frogs near your aircraft
 # (fgfs-mga, GPL-2.0-or-later), 2026-12-24. Loaded into namespace mgaWildlife_ground after wildlife.nas;
 # wildlife.nas calls update() every frame and shift() when its local frame re-centres.
 #
@@ -20,6 +20,17 @@
 #    fields by day and roost in trees at night. A close, fast aircraft flushes them: they run, and some
 #    take off low for a few hundred metres (FAA hazard rank 15th). Flock sizes, flush distance and flight
 #    are ESTIMATES.
+#  - Eastern cottontails: the most common rabbit in Georgia, in every county; out mostly from dusk till
+#    dawn; home ranges of 4 to 13 acres (Georgia DNR rabbit fact sheet). Densities of 0.46 to 8.09 per
+#    acre have been estimated (Chapman and Litvaitis 2003, as cited in USDA APHIS Wildlife Services'
+#    2019 Delaware mammal EA); 8 per acre is the local, island or enclosure top (US Forest Service FEIS),
+#    and Georgia's numbers have fallen since the 1960s (GA DNR), so the low end, 0.46 per acre (114 per
+#    km2), is used for open and brushy ground. Fewer in closed forest, wet ground and towns is an ESTIMATE.
+#    They sit tight, then dart off in a zigzag at up to about 8 m/s (ESTIMATE); flush distance ESTIMATE.
+#    175 reported strikes with US civil aircraft, 1990-2020 (FAA/USDA "Wildlife Strikes to Civil Aircraft").
+#  - Easter Sunday (Western, the sim's local date): a few cottontails leave giant painted eggs in the
+#    grass beside the nearest runway, when mga-seasons' Holiday moon is set to Denominational (Easter is a
+#    holy day). Not real, the user's holiday joke, like the turkeys' hats.
 #  - Southern leopard frogs: wet ground and ditches, out on mild nights; in the South they breed in
 #    winter. The density near water is an ESTIMATE; only the few within 70 m are kept.
 # When: deer at dawn and dusk most of all (crepuscular), some at night, few in the open at midday;
@@ -37,7 +48,7 @@
 
 var W = nil;
 var ROOT = "/sim/mga-wildlife";
-var KINDS = ["deer", "coyote", "frog", "hog", "turkey"];
+var KINDS = ["deer", "coyote", "frog", "hog", "turkey", "rabbit"];
 
 var SP = {
     "deer": {
@@ -71,6 +82,15 @@ var SP = {
         height: 0.9, mass: 6.0, name: "wild turkey", latin: "Meleagris gallopavo",
         notice: [80, 200], fid: [0.4, 0.8], cross_chance: 0.05, flush: 0.4,
         legs: ["l", "r"], stride: [0.35, 0.12], hip: [25, 35, 50], knee: [30, 45, 70],
+    },
+    "rabbit": {
+        # 114 per km2 = 0.46 per acre, the low end of the published range (see the top); the split is an ESTIMATE
+        density: { open: 114, scrub: 114, forest: 28, wet: 34, barren: 10, built: 57, water: 0, unknown: 57 },
+        group: [1, 2], sites: 4, load: 320, unload: 400, keep: 220, home_r: 25,
+        walk: 0.6, trot: 2.5, run: 8.0, accel: 12.0, turn: 360,
+        height: 0.22, mass: 1.3, name: "eastern cottontail", latin: "Sylvilagus floridanus",
+        notice: [25, 70], fid: [0.25, 0.6], cross_chance: 0.25,
+        legs: ["fl", "fr", "hl", "hr"], stride: [0.3, 0.25], hip: [30, 45, 60], knee: [30, 45, 60],
     },
     "frog": {
         density: { wet: 2500, water: 0, open: 25, barren: 5, built: 2, forest: 10, scrub: 10, unknown: 10 },
@@ -115,6 +135,17 @@ var weekday = func(y, m, d) {
     return math.mod(y + int(y / 4) - int(y / 100) + int(y / 400) + T[m - 1] + d, 7);
 };
 var is_thanksgiving = func(y, m, d) { m == 11 and d >= 22 and d <= 28 and weekday(y, m, d) == 4 };
+# Western (Gregorian) Easter Sunday: the anonymous Gregorian computus (Meeus). Returns [month, day].
+var easter = func(y) {
+    var a = math.mod(y, 19); var b = int(y / 100); var c = math.mod(y, 100);
+    var d = int(b / 4); var e = math.mod(b, 4); var f = int((b + 8) / 25); var g = int((b - f + 1) / 3);
+    var h = math.mod(19 * a + b - d - g + 15, 30); var i = int(c / 4); var k = math.mod(c, 4);
+    var l = math.mod(32 + 2 * e + 2 * i - h - k, 7); var m = int((a + 11 * h + 22 * l) / 451);
+    var n = h + l - 7 * m + 114;
+    return [int(n / 31), math.mod(n, 31) + 1];
+};
+var is_easter = func(y, m, d) { var e = easter(y); m == e[0] and d == e[1] };
+var easter_day = 0;
 var check_holidays = func {
     var ymd = local_date(getprop("/sim/time/utc/year") or 2000, getprop("/sim/time/utc/month") or 1,
                          getprop("/sim/time/utc/day") or 1, getprop("/sim/time/utc/day-seconds") or 0,
@@ -125,6 +156,18 @@ var check_holidays = func {
     if (xmas_eve and !getprop(ROOT ~ "/holiday/red-noses")) logprint(LOG_INFO, "mga-wildlife: holiday december-24 (red noses)");
     if (tg and !thanksgiving) logprint(LOG_INFO, "mga-wildlife: holiday thanksgiving (hats, pardons)");
     thanksgiving = tg;
+    # Easter is a holy day, so the eggs go with mga-seasons' Holiday moon setting: only in Denominational
+    # (the user's setting "for respects"; Non-denominational, the default, and Holiday moon off show none).
+    # Thanksgiving is a civic day and the red noses follow mga-seasons' own Red nose switch, as its nose
+    # does, so neither depends on that setting. /sim/mga-wildlife/
+    # easter-eggs = 0 turns them off in any setting.
+    var eggs_on = getprop(ROOT ~ "/easter-eggs");
+    var hm_on = getprop("/sim/mga-seasons/holiday-moon/enabled");
+    var denom = (hm_on == nil or hm_on) and getprop("/sim/mga-seasons/holiday-moon/mode") == "denominational";
+    var ed = (eggs_on == nil or eggs_on) and denom and is_easter(ymd[0], ymd[1], ymd[2]);
+    if (ed and !easter_day) logprint(LOG_INFO, "mga-wildlife: holiday easter (giant eggs beside the runway)");
+    easter_day = ed;
+    setprop(ROOT ~ "/holiday/easter", easter_day);
     setprop(ROOT ~ "/holiday/red-noses", xmas_eve);
     setprop(ROOT ~ "/holiday/thanksgiving", thanksgiving);
 };
@@ -151,6 +194,8 @@ var in_range = func(kind, lat, lon) {
     if (kind == "hog") return (lat > 25 and lat < 40 and lon > -125 and lon < -74)     # APHIS feral swine map, roughly
         or (lat > 18.5 and lat < 22.5 and lon > -160.5 and lon < -154.5);              # and every main Hawaiian island
     if (kind == "turkey") return lat > 18 and lat < 50 and lon > -125 and lon < -65;
+    if (kind == "rabbit") return lat > 5 and lat < 50 and lon > -112 and lon < -64      # eastern North America to
+        and !(lat > 33 and lon < -104);                                                  # Central America, roughly
     return lat > 25 and lat < 41 and lon > -100 and lon < -73;
 };
 var range_lat = 0; var range_lon = 0;
@@ -162,6 +207,7 @@ var activity = func(kind, e) {
     if (kind == "coyote") return max3(bell(e.sun_el, -6, 10), 0.8 * (1 - ramp(e.sun_el, -12, -4)), 0.1);
     if (kind == "hog") return max3(bell(e.sun_el, -4, 8), 0.9 * (1 - ramp(e.sun_el, -10, 0)), e.temp < 15 ? 0.3 : 0.12);
     if (kind == "turkey") return ramp(e.sun_el, -3, 6) * (1 - 0.3 * bell(e.sun_el, 50, 15));   # on the roost at night
+    if (kind == "rabbit") return max3(bell(e.sun_el, -4, 9), 0.85 * (1 - ramp(e.sun_el, -10, 0)), 0.15);   # dusk till dawn
     var m = int(e.month);
     var month = (m >= 1 and m <= 12) ? FROG_MONTH[m - 1] : 1;
     return clamp01((1 - ramp(e.sun_el, -8, 0)) * ramp(e.temp, 7, 14) * month * (0.6 + 0.4 * clamp01(e.rain * 4)));
@@ -324,7 +370,7 @@ var add_animal = func(kind, gid, pos, hdg) {
     var a = { id: kind ~ "-" ~ next_id, kind: kind, slot: slot, gid: gid, pos: pos, speed: 0, hdg: hdg,
               want_speed: 0, want_hdg: hdg, state: kind == "coyote" ? "roam" : "graze", t_state: W.uniform(1, 6),
               ground: pos[2], t_ground: 0, phase: W.rand(), fdt: 0, eat_t: W.uniform(0, 6), aware: 0, notice: 0, fid: 0,
-              flee_hdg: 0, antlers: 0, jump_t: 0, lead: 0, lit: 0, reach: 0, pardoned: 0, fly_t: -1, fly_dur: 0, alt_off: 0, neck: 0, hop_t: -1, hop_from: nil, hop_hdg: 0, cls: "" };
+              flee_hdg: 0, zig: 0, zig_t: 0, antlers: 0, jump_t: 0, lead: 0, lit: 0, reach: 0, pardoned: 0, fly_t: -1, fly_dur: 0, alt_off: 0, neck: 0, hop_t: -1, hop_from: nil, hop_hdg: 0, cls: "" };
     if (kind != "frog") {
         a.notice = W.uniform(sp.notice[0], sp.notice[1]);
         a.fid_frac = W.uniform(sp.fid[0], sp.fid[1]);
@@ -390,6 +436,7 @@ var remove_animal = func(a) {
 var clear_all = func {
     foreach (var a; agents) W.free_slot(a.kind, a.slot);
     agents = []; groups = {}; sites_live = {};
+    clear_eggs();
 };
 var shift = func(d) {
     forindex (var i; agents) agents[i].pos = [agents[i].pos[0] - d[0], agents[i].pos[1] - d[1], agents[i].pos[2]];
@@ -409,7 +456,7 @@ var populate = func(ac, e) {
     if (!W.p("enabled", 1)) return;
     var slider = W.p("ground-density", 1.0);
     var high = ac.agl > 600;
-    geo_budget = 4;
+    geo_budget = 10;
     var here = W.cell_of(ac.lat, ac.lon);
     var reach = int(SP["deer"].unload / W.CELL_M) + 1;
     var wanted = {};
@@ -559,10 +606,16 @@ var think = func(a, ac, dt) {
         }
         fled += 1;
         setprop(ROOT ~ "/ground/fled", fled);
-        a.t_state = W.uniform(6, 12);
+        a.t_state = a.kind == "rabbit" ? W.uniform(2, 5) : W.uniform(6, 12);   # a cottontail darts to cover
     }
     if (a.state == "flee") {
         a.want_hdg = a.flee_hdg;
+        if (a.kind == "rabbit") {
+            # a cottontail runs in a zigzag, cutting 30 to 40 degrees each way (ESTIMATE of the pattern)
+            a.zig_t -= dt;
+            if (a.zig_t <= 0) { a.zig = (a.zig > 0 ? -1 : 1) * W.uniform(25, 40); a.zig_t = W.uniform(0.35, 0.8); }
+            a.want_hdg = math.mod(a.flee_hdg + a.zig + 360, 360);
+        }
         a.want_speed = a.fly_t >= 0 ? 13.0 : sp.run * (0.85 + 0.15 * W.rand());   # a flushed turkey flies at about 13 m/s (ESTIMATE)
         if (a.t_state <= 0 and d > a.reach) { a.state = "graze"; a.aware = 0; a.t_state = W.uniform(3, 8); }
         return;
@@ -623,6 +676,7 @@ var LEG_OFF = {
     "walk": { fl: 0.25, fr: 0.75, hl: 0.0, hr: 0.5, l: 0.0, r: 0.5 },
     "trot": { fl: 0.0, fr: 0.5, hl: 0.5, hr: 0.0, l: 0.0, r: 0.5 },
     "gallop": { fl: 0.55, fr: 0.45, hl: 0.0, hr: 0.08, l: 0.0, r: 0.5 },
+    "bound": { fl: 0.5, fr: 0.58, hl: 0.0, hr: 0.03 },          # a rabbit hops at every speed: hind feet together
 };
 var legs_draw = func(a, sp, node, dt) {
     var v = a.speed;
@@ -633,7 +687,7 @@ var legs_draw = func(a, sp, node, dt) {
     var gi = gait == "walk" ? 0 : (gait == "trot" ? 1 : 2);
     var still = clamp01(v / 0.3);
     var amp = sp.hip[gi] * still; var kamp = sp.knee[gi] * still;
-    var off = LEG_OFF[gait];
+    var off = a.kind == "rabbit" ? LEG_OFF["bound"] : LEG_OFF[gait];
     foreach (var leg; sp.legs) {
         var th = 2 * math.pi * (a.phase + off[leg]);
         var hip = flying ? -55 : amp * math.sin(th);
@@ -642,7 +696,7 @@ var legs_draw = func(a, sp, node, dt) {
         node.setValue("leg-" ~ leg ~ "/knee-deg", flying ? 70 : kamp * (c > 0 ? c : 0));
     }
     # head: down rooting or pecking when still, up when watching, level running or flying
-    var want = a.state == "alert" ? 12 : ((a.state == "flee" or flying) ? 0 : (v < 0.3 ? (a.kind == "hog" ? -28 : -45) : -6));
+    var want = a.state == "alert" ? 12 : ((a.state == "flee" or flying) ? 0 : (v < 0.3 ? (a.kind == "hog" ? -28 : (a.kind == "rabbit" ? -18 : -45)) : -6));
     var dn = want - a.neck; var mx = 90 * dt;
     a.neck += dn > mx ? mx : (dn < -mx ? -mx : dn);
     node.setValue("neck-deg", a.neck);
@@ -748,6 +802,12 @@ var draw = func(a, dt, d_ac) {
     } elsif (contains(sp, "legs")) {
         if (detail) legs_draw(a, sp, node, dt);
         bob += a.alt_off;
+        if (a.kind == "rabbit" and a.speed > 0.15) {
+            # each bound lifts it: a few cm at a slow hop, about 0.2 m at a run (ESTIMATE)
+            var sn = math.sin(math.pi * a.phase);
+            bob += (0.04 + 0.02 * a.speed) * sn;
+            pitch = 8 * math.cos(math.pi * a.phase);
+        }
     } else {
         a.fdt += dt;
         if (detail) {
@@ -840,6 +900,81 @@ var check_strike = func(a, ac, ac_prev) {
     return 1;
 };
 
+# ---- Easter Sunday: giant eggs beside the runway ------------------------------------------------------------
+# Six painted eggs, 0.9 m tall, in the grass 30 to 45 m out from the edge of the runway nearest you, with a
+# cottontail by each where cottontails live. The user's holiday joke; not wildlife, nothing strikes them.
+var EGG_N = 6;
+var EGG_COLOURS = [[[0.93, 0.52, 0.70], [0.99, 0.90, 0.42]], [[0.45, 0.66, 0.95], [0.97, 0.97, 0.95]],
+                   [[0.55, 0.85, 0.50], [0.72, 0.52, 0.90]], [[0.98, 0.66, 0.30], [0.40, 0.62, 0.95]],
+                   [[0.75, 0.55, 0.92], [0.98, 0.86, 0.36]], [[0.98, 0.95, 0.55], [0.90, 0.40, 0.55]]];
+var eggs = [];             # { slot, lat, lon }
+var eggs_where = "";       # airport and runway the eggs are beside
+var nearest_runway = func(lat, lon) {
+    var apt = airportinfo();
+    if (apt == nil) return nil;
+    var here = geo.Coord.new().set_latlon(lat, lon);
+    var best = nil;
+    foreach (var rid; keys(apt.runways)) {
+        var r = apt.runways[rid];
+        var thr = geo.Coord.new().set_latlon(r.lat, r.lon);
+        var d = thr.distance_to(here);
+        var rel = (thr.course_to(here) - r.heading) * D2R;
+        var x = d * math.cos(rel); var y = math.abs(d * math.sin(rel));
+        var off = (x < 0 ? -x : (x > r.length ? x - r.length : 0)) + y;
+        if (best == nil or off < best.off) best = { apt: apt.id, id: rid, r: r, thr: thr, off: off };
+    }
+    return best;
+};
+var clear_eggs = func {
+    foreach (var e; eggs) W.free_slot("egg", e.slot);
+    eggs = []; eggs_where = "";
+    setprop(ROOT ~ "/holiday/eggs", 0);
+};
+var place_eggs = func(ac) {
+    var b = nearest_runway(ac.lat, ac.lon);
+    if (b == nil or b.off > 3000) return 0;
+    var r = b.r;
+    for (var k = 0; k < EGG_N; k += 1) {
+        var slot = W.take_slot("egg");
+        if (slot == nil) break;
+        var x = r.length * (0.12 + 0.76 * (k + W.uniform(0.2, 0.8)) / EGG_N);
+        var side = math.mod(k, 2) ? 1 : -1;
+        var y = side * (r.width / 2 + W.uniform(30, 45));
+        var c = geo.Coord.new(b.thr);
+        c.apply_course_distance(r.heading, x);
+        c.apply_course_distance(r.heading + 90, y);
+        var gi = geodinfo(c.lat(), c.lon());
+        var elev = gi == nil ? ac.pos[2] - ac.agl : gi[0];
+        var col = EGG_COLOURS[math.mod(k, size(EGG_COLOURS))];
+        var s = W.slot_root("egg", slot);
+        props.globals.getNode(s, 1).setValues({
+            "latitude-deg": c.lat(), "longitude-deg": c.lon(), "elevation-ft": elev / W.FT,
+            "heading-deg": W.uniform(0, 360), "pitch-deg": W.uniform(-6, 6), "roll-deg": W.uniform(-6, 6),
+            "coat-r": col[0][0], "coat-g": col[0][1], "coat-b": col[0][2],
+            "coat2-r": col[1][0], "coat2-g": col[1][1], "coat2-b": col[1][2], "visible": 1 });
+        append(eggs, { slot: slot, lat: c.lat(), lon: c.lon() });
+        logprint(LOG_INFO, sprintf("mga-wildlife: Easter egg %d at %.6f %.6f (%.0f m along, %.0f m out)", k, c.lat(), c.lon(), x, y));
+        if (in_range("rabbit", c.lat(), c.lon())) {
+            var h = geo.Coord.new(c); h.apply_course_distance(W.uniform(0, 360), 1.5);
+            place_group("rabbit", h.lat(), h.lon(), 1, W.uniform(0, 360), 1);
+        }
+    }
+    eggs_where = b.apt ~ " runway " ~ b.id;
+    setprop(ROOT ~ "/holiday/eggs", size(eggs));
+    logprint(LOG_INFO, sprintf("mga-wildlife: %d Easter eggs beside %s", size(eggs), eggs_where));
+    return size(eggs);
+};
+var eggs_check = func(ac) {
+    if (!easter_day) { if (size(eggs)) clear_eggs(); return; }
+    if (size(eggs)) {
+        # moved on to another airport: take them up and lay them again there
+        var e0 = geo.Coord.new().set_latlon(eggs[0].lat, eggs[0].lon);
+        if (e0.distance_to(geo.Coord.new().set_latlon(ac.lat, ac.lon)) > 6000) clear_eggs();
+        return;
+    }
+    if (ac.agl < 300) place_eggs(ac);
+};
+
 # ---- per frame ---------------------------------------------------------------------------------------------
 var ac_prev = nil;
 var test_deer_gid = nil;
@@ -851,7 +986,7 @@ var update = func(ac, e, dt) {
     if (size(fences) and fence_anchor != W.anchor) index_fences();
     if (fence_models_left and math.mod(frame_n, 30) == 1) fence_models_left = place_fence_models();
     t_pop -= dt;
-    if (t_pop <= 0 and e != nil) { check_holidays(); populate(ac, e); t_pop = 1.0; publish(ac); }
+    if (t_pop <= 0 and e != nil) { check_holidays(); eggs_check(ac); populate(ac, e); t_pop = 1.0; publish(ac); }
     if (math.mod(frame_n, 10) == 1) read_cues(e);
     if (ac_prev == nil) ac_prev = [ac.pos[0], ac.pos[1]];
     var gone = [];

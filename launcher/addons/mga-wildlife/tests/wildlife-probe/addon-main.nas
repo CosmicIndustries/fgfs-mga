@@ -18,7 +18,7 @@ var slots_set = func(kind, prop) {
         if (c.getValue("visible") and c.getValue(prop)) n += 1;
     return n;
 };
-var GLIM = { deer: 13.0, coyote: 15.0, frog: 2.5, hog: 13.0, turkey: 13.0 };   # = Nasal/ground.nas run speeds (frog: 0.8 m in 0.35 s; turkey: flying)
+var GLIM = { deer: 13.0, coyote: 15.0, frog: 2.5, hog: 13.0, turkey: 13.0, rabbit: 8.0 };   # = Nasal/ground.nas run speeds (frog: 0.8 m in 0.35 s; turkey: flying)
 var frames = 0;
 var ground_strikes = func { getprop("/sim/mga-wildlife/strike/last/ground") ? 1 : 0 };
 var t_log = 0;
@@ -97,7 +97,7 @@ var main = func(addon) {
             }
         }
         # Ground animals: drawn speed, and never below the ground (about once a second each).
-        foreach (var kind; ["deer", "coyote", "frog", "hog", "turkey"]) {
+        foreach (var kind; ["deer", "coyote", "frog", "hog", "turkey", "rabbit"]) {
             foreach (var n; root.getChildren(kind)) {
                 var key = kind ~ n.getIndex();
                 if (!n.getValue("visible")) { delete(last, key); continue; }
@@ -130,7 +130,7 @@ var main = func(addon) {
         t_log += dt;
         if (t_log >= 1) {
             t_log = 0;
-            logprint(LOG_ALERT, sprintf("wildlife-probe: t=%.0f agl=%.0f sparrow=%d swarm=%d dragonfly=%d act_s=%.2f act_m=%.2f splats=%d strikes=%d insects=%d windshield=%d bad_speed=%d bad_accel=%d bad_ground=%d worst_v=%.1f worst_a=%.1f fdt=%.4f cost_ms=%.2f budget=%d hab=%s deer=%d coyote=%d frog=%d ground_v=%.1f ground_strikes=%d fled=%d flushed=%d tv=%d bv=%d hog=%d turkey=%d rednose=%d hats=%d light=%d power=%.2f lit_noticed=%d strike_species=%s",
+            logprint(LOG_ALERT, sprintf("wildlife-probe: t=%.0f agl=%.0f sparrow=%d swarm=%d dragonfly=%d act_s=%.2f act_m=%.2f splats=%d strikes=%d insects=%d windshield=%d bad_speed=%d bad_accel=%d bad_ground=%d worst_v=%.1f worst_a=%.1f fdt=%.4f cost_ms=%.2f budget=%d hab=%s deer=%d coyote=%d frog=%d ground_v=%.1f ground_strikes=%d fled=%d flushed=%d tv=%d bv=%d hog=%d turkey=%d rabbit=%d eggs=%d rednose=%d hats=%d light=%d power=%.2f lit_noticed=%d strike_species=%s",
                 getprop("/sim/time/elapsed-sec") or 0, (getprop("/position/altitude-agl-ft") or 0) * FT,
                 getprop("/sim/mga-wildlife/count/sparrow") or 0, getprop("/sim/mga-wildlife/count/swarm") or 0,
                 getprop("/sim/mga-wildlife/count/dragonfly") or 0,
@@ -142,6 +142,7 @@ var main = func(addon) {
                 getprop("/sim/mga-wildlife/count/frog") or 0, worst.ground_speed, ground_strikes(), getprop("/sim/mga-wildlife/ground/fled") or 0, getprop("/sim/mga-wildlife/ground/flushed") or 0,
                 getprop("/sim/mga-wildlife/count/tvulture") or 0, getprop("/sim/mga-wildlife/count/bvulture") or 0,
                 getprop("/sim/mga-wildlife/count/hog") or 0, getprop("/sim/mga-wildlife/count/turkey") or 0,
+                getprop("/sim/mga-wildlife/count/rabbit") or 0, slots_set("egg", "visible"),
                 slots_set("deer", "red-nose"), slots_set("turkey", "hat"),
                 getprop("/sim/mga-wildlife/cues/landing-light") or 0, getprop("/sim/mga-wildlife/cues/engine-power") or 0,
                 getprop("/sim/mga-wildlife/ground/noticed-in-light") or 0,

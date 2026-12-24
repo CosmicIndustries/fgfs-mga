@@ -7,6 +7,10 @@ not measured specimens):
   feral hog         Sus scrofa: about 0.65 m at the shoulder, 1.4 m nose to rump, long snout with a flat disc,
                     small upright ears, short straight tail, coarse dark coat (black, brown or grey; the coat
                     colour is set per animal), a ridge of darker bristles along the back
+  eastern           Sylvilagus floridanus: 14 to 17 in (0.36 to 0.43 m) head to tail, 2 to 4 lb (Georgia DNR
+  cottontail        rabbit fact sheet); brown to grey back, white underside and cotton tail, rusty nape, long ears,
+                    long hind legs folded under it; it moves in hops
+  giant Easter egg  an Easter egg the size of a person's waist (0.9 m), painted in bands; not an animal
   eastern wild      Meleagris gallopavo silvestris: about 0.9 m to the top of the head, 1.1 m long with the
   turkey            tail; dark bronze-brown body, wings barred white, bare blue-grey and red head, long
                     pinkish-grey legs; wings folded on the ground, spread when it flushes and flies
@@ -132,6 +136,74 @@ def turkey():
     return TK_MATS, [body, neck, folded, spread, tail] + legs, joints
 
 
+# ---- eastern cottontail -------------------------------------------------------------------------------
+RB_MATS = [("rb_coat", (0.42, 0.35, 0.27), 0), ("rb_belly", (0.82, 0.79, 0.74), 0), ("rb_tail", (0.95, 0.95, 0.93), 0),
+           ("rb_nape", (0.55, 0.36, 0.22), 0), ("rb_ear", (0.62, 0.48, 0.44), 0), ("rb_eye", (0.04, 0.03, 0.03), 0)]
+R_COAT, R_BELLY, R_TAIL, R_NAPE, R_EAR, R_EYE = range(6)
+
+
+def rabbit():
+    """Hunched, rump high, hind legs folded flat with the long hind feet on the ground, short forelegs."""
+    n = SIDES
+    body = Mesh("Body")
+    body.loft([(-0.10, 0, 0.13, 0.040, 0.045), (-0.06, 0, 0.135, 0.062, 0.065), (0.00, 0, 0.15, 0.075, 0.080),
+               (0.07, 0, 0.155, 0.082, 0.085), (0.13, 0, 0.14, 0.068, 0.072), (0.165, 0, 0.12, 0.040, 0.045),
+               (0.18, 0, 0.11, 0.015, 0.018)],
+              lambda k, si: R_BELLY if k % n in (5, 6, 7) else R_COAT)
+    tail = Mesh("Tail")
+    tail.loft([(0.17, 0, 0.13, 0.012, 0.012), (0.185, 0, 0.14, 0.030, 0.030), (0.205, 0, 0.145, 0.014, 0.014)],
+              lambda k, si: R_TAIL)
+    head = Mesh("Neck")      # the head and ears turn about the shoulders (nibbling, ears up when alert)
+    head.loft([(-0.08, 0, 0.165, 0.035, 0.040), (-0.12, 0, 0.19, 0.045, 0.048), (-0.165, 0, 0.19, 0.042, 0.042),
+               (-0.20, 0, 0.175, 0.028, 0.028), (-0.218, 0, 0.165, 0.012, 0.012)],
+              lambda k, si: R_NAPE if (si == 0 and k % n in (1, 2, 3)) else R_COAT)
+    for sgn in (1, -1):
+        head.loft([(-0.125, 0.020 * sgn, 0.225, 0.012, 0.006), (-0.115, 0.028 * sgn, 0.27, 0.020, 0.006),
+                   (-0.108, 0.034 * sgn, 0.305, 0.016, 0.005), (-0.104, 0.037 * sgn, 0.318, 0.006, 0.003)],
+                  lambda k, si: R_EAR, n=6)
+        head.quad([(-0.172, 0.040 * sgn, 0.198), (-0.182, 0.040 * sgn, 0.198), (-0.182, 0.040 * sgn, 0.208),
+                   (-0.172, 0.040 * sgn, 0.208)], R_EYE)
+    legs = []
+    joints = {}
+    for code in ("FL", "FR"):
+        y = 0.035 if code[1] == "R" else -0.035
+        legs.append(leg("Leg" + code, (-0.07, y, 0.09), (-0.075, y, 0.045), (-0.085, y, 0.0), 0.016, 0.011, 0.009,
+                        R_COAT, R_BELLY, 0.010))
+        joints[code] = {"hip": (-0.07, y, 0.09), "knee": (-0.075, y, 0.045), "fore": True}
+    for code in ("HL", "HR"):
+        y = 0.06 if code[1] == "R" else -0.06
+        hip, knee, heel, toe = (0.10, y, 0.10), (0.04, y, 0.055), (0.11, y, 0.012), (-0.01, y, 0.008)
+        up = Mesh("Leg" + code)
+        up.tube(hip, knee, 0.040, 0.026, R_COAT)        # the haunch
+        low = Mesh("Leg" + code + "Low")
+        low.tube(knee, heel, 0.022, 0.014, R_COAT)
+        low.tube(heel, toe, 0.016, 0.012, R_BELLY)      # the long hind foot, flat on the ground
+        up.kids.append(low)
+        legs.append(up)
+        joints[code] = {"hip": hip, "knee": knee, "fore": False}
+    joints["neck"] = (-0.08, 0, 0.15)
+    return RB_MATS, [body, tail, head] + legs, joints
+
+
+# ---- giant Easter egg ----------------------------------------------------------------------------------
+EGG_MATS = [("egg_a", (0.85, 0.35, 0.55), 0), ("egg_b", (0.98, 0.86, 0.30), 0)]
+
+
+def egg():
+    """A 0.9 m egg standing on its broad end, painted in bands of two colours (each egg's own, set by the add-on)."""
+    import math as _m
+    H, R = 0.90, 0.31
+    zs = [0.0, 0.03, 0.08, 0.16, 0.26, 0.38, 0.50, 0.61, 0.71, 0.79, 0.85, 0.885, 0.90]
+    def r_at(z):                      # an egg profile: broad below, narrower above
+        t = z / H
+        return R * _m.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) * (1.08 - 0.22 * t)
+    a, b = Mesh("EggA"), Mesh("EggB")
+    for i in range(len(zs) - 1):
+        m = a if i % 3 != 1 else b
+        m.tube((0, 0, zs[i]), (0, 0, zs[i + 1]), max(r_at(zs[i]), 0.004), max(r_at(zs[i + 1]), 0.004), 0 if m is a else 1, n=14)
+    return EGG_MATS, [a, b], {}
+
+
 def build_all():
     out = {}
     mats, tops, j = hog()
@@ -147,4 +219,12 @@ def build_all():
     anims.append({"type": "select-not", "object": "WingsFolded", "prop": "flying"})
     anims.append({"type": "select-obj", "object": "Hat", "prop": "hat"})
     out["turkey"] = (write_ac(mats, tops), [t.name for t in tops], anims)
+    mats, tops, j = rabbit()
+    anims = leg_anims(j, ("FL", "FR", "HL", "HR"))
+    anims.append({"object": "Neck", "prop": "neck-deg", "factor": 1.0, "center": j["neck"], "axis": (0, 1, 0)})
+    out["rabbit"] = (write_ac(mats, tops), [t.name for t in tops], anims)
+    mats, tops, j = egg()
+    anims = [{"type": "material", "objects": ["EggA"], "prop": "coat"},
+             {"type": "material", "objects": ["EggB"], "prop": "coat2"}]
+    out["egg"] = (write_ac(mats, tops), [t.name for t in tops], anims)
     return out

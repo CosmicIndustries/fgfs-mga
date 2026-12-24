@@ -37,7 +37,7 @@ class Contract(unittest.TestCase):
     def test_slot_counts_match(self):
         row = re.search(r'SLOT_COUNT = \{([^}]*)\}', nasal("wildlife.nas"))[1]
         want = {k: int(v) for k, v in re.findall(r'"(\w+)": (\d+)', row)}
-        kinds = ("sparrow", "dragonfly", "swarm", "deer", "coyote", "frog", "tvulture", "bvulture", "hog", "turkey")
+        kinds = ("sparrow", "dragonfly", "swarm", "deer", "coyote", "frog", "tvulture", "bvulture", "hog", "turkey", "rabbit", "egg")
         self.assertEqual(sorted(want), sorted(kinds))
         built = {k: len(list((ADDON / "Models" / "slots").glob(k + "-*.xml"))) for k in kinds}
         self.assertEqual(want, built)
@@ -55,17 +55,22 @@ class Contract(unittest.TestCase):
         self.assertEqual(d["water"], 0)
         c = dens("coyote")
         self.assertAlmostEqual(c["open"], 0.5)            # about one per square mile (UGA Warnell)
+        r = dens("rabbit")
+        self.assertAlmostEqual(r["open"], round(0.46 * 247.105))   # 0.46 per acre, the published low end
+        self.assertEqual(r["water"], 0)
         self.assertIn("in_range", g)
         self.assertIn("Hawaii", g)
-        # no ground animal placed around the aircraft except the window's test button (by lat/lon)
-        self.assertNotIn("aircraft_position", g)
-        self.assertNotIn("apply_course_distance", g)
+        # no ground animal placed around the aircraft except the window's test button (by lat/lon); the
+        # Easter eggs (a holiday joke, by the runway) are the one thing laid out from a point
+        pop = g[:g.index("# ---- Easter Sunday")] + g[g.index("# ---- per frame"):]
+        self.assertNotIn("aircraft_position", pop)
+        self.assertNotIn("apply_course_distance", pop)
 
     def test_ground_probe_limits_match(self):
         g = nasal("ground.nas")
         probe = (ADDON / "tests" / "wildlife-probe" / "addon-main.nas").read_text()
         lim = {k: float(v) for k, v in re.findall(r"(\w+): ([\d.]+)", re.search(r"GLIM = \{([^}]*)\}", probe)[1])}
-        for kind in ("deer", "coyote", "hog"):
+        for kind in ("deer", "coyote", "hog", "rabbit"):
             block = g[g.index('"%s": {' % kind):]
             self.assertEqual(float(re.search(r"run: ([\d.]+)", block)[1]), lim[kind], kind)
         self.assertEqual(lim["turkey"], 13.0)            # a flushed turkey flies at 13 m/s

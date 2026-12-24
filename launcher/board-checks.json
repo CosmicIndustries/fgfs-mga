@@ -348,8 +348,8 @@
     },
     {
       "id": "eastman-wildlife",
-      "rev": 1,
-      "title": "Eastman's vultures, wild turkeys and feral hogs",
+      "rev": 2,
+      "title": "Eastman's vultures, wild turkeys, feral hogs and cottontails",
       "args": [
         "warrior",
         "--",
@@ -358,8 +358,8 @@
       "look": [
         "World > Wildlife settings: Turkey vultures up near you and Black vultures up near you show counts on a dry afternoon (a few of each is real; 0 in rain or low cloud); Nearest vulture says which and how far",
         "Press Test vultures 300 m ahead: a turkey vulture circles low with its wings in a shallow V and rocks side to side; a black vulture higher up holds its wings flat and flaps in quick bursts; both turn on a circle about 40 to 70 m across",
-        "Press Test hogs and turkeys: five hogs (black, brown or grey) rooting with their heads down ahead, and eight turkeys to the right, pecking and walking with their legs in step",
-        "Add power and roll toward them: the hogs look up and run off fast; the turkeys run and a few take off and fly low for a few hundred metres, then land; if you hit one a 'Wildlife strike' tip names it",
+        "Press Test hogs, turkeys, rabbits: five hogs (black, brown or grey) rooting with their heads down ahead, eight turkeys to the right, pecking and walking with their legs in step, and two small brown rabbits with white tails 60 m ahead on the left, hunched and nibbling",
+        "Add power and roll toward them: the rabbits sit still and watch, then dart off in a zigzag; the hogs look up and run off fast; the turkeys run and a few take off and fly low for a few hundred metres, then land; if you hit one a 'Wildlife strike' tip names it",
         "Engine at idle, press Test hogs and turkeys again, then run up to about 1800 rpm with the brakes on: the nearest animals look up, the closest ones run. Then, if you can fly a second time at dusk (Environment > Time > Dusk), turn the landing light on (and the master): deer in the beam stare, then run sooner than with the light off; the Wildlife window's 'Landing light seen by animals' reads 1 and 'Engine power animals hear' rises with the throttle",
         "Frame rate about the same as in the frame-rate check"
       ],
@@ -373,7 +373,29 @@
         "launcher/addons/mga-wildlife/Models/black-vulture.ac",
         "launcher/addons/mga-wildlife/Models/feral-hog.ac",
         "launcher/addons/mga-wildlife/Models/wild-turkey.ac",
-        "launcher/src/fgfs-mga-fences"
+        "launcher/src/fgfs-mga-fences",
+        "launcher/addons/mga-wildlife/Models/eastern-cottontail.ac"
+      ]
+    },
+    {
+      "id": "easter-eggs",
+      "rev": 1,
+      "title": "Giant eggs beside the runway on Easter Sunday",
+      "args": [
+        "warrior",
+        "--",
+        "--start-date-lat=2027:03:28:10:00:00"
+      ],
+      "look": [
+        "The sim starts on Easter Sunday 2027. Nothing shows until you choose Seasons > Holiday moon: Denominational (Easter is a holy day, so the eggs follow that setting; switch back afterwards if you like)",
+        "Within a second of choosing it, look out to both sides of the runway: big painted eggs (about waist high, two colours in bands) sit in the grass 30 to 45 m out from the edge, three on each side, spread down the runway",
+        "World > Wildlife settings: 'Easter eggs beside the runway' reads 6",
+        "Choose Seasons > Holiday moon: Non-denominational: the eggs go within a second"
+      ],
+      "from": "wildlife add-on (Easter eggs)",
+      "covers": [
+        "launcher/addons/mga-wildlife/Nasal/ground.nas",
+        "launcher/addons/mga-wildlife/Models/easter-egg.ac"
       ]
     },
     {

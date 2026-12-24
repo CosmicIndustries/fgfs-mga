@@ -39,6 +39,7 @@ grep -aq "mga-wildlife: bird strike, turkey vulture" "$log" && ok "vulture strik
 (( $(maxval hog) > 0 )) && ok "feral hogs near the aircraft (most at once: $(maxval hog))" || bad "no feral hogs drawn"
 (( $(maxval turkey) > 0 )) && ok "wild turkeys near the aircraft (most at once: $(maxval turkey))" || bad "no wild turkeys drawn"
 (( $(val flushed) > 0 )) && ok "turkeys the takeoff roll flushed into the air: $(val flushed)" || bad "no turkey flushed"
+(( $(maxval rabbit) > 0 )) && ok "eastern cottontails near the aircraft (most at once: $(maxval rabbit))" || bad "no cottontails drawn"
 # Holidays by the sim's date: on December 24 one deer in each herd has the red nose; on Thanksgiving every
 # turkey wears the hat and the one on the centreline is pardoned, not struck.
 if grep -aq "mga-wildlife: holiday december-24" "$log"; then
@@ -48,6 +49,12 @@ if grep -aq "mga-wildlife: holiday thanksgiving" "$log"; then
   (( $(maxval hats) > 0 )) && ok "Thanksgiving: turkeys in hats at most at once: $(maxval hats)" || bad "Thanksgiving but no hats"
   grep -aq "mga-wildlife: wild turkey pardoned" "$log" && ! grep -aq "ground strike, wild turkey" "$log" \
     && ok "Thanksgiving: the centreline turkey was pardoned, no turkey strike" || bad "Thanksgiving turkey not pardoned"
+fi
+# Easter Sunday: giant eggs in the grass beside the nearest runway, and none on any other day.
+if grep -aq "mga-wildlife: holiday easter" "$log"; then
+  (( $(maxval eggs) > 0 )) && ok "Easter: $(grep -a "Easter eggs beside" "$log" | head -1 | sed 's/.*mga-wildlife: //'), drawn at most: $(maxval eggs)" || bad "Easter but no eggs drawn"
+else
+  (( $(maxval eggs) == 0 )) && ok "no Easter eggs (not Easter Sunday, or Holiday moon not Denominational)" || bad "eggs drawn when it is not Easter in Denominational"
 fi
 # Pilot cues: engine power is read; with the landing light on in twilight, deer in the beam notice sooner.
 (( $(echo "$(maxval power) > 0.5" | bc -l) )) && ok "engine power read (most: $(maxval power))" || bad "engine power not read"

@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: cottontails at the low end of the published range; Easter eggs only in Denominational
+Published eastern cottontail densities run from 0.46 to 8.09 per acre, and the top is from islands or enclosures. Georgia's rabbit harvest fell by about three quarters from the 1960s to 2002-03, and GA DNR says the populations declined with habitat change, so the low end is used, and the split by habitat is marked as an estimate (the user's rule "moral and ethical tests over guesses"). The Easter eggs follow mga-seasons' Holiday moon setting, as its own Easter egg moon does: the user made that setting "for respects", and Easter is a holy day, so the default shows none. Thanksgiving is a civic day and keeps its hats; the deer's red noses follow mga-seasons' own Red nose switch, which mga-seasons keeps apart from the Holiday moon setting. Rejected: eggs on every Easter for everyone (it would put a holy day's symbol in front of people who chose Non-denominational).
+
 ## 2026-12-24: AC3D axes checked against SimGear's own loader, not assumed
 The campus model was written with height on the AC file's third axis because the code assumed the file holds FlightGear's model frame. Checked instead against SimGear's `ACProcessPolicy` (y-up to z-up) and osm2city's writer (-north, height, -east), and the test fixture now follows osm2city, so a test that agreed with the code's own mistake can't pass again.
 
