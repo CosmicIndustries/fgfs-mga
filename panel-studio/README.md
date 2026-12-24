@@ -1,6 +1,13 @@
-# Panel Studio v0.5.23 — Flight Asset Foundry, visual trainer, systems graph, live telemetry, and Livery Studio
+# Panel Studio v0.5.24 — Flight Asset Foundry, visual trainer, systems graph, live telemetry, and Livery Studio
 
 Panel Studio is a universal FlightGear cockpit engineering environment. PSIR remains the canonical panel project representation; source aircraft files are read-only unless the user deliberately applies an exported livery texture.
+
+## v0.5.24 (2026-12-24): trainers for the NXi, the GTN and the ag lightbar
+
+- **Garmin avionics trainers** gains three units, picked in SELECT GARMIN UNIT: **G1000 NXi PFD (Archer TX)** (MAP/HSI > LAYOUT softkeys, the HSI map and range, runway distance remaining on a takeoff roll slider, the COM1 station name), **GTN 750 / 650-style (Arrow)** (COM/NAV keypad and swap, Direct-To, flight plan legs, Nearest, CDI, range, 750 and 650 sizes) and **Ag swath lightbar (Air Tractor)** (A/B line, next and previous swath, width, spray, a cross-track slider). Each has its own course (`g1000-nxi-features`, now on its own unit instead of the plain G1000 PFD, `gtn-nav-com-basics`, `lightbar-ab-swaths`), 3 lessons each.
+- They match fgfs-mga's in-sim versions (`CosmicNXi.nas`, the `mga-gtn` and `mga-lightbar` add-ons): same ranges, the same 3000/2000/1000/500 ft calls, the same COM band checks, the same 25 lights at 1.6 ft with green, amber and red.
+- `backend/avionics_trainer.py` (new) draws all three from scratch with QPainter and holds their rules as plain functions; they need no installed artwork, so they always open. Not Garmin software, artwork or fonts, no navigation database: waypoints are a made-up training set, and COM1 knows KEZM tower and ground only.
+- Tests: `tests/test_avionics_trainer.py` (rules) and a new case in `tests/test_garmin_curriculum.py` (the units open, draw and drive their courses).
 
 ## v0.5.23 (2026-12-17): every aircraft variant, cockpit profiles and display styles
 
@@ -58,6 +65,7 @@ python -m pip install -r requirements.txt
 - Loads six real FlightGear instrument illustrations: airspeed, attitude, altimeter, heading, turn coordinator, and vertical speed.
 - Each visual lesson explains the instrument principle and gives specific features to inspect.
 - Includes an interactive pitch/bank attitude-indicator lab and a knowledge-check reveal.
+- The Garmin avionics trainers cover the G5, GNS 530, G1000 PFD and MFD, GMA 1347, the G1000 NXi features, a GTN 750/650-style nav/com and an ag swath lightbar.
 - Opens on its own with `./run.sh --page trainer` (or `--page garmin` for the Garmin trainer), or `fgfs-mga trainer [garmin]` from the launcher. `--page` also takes `overview`, `library`, `cockpit`, `catalog`, `systems`, `live` and `livery`.
 
 ### Systems Graph

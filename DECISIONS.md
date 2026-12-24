@@ -258,3 +258,8 @@ Added to the launcher's default add-on list so every flight is recorded. A `~/.c
 
 ## 2026-12-23: FlightGear's random objects off whenever OSM buildings are drawn
 Random objects are FlightGear's made-up buildings by land class (apartment blocks and offices on Urban, farm sheds on crops). With real buildings from OpenStreetMap, Microsoft, lidar and the FAA they stood among real houses as 8 storey towers. Kept to real data ("whatever is real ... is a yes", "dont make it disney world"). Trade-off: where OpenStreetMap has few buildings, far from the 15 km fill, the land looks emptier. `--no-osm` keeps the preset's own setting.
+
+## 2026-12-24: avionics trainers in Panel Studio drawn from scratch
+- The NXi, GTN and lightbar trainers are QPainter drawings in `backend/avionics_trainer.py`, not FlightGear artwork: there is no FlightGear artwork for a GTN or a lightbar, and the FG1000 PFD SVG has no HSI map. Drawn screens also mean the three always open, with no installed aircraft needed.
+- Names: the real unit is named only to say what ours is like ("GTN 750 / 650-style", "G1000 NXi PFD"), with "not Garmin software" on every page. The user asked about changing the letters of the names instead; a look-alike name is the riskier choice (it reads as passing off), so the plain name with the disclaimer stays.
+- No navigation database: waypoints are a made-up training set (bearing and distance from the airplane), and COM1 knows only the KEZM frequencies fgfs-mga ships.

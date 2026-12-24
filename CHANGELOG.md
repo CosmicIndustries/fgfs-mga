@@ -2,6 +2,14 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (Panel Studio 0.5.24: trainers for the NXi, the GTN and the ag lightbar, branch `avionics-round2-restore`)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `f29c4e1` (`main`).
+- **Why:** the user didn't see the avionics round 2 units in Panel Studio's trainer ("i didnt see these in panel studio trainer"). Cause: only the NXi course had been added, under the plain G1000 PFD unit, with no NXi screen; the GTN and the lightbar had no trainer at all.
+- **Change:** `panel-studio/backend/avionics_trainer.py` (new): rules and QPainter screens for a G1000 NXi PFD (MAP/HSI > LAYOUT, HSI map, range 0.5-30 nm, runway remaining calls, COM1 station name), a GTN 750/650-style nav/com (keypad, swap, Direct-To, legs, Nearest, CDI, range, 750/650) and a 25-light ag swath lightbar (A/B, swaths, width, spray, cross-track), matching `CosmicNXi.nas`, `mga-gtn` and `mga-lightbar`. `backend/bridge.py`: three new units `g1000-nxi`, `gtn`, `lightbar` (always available, no artwork needed), their states, screens and slots. `qml/Main.qml`: the three units in SELECT GARMIN UNIT and a page each. `data/garmin_courses.json`: `g1000-nxi-features` moved to the `g1000-nxi` unit; new courses `gtn-nav-com-basics` and `lightbar-ab-swaths` (3 lessons each). Panel Studio 0.5.23 -> 0.5.24 (README, VERSION, window title). CI runs the new rules test (`.github/workflows/avionics-checks.yml`).
+- **Legal line (user asked):** all three are drawn from scratch, labelled "not Garmin software", use no Garmin software, artwork, fonts or navigation database (made-up training waypoints; COM1 knows KEZM tower and ground only), and name the real units only to say what they are like.
+- **Tests:** see the PR; `tests/test_avionics_trainer.py` 6 passed without Qt.
+- **Rollback:** `git revert` this commit; or set the trainer back to `f29c4e1`'s `panel-studio/`.
+
 ## 2026-12-24 (creepy Bigfoot on Halloween only, mga-career 0.2.2)
 - **Why:** right after the Easter egg went out, the user added "also only on haloween".
 - **Change:** `Nasal/core.nas`: `localDate()` (sim local month and day from `/sim/time/utc/*` and `/sim/time/local-offset`, across month, year and leap-day edges), `isHalloween()` (Oct 31, and Nov 1 until 6 AM), `creepyTonight()` takes a Halloween flag. `Nasal/bigfoot.nas` passes it. `addon-config.xml`: `creepy-halloween-only` (true). The "Patch notes: removed creepy Bigfoot." start tip is unchanged (all year).

@@ -15,7 +15,7 @@ ApplicationWindow {
     minimumWidth: Math.min(1180, Math.round(Screen.width * 0.90))
     minimumHeight: Math.min(760, Math.round(Screen.height * 0.88))
     visible: true
-    title: "Panel Studio 0.5.23"
+    title: "Panel Studio 0.5.24"
     color: "#0a1118"
 
     property string activePage: (typeof startPage !== "undefined" && startPage) ? startPage : "Overview"
@@ -2360,18 +2360,13 @@ ApplicationWindow {
                             SectionLabel { text: "SELECT GARMIN UNIT" }
                             ComboBox {
                                 id: garminUnitSelector
-                                Layout.preferredWidth: 230
-                                model: ["Garmin G5", "Garmin GNS 530", "Garmin G1000 PFD", "Garmin G1000 MFD", "Garmin GMA 1347"]
-                                currentIndex: {
-                                    var device = appBridge.garminTrainerDevice
-                                    if (device === "gns530") return 1
-                                    if (device === "g1000-pfd") return 2
-                                    if (device === "g1000-mfd") return 3
-                                    if (device === "gma1347") return 4
-                                    return 0
-                                }
+                                Layout.preferredWidth: 300
+                                property var deviceIds: ["g5", "gns530", "g1000-pfd", "g1000-mfd", "gma1347", "g1000-nxi", "gtn", "lightbar"]
+                                model: ["Garmin G5", "Garmin GNS 530", "Garmin G1000 PFD", "Garmin G1000 MFD", "Garmin GMA 1347",
+                                        "G1000 NXi PFD (Archer TX)", "GTN 750 / 650-style (Arrow)", "Ag swath lightbar (Air Tractor)"]
+                                currentIndex: Math.max(0, deviceIds.indexOf(appBridge.garminTrainerDevice))
                                 onActivated: function(index) {
-                                    appBridge.selectGarminTrainerDevice(["g5", "gns530", "g1000-pfd", "g1000-mfd", "gma1347"][index])
+                                    appBridge.selectGarminTrainerDevice(deviceIds[index])
                                 }
                             }
                             Item { Layout.fillWidth: true }
@@ -2727,6 +2722,246 @@ ApplicationWindow {
                                         color: "#d3b06d"; font.pixelSize: 8; wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
                                     }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            visible: appBridge.garminTrainerDevice === "g1000-nxi"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            color: "#0c141c"; border.color: "#2b414c"; radius: 8
+                            RowLayout {
+                                anchors.fill: parent; anchors.margins: 12; spacing: 14
+                                ColumnLayout {
+                                    spacing: 4
+                                    Image {
+                                        Layout.preferredWidth: 640; Layout.preferredHeight: 400
+                                        source: appBridge.nxiImageUrl
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true; cache: false
+                                    }
+                                    RowLayout {
+                                        spacing: 2
+                                        Repeater {
+                                            model: appBridge.nxiState.softkeys || []
+                                            PrimaryButton {
+                                                Layout.preferredWidth: 51
+                                                text: modelData
+                                                enabled: modelData !== ""
+                                                font.pixelSize: 7
+                                                onClicked: appBridge.pressNxiSoftkey(modelData)
+                                            }
+                                        }
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; Layout.fillHeight: true; spacing: 8
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        SectionLabel { text: "G1000 NXi · PFD FEATURES" }
+                                        Item { Layout.fillWidth: true }
+                                        PrimaryButton { text: "RESET"; onClicked: appBridge.resetNxiTrainer() }
+                                    }
+                                    Text {
+                                        text: "The NXi features fgfs-mga adds to the Archer TX and Seminole NXi G1000: MAP/HSI > LAYOUT softkeys, the HSI map, runway distance remaining and the COM station name. Softkeys are under the screen."
+                                        color: "#879faa"; font.pixelSize: 8; wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                    SectionLabel { text: "RANGE KNOB · " + (appBridge.nxiState.range_nm || 10) + " NM" }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        PrimaryButton { Layout.fillWidth: true; text: "RANGE −"; onClicked: appBridge.turnNxiRange(-1) }
+                                        PrimaryButton { Layout.fillWidth: true; text: "RANGE +"; onClicked: appBridge.turnNxiRange(1) }
+                                    }
+                                    SectionLabel { text: "TAKEOFF ROLL · RUNWAY " + (appBridge.nxiState.runway || "02") + " (" + (appBridge.nxiState.runway_length_ft || 6000) + " FT)" }
+                                    CheckBox {
+                                        id: nxiOnRunway
+                                        text: "On the runway, rolling"
+                                        checked: appBridge.nxiState.on_runway || false
+                                        onToggled: appBridge.setNxiRoll(checked, nxiRemaining.value)
+                                    }
+                                    Text { text: "Distance left: " + nxiRemaining.value.toFixed(0) + " ft"; color: "#d9e5ea"; font.pixelSize: 9 }
+                                    Slider {
+                                        id: nxiRemaining
+                                        Layout.fillWidth: true
+                                        from: 6000; to: 0; stepSize: 50
+                                        value: appBridge.nxiState.rwy_remaining_ft || 6000
+                                        onMoved: appBridge.setNxiRoll(nxiOnRunway.checked, value)
+                                    }
+                                    SectionLabel { text: "COM1 · STATION NAME" }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        TextField {
+                                            id: nxiComInput
+                                            Layout.fillWidth: true
+                                            placeholderText: "standby, e.g. 124.550"
+                                            selectByMouse: true; font.pixelSize: 10
+                                            onAccepted: appBridge.setNxiComStandby(text)
+                                        }
+                                        PrimaryButton { text: "SET STBY"; onClicked: appBridge.setNxiComStandby(nxiComInput.text) }
+                                        PrimaryButton { text: "⇄ FLIP"; onClicked: appBridge.flipNxiCom() }
+                                    }
+                                    Text {
+                                        text: "Layout " + (appBridge.nxiState.layout || "OFF") + " · CDI " + (appBridge.nxiState.cdi_source || "GPS") +
+                                              " · COM1 " + (appBridge.nxiState.com_active || "") + (appBridge.nxiState.station ? " " + appBridge.nxiState.station : "")
+                                        color: "#8ebaa8"; font.pixelSize: 8; wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                    Item { Layout.fillHeight: true }
+                                    Text {
+                                        text: "Training only. Drawn from scratch for fgfs-mga, not Garmin software or artwork, and not for real flight. Waypoints are a made-up training set."
+                                        color: "#d3b06d"; font.pixelSize: 8; wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            visible: appBridge.garminTrainerDevice === "gtn"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            color: "#0c141c"; border.color: "#2b414c"; radius: 8
+                            RowLayout {
+                                anchors.fill: parent; anchors.margins: 12; spacing: 14
+                                Image {
+                                    Layout.preferredWidth: 600
+                                    Layout.preferredHeight: appBridge.gtnState.model === "650" ? 250 : 500
+                                    Layout.alignment: Qt.AlignTop
+                                    source: appBridge.gtnImageUrl
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true; cache: false
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; Layout.fillHeight: true; spacing: 8
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        SectionLabel { text: "GTN " + (appBridge.gtnState.model || "750") + "-STYLE · TOUCH CONTROLS" }
+                                        Item { Layout.fillWidth: true }
+                                        PrimaryButton { text: appBridge.gtnState.model === "650" ? "MAKE IT A 750" : "MAKE IT A 650"; onClicked: appBridge.pressGtn("MODEL") }
+                                        PrimaryButton { text: "RESET"; onClicked: appBridge.resetGtnTrainer() }
+                                    }
+                                    Text {
+                                        text: "Works like the mga-gtn window in the Arrow (GTN menu in FlightGear). Tap a page, tune COM/NAV standby on the keypad, swap, Direct-To, Nearest."
+                                        color: "#879faa"; font.pixelSize: 8; wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 4; rowSpacing: 5; columnSpacing: 5
+                                        Repeater {
+                                            model: [
+                                                {label:"HOME",key:"HOME"},{label:"MAP",key:"MAP"},{label:"FLIGHT PLAN",key:"FPL"},{label:"DIRECT-TO",key:"DIRECT"},
+                                                {label:"NEAREST",key:"NRST"},{label:"COM STBY",key:"STBY-COM"},{label:"NAV STBY",key:"STBY-NAV"},{label:"CDI",key:"CDI"},
+                                                {label:"⇄ COM",key:"SWAP-COM"},{label:"⇄ NAV",key:"SWAP-NAV"},{label:"RANGE −",key:"RANGE-"},{label:"RANGE +",key:"RANGE+"}
+                                            ]
+                                            PrimaryButton { Layout.fillWidth: true; text: modelData.label; onClicked: appBridge.pressGtn(modelData.key) }
+                                        }
+                                    }
+                                    SectionLabel { visible: appBridge.gtnState.page === "KEYPAD"; text: "KEYPAD · " + (appBridge.gtnState.keypad_for || "COM") + " STANDBY" }
+                                    GridLayout {
+                                        visible: appBridge.gtnState.page === "KEYPAD"
+                                        Layout.fillWidth: true; columns: 7; rowSpacing: 4; columnSpacing: 4
+                                        Repeater {
+                                            model: ["1","2","3","4","5","6","7","8","9","0",".","BKSP","ENTER","CANCEL"]
+                                            PrimaryButton { Layout.fillWidth: true; text: modelData; onClicked: appBridge.pressGtn(modelData) }
+                                        }
+                                    }
+                                    RowLayout {
+                                        visible: appBridge.gtnState.page === "DIRECT"
+                                        Layout.fillWidth: true
+                                        TextField {
+                                            id: gtnDirectInput
+                                            Layout.fillWidth: true
+                                            maximumLength: 5
+                                            placeholderText: "waypoint, e.g. KMCN"
+                                            selectByMouse: true; font.pixelSize: 10
+                                            onTextEdited: appBridge.setGtnDirectEntry(text)
+                                            onAccepted: appBridge.pressGtn("ACTIVATE")
+                                        }
+                                        PrimaryButton { text: "ACTIVATE"; onClicked: { appBridge.setGtnDirectEntry(gtnDirectInput.text); appBridge.pressGtn("ACTIVATE") } }
+                                    }
+                                    RowLayout {
+                                        visible: appBridge.gtnState.page === "FPL"
+                                        Layout.fillWidth: true
+                                        Repeater {
+                                            model: appBridge.gtnState.flight_plan || []
+                                            PrimaryButton {
+                                                visible: index > 0
+                                                Layout.fillWidth: true
+                                                text: "ACTIVATE LEG TO " + modelData
+                                                onClicked: appBridge.pressGtn("LEG:" + index)
+                                            }
+                                        }
+                                    }
+                                    Flow {
+                                        visible: appBridge.gtnState.page === "NRST"
+                                        Layout.fillWidth: true; spacing: 4
+                                        Repeater {
+                                            model: appBridge.gtnState.nearest || []
+                                            PrimaryButton { text: "DIRECT " + modelData.ident; onClicked: appBridge.pressGtn("NRST:" + modelData.ident) }
+                                        }
+                                    }
+                                    Item { Layout.fillHeight: true }
+                                    Text {
+                                        text: "Training only. Drawn from scratch for fgfs-mga, not Garmin software or artwork, no navigation database, and not for real flight."
+                                        color: "#d3b06d"; font.pixelSize: 8; wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            visible: appBridge.garminTrainerDevice === "lightbar"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            color: "#0c141c"; border.color: "#2b414c"; radius: 8
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.margins: 12; spacing: 8
+                                Image {
+                                    Layout.preferredWidth: 640; Layout.preferredHeight: 120
+                                    source: appBridge.lightbarImageUrl
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true; cache: false
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    SectionLabel { text: "SWATH GUIDANCE LIGHTBAR · " + (appBridge.lightbarState.swath_width_ft || 65) + " FT SWATHS" }
+                                    Item { Layout.fillWidth: true }
+                                    PrimaryButton { text: "RESET"; onClicked: appBridge.resetLightbarTrainer() }
+                                }
+                                Text {
+                                    text: "Works like the mga-lightbar bar in the AT-502B and AT-802 (Lightbar menu in FlightGear). Lights come on toward the side to steer to: fly toward the lights."
+                                    color: "#879faa"; font.pixelSize: 8; wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Repeater {
+                                        model: [
+                                            {label:"A/B",key:"AB"},{label:"NEXT SWATH",key:"NEXT"},{label:"PREV SWATH",key:"PREV"},
+                                            {label:"W −",key:"W-"},{label:"W +",key:"W+"},{label:"SPRAY",key:"SPRAY"},{label:"CLR",key:"CLEAR"}
+                                        ]
+                                        PrimaryButton { Layout.fillWidth: true; text: modelData.label; onClicked: appBridge.lightbarAction(modelData.key) }
+                                    }
+                                }
+                                Text {
+                                    text: "Where the airplane is from the swath line: " + lightbarXtk.value.toFixed(0) + " ft (− = right of the line, steer left; + = left of it, steer right)"
+                                    color: "#d9e5ea"; font.pixelSize: 9
+                                }
+                                Slider {
+                                    id: lightbarXtk
+                                    Layout.fillWidth: true
+                                    from: -40; to: 40; stepSize: 1
+                                    value: appBridge.lightbarState.xtk_ft || 0
+                                    onMoved: appBridge.setLightbarXtk(value)
+                                }
+                                Item { Layout.fillHeight: true }
+                                Text {
+                                    text: "Training only. A generic swath lightbar drawn from scratch for fgfs-mga, not any maker's unit, and not for real application."
+                                    color: "#d3b06d"; font.pixelSize: 8; wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
                                 }
                             }
                         }

@@ -11,7 +11,7 @@ _Last updated 2026-12-24 (avionics round 2 pieces put back and avionics trainers
 - CI on `main`: the workflows in `.github/workflows/`. Known reds on `main` before and after this merge: the F-22 standalone dynamics check (fixed on held PR #15), SonarCloud, the syntax sweep (cancelled), and the strict next-gen jet checks (BLOCKED results fail the job by design, see DECISIONS.md).
 
 ## Layout
-- `panel-studio/` Panel Studio 0.5.22 cockpit engineering app (PySide6/QML; `./install.sh`, `./run.sh`; tests in `panel-studio/tests`). Merged from `panel-studio-v0.5.5` on 2026-12-17.
+- `panel-studio/` Panel Studio 0.5.24 cockpit engineering app (Garmin avionics trainers include the G1000 NXi, a GTN 750/650-style and an ag lightbar) (PySide6/QML; `./install.sh`, `./run.sh`; tests in `panel-studio/tests`). Merged from `panel-studio-v0.5.5` on 2026-12-17.
 - `flightgear-2024.1.7/` FlightGear patches, applied in this order: `flightgear-mga-on-2024.1.7.patch` (with `flightgear-new-files.tgz`), then the stand-alone `flightgear-launcher-carrier-search.patch`, `flightgear-sky-*.patch` and `flightgear-launcher-demos-sound-test.patch` (`patch -p1`).
 - `launcher/` launcher source and generated installer (`launcher/build.sh` regenerates `install-fgfs-mga.sh`; CI fails if the generated file is stale).
 - `tests/bench/` cloud test bench: builds a headless FlightGear 2024.1.7 matching the board and flies a scripted PA-28 pattern through `fgfs-mga` (see its README). Not for the board.
