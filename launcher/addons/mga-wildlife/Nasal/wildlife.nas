@@ -267,6 +267,43 @@ var nearest_bird = func(ac) {
     setprop(ROOT ~ "/nearest/distance-m", bd);
     setprop(ROOT ~ "/nearest/text", sprintf("%d m, %s, %d m %s you", bd, side, math.abs(up), up >= 0 ? "above" : "below"));
 };
+# The Wildlife window's test flock, measured as drawn: its centre's speed over the ground and climb,
+# timed by the real clock (so a sim that runs faster than real time shows up too), once a second.
+var tw = nil;
+var test_watch = func(gid) {
+    tw = { gid: gid, last: nil, rt: 0, st: 0, logs: 0, anchor: anchor };
+    setprop(ROOT ~ "/test-flock/text", "measuring...");
+};
+var test_measure = func(dt) {
+    if (tw == nil) return;
+    var sum = [0, 0, 0];
+    var n = 0;
+    foreach (var a; agents) {
+        var inf = info[a.id];
+        if (inf.group != tw.gid) continue;
+        var since = t_now - inf.t_k;
+        var fade = since < inf.h ? 1 - since / inf.h : 0;
+        sum = kernel.v_add(sum, kernel.v_add(kernel.v_add(a.pos, kernel.v_scale(a.vel, since)), kernel.v_scale(inf.corr, fade)));
+        n += 1;
+    }
+    if (n == 0) { setprop(ROOT ~ "/test-flock/text", "gone (flew out of range)"); tw = nil; return; }
+    var c = kernel.v_scale(sum, 1 / n);
+    tw.rt += getprop("/sim/time/delta-realtime-sec") or 0;
+    tw.st += dt;
+    if (tw.last == nil or tw.anchor != anchor) { tw.last = c; tw.rt = 0; tw.st = 0; tw.anchor = anchor; return; }
+    if (tw.rt < 1.0) return;
+    var d = kernel.v_sub(c, tw.last);
+    var gs = math.sqrt(d[0] * d[0] + d[1] * d[1]) / tw.rt;
+    var climb = d[2] / tw.rt;
+    var ratio = tw.st / tw.rt;
+    var away = ac_now == nil ? 0 : kernel.v_norm(kernel.v_sub(c, ac_now.pos));
+    var txt = sprintf("%d birds, %.1f m/s, climb %.1f m/s, %d m away", n, gs, climb, away);
+    if (math.abs(ratio - 1) > 0.05) txt ~= sprintf(" (sim time runs %.2f x real time)", ratio);
+    setprop(ROOT ~ "/test-flock/text", txt);
+    setprop(ROOT ~ "/test-flock/speed-mps", gs);
+    if (tw.logs < 30) { tw.logs += 1; logprint(LOG_ALERT, "mga-wildlife: test flock " ~ txt); }
+    tw.last = c; tw.rt = 0; tw.st = 0;
+};
 # Where the sim's weather comes from: a live METAR FlightGear fetched and still holds, or not.
 # /environment/realwx/metar[0] is only the path of the node FlightGear fills for the nearest station
 # (/environment/metar[0] by default); reading it as the node said "no report" even with a live METAR (fixed
@@ -715,6 +752,7 @@ var update_frame = func {
     }
     view_update();
     foreach (var a; agents) { var inf = info[a.id]; draw(a, inf, t_now - inf.t_k, dt); }
+    test_measure(dt);
     var e = last_env;
     if (e != nil) aerial(ac, e, dt);
 };
