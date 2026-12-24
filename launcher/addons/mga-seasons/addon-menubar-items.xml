@@ -25,6 +25,10 @@
                 <binding><command>nasal</command><script>mgaRedNose.toggle();</script></binding>
             </item>
             <item>
+                <label>Holiday moon on / off (Halloween, Christmas, Easter...)</label>
+                <binding><command>nasal</command><script>mgaHolidayMoon.toggle();</script></binding>
+            </item>
+            <item>
                 <label>Back to the real season (date)</label>
                 <binding><command>nasal</command><script>mgaSeasons.realSeason();</script></binding>
             </item>

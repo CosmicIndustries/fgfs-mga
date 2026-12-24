@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: holiday moons drawn as a model in front of the moon
+FlightGear loads its moon texture once and can't swap it while flying, so the costume is a small glowing model kept every frame on the line from the eye to the moon, 2 km out, a little bigger than the moon so the real one doesn't show at the rim. It is placed with the same geometry FlightGear's sky uses for the moon (not the true sky, which differs by up to about half a degree), so it sits on the moon you see, and it hides behind broken or overcast cloud above the eye (a model 2 km away would otherwise show through cloud that hides the moon). The days are the ones the user named (Halloween, Christmas, Easter) plus New Year's, Valentine's Day and St Patrick's Day for the "etc"; Thanksgiving is left to the wildlife turkeys.
+
 ## 2026-12-24: the Warrior's stock wind and avionics fan are tidied, not removed
 - Both are real sounds: airflow grows with airspeed, and a panel fan is heard in a quiet cabin. What was wrong was the stock levels: airflow noise at 0 kt and outside the plane, and a fan near engine loudness outside too. The fix keeps both and puts them where and how loud they are heard ("fix anti-realistic behaviour but don't make it Disney World"); the fan's cabin level is an estimate.
 

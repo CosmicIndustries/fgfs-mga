@@ -592,6 +592,28 @@
         "launcher/addons/mga-career/Nasal/release.nas",
         "launcher/addons/mga-career/data/release-jobs.xml"
       ]
+    },
+    {
+      "id": "holiday-moon",
+      "rev": 1,
+      "title": "Holiday moon: a Christmas ornament over the moon (Seasons)",
+      "args": [
+        "warrior",
+        "--",
+        "--start-date-lat=2026:12:24:20:00:00"
+      ],
+      "look": [
+        "The sim starts on the evening of December 24 at KEZM",
+        "Find the moon, low in the east-northeast (about 17 degrees up; turn the view with the mouse): a glowing red and gold Christmas ornament sits over it, a little bigger than the moon",
+        "Seasons > Holiday moon on / off: the plain full moon comes back; again, and the ornament returns (a tip says which)",
+        "Time Settings (Environment menu): set December 26 and within a few seconds the plain moon is back",
+        "If cloud covers the sky above you, the ornament hides as the moon would"
+      ],
+      "from": "seasons",
+      "covers": [
+        "launcher/addons/mga-seasons/holiday-moon.nas",
+        "launcher/addons/mga-seasons/Models"
+      ]
     }
   ],
   "confirmed": [
