@@ -2,6 +2,12 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (your photos on the house wall, mga-career 0.3.1)
+- **Why:** the user: "when you buy tthe house itll have the pictures you took on the wall".
+- **Change:** `tools/make_models.py` and `Models/house.ac`: the house now has a room (floor, ceiling, four walls 0.2 m thick, a 1.0 by 2.2 m front doorway with the door swung open inside); outside it looks as before. `Nasal/career.nas`: `rememberPhoto()` keeps the newest 24 photos with pictures in `career.xml`; `galleryAc()` writes framed pictures (1.3 by 0.73 m, dark frames) on the back wall's inner face facing the door; `writeGallery()` puts it in `photos/gallery-N.ac` with the newest 6; `placeGallery()` places it with the house, from `place("house")` and after each new photo if the house is owned. `Nasal/bigfoot.nas` calls `rememberPhoto()` once a picture is copied.
+- **Tests:** `career-bench-test.sh all` passes (house model matches `make_models.py`); bench run in the test career with three stand-in pictures and the house bought: `gallery-3.ac` written and placed, and a zoomed screenshot through the doorway shows a framed picture on the back wall, upright and not mirrored.
+- **Not done:** walking inside needs the Walker (it walks through walls; there is no collision for model walls). Board check for it not added yet, since the test career starts with $500 and the house costs $1,600.
+- **Rollback:** revert this commit.
 ## 2026-12-24 (ambient sound from real recordings, mga-ambient 0.1.0, fgfs-mga 1.11.0, board check ambient-sound)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `5be5739` (`main`). Branch `ambient-main`.
 - **Why:** the user: "one thing this sim really need is ambbbient noise".

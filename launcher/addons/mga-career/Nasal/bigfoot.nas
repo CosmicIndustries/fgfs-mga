@@ -386,6 +386,7 @@ var keepPhoto = func(rec, before) {
             }, [], nil, nil, err);
             if (size(err)) logprint(LOG_ALERT, "mga-career: could not copy the photo: ", err[0]);
             write();
+            if (line.file != nil) rememberPhoto(line.file, line.grade, line.subject, line.real_local);
         } elsif (tries >= 20) {    # 10 s and no new screenshot: keep the line without a picture
             t.stop();
             write();

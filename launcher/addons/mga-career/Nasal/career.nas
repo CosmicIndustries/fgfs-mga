@@ -276,6 +276,88 @@ var place = func(id, tries = 0) {
     }
     if (contains(models, id) and models[id] != nil) models[id].remove();
     models[id] = geo.put_model(basePath ~ "/" ~ g.model, lat, lon, elev, o.getValue("hdg") or 0);
+    if (id == "house") placeGallery();
+};
+
+# ------------------------------------------------------------ your photos on the house's wall
+# The newest photos with a picture (up to GALLERY_MAX) hang framed inside the house on the back
+# wall, facing the door. The gallery is its own model, written next to the pictures (photos/
+# gallery-N.ac, a new name each time so FlightGear doesn't reuse an old one), and placed with the
+# house. House model: back wall's inner face at x = 8.8 m, room 0.2..8.8 by -5.8..5.8 m (Y up).
+var GALLERY_MAX = 6;
+
+var rememberPhoto = func(file, grade, subject, when) {
+    var n = stateN.getNode("photos", 1);
+    var kids = n.getChildren("photo");
+    var p = n.getChild("photo", size(kids), 1);
+    p.setValue("file", file); p.setValue("grade", grade); p.setValue("subject", subject); p.setValue("when", when);
+    var all = n.getChildren("photo");          # keep the newest 24
+    if (size(all) > 24) {
+        var keep = [];
+        foreach (var c; subvec(all, size(all) - 24)) append(keep, c.getValues());
+        n.removeChildren("photo");
+        forindex (var i; keep) n.getChild("photo", i, 1).setValues(keep[i]);
+    }
+    saveState();
+    if (owned("house")) placeGallery();
+};
+
+var galleryAc = func(files) {
+    var out = ["AC3Db",
+               'MATERIAL "frame" rgb 0.25 0.17 0.10  amb 0.25 0.17 0.10  emis 0 0 0  spec 0.1 0.1 0.1  shi 16  trans 0',
+               'MATERIAL "photo" rgb 1 1 1  amb 1 1 1  emis 0.15 0.15 0.15  spec 0 0 0  shi 0  trans 0',
+               "OBJECT world", "kids " ~ (2 * size(files))];
+    var n = size(files);
+    var quad = func(name, mat, tex, x, y0, y1, z0, z1) {
+        # faces -X (toward the door): counter-clockwise seen from there, +Z to the right
+        append(out, "OBJECT poly", 'name "' ~ name ~ '"');
+        if (tex != nil) append(out, 'texture "' ~ tex ~ '"');
+        append(out, "numvert 4",
+               sprintf("%.3f %.3f %.3f", x, y0, z0), sprintf("%.3f %.3f %.3f", x, y0, z1),
+               sprintf("%.3f %.3f %.3f", x, y1, z1), sprintf("%.3f %.3f %.3f", x, y1, z0),
+               "numsurf 1", "SURF 0x10", "mat " ~ mat, "refs 4",
+               "0 0 0", "1 1 0", "2 1 1", "3 0 1", "kids 0");
+    };
+    forindex (var i; files) {
+        var zc = (i - (n - 1) / 2) * 1.75;
+        quad("frame-" ~ i, 0, nil, 8.79, 1.235, 2.085, zc - 0.71, zc + 0.71);
+        quad("photo-" ~ i, 1, files[i], 8.78, 1.285, 2.015, zc - 0.65, zc + 0.65);
+    }
+    return join("\n", out) ~ "\n";
+};
+
+var writeGallery = func {
+    var files = [];
+    var kids = stateN.getNode("photos", 1).getChildren("photo");
+    for (var i = size(kids) - 1; i >= 0 and size(files) < GALLERY_MAX; i -= 1) {
+        var f = kids[i].getValue("file") or "";
+        if (f == "" or substr(f, 0, 7) != "photos/") continue;
+        var name = substr(f, 7);
+        if (io.stat(exportDir() ~ "/photos/" ~ name) == nil) continue;
+        append(files, name);
+    }
+    if (!size(files)) return nil;
+    var path = exportDir() ~ "/photos/gallery-" ~ size(kids) ~ ".ac";
+    var err = [];
+    call(func {
+        var fh = io.open(path, "w");
+        io.write(fh, galleryAc(files));
+        io.close(fh);
+    }, [], nil, nil, err);
+    if (size(err)) { logprint(LOG_ALERT, "mga-career: could not write the gallery: ", err[0]); return nil; }
+    return path;
+};
+
+var placeGallery = func {
+    if (contains(models, "gallery") and models["gallery"] != nil) { models["gallery"].remove(); models["gallery"] = nil; }
+    var o = stateN.getNode("owned/house", 1);
+    if (!owned("house") or o.getValue("lat") == nil) return;
+    var path = writeGallery();
+    if (path == nil) return;
+    var elev = geo.elevation(o.getValue("lat"), o.getValue("lon"));
+    if (elev == nil) return;
+    models["gallery"] = geo.put_model(path, o.getValue("lat"), o.getValue("lon"), elev, o.getValue("hdg") or 0);
+    logprint(LOG_INFO, "mga-career: photos on the house wall: ", path);
 };
 
 var buy = func(id) {

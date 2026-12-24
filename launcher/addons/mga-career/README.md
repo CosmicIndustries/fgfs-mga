@@ -96,6 +96,11 @@ lists them under the Logbook flight they were taken on; photos taken on the grou
 only flights that leave the ground) are listed apart. If FlightGear could not save the screenshot,
 the line is kept with no picture.
 
+Once you own the house, your newest photos (up to 6, with pictures) hang framed inside it on the
+back wall, facing the open front door. The house now has a room: floor, ceiling, walls and a
+doorway. The gallery is written next to the pictures (`photos/gallery-N.ac`) and placed with the
+house, and it is rebuilt after each new photo.
+
 ## A test career
 
 `fgfs-mga --career-test` (or `--prop:/sim/mga-career/profile=NAME`) runs a separate career in

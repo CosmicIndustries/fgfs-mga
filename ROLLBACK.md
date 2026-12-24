@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before your photos on the house wall (mga-career 0.3.1) | `b67f9ff` | `main` whose house was a closed box; undo with `git revert <commit>` |
 | Before ambient sound (mga-ambient 0.1.0, fgfs-mga 1.11.0) | `5be5739` | `main` without the ambient sound add-on; undo with `git revert <commit>`, then on the board `bash install.sh --undo` and remove `~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-ambient/Sounds` and `~/.cache/fgfs-mga/ambient-recordings` |
 | Before career photos in the logbook and the test career (mga-career 0.3.0, fgfs-mga 1.10.7) | `fa322e1` | `main` with no photo album and no `--career-test`; undo with `git revert <commit>` |
 | Before radar returns inside a volume and the live METAR check (mga-wxradar 1.2.0, fgfs-mga 1.10.6) | `99d73f5` | `main` whose radar drew Advanced Weather's volumes as boxes; then `bash install.sh` and Board window > Update to rebuild the sky overlay |
