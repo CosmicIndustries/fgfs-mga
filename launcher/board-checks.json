@@ -517,7 +517,7 @@
     },
     {
       "id": "lidar-trees-campus",
-      "rev": 3,
+      "rev": 4,
       "title": "Real trees from the lidar, and the MGA campus at KEZM",
       "args": [
         "warrior",
@@ -535,7 +535,8 @@
         "--timeofday=noon"
       ],
       "look": [
-        "The campus stands upright: long low metal buildings at most about 14 m tall beside the ramp, not a dark wall standing on its side (board, Dec 24 at 1.12.0)",
+        "The campus stands upright: long low metal buildings at most about 14 m tall beside the ramp, not a dark wall standing on its side (board, Dec 24 at 1.12.0). If an old campus model was there the terminal first says it was taken away",
+        "Trees stand in the pine woods and along the fields around KEZM, one per crown the lidar measured (Dec 24 at 1.13.0 none were drawn: FlightGear needs random vegetation on to draw any tree list)",
         "Before the sim opens the terminal says \"MGA School of Aviation ...: 8 buildings from the lidar, ... roofs from the USDA NAIP aerial photo (1024 px)\" (or \"plain roofs\" if the USDA server can't be reached). In the sim the campus roofs show the real photo: white and grey metal roofs with their seams and rooftop units, and the two long T-hangars north of the main building are there too",
         "The first launch downloads about 700 lidar tiles (a few hundred MB) and takes a few minutes before the sim opens; later launches skip it. Look for \"MGA School of Aviation, Eastman campus (KEZM): N buildings from the lidar, ... faces\" and \"planted N trees from the USGS lidar within 3.0 km\" before the sim opens (paste both with your result)",
         "Straight ahead, just right of the runway's south end, the MGA campus: one long low building with taller blocks at both ends, plain grey roofs and beige walls (the lidar gives the shape; there was no free photo to take its colours from). Only one copy of it: no box standing inside or through it",
