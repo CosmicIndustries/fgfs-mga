@@ -614,6 +614,72 @@
         "launcher/addons/mga-seasons/holiday-moon.nas",
         "launcher/addons/mga-seasons/Models"
       ]
+    },
+    {
+      "id": "f47-supersonic-hold",
+      "rev": 1,
+      "from": "military jets",
+      "args": [
+        "f47",
+        "--",
+        "--altitude=40000",
+        "--uBody=1258",
+        "--heading=90",
+        "--prop:bool:/controls/gear/gear-down=false"
+      ],
+      "covers": [
+        "aircraft/next-gen/built/Cosmic-F47",
+        "aircraft/next-gen/tools/fdmgen.py"
+      ],
+      "title": "F-47 holds Mach 1.3 at 40,000 ft hands-off, with the gear up",
+      "look": [
+        "The F-47 starts in the air at 40,000 ft, Mach 1.3, gear up, and the throttle already set (before Dec 24 it started at idle here because the trim failed, then slowed to about Mach 0.9)",
+        "Hands off for a minute: the speed stays near Mach 1.3 (about 1.28 to 1.31) and the altitude within about 1,000 ft",
+        "Push the throttle all the way: past the last bit of travel the burner grows smoothly, not in one jump, and the speed climbs"
+      ]
+    },
+    {
+      "id": "sr72-mach6",
+      "rev": 2,
+      "from": "military jets",
+      "args": [
+        "sr72",
+        "--",
+        "--altitude=80000",
+        "--uBody=5770",
+        "--heading=90",
+        "--prop:bool:/controls/gear/gear-down=false"
+      ],
+      "covers": [
+        "aircraft/next-gen/built/Cosmic-SR72"
+      ],
+      "title": "SR-72 at full scramjet power settles near Mach 6 at 80,000 ft",
+      "look": [
+        "The SR-72 starts at 80,000 ft, about Mach 5.9, gear up",
+        "Push the throttle all the way (Page Up until it stops) and hold the altitude gently with the stick",
+        "Within the 2 minutes the speed climbs to about Mach 6.0 to 6.1 and stops climbing (before Dec 24 it kept going past Mach 6.9)"
+      ]
+    },
+    {
+      "id": "f47-takeoff",
+      "rev": 1,
+      "from": "military jets",
+      "args": [
+        "f47",
+        "--airport",
+        "KEZM"
+      ],
+      "covers": [
+        "aircraft/next-gen/built/Cosmic-F47",
+        "aircraft/next-gen/tools/board/sstest.sh"
+      ],
+      "title": "F-47 runway takeoff: parking brake off, full burner, rotate at 145 kt",
+      "look": [
+        "The F-47 starts on the KEZM runway with its parking brake on",
+        "Press B: the parking brake comes off and stays off",
+        "Throttle all the way: the burner lights after the engines reach full dry power, and the jet rolls straight",
+        "Ease back at 145 kt: it lifts off at roughly 180 to 190 kt without the tail touching"
+      ]
     }
   ],
   "confirmed": [

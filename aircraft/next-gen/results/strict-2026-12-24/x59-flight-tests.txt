@@ -1,0 +1,22 @@
+== Lockheed Martin X-59 Quesst (Cosmic concept) ==
+
+
+     JSBSim Flight Dynamics Model v1.3.3 Oct 16 2026 00:34:01
+            [JSBSim-ML v2.0]
+
+JSBSim startup beginning ...
+
+parked, brakes on, idle            PASS    pitch -0.03 deg, moved 0.0 kt max, wheels on ground [0, 1, 2], nose wheel carries 10%
+brakes off, idle 60 s              PASS    rolls to 0.0 kt
+hands-off 3000 ft 236 kt gear down PASS    trimmed, 30 s hands-off: altitude +4 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 11 deg, bank 3 deg 30 s later, sideslip settles under 0.1 deg
+hands-off 3000 ft 332 kt           PASS    trimmed, 30 s hands-off: altitude +7 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 12 deg, bank 3 deg 30 s later, sideslip settles under 0.0 deg
+hands-off 30000 ft M0.8            PASS    trimmed, 30 s hands-off: altitude +13 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 13 deg, bank 4 deg 30 s later, sideslip settles under 0.0 deg
+takeoff clearance (full burner), rotate 175 kt PASS    airborne at 191 kt after 2592 ft at 5.6 deg pitch (max 5.6); 15 s later 599 ft AGL; non-wheel contact no, liftoff before rotation speed no, climb PASS, attitude PASS
+takeoff performance vs published   BLOCKED UNCHARACTERIZED: no published liftoff speed or ground roll; liftoff 191 kt (+16 kt past the model's 175 kt rotation speed), ground roll 2592 ft
+cruise 30000 ft Mach 0.80          PASS    steady Mach 0.800 (target 0.800), altitude 30000 ft (target 30000), window 60 s, Mach span 0.0000, Mach drift -0.00000/min, altitude drift -0.0 ft/min, qbar span 0.00%; throttle 78.3%, fuel flow 3090 lb/h, 85% usable-fuel estimate 2.1 h / 973 nm (no climb or reserve)
+top-speed start trim at 45000 ft   PASS    JSBSim trim completed
+top speed at 45000 ft (burner)     BLOCKED UNCHARACTERIZED: no published figure; measured steady Mach 1.533; model's own design target Mach 1.420 (+8.0%, not an acceptance criterion); window 60 s, Mach span 0.0008, altitude drift -0.0 ft/min, transient peak 1.534
+service ceiling (half fuel)        BLOCKED measured 100 ft/min boundary 58774 ft; reported reference 55000 ft; acceptance band UNSPECIFIED (no sourced two-sided ceiling band); trim PASS
+design cruise, Mach 1.4 at 55,000 ft (NASA) PASS    steady Mach 1.442 against published Mach 1.40, band 1.350-1.450 (+3.0%, inside band); NASA Low-Boom Flight Demonstrator lithograph: "Cruise altitude 55,000 feet; cruise Mach number Mach 1.4"; full burner, 11049 lb/h at end
+RESULT SUMMARY: 9 PASS, 0 FAIL, 3 BLOCKED
+NOT GREEN: required tests failed or are blocked

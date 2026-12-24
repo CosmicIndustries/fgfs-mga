@@ -315,10 +315,12 @@ def install(repo, dry):
         return ("refreshed %d changed glass panel files (backup: %s)" % (n, bk)) if n else "glass panel files already up to date"
 
     def carrier_jets():
-        # cp -rn (the next-gen README's install) never replaces a file, so the carrier jets need a refresh
-        # here to get their fixes (Dec 17: launch trim for the catapult shot).
+        # cp -rn (the next-gen README's install) never replaces a file, so the Cosmic jets need a refresh
+        # here to get their fixes (Dec 17: launch trim for the catapult shot; Dec 24: modulated afterburner on
+        # the F-47, F/A-XX, SR-72 and X-59, SR-72 scramjet thrust). Only installed jets, only changed files.
         done = []
-        for j in ("Cosmic-FAXX", "Cosmic-Vectis", "Cosmic-YFQ42", "Cosmic-YFQ44"):
+        for j in ("Cosmic-FAXX", "Cosmic-Vectis", "Cosmic-YFQ42", "Cosmic-YFQ44", "Cosmic-F47", "Cosmic-SR72",
+                  "Cosmic-X59", "Cosmic-B21", "Cosmic-RQ180", "Cosmic-X57", "Cosmic-X66"):
             dst = os.path.join(AIRCRAFT, j)
             if not os.path.isdir(dst):
                 continue
@@ -329,8 +331,28 @@ def install(repo, dry):
             n, bk = refresh_tree(src, dst)
             done.append(("%s: %d changed files (backup: %s)" % (j, n, bk)) if n else "%s: up to date" % j)
         if not done:
-            raise Stop("no carrier jets installed in ~/.fgfs/Aircraft; skipped")
+            raise Stop("no Cosmic jets installed in ~/.fgfs/Aircraft; skipped")
         return ("[dry-run] would refresh: " if dry else "") + ", ".join(done)
+
+    def f22():
+        # The F-22 flight model lives in the FGAddon Raptor's folder (install-f22.sh's default). Run its installer
+        # (which backs up what it replaces) only when one of the repo's files differs from the installed copy.
+        dst = os.environ.get("F22_DEST", os.path.join(HOME, ".fgfs/Aircraft-eval/Lockheed-Martin-FA-22A-Raptor"))
+        src = os.path.join(repo, "aircraft/next-gen/f22")
+        if not os.path.isdir(os.path.join(dst, "Engines")):
+            raise Stop("the FGAddon F-22 isn't installed in %s; skipped" % dst)
+        pairs = [("f22-cosmic.xml", "f22-cosmic.xml"), ("Engines/F119-PW-100-cosmic.xml", "Engines/F119-PW-100-cosmic.xml"),
+                 ("Engines/direct.xml", "Engines/direct.xml")]
+        import filecmp
+        todo = [r for a, r in pairs if not os.path.isfile(os.path.join(dst, r))
+                or not filecmp.cmp(os.path.join(src, a), os.path.join(dst, r), shallow=False)]
+        todo += changed_files(os.path.join(src, "fgaddon"), dst)
+        if not todo:
+            return "F-22 files already up to date"
+        if dry:
+            return "[dry-run] would run install-f22.sh for %d changed files" % len(todo)
+        sh("bash", "aircraft/next-gen/f22/board/install-f22.sh", "aircraft/next-gen/f22")
+        return "F-22: installed %d changed files (install-f22.sh keeps a backup in ~/cosmic-fleet/f22)" % len(todo)
 
     def ambient():
         # Real recordings for mga-ambient: downloaded here (Freesound, CC0 / CC BY only, checked on each
@@ -351,7 +373,8 @@ def install(repo, dry):
     step("2. launcher, tools and add-ons (install.sh)", lambda: sh("bash", "install.sh", *(["--dry-run"] if dry else [])))
     step("3. Seminole: MGA files and the two-engine strip", seneca)
     step("4. PA28 glass panel files", glass)
-    step("4b. carrier jets (F/A-XX, Vectis, YFQ-42, Fury)", carrier_jets)
+    step("4b. Cosmic jets (F/A-XX, Vectis, YFQ-42, Fury, F-47, SR-72, X-59, B-21, RQ-180, X-57, X-66A)", carrier_jets)
+    step("4c. F-22 flight model (FGAddon Raptor)", f22)
     if not dry:
         step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
         step("5b. ambient sound recordings (rain, wind, birds, insects, frogs, traffic)", ambient)

@@ -265,6 +265,9 @@ def rq180():
                         CYb=-0.08, Clb=-0.06, Clp=-0.55, Clr=0.12, Clda=0.12, Cnb=0.015, Cnr=-0.07, Cndr=-0.03, Cnda=-0.002)
     spec["fcs"] = dict(kq=0.9, kp=0.6, kr=2.5, kb=1.5, gmax=3.0, gmin=-1.0, qmax=0.25, de_max=0.45)
     spec["vr_kt"] = 105; spec["cruise"] = (60000, 0.60); spec["top"] = (40000, 0.75, "dry")
+    # top-speed run starts below the top speed: from the old default Mach 0.85 at 40,000 ft the RQ-180 has 3,900 lb
+    # of thrust against 14,000 lb of drag, so no trim can exist there (Dec 24 2026)
+    spec["top_start"] = 0.65
     spec["notes"] = dict(planform=(S, mac, xmac, A))
     return spec, objs
 
@@ -370,7 +373,7 @@ def sr72():
     spec["engines"] = [("SR72-turbine-cosmic", (31.8, -0.7, 0.1)), ("SR72-turbine-cosmic", (31.8, 0.7, 0.1)),
                        ("SR72-scramjet-cosmic", (31.8, 0.0, 0.1))]
     spec["engine_defs"] = [dict(name="SR72-turbine-cosmic", mil=24000, max=34000, tsfc=0.8, atsfc=2.0, bpr=0.2, kind="tbcc", mach_cut=3.4, strat=0.7),
-                           dict(name="SR72-scramjet-cosmic", mil=90000, tsfc=2.4, bpr=0.0, kind="scram")]
+                           dict(name="SR72-scramjet-cosmic", mil=62000, tsfc=2.4, bpr=0.0, kind="scram")]
     spec["aero"] = dict(CLa=2.4, alpha_stall=30, CLmax=1.15, CL0=0.0, mach_cl_cap=1.3, CLde=0.2,
                         CD0=[(0, 0.012), (0.85, 0.012), (1.05, 0.030), (1.5, 0.026), (2.0, 0.022), (3.0, 0.018),
                              (4.0, 0.0155), (5.0, 0.014), (6.0, 0.0135), (8.0, 0.0135)],

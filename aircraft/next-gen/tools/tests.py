@@ -210,17 +210,25 @@ def cruise():
     alt, M = SPEC["cruise"]
     f = air(alt, mach=M, thr=0.7)
     ok_trim = trim(f)
+    sidx = next((i for i in range(NENG) if SPEC["engines"][i][0].startswith("SR72-scram")), 0) if NAME == "sr72" else 0
+    thr_trim = f["fcs/throttle-cmd-norm[%d]" % sidx] if ok_trim else (0.7 if NAME != "sr72" else 0.6)
     ap = AP()
     if NAME == "sr72":
-        throttle(f, 0.0, scram=0.6)
+        throttle(f, 0.0, scram=thr_trim)
     t0 = f.get_sim_time()
-    thr = 0.7 if NAME != "sr72" else 0.6
+    # Speed hold as a pilot sets cruise power: start from the power the trim found, then a proportional-plus-
+    # integral correction on Mach. Dec 24 2026: before this the hold started at 70% whatever the trim found and
+    # corrected on the integral alone, which against the engines' 4-6.5 s spool made a 140 s speed oscillation
+    # (X-59 +/-0.02 Mach, X-66A +/-0.008), so no 60 s window could settle. The window criteria are unchanged.
+    top_thr = 1.0 if NAME == "sr72" else 0.97   # cruise is judged on dry power: 0.97 is the top of the dry range
+    thr_i = thr = thr_trim
     ff = []
     samples = []
     next_sample = t0 + 121.0
     while f.get_sim_time() < t0 + 240:
         err = M - f["velocities/mach"]
-        thr = max(0.0, min(0.98, thr + 0.02 * err * 10 * (1 / 120)))
+        thr_i = max(0.0, min(top_thr, thr_i + 0.15 * err * f.get_delta_t()))
+        thr = max(0.0, min(top_thr, thr_i + 1.5 * err))
         if NAME == "sr72":
             throttle(f, 0.0, scram=thr)
         else:
@@ -250,7 +258,7 @@ def cruise():
 
     mach_error = abs(steady["mean_mach"] - M)
     altitude_error = abs(steady["mean_altitude_ft"] - alt)
-    within_reference = mach_error <= 0.03 and altitude_error <= 500.0 and thr < 0.97
+    within_reference = mach_error <= 0.03 and altitude_error <= 500.0 and thr < top_thr
     stable_summary = (
         "steady Mach %.3f (target %.3f), altitude %.0f ft (target %d), "
         "window %.0f s, Mach span %.4f, Mach drift %.5f/min, "
@@ -359,7 +367,12 @@ def hyper():
     throttle(f, 0.0, scram=0.6); ok_trim = trim(f); throttle(f, 0.0, scram=1.0); ap = AP()
     best = 0; t0 = f.get_sim_time(); t6 = None; samples = []; next_sample = t0 + 1.0
     while f.get_sim_time() < t0 + 900 and f["propulsion/total-fuel-lbs"] > 5000:
-        ap(f, alt=80000); m = f["velocities/mach"]; best = max(best, m); now = f.get_sim_time()
+        # Flight-path hold (Dec 24 2026): pitch = angle of attack + a flight path angle that closes the altitude error
+        # at up to 80 ft/s. The general altitude hold's rate loop, made gentle for the g limits, left the climb's
+        # 300 ft overshoot swinging for many minutes at Mach 6 (the phugoid there is about 13 minutes long).
+        V = max(100.0, f["velocities/vt-fps"])
+        gcmd = max(-1.0, min(1.0, math.degrees(max(-80.0, min(80.0, 0.05 * (80000 - f["position/h-sl-ft"]))) / V)))
+        ap(f, theta=f["aero/alpha-deg"] + gcmd); m = f["velocities/mach"]; best = max(best, m); now = f.get_sim_time()
         if t6 is None and m >= 6.0: t6 = now - t0
         if now + 1e-9 >= next_sample:
             samples.append((now - t0, m, f["position/h-sl-ft"], f["aero/qbar-psf"])); next_sample += 1.0

@@ -100,11 +100,19 @@ def engine_xml(e):
             T_ = 288.15 - 0.0065 * min(h / FT, 11000)
             V = max(1.0, M * 20.05 * math.sqrt(T_) * FT)
             f = min(1.0, e["eta"] * e["watts"] * 0.7376 / (V * e["mil"]))
-        else:  # scram: ramjet takes over from 2.5, scramjet peak near Mach 5.5-6.5, falls off by 8
-            if M < 2.5: f = 0.0
-            elif M < 3.5: f = (M - 2.5) * 0.55
-            elif M < 6.5: f = 0.55 + 0.45 * (M - 3.5) / 3.0
-            else: f = max(0.0, 1.0 - (M - 6.5) / 2.0)
+        else:  # scram: dual-mode ramjet/scramjet. Thrust relative to its design point, Mach 6 at 80,000 ft (milthrust).
+            # Dec 24 2026: the inlet and combustor are sized for Lockheed Martin's published Mach 6, so thrust peaks in
+            # ramjet mode (Mach 4-5, where mass flow has grown but specific thrust has not yet fallen) and falls past
+            # the design Mach as the fixed inlet spills and the combustor runs short of heat release. Before, thrust kept
+            # rising to Mach 6.5 and the SR-72 ran away past Mach 6.9 at full power. The shape is an estimate; the
+            # design-point thrust is set so full power holds about Mach 6 at 80,000 ft (the one published figure).
+            # The 2.5-3.5 ramp keeps the old absolute thrust there, so the turbine hand-over is unchanged.
+            pts = [(2.5, 0.0), (3.0, 0.40), (3.5, 0.80), (4.0, 1.15), (4.5, 1.25), (5.0, 1.22), (5.5, 1.12),
+                   (6.0, 1.00), (6.2, 0.75), (6.6, 0.45), (7.0, 0.25), (8.0, 0.0)]
+            if M <= pts[0][0] or M >= pts[-1][0]: f = 0.0 if M <= pts[0][0] else pts[-1][1]
+            else:
+                for (m0, v0), (m1, v1) in zip(pts, pts[1:]):
+                    if m0 <= M <= m1: f = v0 + (v1 - v0) * (M - m0) / (m1 - m0); break
             f *= (sigma(h) / sigma(80000)) ** 0.85   # rated at 80,000 ft
         return max(0.0, f)
 
@@ -574,7 +582,11 @@ def throttle_xml(p):
     below it the engine runs dry (0..1), in it the burner is requested. The burner lights only once the core is
     at full dry power (N2 97%), then its thrust builds over about 1.7 s; it goes out within a quarter second
     when the throttle comes back. JSBSim's method 2 reads throttle above 1.0 as the burner fraction.
-    Before this, the burner snapped to full thrust the instant N2 passed 97%."""
+    Before this, the burner snapped to full thrust the instant N2 passed 97%.
+    Dec 24 2026: the burner is modulated across the detent (minimum to maximum burner, as on the F119, F135 and
+    F414, whose afterburners are fully modulated), not all-or-nothing. With an on/off burner nothing between full
+    dry power and full burner could be held, so the X-59 could not trim at its Mach 1.4 cruise and every
+    supersonic trim between those two thrusts failed."""
     flags = burner_engines(p)
     if not any(flags): return []
     o = ['    <channel name="Throttle">']
@@ -582,8 +594,11 @@ def throttle_xml(p):
         if not b: continue
         base = "ap/throttle-%d" % i if p.get("maritime") else "fcs/throttle-cmd-norm[%d]" % i
         o += ['      <fcs_function name="fcs/throttle-dry-%d"> <function> <min> <value>1</value> <quotient> <property>%s</property> <value>0.97</value> </quotient> </min> </function> </fcs_function>' % (i, base),
-              '      <switch name="fcs/burner-request-%d"> <default value="0"/> <test logic="AND" value="1"> %s GE 0.98' % (i, base),
+              '      <switch name="fcs/burner-lit-%d"> <default value="0"/> <test logic="AND" value="1"> %s GT 0.97' % (i, base),
               '          propulsion/engine[%d]/n2 GE 97 </test> </switch>' % i,
+              '      <fcs_function name="fcs/burner-request-%d"> <function> <product> <property>fcs/burner-lit-%d</property>' % (i, i),
+              '        <max> <value>0</value> <min> <value>1</value> <quotient> <difference> <property>%s</property> <value>0.97</value> </difference> <value>0.03</value> </quotient> </min> </max>' % base,
+              '      </product> </function> </fcs_function>',
               '      <actuator name="fcs/burner-pos-%d"> <input>fcs/burner-request-%d</input>' % (i, i),
               '        <rate_limit sense="incr">0.6</rate_limit> <rate_limit sense="decr">4</rate_limit> </actuator>',
               '      <summer name="fcs/throttle-out-%d"> <input>fcs/throttle-dry-%d</input> <input>fcs/burner-pos-%d</input> <output>fcs/throttle-pos-norm[%d]</output> </summer>' % (i, i, i, i)]

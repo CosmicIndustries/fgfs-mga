@@ -1,0 +1,21 @@
+== NASA X-57 Maxwell Mod IV (Cosmic concept) ==
+
+
+     JSBSim Flight Dynamics Model v1.3.3 Oct 16 2026 00:34:01
+            [JSBSim-ML v2.0]
+
+JSBSim startup beginning ...
+
+parked, brakes on, idle            PASS    pitch -0.00 deg, moved 0.0 kt max, wheels on ground [0, 1, 2], nose wheel carries 12%
+brakes off, idle 60 s              PASS    rolls to 0.0 kt
+hands-off 3000 ft 115 kt gear down PASS    trimmed, 30 s hands-off: altitude +0 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 10 deg, bank 5 deg 30 s later, sideslip settles under 0.2 deg
+hands-off 8000 ft 149 kt           PASS    trimmed, 30 s hands-off: altitude +0 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 13 deg, bank 5 deg 30 s later, sideslip settles under 0.1 deg
+hands-off 12000 ft 130 kt          PASS    trimmed, 30 s hands-off: altitude +0 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 12 deg, bank 5 deg 30 s later, sideslip settles under 0.1 deg
+takeoff clearance (full dry power), rotate 58 kt PASS    airborne at 68 kt after 1696 ft at 3.9 deg pitch (max 3.9); 15 s later 124 ft AGL; non-wheel contact no, liftoff before rotation speed no, climb PASS, attitude PASS
+takeoff performance vs published   BLOCKED UNCHARACTERIZED: no published liftoff speed or ground roll; above the published stall speed 58 kt (NASA X-57 lithograph (Mod IV)); liftoff 68 kt (+10 kt past the model's 58 kt rotation speed), ground roll 1696 ft
+cruise 8000 ft 150 kt              BLOCKED steady Mach 0.233 (target 0.233), altitude 8000 ft (target 8000), window 59 s, Mach span 0.0000, Mach drift -0.00000/min, altitude drift 0.0 ft/min, qbar span 0.00%; estimated shaft power 84 kW and nominal battery time 30 min (BLOCKED as performance acceptance: model has no validated SOC/depletion, thermal limits or reserve model)
+top-speed start trim at 8000 ft    PASS    JSBSim trim completed
+top speed at 8000 ft (dry)         BLOCKED UNCHARACTERIZED: no published figure; measured steady Mach 0.271; model's own design target Mach 0.230 (+17.9%, not an acceptance criterion); window 60 s, Mach span 0.0000, altitude drift -0.0 ft/min, transient peak 0.271
+service ceiling (half fuel)        BLOCKED measured 100 ft/min boundary 18119 ft; reported reference 14000 ft; acceptance band UNSPECIFIED (no sourced two-sided ceiling band); trim PASS
+RESULT SUMMARY: 7 PASS, 0 FAIL, 4 BLOCKED
+NOT GREEN: required tests failed or are blocked

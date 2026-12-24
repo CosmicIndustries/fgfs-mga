@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the military jets round (modulated burner, SR-72 scramjet, F-22 turbulence) | `5006634` | `main`; undo with `git revert <commit>`, then Board window > Update puts the old jets back |
 | Before holiday moons (mga-seasons 1.2.0) | `e92339d` | `main`; undo with `git revert <commit>`, or switch off with Seasons > Holiday moon on / off |
 | Before the Quaternius deer and coyote (mga-wildlife 1.3.1) | `0e9c10f` | `main`; undo with `git revert <commit>` (brings back 1.3.0's home-made deer and coyote) |
 | Before deer, coyotes, frogs and real fences (mga-wildlife 1.3.0, fgfs-mga 1.11.1) | `ae3e61a` | `main`; undo with `git revert 8171fd4`, or fly with `--no-fences` and the ground-animal slider at 0 |

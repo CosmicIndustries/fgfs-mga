@@ -32,9 +32,12 @@ setlistener("/sim/signals/fdm-initialized", func(n) {
     if (substr(MODE, 0, 3) != "pit") for (var i = 0; i < 3; i += 1) setprop("/controls/engines/engine[" ~ i ~ "]/throttle", 1.0);
     var cam = func(v, h, p) { setprop("/sim/current-view/view-number", v); setprop("/sim/current-view/heading-offset-deg", h); setprop("/sim/current-view/pitch-offset-deg", p); };
     var snap = func(w) { fgcommand("screen-capture"); print("SSSHOT " ~ w); };
-    at(t, 1, func { setprop("/sim/hud/visibility[1]", 0); setprop("/controls/gear/gear-down", 0); });
+    # Dec 24 2026: the takeoff run used to share the key "1" with this line, so its own t=1 step (gear down, parking
+    # brake off) never ran: the F-47 sat on its parking brake in full burner with the gear selected up, which read as
+    # "the parking brake keeps re-setting". The airborne modes raise the gear here; the takeoff run keeps it down.
+    if (MODE != "takeoff") at(t, 1, func { setprop("/sim/hud/visibility[1]", 0); setprop("/controls/gear/gear-down", 0); });
     if (MODE == "takeoff") {
-      at(t, 1, func { setprop("/controls/gear/gear-down", 1); setprop("/controls/gear/brake-parking", 0); cam(2, 0, 0); });
+      at(t, 1, func { setprop("/sim/hud/visibility[1]", 0); setprop("/controls/gear/gear-down", 1); setprop("/controls/gear/brake-parking", 0); cam(2, 0, 0); });
       var kt = getprop("/velocities/airspeed-kt") or 0; var pa = getprop("/orientation/pitch-deg") or 0;
       var mains = (getprop("/gear/gear[1]/wow") or 0) or (getprop("/gear/gear[2]/wow") or 0);
       setprop("/controls/flight/elevator", (kt >= 145 and mains and pa < 10) ? -0.6 : ((kt >= 145 and pa < 10) ? -0.15 : 0));

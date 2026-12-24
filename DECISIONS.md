@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: military jets fixed against published data, unknown shapes marked as estimates
+- The afterburners are modulated because the real F119, F135 and F414 are; an on/off burner was the cause of every failed supersonic trim. The SR-72's only published figure is Mach 6, so its scramjet thrust now falls past Mach 6; the curve between the points is an estimate and says so. The F-22's control laws close on inertial (gyro) rates, as a real fly-by-wire jet does; the generated jets already matched the JSBSim F-16 in turbulence and were left alone. Test-harness faults (speed hold, start speed, the board script's brake step) were fixed in the tests, not by changing the aircraft. `built/` was patched only where these fixes touch it, because it has drifted from `build.py` output and a wholesale rebuild would change unrelated things.
+
 ## 2026-12-24: holiday moons drawn as a model in front of the moon
 FlightGear loads its moon texture once and can't swap it while flying, so the costume is a small glowing model kept every frame on the line from the eye to the moon, 2 km out, a little bigger than the moon so the real one doesn't show at the rim. It is placed with the same geometry FlightGear's sky uses for the moon (not the true sky, which differs by up to about half a degree), so it sits on the moon you see, and it hides behind broken or overcast cloud above the eye (a model 2 km away would otherwise show through cloud that hides the moon). The days are the ones the user named (Halloween, Christmas, Easter) plus New Year's, Valentine's Day and St Patrick's Day for the "etc"; Thanksgiving is left to the wildlife turkeys.
 
