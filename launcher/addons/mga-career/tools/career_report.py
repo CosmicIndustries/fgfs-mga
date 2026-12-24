@@ -12,7 +12,7 @@ import os
 import sys
 
 SCHEMA = "mga-career-ledger/1"
-KINDS = ("start", "lesson", "mission", "rental", "purchase",
+KINDS = ("start", "lesson", "mission", "job", "rental", "purchase",
          "tax-estimate", "tax-federal", "tax-penalty", "tax-state")
 REQUIRED = {"schema": str, "utc": str, "kind": str, "amount_cents": int, "balance_cents": int, "memo": str}
 
@@ -46,7 +46,7 @@ def problems(lines):
         k = d.get("kind")
         if k in ("rental", "purchase", "tax-estimate", "tax-penalty", "tax-state") and isinstance(a, int) and a > 0:
             out.append(f"line {n}: a {k} should be negative")
-        if k in ("lesson", "mission") and isinstance(a, int) and a < 0:
+        if k in ("lesson", "mission", "job") and isinstance(a, int) and a < 0:
             out.append(f"line {n}: a {k} should be positive")
         if k == "rental" and not isinstance(d.get("hobbs_tenths"), int):
             out.append(f"line {n}: rental without hobbs_tenths")

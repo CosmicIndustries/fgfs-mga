@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: farm subsidies show up as work and as the fuel credit, not as payments to the pilot
+- USDA programs (crop insurance, ARC/PLC, EQIP) pay farmers. In the career they drive the work that exists (EQIP practice 340 is why fall cover crop seeding is offered) and the pilot's real tax break is the Form 4136 farm fuel credit, taken by the In-game Revenue Service. Demand follows each crop's world price against its own 5-year average; that link is labelled an estimate. Pay uses the 2026 Iowa custom rate survey because Georgia publishes none. Prices come from FRED's keyless CSV (the IMF series), fetched at most once a day, with a saved copy when offline.
+
 ## 2026-12-24: the user's IP stays out of this public repo
 - The user's rule: "dont make any ip public". Work the user treats as their own invention is built in private repositories, never here. Two aircraft folders were moved out on this date.
 - History was not rewritten: the user picked the move, which keeps every commit hash (and the rollback points in these docs) valid. Removing the folders from `main` does not undo the earlier public dates.
@@ -7,6 +10,7 @@
 ## 2026-12-24: dogs and voices are single sounds placed in the world and carried on the sim's wind
 - They are real at airfields, so they are kept, but as occasional single sounds at a random distance and bearing, not left inside a loop where they would repeat. The level is the source's published level spread over the distance, with air absorption, the cabin, and the sim's own ground wind: downwind a little louder, upwind much quieter in the shadow zone (after Embleton 1996), so the same dog can be clear or gone depending on the wind.
 - How often they happen has no good published figure for a light-aircraft ramp, so the rates are our estimate, marked so in `model.nas`, for the user to tune by ear.
+
 ## 2026-12-24: career taxes use the real rules under a fictional name
 - The user asked for "the ingame revenue service". It runs the real 2026 federal and Georgia rules for a sole proprietor so the career carries real paperwork, but it is named the In-game Revenue Service and says it is a game, not tax advice. Figures live in `data/tax-rules.xml` with their sources, so a new year is a new block, not a code change. Dates follow the computer's clock like the ledger, not the sim clock, so a time-of-day change in the sim can't skip a due date.
 

@@ -425,6 +425,9 @@ var init = func(path) {
     loadState();
     if (getprop("/sim/mga-career/autostart")) startCareer();
     timer.start();
+    var ae = [];
+    call(agInit, [], nil, nil, ae);       # ag jobs (ag.nas): rules, crop prices
+    if (size(ae)) logprint(LOG_ALERT, "mga-career: ag jobs: ", ae[0]);
     setlistener("/sim/mga-lessons/last-result/file", func {
         var err = [];
         call(onLesson, [], nil, nil, err);

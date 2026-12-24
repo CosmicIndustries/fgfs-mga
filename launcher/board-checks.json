@@ -512,6 +512,29 @@
         "launcher/addons/mga-career/Nasal/irs.nas",
         "launcher/addons/mga-career/data/tax-rules.xml"
       ]
+    },
+    {
+      "id": "career-ag",
+      "rev": 1,
+      "title": "Career ag jobs: spraying a field in the AT-502B (test career, test date in July)",
+      "args": [
+        "at502b",
+        "--career-test",
+        "--",
+        "--prop:/sim/mga-career/test-date=2027-07-15"
+      ],
+      "look": [
+        "The AT-502B starts at KEZM with the test career on (your own career is not touched); the test date makes it July",
+        "Career > Ag jobs on offer this week: a tip lists up to 5 jobs (peanut and corn fungicide in July) with acres, pay at $12.00 an acre, and each crop's world price against its 5-year average, and says where the prices came from (FRED, or the saved copy if FRED wasn't reached)",
+        "Career > Take an ag job: a tip with the field's distance, clock position, row direction and size; the hopper is loaded (500 gal). From outside (V), an orange edge outlines the field on the ground",
+        "Optional, if there's time: fly to the field and make one pass along the rows at 20 ft AGL or lower; Career > Ag job status shows the covered share go up and the hopper go down",
+        "Career > Call off the ag job (bill what's done): a tip with the acres billed (none if you didn't spray)"
+      ],
+      "from": "career",
+      "covers": [
+        "launcher/addons/mga-career/Nasal/ag.nas",
+        "launcher/addons/mga-career/data/ag-jobs.xml"
+      ]
     }
   ],
   "confirmed": [

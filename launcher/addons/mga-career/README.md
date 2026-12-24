@@ -101,6 +101,32 @@ back wall, facing the open front door. The house now has a room: floor, ceiling,
 doorway. The gallery is written next to the pictures (`photos/gallery-N.ac`) and placed with the
 house, and it is rebuilt after each new photo.
 
+## Ag jobs, crop prices and farm programs
+
+Spray and seeding work in an ag aircraft with a hopper (AT-502B 500 gal, AT-802 800 gal, Ag-Cat
+300 gal, Dromader 660 gal, An-2 370 gal). Rules and their sources are in `data/ag-jobs.xml`.
+- **Seasons** follow south Georgia row crops: wheat fungicide Mar-Apr, peanut leaf spot fungicide
+  Jun-Sep, corn fungicide at tassel Jun-Jul, soybean sprays Aug-Sep, cotton defoliation Sep-Oct,
+  cereal rye cover crop seeded into standing cotton Sep-Nov. December to February has none.
+- **Pay** is the 2026 Iowa Farm Custom Rate Survey (Iowa State University): aerial spraying $12.00
+  an acre, aerial cover crop seeding $14.70 (the farmer buys the product; Georgia publishes no
+  survey). A finished field (95% covered) bills every acre; Call off bills what you covered.
+- **Demand** follows the real world price of each crop (the IMF series on FRED, fetched at most
+  once a day into `Export/mga-career/crop-prices.csv`; a saved copy is used when FRED can't be
+  reached, and the job board says which): weekly offers = a base number x the newest price over its
+  5-year average, 0.5 to 1.5. That link is an estimate.
+- **Farm programs** pay the farmer, not the pilot. EQIP's cover crop practice (340) pays part of
+  the farmer's cost, which is why the fall seeding work is there; crop insurance and ARC/PLC keep
+  fields planted when prices fall. Your tax break is the Form 4136 credit on fuel burned for farm
+  work (here every job's fuel, as when the farmer waives the credit to the applicator), which the
+  In-game Revenue Service takes off your federal tax.
+- **Flying it:** Career > Take an ag job puts the field (orange edge) on open land 2-6 nm away and
+  says where, which way the rows run and how big it is. Spray at 20 ft AGL or lower (seed 40 ft)
+  with the boom on (`/controls/ag/spray`; auto-boom, on by default, opens it over the field at
+  height like an ag GPS flow controller). The swath is the lightbar's width. The hopper empties at
+  the job's gallons per acre: stop on the ground and Reload the hopper. Ag job status says how much
+  is covered, what's left in the hopper and where the field is.
+
 ## The In-game Revenue Service (taxes)
 
 A game, not tax advice, and not the real IRS. Your career is run as a self-employed pilot's
@@ -117,7 +143,8 @@ business, with the real 2026 rules (figures and sources in `data/tax-rules.xml`)
   costs interest at the IRS underpayment rate (7% for 2026) until it's paid.
 - After the year ends, File last year's tax return: what's left is billed (or refunded), with any
   underpayment penalty, and Georgia's tax.
-- Fuel used on farm flying gets the Form 4136 credit once farm jobs exist.
+- Fuel burned on ag jobs gets the Form 4136 farm credit (19.3 cents a gallon for avgas, 24.3
+  for jet fuel).
 
 Career menu: In-game Revenue Service: where I stand; Pay estimated tax; File last year's tax
 return. A reminder shows when you start the career and an estimate is due within 14 days, is late,
@@ -137,7 +164,7 @@ Board checks use it, so trying things never touches your own career.
 In `~/.fgfs/Export/mga-career/`:
 - `career.xml`: your career (on/off, balance, Hobbs total, home field, what you own and where).
 - `ledger.jsonl`: one line per transaction (schema `mga-career-ledger/1`): `utc`, `kind`
-  (`start`, `lesson`, `mission`, `rental`, `purchase`, `tax-estimate`, `tax-federal`,
+  (`start`, `lesson`, `mission`, `job`, `rental`, `purchase`, `tax-estimate`, `tax-federal`,
   `tax-penalty`, `tax-state`), `amount_cents`, `balance_cents`, `memo`,
   and for rentals `hobbs_tenths` and `rate_per_hour`.
 - `missions.jsonl`: one line per finished mission (schema `mga-career-mission/1`).

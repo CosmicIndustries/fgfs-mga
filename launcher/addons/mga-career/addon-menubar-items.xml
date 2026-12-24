@@ -22,6 +22,16 @@
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.showHint);</script></binding></item>
             <item><label>Call off the hunt</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.abort);</script></binding></item>
+            <item><label>Ag jobs on offer this week</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.showOffers);</script></binding></item>
+            <item><label>Take an ag job</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.takeJob);</script></binding></item>
+            <item><label>Ag job status</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.agStatus);</script></binding></item>
+            <item><label>Reload the hopper</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.reloadHopper);</script></binding></item>
+            <item><label>Call off the ag job (bill what's done)</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.callOffJob);</script></binding></item>
             <item><label>Buy the hangar</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.buy, "hangar");</script></binding></item>
             <item><label>Buy the house</label>

@@ -207,6 +207,51 @@ near("hangar first year (bought in July)", buildingDepreciation(39000, 39, 2026,
 near("hangar second year", buildingDepreciation(39000, 39, 2026, 7, 2027), 1000);
 eq("no depreciation before", buildingDepreciation(39000, 39, 2026, 7, 2025), 0);
 
+# Ag jobs: prices, fields, coverage
+eq("decimal", decOf("2532.7195"), 2532.7195);
+eq("decimal negative", decOf("-1.5"), -1.5);
+eq("decimal empty", decOf(""), nil);
+var tbl = priceTable("# a comment\nobservation_date,A,B\n2026-01-01,100,\n2026-02-01,110,5\n2026-03-01,150,\n");
+eq("price months", size(tbl.months), 3);
+eq("price month text", tbl.months[2], "2026-03");
+var pf = priceFactor(tbl, "A");
+near("price now", pf.now, 150);
+near("price average of the months before", pf.avg, 105);
+near("price factor clamped high", pf.factor, 150 / 105);
+near("price factor clamp", priceFactor(priceTable("d,A\n2026-01-01,100\n2026-02-01,300\n"), "A").factor, 1.5);
+eq("price with one value", priceFactor(tbl, "B"), nil);
+eq("price missing series", priceFactor(tbl, "Z"), nil);
+var fs = fieldSize(160);
+near("160 acres", fs[0] * fs[1], 160 * ACRE_M2, 0.01);
+near("field 2:1", fs[0] / fs[1], 2);
+var F = {lat: 32.2, lon: -83.2, hdg: 30, L: 1000, W: 400};
+var p = moveLatLon(F.lat, F.lon, 30, 300);
+var uv = fieldUV(F, p[0], p[1]);
+near("along the long axis", uv[0], 300, 0.5); near("on the centreline", uv[1], 0, 0.5);
+var q = moveLatLon(F.lat, F.lon, 120, 150);
+var uq = fieldUV(F, q[0], q[1]);
+near("right of the centreline", uq[1], 150, 0.5);
+eq("inside", inField(F, uq), 1);
+eq("outside", inField(F, [0, 201]), 0);
+var cn = fieldCorner(F, 1, 1);
+var ucn = fieldUV(F, cn[0], cn[1]);
+near("corner u", ucn[0], 500, 0.5); near("corner v", ucn[1], 200, 0.5);
+var cov = newCover(F);
+eq("cells", cov.nu * cov.nv, (int(1000 / 20) + 1) * (int(400 / 3) + 1));
+var a1 = coverSwath(F, cov, [-500, -180], [500, -180], 20);
+eq("one pass covers its strip", a1, cov.nu * 7);
+eq("the same pass again adds nothing", coverSwath(F, cov, [-500, -180], [500, -180], 20), 0);
+# passes 20 m apart across the whole width cover it all
+var cov2 = newCover(F);
+for (var v = -190; v <= 200; v += 20) coverSwath(F, cov2, [-510, v], [510, v], 20);
+near("back-to-back passes cover the field", coverFrac(cov2), 1);
+var cov3 = newCover(F);
+for (var v = -190; v <= 200; v += 40) coverSwath(F, cov3, [-510, v], [510, v], 20);
+near("skipping every other swath covers about half", coverFrac(cov3), 0.5, 0.03);
+var r1 = lcg(7); var r2 = lcg(7);
+eq("offers repeat for the same week", r1[1], r2[1]);
+eq("random in range", r1[1] >= 0 and r1[1] < 1, 1);
+
 # JSON
 eq("json", json({b: jb(1), a: [1, 2.5, "x\"y"], n: nil}), '{"a":[1,2.5,"x\"y"],"b":true,"n":null}');
 

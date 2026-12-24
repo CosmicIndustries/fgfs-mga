@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-career ag jobs (fgfs-mga, GPL-2.0-or-later). Real figures with their sources; what's an
+     estimate says so. Copy this file to Export/mga-career/ag-jobs.xml to change it.
+
+     Pay: aerial custom rates, materials not included (the farmer buys the product):
+       2026 Iowa Farm Custom Rate Survey (Iowa State University Extension, A3-10): aerial spraying
+       average $12.00/acre (median $11.60, range $9-$18, 54 responses); aerial seeding of cover crop
+       average $14.70/acre (median $15.00). Georgia has no published survey, so these are used.
+     Seasons: south Georgia row crops (estimates from the usual UGA crop calendars: peanut leaf spot
+       sprays from about 30 days after planting through September, corn fungicide around tassel in
+       June-July, cotton defoliation before picking in September-October, soybean sprays in August-
+       September, wheat fungicide in March-April, cover crop seeded into standing crops in the fall).
+     Volumes: gallons per acre (estimates within the usual 2 to 5 gal/acre for aerial sprays; cereal
+       rye seed at about 75 lb/acre, about 12.5 gal of hopper space at 6 lb/gal).
+     Demand: offers each week follow the crop's newest world price (IMF series on FRED) against its
+       own 5-year average: weekly offers = base x factor, factor 0.5-1.5. This link is an estimate:
+       higher prices make a fungicide pass pay off on more fields.
+     Hoppers: maker figures (AT-502B 500 US gal, AT-802 800 US gal, G-164A Ag-Cat 300 US gal,
+       M-18 Dromader 2,500 L, An-2 1,400 L). -->
+<PropertyList>
+    <aerial-spray-rate type="double">12.00</aerial-spray-rate>
+    <aerial-seed-rate type="double">14.70</aerial-seed-rate>
+    <price-months type="int">60</price-months>
+    <price-url type="string">https://fred.stlouisfed.org/graph/fredgraph.csv?id=PMAIZMTUSDM,PSOYBUSDM,PCOTTINDUSDM,PWHEAMTUSDM,PGNUTSUSDM</price-url>
+    <spray-max-agl-ft type="double">20</spray-max-agl-ft>
+    <seed-max-agl-ft type="double">40</seed-max-agl-ft>
+    <done-fraction type="double">0.95</done-fraction>
+    <job><id>peanut-fungicide</id><name>Peanut leaf spot fungicide</name><crop>peanuts</crop><series>PGNUTSUSDM</series>
+         <from type="int">6</from><to type="int">9</to><gpa type="double">5</gpa><kind>spray</kind><base type="double">3</base></job>
+    <job><id>corn-fungicide</id><name>Corn fungicide at tassel</name><crop>corn</crop><series>PMAIZMTUSDM</series>
+         <from type="int">6</from><to type="int">7</to><gpa type="double">2</gpa><kind>spray</kind><base type="double">2</base></job>
+    <job><id>soybean-spray</id><name>Soybean fungicide and insecticide</name><crop>soybeans</crop><series>PSOYBUSDM</series>
+         <from type="int">8</from><to type="int">9</to><gpa type="double">2</gpa><kind>spray</kind><base type="double">1</base></job>
+    <job><id>cotton-defoliation</id><name>Cotton defoliation</name><crop>cotton</crop><series>PCOTTINDUSDM</series>
+         <from type="int">9</from><to type="int">10</to><gpa type="double">5</gpa><kind>spray</kind><base type="double">3</base></job>
+    <job><id>wheat-fungicide</id><name>Wheat fungicide</name><crop>wheat</crop><series>PWHEAMTUSDM</series>
+         <from type="int">3</from><to type="int">4</to><gpa type="double">2</gpa><kind>spray</kind><base type="double">1</base></job>
+    <job><id>cover-crop-seeding</id><name>Cereal rye cover crop seeded into standing cotton</name><crop>cover crop</crop><series>PCOTTINDUSDM</series>
+         <from type="int">9</from><to type="int">11</to><gpa type="double">12.5</gpa><kind>seed</kind><base type="double">2</base>
+         <program>NRCS EQIP practice 340 (Cover Crop) pays the farmer part of the cost, which is why fall seeding work exists</program></job>
+    <hopper><id>at502b</id><gal type="double">500</gal></hopper>
+    <hopper><id>at802</id><gal type="double">800</gal></hopper>
+    <hopper><id>G-164</id><gal type="double">300</gal></hopper>
+    <hopper><id>Dromader</id><gal type="double">660</gal></hopper>
+    <hopper><id>an2</id><gal type="double">370</gal></hopper>
+</PropertyList>

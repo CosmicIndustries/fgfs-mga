@@ -12,7 +12,12 @@
 #      it costs $1,000) and checks its model is in the scene;
 #   4. the In-game Revenue Service: with the test date at May 1, 2026, a $60,000 job, an estimated tax
 #      payment, then on Feb 1, 2027 the 2026 return (federal balance, penalty, Georgia) and a second
-#      filing refused. The test date is set at the start so the whole run lands in 2026.
+#      filing refused. The test date is set at the start so the whole run lands in 2026;
+#   5. an ag job on Jul 15, 2027 (a 500 gal test hopper in the Warrior): this week's offers, a field
+#      placed beside the airport, passes fed in one swath apart at 10 ft (half of them, then the fuel
+#      6 gal of fuel counted, then the rest), reloads when the hopper runs dry, the job billed in full
+#      with the fuel burned on its ledger line and the Form 4136 credit in the year's tax; a pass at
+#      300 ft covers nothing.
 # Every check is a "career-driver: PASS/FAIL ..." line in the log; career-bench-test.sh reads them.
 
 var main = func(addon) {
@@ -38,6 +43,26 @@ var main = func(addon) {
         var g = C.photo();
         check("photo " ~ label ~ " is " ~ want, g != nil and g.grade == want,
               g == nil ? "no photo" : sprintf("%s, %s", g.grade, g.why));
+    };
+    var agPoint = func(f, u, v) {
+        var h = f.hdg * C.D2R; var n = u * math.cos(h) - v * math.sin(h); var e = u * math.sin(h) + v * math.cos(h);
+        return [f.lat + n / C.M_PER_DEG_LAT, f.lon + e / (C.M_PER_DEG_LAT * math.cos(f.lat * C.D2R))];
+    };
+    # passes one swath apart at 10 ft, from where the last call stopped, until coverage reaches upTo
+    var agPasses = func(upTo) {
+        var f = C.job.f; var w = C.swathM();
+        var v = N.getValue("ag-v"); var dir = 1;
+        while (C.job != nil and C.coverFrac(C.job.cov) < upTo and v < f.W / 2 + w) {
+            C.job.last = nil;
+            for (var u = -f.L / 2 - 30; u <= f.L / 2 + 30; u += 10) {
+                var q = agPoint(f, dir * u, v);
+                C.agSample(q[0], q[1], 10, 0.1);
+                if (C.job == nil) break;
+                if (C.job.hopper <= 0) { C.job.hopper = C.job.cap; C.job.last = nil; N.setValue("ag-reloads", N.getValue("ag-reloads") + 1); }
+            }
+            v += w; dir = -dir;
+        }
+        N.setValue("ag-v", v);
     };
     var tick = func {
         if (!contains(globals, "mgaCareer")) return;
@@ -142,8 +167,44 @@ var main = func(addon) {
             var serial = getprop("/sim/mga-career/last/serial");
             C.fileReturn();
             check("tax: second filing refused", getprop("/sim/mga-career/last/serial") == serial);
+            step = 5;
+            N.setValue("buy-t", t);
+        } elsif (step == 5 and t - N.getValue("buy-t") > 1) {
+            setprop("/sim/mga-career/test-date", "2027-07-15");
+            setprop("/sim/mga-career/ag/test-hopper-gal", 500);
+            var o = C.offers();
+            check("ag: offers in July", size(o) > 0, size(o) ? sprintf("%d, first %s %d acres", size(o), o[0].job.id, o[0].acres) : "none");
+            var p = geo.aircraft_position();
+            var c = C.moveLatLon(p.lat(), p.lon(), getprop("/orientation/heading-deg") + 90, 1200);
+            setprop("/sim/mga-career/ag/test-lat", c[0]); setprop("/sim/mga-career/ag/test-lon", c[1]); setprop("/sim/mga-career/ag/test-hdg", 40);
+            var j = C.takeJob();
+            check("ag: job taken, hopper loaded", j != nil and (j.hopper == 500 or j.hopper == 0), j == nil ? "none" : sprintf("%s %d ac, hopper %d", j.o.job.id, j.o.acres, j.hopper));
+            if (j == nil) { step = 9; say("done"); return; }
+            if (j.hopper == 0) j.hopper = 500;     # taken in the air: the test loads it
+            N.setValue("ag-v", -j.f.W / 2 + C.swathM() / 2);
+            N.setValue("ag-reloads", 0);
+            agPasses(0.5);
+            setprop("/sim/mga-career/ag/test-fuel-gal", 6);   # the 2-second hop burns almost nothing
+            step = 6;
+            N.setValue("buy-t", t);
+        } elsif (step == 6 and t - N.getValue("buy-t") > 2) {
+            agPasses(2);
+            check("ag: field covered and billed in full", C.job == nil and getprop("/sim/mga-career/last/kind") == "job",
+                  (getprop("/sim/mga-career/last/memo") or "") ~ sprintf(", %d reloads", N.getValue("ag-reloads")));
+            var s = C.standing();
+            check("ag: fuel burned on the job gives the farm fuel credit", s.ret.fuel_credit > 0,
+                  sprintf("credit %.2f for %.1f gal", s.ret.fuel_credit, C.yearN(2027).getValue("farm-avgas-gal") or 0));
+            var j2 = C.takeJob();
+            var f = j2.f;
+            for (var u = -f.L / 2; u <= f.L / 2; u += 10) { var q = agPoint(f, u, 0); C.agSample(q[0], q[1], 300, 0.1); }
+            check("ag: a pass at 300 ft covers nothing", C.coverFrac(C.job.cov) == 0);
+            C.callOffJob();
+            setprop("/sim/mga-career/test-date", "2027-12-24");
+            check("ag: no offers in December", size(C.offers()) == 0);
             setprop("/sim/mga-career/test-date", "");
-            step = 4;
+            setprop("/sim/mga-career/ag/test-hopper-gal", 0);
+            setprop("/sim/mga-career/ag/test-fuel-gal", 0);
+            step = 9;
             say("done");
         }
     };

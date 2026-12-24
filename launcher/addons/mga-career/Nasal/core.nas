@@ -259,6 +259,112 @@ var buildingDepreciation = func(basis, years, y0, m, y) {
     return maxv(0, minv(perYear, basis - done));
 };
 
+# --- Ag jobs: crop prices, fields and coverage (ag.nas uses these; pure, so they're unit-tested) ---
+
+# a decimal number from text, or nil (the career's num() hides the built-in in this namespace)
+var decOf = func(t) {
+    if (t == nil) return nil;
+    var v = 0; var sc = 0; var neg = 0; var any = 0;
+    for (var i = 0; i < size(t); i += 1) {
+        var c = t[i];
+        if (c == 45 and i == 0) { neg = 1; continue; }
+        if (c == 46) { if (sc) return nil; sc = 1; continue; }
+        if (c < 48 or c > 57) return nil;
+        any = 1;
+        v = v * 10 + (c - 48);
+        if (sc) sc *= 10;
+    }
+    if (!any) return nil;
+    if (sc) v = v / sc;
+    return neg ? -v : v;
+};
+
+# FRED's CSV (observation_date,SERIES,...; '#' lines skipped) -> {months: [...], SERIES: [values or nil]}
+var priceTable = func(text) {
+    var out = {months: []};
+    var cols = nil;
+    foreach (var raw; split("\n", text)) {
+        var l = raw;
+        if (size(l) and l[size(l) - 1] == 13) l = substr(l, 0, size(l) - 1);
+        if (!size(l) or l[0] == 35) continue;
+        var f = split(",", l);
+        if (cols == nil) { cols = f; for (var i = 1; i < size(f); i += 1) out[f[i]] = []; continue; }
+        append(out.months, substr(f[0], 0, 7));
+        for (var i = 1; i < size(cols); i += 1) append(out[cols[i]], i < size(f) ? decOf(f[i]) : nil);
+    }
+    return out;
+};
+
+# The newest price against its own average over the months before it (up to `months`):
+# {now, avg, month, factor}, factor clamped to lo..hi; nil if the series is missing.
+var priceFactor = func(tbl, series, months = 60, lo = 0.5, hi = 1.5) {
+    if (!contains(tbl, series)) return nil;
+    var v = tbl[series];
+    var k = size(v) - 1;
+    while (k >= 0 and v[k] == nil) k -= 1;
+    if (k < 1) return nil;
+    var s = 0; var n = 0;
+    for (var i = k - 1; i >= 0 and n < months; i -= 1) if (v[i] != nil) { s += v[i]; n += 1; }
+    if (!n) return nil;
+    var avg = s / n;
+    var f = v[k] / avg;
+    return {now: v[k], avg: avg, month: tbl.months[k], factor: f < lo ? lo : (f > hi ? hi : f)};
+};
+
+# A field: centre lat/lon, long axis heading hdg, length L and width W in metres.
+var ACRE_M2 = 4046.8564224;
+var fieldSize = func(acres, aspect = 2) {      # [L, W] for a rectangle aspect:1
+    var w = math.sqrt(acres * ACRE_M2 / aspect);
+    return [aspect * w, w];
+};
+# a point in the field's own frame: u along the long axis (toward hdg), v across (right +)
+var fieldUV = func(f, lat, lon) {
+    var o = nedOffset(f.lat, f.lon, 0, lat, lon, 0);
+    var h = f.hdg * D2R;
+    return [o[0] * math.cos(h) + o[1] * math.sin(h), -o[0] * math.sin(h) + o[1] * math.cos(h)];
+};
+var inField = func(f, uv) { absv(uv[0]) <= f.L / 2 and absv(uv[1]) <= f.W / 2 };
+var fieldCorner = func(f, su, sv) {           # su, sv = +-1
+    var h = f.hdg * D2R; var u = su * f.L / 2; var v = sv * f.W / 2;
+    var n = u * math.cos(h) - v * math.sin(h); var e = u * math.sin(h) + v * math.cos(h);
+    return [f.lat + n / M_PER_DEG_LAT, f.lon + e / (M_PER_DEG_LAT * math.cos(f.lat * D2R))];
+};
+
+# Coverage: cells DU m along the field by DV m across; a cell is covered once a swath's width
+# has passed over its centre with the boom on.
+var COVER_DU = 20; var COVER_DV = 3;
+var newCover = func(f) {
+    var nu = int(f.L / COVER_DU) + 1; var nv = int(f.W / COVER_DV) + 1;
+    var c = setsize([], nu * nv);
+    forindex (var i; c) c[i] = 0;
+    return {nu: nu, nv: nv, cells: c, done: 0};
+};
+# a swath of width w (m) from uv0 to uv1; returns the cells newly covered
+var coverSwath = func(f, cov, uv0, uv1, w) {
+    var du = uv1[0] - uv0[0]; var dv = uv1[1] - uv0[1];
+    var len = math.sqrt(du * du + dv * dv);
+    var steps = int(len / (COVER_DU / 2)) + 1;
+    var added = 0;
+    for (var k = 0; k <= steps; k += 1) {
+        var u = uv0[0] + du * k / steps; var v = uv0[1] + dv * k / steps;
+        var iu = int((u + f.L / 2) / COVER_DU);
+        if (u + f.L / 2 < 0 or iu >= cov.nu) continue;
+        var a = int(math.ceil((v - w / 2 + f.W / 2) / COVER_DV - 0.5));
+        var b = int(math.floor((v + w / 2 + f.W / 2) / COVER_DV - 0.5));
+        if (a < 0) a = 0; if (b >= cov.nv) b = cov.nv - 1;
+        for (var iv = a; iv <= b; iv += 1) {
+            var i = iu * cov.nv + iv;
+            if (!cov.cells[i]) { cov.cells[i] = 1; added += 1; }
+        }
+    }
+    cov.done += added;
+    return added;
+};
+var coverFrac = func(cov) { cov.done / (cov.nu * cov.nv) };
+
+# A simple deterministic random stream (offers stay the same all week): value in [0, 1)
+var lcg = func(seed) { var s = math.fmod(seed * 1103515245 + 12345, 2147483648); return [s, s / 2147483648] };
+
 # The hour (0-23) from FlightGear's /sim/time/local-time-string ("HH:MM:SS"), or -1.
 var hourOf = func(t) {
     # digits by hand: career.nas has its own num(), which shadows the built-in in this namespace
