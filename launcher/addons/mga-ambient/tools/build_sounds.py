@@ -215,6 +215,55 @@ BUFFET_STD_DB = 3.0              # gusty swings in that band beyond this count a
 BUFFET_LIMIT_DB = 6.0            # a stretch swinging more than this there, with the low band on top, is passed over
 
 
+# Steady hiss under animal recordings (the recorder's own noise, a far road or stream) is taken out by spectral
+# gating: each frequency's floor is learnt from the quiet moments of the whole recording, and in each frame a
+# frequency that stands no higher than its floor is turned down, by at most DENOISE_MAX_DB (some air is left,
+# as there is outdoors). Calls stand well over the floor and are left as they are.
+DENOISE_FRAME = 1024             # 32 ms at 32 kHz
+DENOISE_HOP = 256
+DENOISE_FLOOR_PCT = 20           # a frequency's floor is read from the quietest fifth of the recording
+DENOISE_OVER = 2.0               # power over the floor that counts as noise (about 3 dB)
+DENOISE_MAX_DB = 15.0            # turned down by at most this much
+
+
+def _stft(x, frame=DENOISE_FRAME, hop=DENOISE_HOP, step=1):
+    win = np.hanning(frame + 1)[:-1]
+    starts = range(0, max(1, len(x) - frame + 1), hop * step)
+    return np.array([np.fft.rfft(win * x[i:i + frame]) for i in starts]), win
+
+
+def noise_floor(x, frame=DENOISE_FRAME, hop=DENOISE_HOP):
+    """Per-frequency magnitude floor of a whole recording (every 4th frame read, to keep memory low)."""
+    mags = []
+    for c in range(0, len(x), 60 * RATE):
+        spec, _ = _stft(np.asarray(x[c:c + 60 * RATE + frame], dtype=np.float64), frame, hop, step=4)
+        if len(spec):
+            mags.append(np.abs(spec).astype(np.float32))
+    # A steady noise's power per frequency is spread exponentially frame to frame, so its p-th percentile is
+    # -ln(1 - p) times its mean: the mean is read from the quiet end, which calls rarely reach.
+    q = np.percentile(np.concatenate(mags) ** 2, DENOISE_FLOOR_PCT, axis=0)
+    return np.sqrt(q / -np.log(1 - DENOISE_FLOOR_PCT / 100.0))
+
+
+def denoise(seg, floor, frame=DENOISE_FRAME, hop=DENOISE_HOP):
+    """seg with its steady hiss gated down (see DENOISE_*), same length."""
+    seg = np.asarray(seg, dtype=np.float64)
+    pad = np.concatenate([np.zeros(frame), seg, np.zeros(frame)])
+    spec, win = _stft(pad, frame, hop)
+    p = np.abs(spec) ** 2
+    g = np.clip(1.0 - DENOISE_OVER * floor.astype(np.float64) ** 2 / np.maximum(p, 1e-20), 0.0, 1.0)
+    g = np.maximum(np.sqrt(g), 10 ** (-DENOISE_MAX_DB / 20))
+    k = np.ones(3) / 3                                       # smooth over neighbouring frames and frequencies
+    g = np.apply_along_axis(lambda r: np.convolve(r, k, "same"), 0, g)
+    g = np.apply_along_axis(lambda r: np.convolve(r, k, "same"), 1, g)
+    out = np.zeros(len(pad)); wsum = np.zeros(len(pad))
+    for j, row in enumerate(np.fft.irfft(spec * g, frame)):
+        i = j * hop
+        out[i:i + frame] += row * win; wsum[i:i + frame] += win ** 2
+    out = out / np.maximum(wsum, 1e-9)
+    return out[frame:frame + len(seg)]
+
+
 def low_cut(x, hz, rate=RATE):
     """x with everything below hz removed (by spectrum, steep). The layer's own sound is all above it."""
     if not hz or hz <= 30:
@@ -316,13 +365,15 @@ def choose_events(x, clip_s, count, band_hz, rate=RATE):
     return [p * 0.25 for p in picked]
 
 
-def make_event_clip(x, start_s, slot_s, rate=RATE):
+def make_event_clip(x, start_s, slot_s, rate=RATE, floor=None):
     """One event clip: slot_s - GAP_S long, its loudest second levelled to the engine loop's loudness (so gain
     1.0 puts that second at REF_DBA), with short fades at the ends."""
     n = int(round((slot_s - GAP_S) * rate))
     seg = np.array(x[int(round(start_s * rate)):][:n], dtype=np.float64)
     if len(seg) < n:
         raise ValueError("clip runs past the end of the recording")
+    if floor is not None:
+        seg = denoise(seg, floor)
     aw = a_weighted(seg, rate)
     loud = max(frame_db(aw, int(1.0 * rate)))
     seg *= 10 ** ((TARGET_DBA_FS - loud) / 20)
@@ -348,13 +399,15 @@ def resample(seg, n):
     return np.fft.irfft(out, n) * (n / m)
 
 
-def make_clip(x, start_s, slot_s, rate=RATE, speed=1.0):
+def make_clip(x, start_s, slot_s, rate=RATE, speed=1.0, floor=None):
     """One clip: slot_s - GAP_S long, played `speed` times as fast as recorded, levelled and sine-faded."""
     n = int(round((slot_s - GAP_S) * rate))
     m = int(round(n * speed))
     seg = np.array(x[int(round(start_s * rate)):][:m], dtype=np.float64)
     if len(seg) < m:
         raise ValueError("clip runs past the end of the recording")
+    if floor is not None:
+        seg = denoise(seg, floor)
     seg = resample(seg, n)
     seg *= 10 ** ((TARGET_DBA_FS - rms_db(a_weighted(seg, rate))) / 20)
     seg *= np.sin(np.pi * (np.arange(n) + 0.5) / n)   # sine fade over the whole clip
@@ -380,7 +433,7 @@ def cut(sources, dl, out, decoder=None):
     credits = ["# mga-ambient recordings", "",
                "Cut from Freesound (freesound.org) recordings, from their 128 kbps previews, by "
                "`tools/build_sounds.py`: mono, 32 kHz, high-passed at 30 Hz, levelled to the engine pack's "
-               "loudness and faded in and out over each clip; steady sounds (not birds) are also played up to 1.8 % "
+               "loudness and faded in and out over each clip; birds, dogs and voices have the recording's steady hiss turned down (by at most 15 dB); steady sounds (not birds) are also played up to 1.8 % "
                "faster or slower per clip so a loop never repeats exactly. Only CC0 and CC BY recordings are used.", "",
                "| Layer | Recording | Recorded by | Licence | Parts used |", "|---|---|---|---|---|"]
     made = {}
@@ -409,12 +462,14 @@ def cut(sources, dl, out, decoder=None):
                                     buffet="highpass_hz" in spec)
             except ValueError as e:
                 print("  %-14s %d: %s" % (layer, rec["id"], e)); continue
+            # animal calls and events: steady hiss off (rain, wind and insects are themselves steady sound)
+            floor = noise_floor(x) if spec.get("denoise", spec["kind"] in ("song", "event")) else None
             parts = []
             for st in starts:
                 v = speeds[len(files)]
                 name = "%s-%d.wav" % (layer, len(files) + 1)
-                clip = (make_event_clip(x, st, spec["length_s"]) if spec["kind"] == "event"
-                        else make_clip(x, st, spec["length_s"], speed=v))
+                clip = (make_event_clip(x, st, spec["length_s"], floor=floor) if spec["kind"] == "event"
+                        else make_clip(x, st, spec["length_s"], speed=v, floor=floor))
                 write_wav(os.path.join(out, name), clip)
                 files.append(name)
                 parts.append("%.1f-%.1f s%s" % (st, st + (spec["length_s"] - GAP_S) * v,
@@ -433,7 +488,7 @@ def cut(sources, dl, out, decoder=None):
         print("  %-14s %d clips from %s" % (layer, len(files), ", ".join(
             "%d (%s, %s)" % (r["id"], r.get("author"), r["licence"]) for r in used)))
     xml.append("</PropertyList>")
-    credits += ["", "CC BY recordings: changed as above (trimmed, levelled, faded, made mono, resampled and, for steady "
+    credits += ["", "CC BY recordings: changed as above (trimmed, steady hiss reduced, levelled, faded, made mono, resampled and, for steady "
                 "sounds, sped up or slowed down slightly)."]
     with open(os.path.join(out, "clips.xml"), "w") as f:
         f.write("\n".join(xml) + "\n")

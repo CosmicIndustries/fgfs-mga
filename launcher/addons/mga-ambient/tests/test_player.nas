@@ -70,5 +70,17 @@ setprop(R ~ "/cabin-open", 1); mgaAmbient.update();
 check(mgaAmbient.layers.rain.gain == 0.8, "cabin switch heard at once (" ~ g0 ~ " to " ~ mgaAmbient.layers.rain.gain ~ ")");
 setprop(R ~ "/enabled", 0); mgaAmbient.update();
 check(mgaAmbient.layers.rain.gain == 0, "switching off is heard at once (" ~ mgaAmbient.layers.rain.gain ~ ")");
+# Listen to: one layer alone.
 mgaAmbient.refresh = good_refresh;
+var M0 = mgaAmbient.M;
+mgaAmbient.M = { levels: func(s) { { rain: { dba: 50 }, wind: { dba: 40 } } }, events: func(s) { { dogs: { per_h: 6 } } },
+                 gain: func(d, t) { d / 100 } };
+mgaAmbient.state = func { {} };
+mgaAmbient.publish = func(s, lv) {};
+setprop(R ~ "/solo", "wind"); mgaAmbient.refresh(1);
+check(!contains(mgaAmbient.targets, "rain") and mgaAmbient.targets.wind == 0.4, "Listen to wind plays the wind alone");
+check(!contains(mgaAmbient.events_now, "dogs"), "and no dogs");
+setprop(R ~ "/solo", "all layers"); mgaAmbient.refresh(1);
+check(contains(mgaAmbient.targets, "rain") and contains(mgaAmbient.events_now, "dogs"), "all layers again");
+mgaAmbient.M = M0;
 print(fails ? fails ~ " failed" : "player: all passed");

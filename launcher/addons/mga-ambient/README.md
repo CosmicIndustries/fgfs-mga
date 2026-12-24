@@ -43,6 +43,10 @@ The wind level comes from the wind FlightGear has at the aircraft now, so it fol
 the outdoor layers (not rain) are cut below a set frequency per layer before levelling, and stretches where a
 recording's microphone was being buffeted are skipped, so you hear the place and not the microphone.
 
+Birds, dogs and voices have their recordings' steady hiss (the recorder's own noise, a far road) turned down
+by up to 15 dB, learnt from each recording's quiet moments; the calls themselves are left as recorded. **Listen
+to** in the window plays one layer alone, so you can tell which layer a sound comes from.
+
 If anything in the add-on fails, the window's **Status** line says "problem in ..." and the sound fades out, so
 a fault shows instead of the switches seeming dead. Paste that line when reporting it.
 

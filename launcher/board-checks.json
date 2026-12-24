@@ -498,9 +498,9 @@
     },
     {
       "id": "ambient-sound",
-      "rev": 3,
+      "rev": 4,
       "title": "Ambient sound: rain, wind, birds, insects, distant dogs and voices from real recordings",
-      "from": "ambient sound (mga-ambient 0.3.1)",
+      "from": "ambient sound (mga-ambient 0.3.2)",
       "covers": [
         "launcher/addons/mga-ambient"
       ],
@@ -518,6 +518,7 @@
         "Switch the weather (Environment > Weather, e.g. a stormy scenario then Fair weather): the wind line should follow within a few seconds",
         "Tick and untick Cabin open in the cockpit, move the Level slider, untick Ambient sound on: each is heard at once",
         "Wind should sound like air moving, not like a microphone being buffeted; rain on the cabin is a little under rain outside",
+        "Use Listen to in the window to play one layer at a time: tell me which one carries any steady hiss",
         "Tell me if anything clicks, gaps, repeats in an obvious way, or sounds wrong for the weather, time or place"
       ]
     },

@@ -271,7 +271,7 @@ var last_err_t = 0;
 var loaded_text = "";
 var last_cabin = -1;
 var last_trim = nil;
-var last_on = -1;
+var last_on = "";
 # Run one stage of the update. If it fails, say so in the window (Status line) and once in the log, and
 # let the rest of the update go on, rather than leave the sound stuck where it was with the controls dead.
 var guarded = func(stage, f, args, obj = nil) {
@@ -291,7 +291,9 @@ var refresh = func(on) {
     last_s = s;
     var trim = num(getprop(ROOT ~ "/trim-db"), 0);
     var t = {};
-    foreach (var k; keys(lv)) t[k] = M.gain(lv[k].dba, trim);
+    var solo = getprop(ROOT ~ "/solo") or "all layers";      # Listen to: one layer alone, for checking by ear
+    foreach (var k; keys(lv)) if (solo == "all layers" or solo == k) t[k] = M.gain(lv[k].dba, trim);
+    if (solo != "all layers") foreach (var k; keys(events_now)) if (k != solo) delete(events_now, k);
     targets = t;
     publish(s, lv);
 };
@@ -309,7 +311,7 @@ var update = func {
     var inside = getprop("/sim/current-view/internal") ? 1 : 0;
     var cabin = getprop(ROOT ~ "/cabin-open") ? 1 : 0;
     var trim_now = num(getprop(ROOT ~ "/trim-db"), 0);
-    var on_now = on ? 1 : 0;
+    var on_now = (on ? 1 : 0) ~ (getprop(ROOT ~ "/solo") or "");     # a change of Listen to is heard at once too
     # A view change, or a change in the window (cabin, level, on/off), is heard at once.
     var snap = inside != last_inside or cabin != last_cabin or trim_now != last_trim or on_now != last_on;
     last_inside = inside; last_cabin = cabin; last_trim = trim_now; last_on = on_now;

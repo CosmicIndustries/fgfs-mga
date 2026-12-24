@@ -131,6 +131,29 @@ class Choosing(unittest.TestCase):
         self.assertLess(abs(clip[0]) + abs(clip[-1]), 1e-3)
         self.assertEqual(b.speeds_for("event", 3), [1.0] * 3)          # real pitch
 
+    def test_hiss_under_birdsong_gated_down(self):
+        rng = np.random.default_rng(7)
+        r = b.RATE
+        hiss = rng.normal(0, 10 ** (-45 / 20), 40 * r)                 # steady broadband hiss
+        t = np.arange(int(0.15 * r)) / r
+        call = np.sin(2 * np.pi * (3000 + 4000 * t) * t) * np.hanning(len(t)) * 10 ** (-20 / 20)
+        song = np.zeros(40 * r)
+        for k in range(0, 40 * r - len(t), int(0.7 * r)):               # a chirp every 0.7 s
+            song[k:k + len(t)] += call
+        x = hiss + song
+        floor = b.noise_floor(x)
+        out = b.denoise(x[:10 * r], floor)
+        self.assertEqual(len(out), 10 * r)
+        gaps = np.ones(10 * r, bool)                                      # samples away from every chirp
+        for k in range(0, 10 * r, int(0.7 * r)):
+            gaps[max(0, k - int(0.03 * r)):k + len(t) + int(0.03 * r)] = False
+        hiss_cut = b.rms_db(x[:10 * r][gaps]) - b.rms_db(out[gaps])
+        self.assertGreater(hiss_cut, 10, "hiss between calls down by %.1f dB" % hiss_cut)
+        self.assertLessEqual(hiss_cut, b.DENOISE_MAX_DB + 1, "some air left (%.1f dB)" % hiss_cut)
+        calls = ~gaps
+        kept = b.rms_db(out[calls]) - b.rms_db(x[:10 * r][calls])
+        self.assertGreater(kept, -2.0, "calls kept within 2 dB (%.1f dB)" % kept)
+
     def test_wind_on_the_microphone(self):
         """Gusty low rumble (wind hitting the mic) is cut by the layer's low cut and its stretches passed over;
         layers without a low cut (rain) choose as before."""

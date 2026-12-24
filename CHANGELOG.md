@@ -2,6 +2,14 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (ambient: steady hiss under birds, dogs and voices taken down; Listen to one layer; mga-ambient 0.3.2, check ambient-sound rev 4)
+- **Why:** after 0.3.1 the user wrote "its sounds great" but "stil alot of white noissse thaats cconsstant", also at 0 dB on the Level slider, and "its eating ram".
+- **Change:** `tools/build_sounds.py`: `noise_floor()` learns each frequency's steady noise from the quietest fifth of the whole recording (every 4th 32 ms frame, so memory stays low; mean read from the 20th percentile of an exponentially spread power), `denoise()` gates each frame's frequencies that stand under twice that power down by at most 15 dB, smoothed over neighbouring frames and frequencies; used on song and event layers (birds, dogs, voices) before levelling, `denoise` in `sources.json` can turn it on or off per layer; credits say so. Rain, wind and insects are left (they are steady sound). `gui/dialogs/mga-ambient.xml`, `Nasal/ambient.nas`, `addon-main.nas`: a Listen to list plays one layer alone (`/sim/mga-ambient/solo`), heard at once, to tell by ear which layer a sound comes from. The tool's hash changes, so the next Update cuts again. Board check `ambient-sound` rev 4.
+- **Memory:** bench `amb-mem`: the sim's memory rose to 1.79 GB while loading and stayed flat for the 2-minute flight; the add-on's clips in memory are at most about 30 MB (mono, 32 kHz, up to 20 s). The cut step peaks near 600 MB. Where the board loses memory is not yet known.
+- **Tests:** `tests/test_build_sounds.py` 18 pass (new: hiss between chirps down more than 10 dB and not more than 16, chirps kept within 2 dB; a 300 s recording measured: hiss -11.2 dB, calls -0.1 dB); `tests/test_nasal.sh` pass (new: Listen to plays one layer and no events from the others); bench `amb-w5` 26 of 26 ok.
+- **Not checked:** the gate on the real recordings (only cut on the board).
+- **Rollback:** revert this commit; the next Board Update cuts the 0.3.1 way.
+
 ## 2026-12-24 (deer, coyotes and frogs on the ground, real fences; mga-wildlife 1.3.0, fgfs-mga 1.11.1)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `e02bfe8` (`main`); undo with `git revert 9231820`.
 - **Why:** the user asked for ground animals ("models like frogs and deer and coyotes"), chose "Add them that way" (free rigged models), and then "Use real fence data" for airport fences.

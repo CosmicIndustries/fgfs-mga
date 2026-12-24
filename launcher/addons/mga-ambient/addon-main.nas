@@ -5,7 +5,7 @@ var main = func(addon) {
     io.load_nasal(base ~ "/Nasal/model.nas", "mgaAmbient_model");
     io.load_nasal(base ~ "/Nasal/ambient.nas", "mgaAmbient");
     var n = props.globals.getNode("/sim/mga-ambient", 1);
-    foreach (var k; [["enabled", 1], ["trim-db", 0.0], ["cabin-open", 0]])
+    foreach (var k; [["enabled", 1], ["trim-db", 0.0], ["cabin-open", 0], ["solo", "all layers"]])
         if (n.getNode(k[0]) == nil or n.getValue(k[0]) == nil) n.setValue(k[0], k[1]);
     mgaAmbient.start(base);
 };
