@@ -268,12 +268,15 @@ var nearest_bird = func(ac) {
     setprop(ROOT ~ "/nearest/text", sprintf("%d m, %s, %d m %s you", bd, side, math.abs(up), up >= 0 ? "above" : "below"));
 };
 # Where the sim's weather comes from: a live METAR FlightGear fetched and still holds, or not.
+# /environment/realwx/metar[0] is only the path of the node FlightGear fills for the nearest station
+# (/environment/metar[0] by default); reading it as the node said "no report" even with a live METAR (fixed
+# 2026-12-24).
 var weather_source = func {
     if (!getprop("/environment/realwx/enabled")) return "set, not live";
-    var m = props.globals.getNode("/environment/realwx/metar[0]");
+    var m = props.globals.getNode(getprop("/environment/realwx/metar[0]") or "/environment/metar[0]");
     if (m == nil) return "live asked for, no report yet";
     var stn = m.getValue("station-id") or "";
-    if (m.getValue("failure") or (m.getValue("time-to-live") or 0) <= 0)
+    if (m.getValue("failure") or !m.getValue("valid") or (m.getValue("time-to-live") or 0) <= 0)
         return "live asked for, no report" ~ (stn != "" ? " from " ~ stn : "");
     return "live" ~ (stn != "" ? " (" ~ stn ~ ")" : "");
 };

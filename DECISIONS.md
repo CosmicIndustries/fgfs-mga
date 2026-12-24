@@ -3,6 +3,9 @@
 
 
 
+## 2026-12-24: the radar shapes the rain inside Advanced Weather's volumes; FlightGear is pointed at an NWS METAR source that answers
+Advanced Weather gives each rain volume one value from edge to edge, so the radar drew boxes. FlightGear says nothing about where inside its volume the rain is heavier, so the radar now shapes it: fading edges, ragged outlines, round corners and patches that average FlightGear's own rate and never exceed 1.6 times it, all inside the volume. That is our model, said so on the README, and it adds no rain anywhere FlightGear has none. For live weather the launcher keeps FlightGear's own fetching (it updates every 15 minutes) and only points it at the first National Weather Service source that answers from the computer, aviationweather.gov's data API before tgftp, and prints which answered. Passing the launcher's METAR with `--metar` was ruled out: it turns live updates off.
+
 ## 2026-12-24: the creepy Bigfoot is an Easter egg at night, never the default
 - The user's pick ("Both"): always in the 3 AM hour of sim local time, plus about 1 in 10 hunts after dark. Daytime hunts stay friendly so the default the user asked for ("makee me want to hug him") holds. Sim time, not the computer's clock, so a pilot can set the sim to 3 AM to test the legend.
 - Later the same night the user added "also only on haloween": he only comes on Halloween night (sim local Oct 31, and Nov 1 until 6 AM, since the night runs past midnight). The joke start tip stays all year.

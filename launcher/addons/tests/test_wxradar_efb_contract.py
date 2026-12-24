@@ -60,7 +60,10 @@ class ReadOnly(unittest.TestCase):
         self.assertIn("/environment/rain-norm", code)
         self.assertIn('root.setValue("source", "live")', RADAR)
         self.assertIn("scanLive(", RADAR)
-        self.assertIn("LIVE: FlightGear", RADAR)
+        self.assertIn('"LIVE: " ~ lv.source', RADAR)
+        # the screen says whether FlightGear's weather is a live METAR or set weather (2026-12-24)
+        self.assertIn("weatherSource()", RADAR)
+        self.assertIn('getprop("/environment/realwx/metar[0]")', code)   # a path to the METAR node, not the node
 
     def test_live_solver_unit_tests(self):
         tests = ADDONS / "tests"
