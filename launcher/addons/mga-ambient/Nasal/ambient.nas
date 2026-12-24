@@ -28,6 +28,9 @@ var targets = {};          # name -> gain
 var started = 0;
 var timer = nil;
 var WOBBLE_DB = 0.75;
+var airfield = 0;          # share of the habitat samples on airport pavement or airport ground
+var events_now = {};       # name -> { per_h, why } from M.events
+var event_layers = {};     # name -> EventLayer
 
 var Layer = {
     new: func(name, len_s, files) {
@@ -72,6 +75,44 @@ var Layer = {
         if (!ok) { setprop(ROOT ~ "/status", "FlightGear's sound is off or a clip is missing"); }
         me.side = 1 - me.side;
         me.next_t += me.len / 2;
+    },
+};
+
+# A single distant sound now and then (a dog, voices on the field): one clip at a time on its own queue, at a
+# random distance and direction; the sim's ground wind decides how it carries (model.nas wind_db). The level
+# (cabin included) goes in the clip's own volume; the queue's volume only turns it off when sound is off or
+# paused. A clip lasts a few seconds, so a view change is heard from the next one.
+var EventLayer = {
+    new: func(name, files) {
+        var me = { parents: [EventLayer], name: name, files: files, bag: [], last: -1, busy_until: 0,
+                   q: "mga-ambient-" ~ name, last_text: "" };
+        setprop("/sim/sound/" ~ me.q ~ "/enabled", 1);
+        setprop("/sim/sound/" ~ me.q ~ "/volume", 1);
+        return me;
+    },
+    pick: Layer.pick,
+    # per_h: how often; s: the state; trim: user's dB; dt: seconds since the last call. Returns 1 if it played.
+    tick: func(now, dt, per_h, s, trim, playing) {
+        setprop("/sim/sound/" ~ me.q ~ "/volume", playing ? 1 : 0);
+        if (!playing or per_h <= 0 or now < me.busy_until) return 0;
+        var scale = num(getprop(ROOT ~ "/test/event-rate-scale"), 1);   # tests only; 1 = real
+        if (rand() >= per_h * scale * dt / 3600) return 0;
+        var e = M.EVENTS[me.name];
+        var d = math.sqrt(e.d_min * e.d_min + rand() * (e.d_max * e.d_max - e.d_min * e.d_min));   # even over the area
+        var from = rand() * 360;                              # bearing from you to the source
+        var wfrom = getprop("/environment/config/boundary/entry[0]/wind-from-heading-deg");
+        if (wfrom == nil) wfrom = getprop("/environment/wind-from-heading-deg");
+        var wind_to = math.mod(num(wfrom, 0) + 180, 360);
+        var cos_down = math.cos((wind_to - (from + 180)) * D2R);   # +1: the wind blows from it to you
+        var dba = M.event_dba(me.name, d, s.agl_m, cos_down, s.wind_mps, s.inside);
+        if (dba < M.MIN_DBA) { me.busy_until = now + 2; return 0; }
+        var g = M.gain(dba, trim);
+        fgcommand("play-audio-sample", props.Node.new({ path: base ~ "/Sounds", file: me.pick(), volume: g, queue: me.q }));
+        me.busy_until = now + 8;
+        logprint(LOG_INFO, sprintf("mga-ambient: %s at %.0f m, %.0f dBA", me.name, d, dba));
+        me.last_text = sprintf("last %.0f dBA, %.0f m %s", dba, d,
+                               s.wind_mps < 1 ? "" : (cos_down > 0.5 ? "downwind" : (cos_down < -0.5 ? "upwind" : "across the wind")));
+        return 1;
     },
 };
 
@@ -124,20 +165,32 @@ var habitat_step = func(n) {
     while (n > 0 and size(hab_points)) {
         var p = pop(hab_points);
         var gi = geodinfo(p[0], p[1]);
-        var cls = (gi != nil and gi[1] != nil) ? habitat_class(gi[1].names[0]) : "unknown";
+        var mat = (gi != nil and gi[1] != nil) ? gi[1].names[0] : "";
+        var cls = habitat_class(mat);
         hab_counts[cls] = (contains(hab_counts, cls) ? hab_counts[cls] : 0) + 1;
+        if (is_airfield(mat)) hab_counts["_airfield"] = (contains(hab_counts, "_airfield") ? hab_counts["_airfield"] : 0) + 1;
         n -= 1;
         if (!size(hab_points)) {
             var tot = 0;
-            foreach (var k; keys(hab_counts)) tot += hab_counts[k];
+            foreach (var k; keys(hab_counts)) if (k != "_airfield") tot += hab_counts[k];
             var h = {};
-            foreach (var k; keys(hab_counts)) h[k] = hab_counts[k] / tot;
+            foreach (var k; keys(hab_counts)) if (k != "_airfield") h[k] = hab_counts[k] / tot;
             habitat = h;
+            airfield = contains(hab_counts, "_airfield") ? hab_counts["_airfield"] / tot : 0;
             var txt = [];
             foreach (var k; sort(keys(h), func(a, b) h[b] - h[a])) append(txt, sprintf("%s %.0f%%", k, 100 * h[k]));
             setprop(ROOT ~ "/env/habitat", string.join(", ", txt));
         }
     }
+};
+
+# Airport pavement (pa_ and pc_ materials) and airport ground.
+var is_airfield = func(material) {
+    if (material == nil or material == "") return 0;
+    var m = string.lc(material);
+    if (substr(m, 0, 3) == "pa_" or substr(m, 0, 3) == "pc_") return 1;
+    foreach (var w; ["airport", "taxiway", "runway", "tarmac"]) if (find(w, m) >= 0) return 1;
+    return 0;
 };
 
 # The lowest cloud layer's top, ft: FlightGear stops its rain above it, so we do too.
@@ -177,6 +230,7 @@ var state = func {
         airspeed_mps: num(getprop("/velocities/airspeed-kt"), 0) * KT2MPS,
         inside: internal,
         habitat: habitat,
+        airfield: airfield,
     };
 };
 
@@ -193,13 +247,19 @@ var publish = func(s, lv) {
     var lines = [];
     foreach (var k; sort(keys(lv), func(a, b) lv[b].dba - lv[a].dba))
         append(lines, sprintf("%-14s %3.0f dBA  %s%s", k, lv[k].dba, lv[k].why, contains(layers, k) ? "" : " (no recording)"));
+    foreach (var k; sort(keys(events_now), cmp)) {
+        var t = contains(event_layers, k) ? event_layers[k].last_text : "";
+        append(lines, sprintf("%-14s %s%s%s", k, events_now[k].why, t != "" ? "; " ~ t : "",
+                              contains(event_layers, k) ? "" : " (no recording)"));
+    }
     var ln = props.globals.getNode(ROOT ~ "/now", 1);
-    for (var i = 0; i < 6; i += 1)                 # fixed nodes: the window's live text stays bound to them
+    for (var i = 0; i < 8; i += 1)                 # fixed nodes: the window's live text stays bound to them
         ln.getNode("line[" ~ i ~ "]", 1).setValue(i < size(lines) ? lines[i] : "");
     ln.setValue("count", size(lines));
     ln.setValue("text", size(lines) ? string.join("\n", lines) : "nothing loud enough to hear");
 };
 
+var last_s = nil;
 var ticks = 0;
 var last_update_t = 0;
 var update = func {
@@ -219,6 +279,8 @@ var update = func {
         last_state_t = now;
         s = state();
         var lv = on ? M.levels(s) : {};
+        events_now = on ? M.events(s) : {};
+        last_s = s;
         var trim = num(getprop(ROOT ~ "/trim-db"), 0);
         targets = {};
         foreach (var k; keys(lv)) targets[k] = M.gain(lv[k].dba, trim);
@@ -232,6 +294,15 @@ var update = func {
         var tgt = contains(targets, name) ? targets[name] : 0;
         L.set_gain(snap ? tgt : L.gain + (tgt - L.gain) * k);
         L.tick(now, on and !paused);
+    }
+    if (last_s != nil) {
+        var trim = num(getprop(ROOT ~ "/trim-db"), 0);
+        var inside_now = getprop(ROOT ~ "/cabin-open") ? 0 : inside;
+        foreach (var name; keys(event_layers)) {
+            var per_h = contains(events_now, name) ? events_now[name].per_h : 0;
+            var st = last_s; st.inside = inside_now;
+            event_layers[name].tick(now, dt, per_h, st, trim, on and !paused);
+        }
     }
 };
 
@@ -247,10 +318,11 @@ var load_clips = func {
         foreach (var c; l.getChildren("file")) append(files, c.getValue());
         var name = l.getValue("name");
         if (name == nil or !size(files)) continue;
-        layers[name] = Layer.new(name, num(l.getValue("length-s"), 12), files);
+        if (l.getValue("kind") == "event") event_layers[name] = EventLayer.new(name, files);
+        else layers[name] = Layer.new(name, num(l.getValue("length-s"), 12), files);
     }
-    setprop(ROOT ~ "/status", sprintf("%d layers loaded", size(keys(layers))));
-    return size(keys(layers));
+    setprop(ROOT ~ "/status", sprintf("%d layers loaded", size(keys(layers)) + size(keys(event_layers))));
+    return size(keys(layers)) + size(keys(event_layers));
 };
 
 var start = func(addon_base) {

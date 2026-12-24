@@ -26,4 +26,22 @@ check(math.abs(sum / size(played)) < 0.15, "wobble averages out (" ~ (sum / size
 var one = mgaAmbient.Layer.new("frogs", 16, ["x"]);
 one.set_gain(0.5); one.tick(0, 1);
 check(played[-1].file == "x", "a single clip still plays");
+# Events: a dog now and then, one clip at a time, at a level the model gives.
+mgaAmbient.base = "/x";
+var E = mgaAmbient.EventLayer.new("dogs", ["d1", "d2", "d3"]);
+var st = { agl_m: 0, wind_mps: 6, inside: 0 };
+var n0 = size(played);
+for (var t = 0; t < 600; t += 0.05) E.tick(t, 0.05, 360, st, 0, 1);    # 360 an hour: about one every 10 s
+var evs = subvec(played, n0);
+check(size(evs) > 25 and size(evs) < 90, "about one every 10 s, none overlapping (" ~ size(evs) ~ ")");
+var vmax = 0; var vmin = 1;
+foreach (var p; evs) { if (p.volume > vmax) vmax = p.volume; if (p.volume < vmin) vmin = p.volume;
+                       check(p.queue == "mga-ambient-dogs", "events on their own queue"); }
+check(vmax <= 1 and vmin > 0, "volumes in range");
+check(20 * math.ln(vmax / vmin) / math.ln(10) > 6, "distance and wind vary the level (" ~ vmin ~ " to " ~ vmax ~ ")");
+check(E.last_text != "", "the window gets a line about the last one");
+var n1 = size(played);
+for (var t = 600; t < 700; t += 0.05) E.tick(t, 0.05, 360, st, 0, 0);    # sound off or paused
+check(size(played) == n1, "nothing while paused");
+check(props_set["/sim/sound/mga-ambient-dogs/volume"] == 0, "queue silenced while paused");
 print(fails ? fails ~ " failed" : "player: all passed");

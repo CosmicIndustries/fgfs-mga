@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: dogs and voices are single sounds placed in the world and carried on the sim's wind
+- They are real at airfields, so they are kept, but as occasional single sounds at a random distance and bearing, not left inside a loop where they would repeat. The level is the source's published level spread over the distance, with air absorption, the cabin, and the sim's own ground wind: downwind a little louder, upwind much quieter in the shadow zone (after Embleton 1996), so the same dog can be clear or gone depending on the wind.
+- How often they happen has no good published figure for a light-aircraft ramp, so the rates are our estimate, marked so in `model.nas`, for the user to tune by ear.
 ## 2026-12-24: career taxes use the real rules under a fictional name
 - The user asked for "the ingame revenue service". It runs the real 2026 federal and Georgia rules for a sole proprietor so the career carries real paperwork, but it is named the In-game Revenue Service and says it is a game, not tax advice. Figures live in `data/tax-rules.xml` with their sources, so a new year is a new block, not a code change. Dates follow the computer's clock like the ledger, not the sim clock, so a time-of-day change in the sim can't skip a due date.
 

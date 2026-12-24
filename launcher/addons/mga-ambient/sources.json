@@ -1,5 +1,5 @@
 {
- "_comment": "Layers mga-ambient plays and the Freesound recordings for each, best first. build_sounds.py takes the first one that downloads with a CC0 or CC BY licence. kind bed = steady sound, cut from the steadiest stretch; kind song = animals calling, cut from the busiest stretch without bangs. length_s = how often a clip starts on each of a layer's two queues; variants = the most clips cut from different parts of the recording (fewer when it is short); the player shuffles them, and steady layers' clips are each played a touch faster or slower (tools/build_sounds.py BED_SPEEDS). own_hz = the animals' own range, which the cutter's spectrogram check leaves alone (birds: 1.5-12 kHz).",
+ "_comment": "Layers mga-ambient plays and the Freesound recordings for each, best first. build_sounds.py takes the first one that downloads with a CC0 or CC BY licence. kind bed = steady sound, cut from the steadiest stretch; kind song = animals calling, cut from the busiest stretch without bangs. length_s = how often a clip starts on each of a layer's two queues; variants = the most clips cut from different parts of the recording (fewer when it is short); the player shuffles them, and steady layers' clips are each played a touch faster or slower (tools/build_sounds.py BED_SPEEDS). own_hz = the animals' own range, which the cutter's spectrogram check leaves alone (birds: 1.5-12 kHz). kind event = single distant sounds (dogs, voices) played now and then at a random distance, carried on the sim's wind; band = where the event stands out.",
  "layers": {
   "rain": {
    "kind": "bed",
@@ -105,6 +105,33 @@
    "ids": [
     460114,
     754788
+   ]
+  },
+  "dogs": {
+   "kind": "event",
+   "length_s": 6,
+   "variants": 6,
+   "band": [
+    400,
+    3000
+   ],
+   "ids": [
+    200161,
+    581478,
+    166489
+   ]
+  },
+  "voices": {
+   "kind": "event",
+   "length_s": 6,
+   "variants": 6,
+   "band": [
+    300,
+    3000
+   ],
+   "ids": [
+    240310,
+    746444
    ]
   }
  }

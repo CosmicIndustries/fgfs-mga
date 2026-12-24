@@ -110,6 +110,27 @@ class Choosing(unittest.TestCase):
         self.assertLess(b.intruder_db(spec[1 * f:13 * f], "bed", own_hz=(300, 5000)), b.SPEC_LIMIT_DB)
         self.assertEqual(len(b.choose(y, "bed", 11.75, 4, own_hz=(300, 5000))), 4)
 
+    def test_events_whole_and_centred(self):
+        """Event clips hold one burst (a bark bout) well inside them, quiet at both ends, the loudest second
+        levelled to the engine loop."""
+        x = noise(90, level=-50)
+        t = np.arange(len(x)) / R
+        bark = sum(np.sin(2 * np.pi * h * 600 * t) for h in (1, 2, 3)) * 0.05
+        gate = np.zeros(len(x))
+        bl = int(0.6 * R)
+        for c in (12.0, 33.0, 61.0):
+            gate[int(c * R):int(c * R) + bl] = np.hanning(bl)
+        y = x + bark * gate
+        st = b.choose_events(y, 5.75, 6, (400, 3000))
+        self.assertEqual(len(st), 3, st)                                 # three bursts, three clips, no empty ones
+        for s0 in st:
+            c = min((12.0, 33.0, 61.0), key=lambda c: abs(c - s0))
+            self.assertTrue(s0 + 0.5 <= c and c + 0.6 <= s0 + 5.75 - 0.5, (s0, c))   # whole and away from the ends
+        clip = b.make_event_clip(y, st[0], 6)
+        self.assertAlmostEqual(max(b.frame_db(b.a_weighted(clip), R)), b.TARGET_DBA_FS, delta=0.3)
+        self.assertLess(abs(clip[0]) + abs(clip[-1]), 1e-3)
+        self.assertEqual(b.speeds_for("event", 3), [1.0] * 3)          # real pitch
+
     def test_too_short(self):
         with self.assertRaises(ValueError):
             b.choose(noise(5), "bed", 11.75, 1)

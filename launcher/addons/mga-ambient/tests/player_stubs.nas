@@ -7,3 +7,6 @@ globals.fgcommand = func(name, node) { append(played, node); 1 };
 globals.props = { Node: { new: func(h) { h } }, globals: nil };
 globals.maketimer = func { { start: func {}, stop: func {} } };
 globals.systime = func { 0 };
+globals.D2R = math.pi / 180;
+globals.LOG_INFO = 3;
+globals.logprint = func(level, msg) {};

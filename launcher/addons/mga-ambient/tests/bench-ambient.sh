@@ -48,4 +48,7 @@ grep -a "ambient-probe:\|mga-ambient:" "$out/$RUN.fgfs.log" | sed 's/^ *[0-9.]* 
 echo "fgfs-mga exit $rc; capture $work/capture.wav"
 errs="$(grep -a -A8 "Nasal runtime error" "$out/$RUN.fgfs.log" | grep -a "mga-ambient" | head -5)"
 [[ -z "$errs" ]] || { echo "FAIL Nasal errors from the add-on:"; echo "$errs"; exit 1; }
+nev="$(grep -ac "mga-ambient: \(dogs\|voices\) at" "$out/$RUN.fgfs.log")"
+echo "single distant sounds played (rate raised for the test): $nev"
+[[ "$nev" -ge 1 ]] || { echo "FAIL no dog or voice event played"; exit 1; }
 python3 -I "$here/analyze_capture.py" "$work/capture.wav" "$out/$RUN-levels.csv" "$here/../sources.json"

@@ -86,4 +86,27 @@ check(math.abs(lvl(cab, "birds-calls") - (lvl(g, "birds-calls") - 20)) < 1e-6 or
 check(!has(M.levels(base({ wind_mps: 0.5 })), "wind"), "calm: no wind");
 check(lvl(M.levels(base({ wind_mps: 10 })), "wind") > lvl(M.levels(base({ wind_mps: 4 })), "wind") + 10, "10 m/s far louder than 4");
 
+# 7. Single distant sounds, and the wind carrying them.
+var ev = M.events(base({ sun_el: 30, habitat: { built: 1 } }));
+check(contains(ev, "dogs") and ev.dogs.per_h > 4, "dogs over a town by day");
+check(!contains(M.events(base({ sun_el: 30, habitat: { forest: 1 } })), "dogs"), "no dogs deep in the forest");
+check(M.events(base({ sun_el: -20, habitat: { built: 1 } })).dogs.per_h < ev.dogs.per_h * 0.5, "fewer at night");
+check(!contains(ev, "voices"), "no airfield voices away from an airfield");
+var fv = M.events(base({ sun_el: 30, habitat: { open: 1 }, airfield: 0.4 }));
+check(contains(fv, "voices") and fv.voices.per_h > 6, "voices on an airfield by day");
+check(M.events(base({ sun_el: 30, habitat: { built: 1 }, rain_norm: 1 })).dogs.per_h < ev.dogs.per_h * 0.3, "rain keeps them in");
+check(!size(M.events(base({ sun_el: 30, habitat: { built: 1 }, airfield: 1, agl_m: 900 }))), "nothing up at 3000 ft");
+var calm = M.event_dba("dogs", 400, 0, 1, 0, 0);
+var down = M.event_dba("dogs", 400, 0, 1, 8, 0);
+var up = M.event_dba("dogs", 400, 0, -1, 8, 0);
+var side = M.event_dba("dogs", 400, 0, 0, 8, 0);
+print(sprintf("dog at 400 m: calm %.1f, downwind %.1f, crosswind %.1f, upwind %.1f dBA", calm, down, side, up));
+check(calm > 40 and calm < 52, "a dog 400 m off is faint but clear (" ~ calm ~ ")");
+check(down > calm and down - calm <= 3.01, "downwind a little louder");
+check(calm - up > 12, "upwind shadow takes 12 dB or more off");
+check(math.abs(side - calm) < 1e-6, "crosswind: no change");
+check(math.abs(M.event_dba("dogs", 40, 0, -1, 8, 0) - M.event_dba("dogs", 40, 0, -1, 0, 0)) < 0.5, "close by, wind hardly matters");
+check(math.abs(M.event_dba("voices", 60, 0, 0, 0, 1) - (M.event_dba("voices", 60, 0, 0, 0, 0) - 20)) < 1e-6, "cabin cuts voices 20 dB");
+check(M.event_dba("dogs", 400, 300, 0, 0, 0) < calm - 1, "from 1000 ft further away");
+
 print(fails ? sprintf("%d failed", fails) : "all passed");

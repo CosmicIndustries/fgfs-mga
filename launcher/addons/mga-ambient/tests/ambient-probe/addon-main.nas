@@ -23,6 +23,7 @@ var main = func(addon) {
             f = io.open(out, "w");
             var head = "t,phase,internal"; foreach (var l; layers) head ~= "," ~ l; io.write(f, head ~ "\n");
             setprop("/sim/current-view/view-number", 1);
+            setprop("/sim/mga-ambient/test/event-rate-scale", 300);   # dogs and voices often enough to see in 90 s
             mark("outside");
             return;
         }

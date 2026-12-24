@@ -55,6 +55,18 @@ once before any repeats and never the same one twice running, and each clip 0.75
 (smoothed by the cross-fade). The cutter also plays each steady layer's clips a touch faster or slower (0 to
 1.8 %, about a third of a semitone at most). Birds keep their real pitch.
 
+## Dogs and voices, on the wind
+
+Two layers are single sounds rather than loops: a dog far off and voices on an airfield. Now and then (an
+estimated few an hour: dogs over built-up land, fewer over farmland and at night; voices by day where the land
+around you is airport pavement or airport ground; fewer in rain; none above about 1,000 ft) one plays at a
+random distance (dogs 120-900 m, voices 25-180 m) and direction. Its level comes from the source (a bark about
+85 dBA at 5 m, a raised voice 66 dBA at 1 m), spreading, air absorption, the cabin, and the sim's ground wind:
+downwind up to 3 dB louder, upwind in the shadow zone up to 15 dB quieter (Embleton 1996). The window shows how
+often they come and the last one's level, distance and side of the wind. The clips are whole events (a bark
+bout, a few words), cut where the event stands out in its band and has died down at both ends, at their real
+pitch.
+
 ## The recordings
 
 Not in the repository. The Board window's **Update** (step 5b) runs

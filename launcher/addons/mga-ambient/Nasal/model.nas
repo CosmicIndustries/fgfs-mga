@@ -17,6 +17,14 @@
 #  - Distant road traffic in a small town 40-55 dBA by day, about 6 dB less at night.
 #  - Air absorption (ISO 9613-1, 20 C, 70 % RH): about 5 dB/km at 1 kHz, 9 at 2 kHz, 24 at 4 kHz.
 #  - A closed light-aircraft cabin cuts outside sounds by about 20 dB.
+#  - Single distant sounds (events): a dog's bark about 85 dBA at 5 m (published bark levels run 80-100 dB);
+#    voices outdoors 66 dBA at 1 m for a raised voice (ANSI S3.5 speech levels: normal 60, raised 66, loud 72).
+#    How often they happen is our estimate, not a measurement: dogs a few bouts an hour over built-up land, less
+#    over farmland and at night; voices on an airfield by day.
+#  - Sound on the wind (Embleton 1996, "Tutorial on sound propagation outdoors", J. Acoust. Soc. Am. 100): wind
+#    bends sound down on the downwind side (a few dB louder) and up on the upwind side, where a shadow zone
+#    beyond a few hundred metres takes 10-20 dB and more off. Used here: up to +3 dB downwind and up to -15 dB
+#    upwind, in full once the wind reaches 5 m/s.
 # Season tables are for the south-eastern United States (MGA's fields in Georgia); elsewhere they are
 # only a rough guide.
 
@@ -153,6 +161,52 @@ var levels = func(s) {
                            why: sprintf("town traffic (%.0f%% built-up)", 100 * built) };
     foreach (var k; keys(out))
         if (out[k].dba < MIN_DBA) delete(out, k);
+    return out;
+};
+
+# --- single distant sounds carried on the wind ---------------------------------------------------------
+var EVENTS = {
+    # src_dba at src_m: level of the loudest second; d_min/d_max: where the source is, metres along the ground
+    dogs:   { src_dba: 85, src_m: 5, d_min: 120, d_max: 900, alpha: 0.005 },
+    voices: { src_dba: 66, src_m: 1, d_min: 25,  d_max: 180, alpha: 0.005 },
+};
+
+# Wind's effect on a sound d_m away. cos_down: +1 when the listener is straight downwind of the source,
+# -1 straight upwind. Returns dB (positive = louder).
+var wind_db = func(d_m, cos_down, wind_mps) {
+    var k = clamp01(wind_mps / 5);
+    if (cos_down >= 0) return 3 * cos_down * k * ramp(d_m, 30, 200);
+    return -15 * (-cos_down) * k * ramp(d_m, 80, 400);
+};
+
+# Level of one event at the listener (dBA, loudest second): spreading from the source, air absorption, the
+# wind, the cabin. d_m along the ground; the listener is agl_m up.
+var event_dba = func(name, d_m, agl_m, cos_down, wind_mps, inside) {
+    var e = EVENTS[name];
+    var h = agl_m > 0 ? agl_m : 0;
+    var r = math.sqrt(d_m * d_m + h * h);
+    if (r < e.src_m) r = e.src_m;
+    return e.src_dba - 20 * log10(r / e.src_m) - e.alpha * (r - e.src_m) + wind_db(d_m, cos_down, wind_mps)
+         - (inside ? CABIN_LOSS_DB : 0);
+};
+
+# How many events an hour, from the land around you (habitat, plus airfield: the share of samples on airport
+# pavement or airport ground), the time of day and the rain. Returns hash name -> { per_h, why }.
+var events = func(s) {
+    var out = {};
+    var hab = s.habitat;
+    var day = ramp(s.sun_el, -3, 5);
+    var wet_rain = (s.temp_c > 0 and s.raining_here) ? clamp01(s.rain_norm) : 0;
+    var dry = 1 - 0.8 * wet_rain;                   # people and dogs stay in when it rains
+    var low = 1 - ramp(s.agl_m, 300, 600);         # nothing from the ground up here
+    var built = contains(hab, "built") ? hab.built : 0;
+    var open = contains(hab, "open") ? hab.open : 0;
+    var homes = clamp01(built + 0.3 * open);         # farmland has houses and dogs too, fewer
+    var dogs = 6 * homes * (0.4 + 0.6 * day) * dry * low;
+    if (dogs > 0.05) out["dogs"] = { per_h: dogs, why: sprintf("about %.0f an hour", dogs) };
+    var field = clamp01((contains(s, "airfield") ? s.airfield : 0) / 0.3);
+    var voices = 8 * field * (0.1 + 0.9 * day) * dry * low;
+    if (voices > 0.05) out["voices"] = { per_h: voices, why: sprintf("about %.0f an hour, on the field", voices) };
     return out;
 };
 

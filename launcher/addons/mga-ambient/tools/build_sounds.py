@@ -154,7 +154,7 @@ def frame_db(x, hop):
 
 
 def speeds_for(kind, count):
-    return [1.0] * count if kind == "song" else [BED_SPEEDS[k % len(BED_SPEEDS)] for k in range(count)]
+    return [1.0] * count if kind in ("song", "event") else [BED_SPEEDS[k % len(BED_SPEEDS)] for k in range(count)]
 
 
 SPEC_HOP_S = 0.125               # spectrogram: 8 frames a second
@@ -252,6 +252,58 @@ def choose(x, kind, clip_s, count, rate=RATE, spectral=True, own_hz=None):
     return [p * 0.25 for p in picked]
 
 
+EVENT_FADE_S = 0.4
+EVENT_MIN_DB = 6.0               # an event stands at least this far over the recording's median in its band
+EVENT_EDGE_DB = 3.0              # and has died down at the clip's ends (not cut off mid-bark)
+
+
+def choose_events(x, clip_s, count, band_hz, rate=RATE):
+    """Start times (s) of up to `count` non-overlapping clip_s windows that each hold one clear event (a bark
+    bout, a few words) well inside them: loudest in band_hz, quiet again at both ends, no clipping-loud bang."""
+    hop = int(0.25 * rate)
+    lev = frame_db(a_weighted(x, rate), hop)
+    act = frame_db(band(x, band_hz[0], band_hz[1], rate), hop)
+    w = int(round(clip_s / 0.25))
+    if len(lev) < w:
+        raise ValueError("recording (%.1f s) is shorter than a clip (%.1f s)" % (len(x) / rate, clip_s))
+    med, lmed = float(np.median(act)), float(np.median(lev))
+    e = max(2, int(round(EVENT_FADE_S / 0.25)) + 1)
+    scores = []
+    for s in range(0, len(lev) - w + 1, 2):
+        peak = float(np.max(act[s + e:s + w - e])) - med
+        edges = float(max(np.max(act[s:s + e]), np.max(act[s + w - e:s + w]))) - med
+        if peak < EVENT_MIN_DB or float(np.max(lev[s:s + w])) - lmed > 30:
+            continue
+        scores.append((-peak + max(0.0, edges - EVENT_EDGE_DB), s))
+    scores.sort()
+    picked = []
+    for score, s in scores:
+        if all(abs(s - p) >= w for p in picked):
+            picked.append(s)
+        if len(picked) == count:
+            break
+    return [p * 0.25 for p in picked]
+
+
+def make_event_clip(x, start_s, slot_s, rate=RATE):
+    """One event clip: slot_s - GAP_S long, its loudest second levelled to the engine loop's loudness (so gain
+    1.0 puts that second at REF_DBA), with short fades at the ends."""
+    n = int(round((slot_s - GAP_S) * rate))
+    seg = np.array(x[int(round(start_s * rate)):][:n], dtype=np.float64)
+    if len(seg) < n:
+        raise ValueError("clip runs past the end of the recording")
+    aw = a_weighted(seg, rate)
+    loud = max(frame_db(aw, int(1.0 * rate)))
+    seg *= 10 ** ((TARGET_DBA_FS - loud) / 20)
+    f = int(EVENT_FADE_S * rate)
+    ramp_ = 0.5 - 0.5 * np.cos(np.pi * (np.arange(f) + 0.5) / f)
+    seg[:f] *= ramp_; seg[-f:] *= ramp_[::-1]
+    peak = float(np.max(np.abs(seg)))
+    if peak > 0.98:
+        seg *= 0.98 / peak
+    return seg
+
+
 def resample(seg, n):
     """seg stretched or squeezed to n samples by its spectrum (no new content: the same sound, a touch
     faster or slower)."""
@@ -318,14 +370,19 @@ def cut(sources, dl, out, decoder=None):
             quota = -(-left // (len(recs) - r_i))           # ceil: split the rest evenly over what remains
             x = decoder(os.path.join(dl, "%d.mp3" % rec["id"]))
             try:
-                starts = choose(x, spec["kind"], need, quota, own_hz=spec.get("own_hz"))
+                if spec["kind"] == "event":
+                    starts = choose_events(x, spec["length_s"] - GAP_S, quota, spec.get("band", (300, 4000)))
+                else:
+                    starts = choose(x, spec["kind"], need, quota, own_hz=spec.get("own_hz"))
             except ValueError as e:
                 print("  %-14s %d: %s" % (layer, rec["id"], e)); continue
             parts = []
             for st in starts:
                 v = speeds[len(files)]
                 name = "%s-%d.wav" % (layer, len(files) + 1)
-                write_wav(os.path.join(out, name), make_clip(x, st, spec["length_s"], speed=v))
+                clip = (make_event_clip(x, st, spec["length_s"]) if spec["kind"] == "event"
+                        else make_clip(x, st, spec["length_s"], speed=v))
+                write_wav(os.path.join(out, name), clip)
                 files.append(name)
                 parts.append("%.1f-%.1f s%s" % (st, st + (spec["length_s"] - GAP_S) * v,
                                                 "" if v == 1.0 else " at %+.1f %% speed" % ((v - 1) * 100)))
@@ -337,7 +394,7 @@ def cut(sources, dl, out, decoder=None):
         if not files:
             continue
         made[layer] = files
-        xml += ["  <layer>", "    <name>%s</name>" % layer,
+        xml += ["  <layer>", "    <name>%s</name>" % layer, "    <kind>%s</kind>" % spec["kind"],
                 "    <length-s type=\"double\">%g</length-s>" % spec["length_s"]]
         xml += ["    <file>%s</file>" % f for f in files] + ["  </layer>"]
         print("  %-14s %d clips from %s" % (layer, len(files), ", ".join(

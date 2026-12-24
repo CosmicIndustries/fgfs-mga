@@ -42,6 +42,9 @@
   <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[2]</property></text>
   <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[3]</property></text>
   <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[4]</property></text>
+  <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[5]</property></text>
+  <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[6]</property></text>
+  <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[7]</property></text>
   <hrule/>
   <group>
     <layout>table</layout>
