@@ -135,8 +135,15 @@ var post = func(kind, c, memo, extra = nil) {
     return line;
 };
 
+# a tip a little after the career starts or resumes (rarely, the creepy-Bigfoot patch note)
+var tipTimer = nil;      # held here so the timer is not collected before it fires
+var startTipLater = func {
+    var ti = careerN.getValue("tip-r");      # tests set it to pick the tip
+    tipTimer = later(9, func tell(startTip(ti != nil ? ti : rand()), 7));
+};
+
 var startCareer = func {
-    if (enabled()) { tell("Your career is already running: " ~ money(balance())); return; }
+    if (enabled()) { tell("Your career is already running: " ~ money(balance())); startTipLater(); return; }
     stateN.setBoolValue("enabled", 1);
     if (stateN.getValue("started-utc") == nil) {
         stateN.setValue("started-utc", utcStamp());
@@ -144,6 +151,7 @@ var startCareer = func {
     } else saveState();
     hobbsAtStart = engineRunning() ? (stateN.getValue("hobbs-hours") or 0) : nil;
     tell(sprintf("Career on. Balance %s. Lessons pay, rental is billed by the Hobbs.", money(balance())), 8);
+    startTipLater();
 };
 
 var pauseCareer = func {

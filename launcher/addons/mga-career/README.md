@@ -79,6 +79,13 @@ derived). `model` in the add-on's settings picks another: `box` (the old box fig
 `bigfoot-box.ac`, from `tools/make_models.py`) or `creepy` (`bigfoot-creepy.ac`, the first Blender
 pass, kept for a night hunt).
 
+With `realistic` (the default), the creepy one still comes back now and then: every hunt that starts
+in the 3 AM hour of sim local time, and about one night hunt in ten (sun 5 deg or more below the
+horizon). Daytime hunts are always the friendly one. `creepy-at-3am` (true) and
+`creepy-night-chance` (0.1) set this; `creepy-at-3am=0` with `creepy-night-chance=0` turns it off.
+About one career start in twelve, the tip after "Career on" is a joke patch note: "Patch notes:
+removed creepy Bigfoot." It is an Easter egg in the sim, not a real change note.
+
 ## Files
 
 In `~/.fgfs/Export/mga-career/`:

@@ -118,6 +118,40 @@ var besideRunway = func(cross, width, edge, maxDeg, minAhead) {
     return [ahead, right];
 };
 
+# A tip shown a little after the career starts. r in [0, 1) picks it. The last one is the
+# Herobrine-style patch note (the old creepy Bigfoot really was taken out of the default; he's
+# still in the files as model=creepy), shown about one start in twelve.
+var START_TIPS = [
+    "Tip: Ctrl-Q opens the Career window; Ctrl-O takes a photo on a Bigfoot hunt.",
+    "Tip: lessons pay by their score, so a clean pattern pays the most.",
+    "Tip: the Hobbs runs whenever the engine runs, and so does the rental.",
+    "Tip: the Skymaster makes the best camera ship for a Bigfoot hunt.",
+];
+var CREEPY_NOTE = "Patch notes: removed creepy Bigfoot.";
+var startTip = func(r) {
+    if (r >= 11 / 12) return CREEPY_NOTE;
+    var i = int(r * 12 / 11 * size(START_TIPS));
+    return START_TIPS[i < size(START_TIPS) ? i : size(START_TIPS) - 1];
+};
+
+# The hour (0-23) from FlightGear's /sim/time/local-time-string ("HH:MM:SS"), or -1.
+var hourOf = func(t) {
+    # digits by hand: career.nas has its own num(), which shadows the built-in in this namespace
+    if (t == nil or size(t) < 2) return -1;
+    var a = t[0] - 48; var b = t[1] - 48;
+    if (a < 0 or a > 9 or b < 0 or b > 9) return -1;
+    return a * 10 + b;
+};
+
+# Whether tonight's Bigfoot is the creepy one (the user's pick, "Both"): always in the 3 AM hour
+# (sim local time), and otherwise about one hunt in ten after dark. sunRad: /sim/time/sun-angle-rad
+# (pi/2 is the horizon; 1.66 is the sun about 5 deg down). Daytime hunts are never creepy.
+var creepyTonight = func(hour, sunRad, r, at3, nightChance) {
+    if (at3 and hour == 3) return 1;
+    if (sunRad != nil and sunRad > 1.66 and r < nightChance) return 1;
+    return 0;
+};
+
 # A distance as a spotter would say it: feet inside half a mile, else tenths of a nautical mile.
 var spokenDist = func(m) {
     if (m < 926) return sprintf("%d ft", math.round(m * 3.28084 / 100) * 100);

@@ -135,6 +135,21 @@ eq("feet", spokenDist(80), "300 ft");
 eq("feet 600", spokenDist(183), "600 ft");
 eq("nm", spokenDist(1852 * 1.24), "1.2 nm");
 
+# start tips, with the rare patch note
+eq("tip first", startTip(0), START_TIPS[0]);
+eq("tip last normal", startTip(0.9), START_TIPS[size(START_TIPS) - 1]);
+eq("tip creepy note", startTip(0.95), "Patch notes: removed creepy Bigfoot.");
+eq("tip just under", startTip(11 / 12 - 1e-6), START_TIPS[size(START_TIPS) - 1]);
+
+# the creepy Bigfoot's nights
+eq("hour of", hourOf("03:12:44"), 3);
+eq("hour of bad", hourOf(nil), -1);
+eq("creepy at 3 am, daylight", creepyTonight(3, 0.5, 0.99, 1, 0.1), 1);
+eq("not creepy 3 am when off", creepyTonight(3, 0.5, 0.99, 0, 0.1), 0);
+eq("creepy rare night", creepyTonight(22, 1.9, 0.05, 1, 0.1), 1);
+eq("not creepy most nights", creepyTonight(22, 1.9, 0.5, 1, 0.1), 0);
+eq("never creepy by day", creepyTonight(14, 0.6, 0.0, 1, 0.1), 0);
+
 # JSON
 eq("json", json({b: jb(1), a: [1, 2.5, "x\"y"], n: nil}), '{"a":[1,2.5,"x\"y"],"b":true,"n":null}');
 
