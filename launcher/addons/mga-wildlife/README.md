@@ -145,10 +145,15 @@ It also puts three test deer beside the runway 450 m ahead (they must notice the
 and one that never notices on the centreline 380 m ahead (the strike record must be written).
 `python3 launcher/tools/tests/test_fences.py` checks the fence reader on a made-up OpenStreetMap answer.
 
-The ground animals are made in `tools/ground_models.py` (lofted shapes, 310 faces for a deer, every leg
-jointed at hip and knee) and walk, trot and gallop by FlightGear rotate animations the add-on drives from
-their speed. The CC0 animal packs (Quaternius, poly.pizza) could not be fetched from the cloud bench, and
-FlightGear has no skinned animation for their rigs in any case.
+The deer and coyote are Quaternius' "Ultimate Animated Animal Pack" (CC0 1.0,
+https://quaternius.com/packs/ultimateanimatedanimals.html): does from its Deer, bucks from its Stag (a red-deer
+style rack, the nearest the pack has to a white-tailed buck), the coyote from its Wolf scaled to a coyote's
+0.6 m shoulder and coloured buff-grey. FlightGear can't play their rigged animations, so
+`tools/quaternius_models.py --src DIR` poses each animation at a few moments (idle; a 9-frame eating loop;
+8-frame walk and gallop; 6-frame jump) and stores every pose as its own object; `Nasal/ground.nas` picks the
+frame from what the animal is doing and how fast it moves, and the deer's coat goes from grey-brown in winter
+to reddish in summer by month. The glTF sources are not in the repository, the baked models are (about 10 MB
+and 3.5 MB). The pack has no frog, so the frog is still made in `tools/ground_models.py`. See Models/CREDITS.md.
 
 ## Not in this add-on
 

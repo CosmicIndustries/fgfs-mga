@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: Quaternius animals baked into frames
+The user sent Quaternius' CC0 pack. FlightGear can't play a rig, so each animation is posed into a handful of frames and the add-on switches between them (the usual FlightGear way for animated AI animals). That makes the deer file about 10 MB (does and bucks, 32 frames each); the glTF sources stay out of the repository and the bake is redone with `tools/quaternius_models.py --src DIR`. Bucks use the pack's Stag (a red-deer rack) as the nearest buck it has; the coyote is its Wolf at a coyote's size and colour; the frog stays home-made because the pack has none.
+
 ## 2026-12-24: ground animals built here, not downloaded; fences only from real data
 The plan was free CC0 rigged animals (Quaternius). Those sites and Blender's are refused by the cloud bench's network, and FlightGear has no skinned animation to play a rig, so the deer, coyote and frog are made in `tools/ground_models.py` with jointed legs that FlightGear's own rotate animations drive (light: 310 faces for a deer). If the user sends a Quaternius pack, its meshes can replace these with the same joints. Fences come only from OpenStreetMap ("Use real fence data"): none is ever invented, so most small Georgia fields, which have none mapped, stay open to deer as they are in life.
 

@@ -144,6 +144,24 @@ class Contract(unittest.TestCase):
         self.assertNotIn("ufo", w.lower().replace("no ufo", ""))
         self.assertEqual(len(re.findall(r"\.pos = ", nasal("kernel.nas"))), 1)
 
+    def test_baked_frames_match_nasal(self):
+        # tools/quaternius_models.py and ground.nas must agree on the frame layout, and the models must hold
+        # every frame (32 per animal: does and bucks in the deer file, the coyote in its own).
+        tool = (ADDON / "tools" / "quaternius_models.py").read_text()
+        g = nasal("ground.nas")
+        eat = re.search(r"EAT_T = (\[[^\]]*\])", tool).group(1)
+        self.assertIn("var EAT_T = %s;" % eat, g)
+        nw, ng, nj = re.search(r"N_WALK, N_GALLOP, N_JUMP = (\d+), (\d+), (\d+)", tool).groups()
+        self.assertIn("var N_WALK = %s; var N_GALLOP = %s; var N_JUMP = %s;" % (nw, ng, nj), g)
+        self.assertEqual(1 + 9 + int(nw) + int(ng) + int(nj), 32)
+        deer = (ADDON / "Models" / "white-tailed-deer.ac").read_text()
+        coy = (ADDON / "Models" / "coyote.ac").read_text()
+        for pre, text in (("doe", deer), ("buck", deer), ("coy", coy)):
+            got = set(int(k) for k in re.findall(r'OBJECT group\nname "%s_(\d+)"' % pre, text))
+            self.assertEqual(got, set(range(32)), pre)
+        self.assertIn('name "doe_0_coat"', deer)
+        self.assertIn('name "buck_0_coat2"', deer)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -171,6 +171,10 @@ var maybe_reanchor = func(ac) {
     set_anchor(geo.Coord.new().set_latlon(ac.lat, ac.lon, ac.pos[2]));
     forindex (var i; agents) agents[i].pos = kernel.v_sub(agents[i].pos, shift);
     foreach (var g; keys(groups)) groups[g].home = kernel.v_sub(groups[g].home, shift);
+    foreach (var id; keys(info)) {
+        var gp = contains(info[id], "gpos") ? info[id].gpos : nil;
+        if (gp != nil) info[id].gpos = [gp[0] - shift[0], gp[1] - shift[1]];
+    }
     if (ground != nil) ground.shift(shift);
     ac.pos = kernel.v_sub(ac.pos, shift);
     return ac;
@@ -550,6 +554,25 @@ var clear_all = func {
 # ---- behaviour: goal steering added to the flock kernel --------------------------------------------
 var ac_now = nil;
 var t_now = 0;
+# Ground under a flying animal. It is sampled about once a second (geodinfo is a scene query), and a bird
+# covers 10 m in that time, so on a slope the old sample can be a metre off by the next one: the slope seen
+# between the last two samples carries the estimate along (at most 3 m either way).
+var ground_sample = func(a, inf, h) {
+    if (contains(inf, "gpos") and inf.gpos != nil) {
+        var dx = a.pos[0] - inf.gpos[0]; var dy = a.pos[1] - inf.gpos[1];
+        var d2 = dx * dx + dy * dy;
+        inf.grad = d2 > 1 ? [dx * (h - inf.ground_m) / d2, dy * (h - inf.ground_m) / d2] : [0, 0];
+    } else {
+        inf.grad = [0, 0];
+    }
+    inf.ground_m = h; inf.gpos = [a.pos[0], a.pos[1]];
+};
+var ground_est = func(a, inf) {
+    if (!contains(inf, "gpos") or inf.gpos == nil) return inf.ground_m;
+    var e = inf.grad[0] * (a.pos[0] - inf.gpos[0]) + inf.grad[1] * (a.pos[1] - inf.gpos[1]);
+    return inf.ground_m + (e > 3 ? 3 : (e < -3 ? -3 : e));
+};
+
 var goal_accel = func(a) {
     var inf = info[a.id];
     var g = groups[inf.group];
@@ -584,7 +607,7 @@ var goal_accel = func(a) {
         acc[2] = 0;
     }
     # Height band above the ground (the animal's ground sample), or above the treetops in forest.
-    var agl = a.pos[2] - inf.ground_m;
+    var agl = a.pos[2] - ground_est(a, inf);
     var band = agl - (contains(g, "canopy") ? g.canopy : 0);
     if (band < sp.agl[0]) acc[2] += (sp.agl[0] - band) * 2.0 - a.vel[2];
     elsif (band > sp.agl[1]) acc[2] += (sp.agl[1] - band) * 0.8 - a.vel[2];
@@ -794,7 +817,7 @@ var kernel_step = func(ac) {
         var a = agents[i];
         var gg = to_geo(a.pos);
         var gi = geodinfo(gg[0], gg[1]);
-        if (gi != nil) info[a.id].ground_m = gi[0];
+        if (gi != nil) ground_sample(a, info[a.id], gi[0]);
     }
     # Level of detail: a flock more than FAR_M from you is stepped every other step with twice the
     # step time (5 a second, each exactly 0.2 s after its last; flocks fall on either step, so each

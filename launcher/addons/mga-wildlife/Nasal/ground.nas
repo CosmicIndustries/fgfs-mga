@@ -35,7 +35,7 @@ var SP = {
         group: [1, 4], sites: 2, load: 900, unload: 1150, keep: 450, home_r: 120,
         walk: 1.2, trot: 3.5, run: 13.0, accel: 6.0, turn: 140,     # run: up to about 30 mph (estimate)
         height: 0.95, mass: 55, name: "white-tailed deer", latin: "Odocoileus virginianus",
-        notice: [200, 500], fid: [0.2, 0.6], stride: [0.9, 0.25], hip: [20, 28, 46], knee: [30, 45, 75],
+        notice: [200, 500], fid: [0.2, 0.6], walk_stride: 1.2, gallop_v: 3.0,
         cross_chance: 0.2,
     },
     "coyote": {
@@ -43,7 +43,7 @@ var SP = {
         group: [1, 2], sites: 1, load: 800, unload: 1000, keep: 350, home_r: 250,
         walk: 1.4, trot: 3.8, run: 15.0, accel: 8.0, turn: 160,
         height: 0.6, mass: 14, name: "coyote", latin: "Canis latrans",
-        notice: [150, 350], fid: [0.4, 0.8], stride: [0.6, 0.2], hip: [22, 30, 44], knee: [30, 45, 70],
+        notice: [150, 350], fid: [0.4, 0.8], walk_stride: 1.0, gallop_v: 2.8,
         cross_chance: 0.05,
     },
     "frog": {
@@ -247,7 +247,7 @@ var add_animal = func(kind, gid, pos, hdg) {
     var sp = SP[kind];
     var a = { id: kind ~ "-" ~ next_id, kind: kind, slot: slot, gid: gid, pos: pos, speed: 0, hdg: hdg,
               want_speed: 0, want_hdg: hdg, state: kind == "coyote" ? "roam" : "graze", t_state: W.uniform(1, 6),
-              ground: pos[2], t_ground: 0, phase: W.rand(), neck: 0, tail: 0, aware: 0, notice: 0, fid: 0,
+              ground: pos[2], t_ground: 0, phase: W.rand(), fdt: 0, eat_t: W.uniform(0, 6), aware: 0, notice: 0, fid: 0,
               flee_hdg: 0, antlers: 0, jump_t: 0, hop_t: -1, hop_from: nil, hop_hdg: 0, cls: "" };
     if (kind != "frog") {
         a.notice = W.uniform(sp.notice[0], sp.notice[1]);
@@ -255,7 +255,10 @@ var add_animal = func(kind, gid, pos, hdg) {
     }
     if (kind == "deer") a.antlers = W.rand() < 0.3;     # bucks in a December mix (estimate)
     append(agents, a);
-    setprop(W.slot_root(kind, slot) ~ "/antlers", a.antlers);
+    var s = W.slot_root(kind, slot);
+    setprop(s ~ "/antlers", a.antlers);
+    setprop(s ~ "/frame", 0);
+    if (kind == "deer") set_coat(s, W.to_geo(pos)[0]);
     return a;
 };
 var new_group = func(kind, home, demo) {
@@ -467,10 +470,30 @@ var sample_ground = func(a) {
 };
 
 # ---- moving and drawing ---------------------------------------------------------------------------------
-var GAIT_OFF = {
-    "walk": { fl: 0.25, fr: 0.75, hl: 0.0, hr: 0.5 },
-    "trot": { fl: 0.0, fr: 0.5, hl: 0.5, hr: 0.0 },
-    "gallop": { fl: 0.55, fr: 0.45, hl: 0.0, hr: 0.08 },
+# Frames baked from Quaternius' animations (tools/quaternius_models.py); the same layout in every model.
+var F_IDLE = 0; var F_EAT = 1; var F_WALK = 10; var F_GALLOP = 18; var F_JUMP = 26;
+var N_WALK = 8; var N_GALLOP = 8; var N_JUMP = 6;
+var EAT_T = [0.0, 0.35, 0.7, 1.2, 2.4, 3.6, 4.6, 4.85, 5.2];   # head down, crop, chew, look up: one 6 s loop
+var eat_frame = func(t) {
+    var k = 0;
+    for (var i = 1; i < size(EAT_T); i += 1) if (t >= EAT_T[i]) k = i;
+    return F_EAT + k;
+};
+# White-tailed deer coat: reddish-tan in summer, grey-brown in winter; they moult in spring (about April and
+# May) and autumn (about September and October). Share of summer coat by month (ESTIMATE from the moult timing).
+var SUMMER_SHARE = [0, 0, 0, 0.25, 0.6, 1, 1, 1, 0.6, 0.2, 0, 0];
+var COAT_SUMMER = [0.58, 0.39, 0.27]; var COAT_WINTER = [0.43, 0.37, 0.31];
+var set_coat = func(s, lat) {
+    var mo = getprop("/sim/time/utc/month") or 1;
+    if (lat < 0) mo = math.mod(mo + 5, 12) + 1;       # southern hemisphere: seasons the other way round
+    var w = SUMMER_SHARE[mo - 1];
+    var n = props.globals.getNode(s, 1);
+    foreach (var i; [0, 1, 2]) {
+        var c = COAT_WINTER[i] + (COAT_SUMMER[i] - COAT_WINTER[i]) * w;
+        var ch = ["r", "g", "b"][i];
+        n.setValue("coat-" ~ ch, c);
+        n.setValue("coat2-" ~ ch, c * 1.15 > 1 ? 1 : c * 1.15);   # a buck's neck, a shade lighter
+    }
 };
 var move = func(a, ac, dt) {
     var sp = SP[a.kind];
@@ -535,34 +558,32 @@ var draw = func(a, dt, d_ac) {
             hip = -70 * sn; knee = -60 * sn; bob = 0.15 * sn; pitch = 20 * math.cos(math.pi * t);
         }
         node.setValues({ "leg-hl/hip-deg": hip, "leg-hr/hip-deg": hip, "leg-hl/knee-deg": knee, "leg-hr/knee-deg": knee });
-    } elsif (detail) {
-        var v = a.speed;
-        a.phase = math.mod(a.phase + dt * v / (sp.stride[0] + sp.stride[1] * v), 1);
-        var gait = v < 2.2 ? "walk" : (v < 6.0 ? "trot" : "gallop");
-        var gi = gait == "walk" ? 0 : (gait == "trot" ? 1 : 2);
-        var still = clamp01(v / 0.3);
-        var amp = sp.hip[gi] * still; var kamp = sp.knee[gi] * still;
-        var off = GAIT_OFF[gait];
-        foreach (var leg; ["fl", "fr", "hl", "hr"]) {
-            var th = 2 * math.pi * (a.phase + off[leg]);
-            node.setValue("leg-" ~ leg ~ "/hip-deg", amp * math.sin(th));
-            var c = math.cos(th);
-            node.setValue("leg-" ~ leg ~ "/knee-deg", kamp * (c > 0 ? c : 0));
+    } else {
+        a.fdt += dt;
+        if (detail) {
+            var fdt = a.fdt; a.fdt = 0;
+            var v = a.speed; var fr = F_IDLE;
+            if (a.jump_t > 0) {
+                fr = F_JUMP + int(clamp01(1 - a.jump_t / 0.7) * (N_JUMP - 0.001));
+            } elsif (v > sp.gallop_v) {
+                # the stride rate changes little with speed; the stride length does the rest
+                a.phase = math.mod(a.phase + fdt * (1.3 + 0.065 * v), 1);
+                fr = F_GALLOP + int(a.phase * N_GALLOP);
+            } elsif (v > 0.15) {
+                var f = v / sp.walk_stride;
+                a.phase = math.mod(a.phase + fdt * (f < 0.35 ? 0.35 : (f > 1.6 ? 1.6 : f)), 1);
+                fr = F_WALK + int(a.phase * N_WALK);
+            } elsif (a.state == "graze") {
+                a.eat_t = math.mod(a.eat_t + fdt, 6.0);
+                fr = eat_frame(a.eat_t);
+            }
+            node.setValue("frame", fr);
         }
-        if (gait == "trot") bob = 0.025 * math.abs(math.sin(4 * math.pi * a.phase));
-        if (gait == "gallop") { var sg = math.sin(2 * math.pi * a.phase); bob = 0.10 * sg * sg; pitch = 6 * math.sin(2 * math.pi * a.phase + 1); }
-        # head and tail
-        var neck_want = a.state == "alert" ? 14 : (a.state == "flee" ? -4 : (v < 0.3 and a.kind == "deer" ? -58 : (v < 0.3 ? -25 : -12)));
-        a.neck = smooth(a.neck, neck_want, 80, dt);
-        var tail_want = a.kind == "deer" ? (a.state == "flee" ? 100 : (a.state == "alert" ? 35 : 0)) : (v > 6 ? 25 : 0);
-        a.tail = smooth(a.tail, tail_want, 200, dt);
-        node.setValue("neck-deg", a.neck);
-        node.setValue("tail-deg", a.tail);
     }
     if (a.jump_t > 0) {
-        # clearing a low fence: about a metre up over 0.7 s
+        # clearing a low fence: the jump pose lifts the hooves about 0.55 m; this adds the rest (about 1.25 m in all)
         var t = 1 - a.jump_t / 0.7;
-        bob += 1.0 * math.sin(math.pi * t);
+        bob += 0.7 * math.sin(math.pi * t);
         a.jump_t -= dt;
     }
     var g = W.to_geo([a.pos[0], a.pos[1], a.ground + bob]);
