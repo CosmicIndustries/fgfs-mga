@@ -195,35 +195,68 @@ def main():
     sites = os.path.join(tmp, "sites.json")
     json.dump([{"id": "test-site", "name": "Test site", "lat": unmerc(*house_c)[1], "lon": unmerc(*house_c)[0], "half_m": 40,
                 "source": "test"}], open(sites, "w"))
-    menv = dict(benv, FGFS_MGA_SITES=sites)
-    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2"], env=menv, capture_output=True, text=True)
+    # a stand-in NAIP photo: red counts pixels east, green pixels south, so a roof's colour says where it sampled
+    import struct, zlib
+    rows = b"".join(b"\x00" + bytes(c for x in range(64) for c in (x * 4, y * 4, 128)) for y in range(64))
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    open(os.path.join(srv, "naip.png"), "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0))
+                                                + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    menv = dict(benv, FGFS_MGA_SITES=sites, FGFS_MGA_NAIP_URL=base + "naip.png")
+    TEX = ["--tex", "64"]
+    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2"] + TEX, env=menv, capture_output=True, text=True)
     acs = [os.path.join(dp, f) for dp, _d, fs in os.walk(os.path.join(tmp, "out", "Objects")) for f in fs if f.endswith(".ac")]
     check(p.returncode == 0 and "Test site: 1 buildings" in p.stdout and "tallest 7 m" in p.stdout and len(acs) == 1,
           "models: the house is one building, 7 m, from the lidar; the pines over the other house are no roof (%s)" % p.stdout.strip()[-200:])
     faces = int(p.stdout.split(" faces")[0].rsplit(" ", 1)[-1]) if " faces" in p.stdout else -1
     check(0 < faces <= 6, "models: a box is a roof and four walls, low poly (%d faces)" % faces)
-    vs = []
+    vs, objs = [], []
     if acs:
         lines = open(acs[0]).read().split("\n")
-        k = [i for i, l in enumerate(lines) if l.startswith("numvert")][0]
-        vs = [[float(q) for q in l.split()] for l in lines[k + 1:k + 1 + int(lines[k].split()[1])]]
+        for k, l in enumerate(lines):
+            if l.startswith("OBJECT poly"):
+                objs.append({"tex": None, "verts": [], "uv": []})
+            elif l.startswith("texture"):
+                objs[-1]["tex"] = l.split('"')[1]
+            elif l.startswith("numvert"):
+                objs[-1]["verts"] = [[float(q) for q in x.split()] for x in lines[k + 1:k + 1 + int(l.split()[1])]]
+                vs += objs[-1]["verts"]
+            elif l.startswith("refs"):
+                objs[-1]["uv"] += [tuple(float(q) for q in x.split()[1:3]) for x in lines[k + 1:k + 1 + int(l.split()[1])]]
     span = [max(v[a] for v in vs) - min(v[a] for v in vs) for a in range(3)] if vs else [0, 0, 0]
     check(vs and 7 <= span[1] <= 10 and span[0] >= 6 and span[2] >= 6,
           "models: height on AC3D's second axis, as osm2city writes it (board, Dec 24: the campus stood on its side) (spans %s)"
           % ["%.1f" % x for x in span])
+    roofs = [o for o in objs if o["tex"]]
+    walls = [o for o in objs if not o["tex"]]
+    check("roofs from the USDA NAIP aerial photo (64 px)" in p.stdout and len(roofs) == 1 and len(walls) == 1
+          and roofs[0]["tex"] == "fgfs-mga-test-site-roof.png" and os.path.exists(os.path.join(os.path.dirname(acs[0]), roofs[0]["tex"])),
+          "models: roofs carry the aerial photo, saved next to the model; walls stay plain (%s)" % p.stdout.strip()[-120:])
+    us = [a for a, b in roofs[0]["uv"]] if roofs else [0]; ws = [b for a, b in roofs[0]["uv"]] if roofs else [0]
+    mid = ((min(us) + max(us)) / 2, (min(ws) + max(ws)) / 2)
+    check(abs(mid[0] - 0.5) < 0.06 and abs(mid[1] - 0.5) < 0.06 and 0.1 < max(us) - min(us) < 0.25,
+          "models: the roof takes the photo where it stands: the house at the site's middle, 12 m of 80 m (uv %.2f-%.2f, %.2f-%.2f)"
+          % (min(us), max(us), min(ws), max(ws)))
     stgm = [os.path.join(dp, f) for dp, _d, fs in os.walk(os.path.join(tmp, "out", "Objects")) for f in fs if f.endswith(".stg")]
     check(len(stgm) == 1 and "OBJECT_STATIC fgfs-mga-test-site.ac" in open(stgm[0]).read(), "models: placed by an OBJECT_STATIC line")
     open(stgm[0], "a").write("OBJECT_SHARED Models/other.xml -83.1 32.2 30 0\n")
-    subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2"], env=menv, capture_output=True, text=True)
+    subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2"] + TEX, env=menv, capture_output=True, text=True)
     sb = open(stgm[0]).read()
     check(sb.count("OBJECT_STATIC fgfs-mga-test-site.ac") == 1 and "Models/other.xml" in sb, "models: made again, other lines in the STG are kept")
-    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--if-needed"], env=menv, capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--if-needed"] + TEX, env=menv, capture_output=True, text=True)
     check("already built" in p.stdout, "models --if-needed: same survey and model maker: not made again")
     mk = os.path.join(tmp, "out", "Objects", "fgfs-mga-models.json")
     mj = json.load(open(mk)); mj["stamp"] = mj["stamp"].rsplit(" code ", 1)[0] + " code 1"; json.dump(mj, open(mk, "w"))
-    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--if-needed"], env=menv, capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--if-needed"] + TEX, env=menv, capture_output=True, text=True)
     check("already built" not in p.stdout and "Test site: 1 buildings" in p.stdout,
           "models --if-needed: a model from an older model maker is made again (1.12.1 kept the sideways campus)")
+    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--tex", "100"], env=menv, capture_output=True, text=True)
+    check(p.returncode == 2 and "power of two" in p.stdout, "models --tex: a size that isn't a power of two is refused")
+    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--tex", "128"],
+                       env=dict(menv, FGFS_MGA_NAIP_URL=base + "no-such-photo.png"), capture_output=True, text=True)
+    ac_now = open(acs[0]).read() if acs else ""
+    check(p.returncode == 0 and "plain roofs" in p.stdout and "texture" not in ac_now
+          and not os.path.exists(os.path.join(os.path.dirname(acs[0]), "fgfs-mga-test-site-roof.png")),
+          "models: no photo to be had: plain roofs, and the old photo is taken away (%s)" % p.stdout.strip()[-160:])
     p = subprocess.run([sys.executable, "-I", TOOL, "build", str(lat0), str(lon0), "0"], env=menv, capture_output=True, text=True)
     check(p.returncode == 0 and "1 drawn by a site model" in p.stdout, "build: the footprint the site model draws is left out (%s)" % p.stdout.strip()[-200:])
     shutil.rmtree(os.path.join(tmp, "out", "Objects"), ignore_errors=True)
