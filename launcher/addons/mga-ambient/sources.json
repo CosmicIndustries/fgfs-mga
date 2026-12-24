@@ -1,0 +1,99 @@
+{
+ "_comment": "Layers mga-ambient plays and the Freesound recordings for each, best first. build_sounds.py takes the first one that downloads with a CC0 or CC BY licence. kind bed = steady sound, cut from the steadiest stretch; kind song = animals calling, cut from the busiest stretch without bangs. length_s = how often a clip starts on each of a layer's two queues; variants = clips cut from different parts of the recording.",
+ "layers": {
+  "rain": {
+   "kind": "bed",
+   "length_s": 12,
+   "variants": 2,
+   "ids": [
+    167034,
+    234317
+   ]
+  },
+  "rain-heavy": {
+   "kind": "bed",
+   "length_s": 12,
+   "variants": 2,
+   "ids": [
+    243628,
+    380153,
+    645922
+   ]
+  },
+  "rain-cabin": {
+   "kind": "bed",
+   "length_s": 12,
+   "variants": 2,
+   "ids": [
+    875619,
+    672703,
+    834231,
+    875621
+   ]
+  },
+  "wind": {
+   "kind": "bed",
+   "length_s": 16,
+   "variants": 2,
+   "ids": [
+    751473,
+    104485,
+    260670
+   ]
+  },
+  "birds-song": {
+   "kind": "song",
+   "length_s": 20,
+   "variants": 3,
+   "ids": [
+    659224,
+    639985
+   ]
+  },
+  "birds-calls": {
+   "kind": "song",
+   "length_s": 20,
+   "variants": 3,
+   "ids": [
+    881971
+   ]
+  },
+  "insects-night": {
+   "kind": "bed",
+   "length_s": 16,
+   "variants": 2,
+   "ids": [
+    536723,
+    209804,
+    522298
+   ]
+  },
+  "cicadas": {
+   "kind": "bed",
+   "length_s": 16,
+   "variants": 2,
+   "ids": [
+    398279,
+    440926,
+    525152
+   ]
+  },
+  "frogs": {
+   "kind": "bed",
+   "length_s": 16,
+   "variants": 2,
+   "ids": [
+    813256
+   ]
+  },
+  "traffic": {
+   "kind": "bed",
+   "length_s": 16,
+   "variants": 2,
+   "ids": [
+    460114,
+    754788
+   ]
+  }
+ }
+}

@@ -451,6 +451,26 @@
       "covers": [
         "launcher/addons/mga-menu"
       ]
+    },
+    {
+      "id": "ambient-sound",
+      "rev": 1,
+      "title": "Ambient sound: rain, wind, birds, insects from real recordings",
+      "from": "ambient sound (mga-ambient 0.1.0)",
+      "covers": [
+        "launcher/addons/mga-ambient"
+      ],
+      "args": [
+        "warrior"
+      ],
+      "look": [
+        "Update first: step 5b says the recordings were made (it downloads them from Freesound the first time)",
+        "World > Ambient sound settings: the Playing now lines say what plays and why; Recordings says how many layers loaded",
+        "Engine off, press v for an outside view: you hear the background the window lists (birds calling by day this time of year, wind if it is windy, rain if it is raining)",
+        "Back in the cockpit (v again): outside sounds drop a lot; in rain you hear it on the cabin instead",
+        "Start the engine: the background is mostly lost under it, as in a real cockpit",
+        "Tell me if anything clicks, gaps, loops in an obvious way or sounds wrong for the weather and time"
+      ]
     }
   ],
   "confirmed": [

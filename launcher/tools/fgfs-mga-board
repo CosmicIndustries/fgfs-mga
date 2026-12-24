@@ -298,17 +298,34 @@ def install(repo, dry):
             raise Stop("no carrier jets installed in ~/.fgfs/Aircraft; skipped")
         return ("[dry-run] would back up and refresh: " if dry else "refreshed: ") + ", ".join(done)
 
+    def ambient():
+        # Real recordings for mga-ambient: downloaded here (Freesound, CC0 / CC BY only, checked on each
+        # sound's page) and cut into the installed add-on's Sounds folder. Done again only when the list changes.
+        tool = os.path.join(repo, "launcher/addons/mga-ambient/tools/build_sounds.py")
+        src = os.path.join(repo, "launcher/addons/mga-ambient/sources.json")
+        out = os.path.join(os.path.expanduser("~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-ambient"), "Sounds")
+        dl = os.path.expanduser("~/.cache/fgfs-mga/ambient-recordings")
+        if subprocess.run([sys.executable, "-I", tool, "uptodate", src, out]).returncode == 0:
+            return "recordings already made (%s)" % out
+        if os.environ.get("FGFS_MGA_NO_AMBIENT_DOWNLOAD"):
+            raise Stop("not downloaded (FGFS_MGA_NO_AMBIENT_DOWNLOAD is set); the add-on plays nothing until it is")
+        if dry:
+            return "[dry-run] would download the recordings into %s and cut them into %s" % (dl, out)
+        sh(sys.executable, "-I", tool, "all", src, dl, out)
+        return "recordings made; who recorded each one: %s" % os.path.join(out, "CREDITS.md")
+
     step("2. launcher, tools and add-ons (install.sh)", lambda: sh("bash", "install.sh", *(["--dry-run"] if dry else [])))
     step("3. Seminole: MGA files and the two-engine strip", seneca)
     step("4. PA28 glass panel files", glass)
     step("4b. carrier jets (F/A-XX, Vectis, YFQ-42, Fury)", carrier_jets)
     if not dry:
         step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
+        step("5b. ambient sound recordings (rain, wind, birds, insects, frogs, traffic)", ambient)
         step("6. Cabri G2 on the R22", lambda: sh("bash", "aircraft/cabri-g2/install-cabri.sh"))
         step("7. MGA paint for the Zlin and 182S", lambda: sh("bash", "aircraft/liveries/install-mga-liveries.sh"))
         step("7b. worn, mipmapped fleet textures", lambda: sh("bash", "aircraft/fleet-detail/install-fleet-detail.sh"))
     else:
-        say("\n== 5-7b. [dry-run] would run the real-sounds, Cabri G2, livery and fleet detail installers")
+        say("\n== 5-7b. [dry-run] would run the real-sounds, ambient sound, Cabri G2, livery and fleet detail installers")
     step("8. add-on list in your config", lambda: fix_addons(repo, dry))
     say("\n== Not done by this button (each needs a FlightGear rebuild; ask Claude when you want it):")
     say("  - the launcher window's Demos page and Test sound button")

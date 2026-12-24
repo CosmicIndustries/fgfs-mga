@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Test-only stand-in clips for the bench: every layer is narrow-band noise at its own frequency, cut and
+levelled by build_sounds.py exactly like a real recording, so a capture of what FlightGear played shows each
+layer's level and any gap. Never installed. Usage: make_standin_clips.py SOURCES.json OUT_SOUNDS_DIR"""
+import json, os, sys
+import numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+import build_sounds as b
+
+# centre frequency of each layer's stand-in (Hz); bands +-12 %, far enough apart to tell apart
+BANDS = {"rain": 500, "rain-heavy": 700, "rain-cabin": 950, "wind": 1300, "birds-song": 1800,
+         "birds-calls": 2500, "insects-night": 3400, "cicadas": 4500, "frogs": 6000, "traffic": 8000}
+MARKER_HZ = 12000
+HALF_WIDTH = 0.12
+
+
+def standin(f, seconds, rng):
+    x = rng.standard_normal(int(seconds * b.RATE))
+    return b.band(x, f * (1 - HALF_WIDTH), f * (1 + HALF_WIDTH))
+
+
+def main(src_path, out):
+    with open(src_path) as fh:
+        src = json.load(fh)
+    os.makedirs(out, exist_ok=True)
+    rng = np.random.default_rng(1)
+    xml = ['<?xml version="1.0" encoding="UTF-8"?>', "<PropertyList>"]
+    for layer, spec in src["layers"].items():
+        x = standin(BANDS[layer], 80, rng)
+        files = []
+        for k in range(spec["variants"]):
+            name = "%s-%d.wav" % (layer, k + 1)
+            b.write_wav(os.path.join(out, name), b.make_clip(x, 1 + k * spec["length_s"], spec["length_s"]))
+            files.append(name)
+        xml += ["  <layer>", "    <name>%s</name>" % layer, "    <length-s type=\"double\">%g</length-s>" % spec["length_s"]]
+        xml += ["    <file>%s</file>" % f for f in files] + ["  </layer>"]
+    xml.append("</PropertyList>")
+    with open(os.path.join(out, "clips.xml"), "w") as fh:
+        fh.write("\n".join(xml) + "\n")
+    t = np.arange(int(0.08 * b.RATE)) / b.RATE
+    b.write_wav(os.path.join(out, "marker.wav"), 0.5 * np.sin(2 * np.pi * MARKER_HZ * t) * np.hanning(len(t)))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

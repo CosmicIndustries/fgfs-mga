@@ -1,0 +1,78 @@
+# mga-ambient: real background sound that follows the sim
+
+Rain, wind in the trees, birds, crickets and katydids, cicadas, frogs and distant town traffic, from real field
+recordings, played under the aircraft's own sounds. Each one's level comes from the sim, and nothing is
+invented: with no rain in the weather there is no rain sound, at 5,000 ft there are no birds, and next to a
+running engine you will hardly hear anything else, as in a real cockpit.
+
+Loaded by default by `fgfs-mga` 1.11.0 and later (it is in the launcher's `ADDONS` list).
+Menu: **World > Ambient sound settings** (or the **Ambient sound** menu without `mga-menu`).
+
+## What decides each level
+
+`Nasal/model.nas` works out a level in dBA at your ears, once a second, from:
+
+| Input | From |
+|---|---|
+| Rain | `/environment/rain-norm` (FlightGear's METAR rain: light, moderate, heavy), only below the lowest cloud layer's top and above 0 C (snow is quiet) |
+| Wind at the ground | the weather's lowest boundary layer (`/environment/config/boundary/entry[0]/wind-speed-kt`) |
+| Temperature at the ground | `/environment/temperature-degc` brought down to the ground at the standard lapse rate |
+| Time of day | the sun's height (`/sim/time/sun-angle-rad`) and whether it is before local solar noon |
+| Season | the month (`/sim/time/utc/month`) |
+| Place | the scenery under and around you (FlightGear's `geodinfo` at the aircraft and 16 points at 300 m and 1 km, every 20 s): forest, open land, built-up land, wetland, water, pavement |
+| Height | above ground level; ground sounds fade as an area of sources seen from higher up, plus air absorption |
+| View | a closed cabin (cockpit view) cuts outside sounds by about 20 dB and swaps outdoor rain for rain drumming on the cabin |
+
+With live weather on, FlightGear's live METAR drives the rain, wind and temperature. The window says whether the
+weather is live or set. The numbers (levels, season tables, attenuations) are engineering estimates from
+published ranges, listed at the top of `Nasal/model.nas`; the season tables are for the south-eastern US.
+
+| Layer | When |
+|---|---|
+| `rain`, `rain-heavy` | rain outside, about 48 dBA in light rain to 62 in heavy, light and heavy recordings cross-faded |
+| `rain-cabin` | rain on the cabin in cockpit view: 6 dB over outdoors parked, up to 15 dB more as the drops hit a moving aircraft |
+| `wind` | wind over 1 m/s: 25 + 2.5 dBA per m/s, more in trees than over open ground |
+| `birds-song` | dawn chorus and daytime song, breeding season (Mar-Jul), up to about 58 dBA in woods at dawn |
+| `birds-calls` | daytime calls in the rest of the year (cardinals, wrens, jays in a Georgia winter), up to about 47 dBA |
+| `insects-night` | crickets and katydids on warm nights (over about 13-20 C), Jun-Oct |
+| `cicadas` | hot summer days (over about 22-28 C) in trees, Jun-Sep |
+| `frogs` | spring peepers and chorus frogs on mild nights (over about 4-10 C) near wet ground, Nov-Mar in Georgia |
+| `traffic` | distant road traffic over built-up land, quieter at night |
+
+The **Level** slider shifts everything by up to -20 / +10 dB; 0 is the real level. **Cabin open** treats the
+cockpit view as outside (doors off, open cockpit). The window's lines show what is playing, its level and why.
+
+## How it plays
+
+Each layer has two of FlightGear's sample queues (`play-audio-sample`). Every clip has a sine fade over its
+whole length and is 0.25 s shorter than the layer's slot; one queue starts a clip every slot and the other half a
+slot later, by the wall clock, so their power always sums to the same level, with no gaps and no clicks. The
+queues' volume properties are live, so a change of view or weather is heard at once rather than at the next clip.
+Clips are not positioned; they play at the listener.
+
+## The recordings
+
+Not in the repository. The Board window's **Update** (step 5b) runs
+`tools/build_sounds.py all sources.json ~/.cache/fgfs-mga/ambient-recordings ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-ambient/Sounds`:
+
+1. For each Freesound id in `sources.json` (best first per layer) it reads the sound's own page, keeps it only
+   if the page gives one licence and it is **CC0 1.0** or **CC BY 3.0/4.0** (no NC, ND, SA or Sampling+), and
+   downloads its 128 kbps preview.
+2. For each layer it cuts the first kept recording: steady layers from their steadiest stretches without bangs,
+   birds from the busiest stretches in the 1.5-9 kHz band; mono, 32 kHz, high-passed at 30 Hz, A-weighted to the
+   same loudness as the real-sounds engine cruise loop (so gain 1.0 means the same for both), with the sine fade.
+3. It writes `Sounds/clips.xml` (what the add-on loads) and `Sounds/CREDITS.md`: each recording's title, who made
+   it, its page, its licence and the parts used. CC BY recordings are credited there as their licence asks.
+
+It runs again only when `sources.json` or the tool changes. A layer whose recordings all fail is simply not
+played, and the window says "(no recording)" beside it.
+
+## Tests
+
+- `tests/test_build_sounds.py`: licence gate, cutting, levelling, the sine fade, two queues summing to a steady
+  level within 1 dB, download-and-cut end to end with made-up pages and audio (no network).
+- `tests/test_nasal.sh`: `Nasal/model.nas` in SimGear's own Nasal interpreter (needs `SIMGEAR_PREFIX` and `FG_ROOT`).
+- `tests/bench-ambient.sh` (cloud bench only): FlightGear plays the add-on with test-only stand-in clips (each layer
+  narrow-band noise at its own frequency) into OpenAL Soft's wave writer; `ambient-probe` steps outside view,
+  cockpit view and off and logs every layer's volume; `analyze_capture.py` checks the recording: each layer at
+  its logged level, no gaps, outdoor rain swapped for cabin rain in the cockpit, all gone when switched off.

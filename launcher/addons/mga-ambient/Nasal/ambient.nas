@@ -1,0 +1,248 @@
+# mga-ambient player: real recordings of rain, wind, birds, insects, frogs and distant traffic, at the level
+# model.nas works out from the sim's weather, time, season, place and height (fgfs-mga, GPL-2.0-or-later),
+# 2026-12-24. Loaded into namespace mgaAmbient; model.nas is mgaAmbient_model.
+#
+# How it plays without gaps: each layer has two of FlightGear's sample queues (fgcommand play-audio-sample),
+# A and B. Every clip has a sine fade over its whole length and is a little shorter than LEN; A starts one every
+# LEN seconds and B the same half a LEN later, by the wall clock, so the two always overlap and their power
+# sums to a steady level (sin^2 + cos^2 = 1). A queue's volume property is live, so a level change (a view
+# change, rain starting) is heard at once instead of waiting for the next clip. Clips are not positioned: they
+# play at the listener, like being in the middle of the sound.
+
+var M = mgaAmbient_model;
+var ROOT = "/sim/mga-ambient";
+var base = "";
+var layers = {};           # name -> Layer
+var habitat = { unknown: 1.0 };
+var hab_points = [];       # [lat, lon] still to sample this round
+var hab_counts = {};
+var last_state_t = -1e9;
+var last_hab_t = -1e9;
+var last_inside = -1;
+var targets = {};          # name -> gain
+var started = 0;
+var timer = nil;
+
+var Layer = {
+    new: func(name, len_s, files) {
+        var me = { parents: [Layer], name: name, len: len_s, files: files, side: 0, next_t: 0, last: -1,
+                   gain: 0, qs: ["mga-ambient-" ~ name ~ "-a", "mga-ambient-" ~ name ~ "-b"] };
+        foreach (var q; me.qs) {
+            setprop("/sim/sound/" ~ q ~ "/enabled", 1);
+            setprop("/sim/sound/" ~ q ~ "/volume", 0);
+        }
+        return me;
+    },
+    pick: func {
+        var n = size(me.files);
+        if (n == 1) return me.files[0];
+        var i = int(rand() * n);
+        if (i >= n) i = n - 1;
+        if (i == me.last) i = math.mod(i + 1, n);
+        me.last = i;
+        return me.files[i];
+    },
+    set_gain: func(g) {
+        me.gain = g;
+        foreach (var q; me.qs) setprop("/sim/sound/" ~ q ~ "/volume", g);
+    },
+    tick: func(now, playing) {
+        if (!playing or me.gain < 1e-4) { me.next_t = now; me.side = 0; return; }
+        if (now < me.next_t) return;
+        if (now - me.next_t > me.len / 2) me.next_t = now;          # fell behind (a stall): start over
+        var ok = fgcommand("play-audio-sample", props.Node.new({ path: base ~ "/Sounds", file: me.pick(),
+                                                                 volume: 1.0, queue: me.qs[me.side] }));
+        if (!ok) { setprop(ROOT ~ "/status", "FlightGear's sound is off or a clip is missing"); }
+        me.side = 1 - me.side;
+        me.next_t += me.len / 2;
+    },
+};
+
+var num = func(v, dflt) {
+    if (v == nil) return dflt;
+    var n = call(func(x) { x + 0 }, [v], nil, nil, var err = []);
+    return size(err) ? dflt : n;
+};
+
+# Where the weather comes from (same wording as the Wildlife window).
+var weather_source = func {
+    if (!getprop("/environment/realwx/enabled")) return "set, not live";
+    var m = props.globals.getNode("/environment/realwx/metar[0]");
+    if (m == nil) return "live asked for, no report yet";
+    var stn = m.getValue("station-id") or "";
+    if (m.getValue("failure") or (m.getValue("time-to-live") or 0) <= 0)
+        return "live asked for, no report" ~ (stn != "" ? " from " ~ stn : "");
+    return "live" ~ (stn != "" ? " (" ~ stn ~ ")" : "");
+};
+
+# Habitat around you: scenery material at the aircraft and on rings at 300 m and 1 km, a few a frame.
+var habitat_class = func(material) {    # same classes as mga-wildlife's activity.nas
+    if (material == nil or material == "") return "unknown";
+    var m = string.lc(material);
+    var has = func(words) { foreach (var w; words) if (find(w, m) >= 0) return 1; return 0; };
+    if (substr(m, 0, 3) == "pa_" or substr(m, 0, 3) == "pc_") return "barren";
+    if (has(["airport"])) return "open";
+    if (has(["marsh", "bog", "swamp", "wetland", "fen", "saline"])) return "wet";
+    if (has(["ocean", "sea", "lake", "reservoir", "water", "river", "stream", "pond", "lagoon", "estuary"])) return "water";
+    if (has(["town", "urban", "city", "built", "industrial", "commercial", "construction", "port", "transport",
+             "dump", "cemetery", "garden", "greenspace", "tarmac", "asphalt", "concrete", "pavement", "taxiway",
+             "runway", "freeway", "road", "railroad"])) return "built";
+    if (has(["grass", "crop", "pasture", "field", "golf", "park", "orchard", "vineyard", "agric", "herb", "meadow"])) return "open";
+    if (has(["forest", "wood", "rainforest"])) return "forest";
+    if (has(["scrub", "shrub", "heath", "bush"])) return "scrub";
+    if (has(["sand", "rock", "glacier", "ice", "snow", "lava", "dirt", "desert", "barren"])) return "barren";
+    return "unknown";
+};
+var start_habitat_round = func {
+    var c = geo.aircraft_position();
+    hab_points = [[c.lat(), c.lon()]];
+    foreach (var r; [300, 1000])
+        for (var a = 0; a < 360; a += 45) {
+            var p = geo.Coord.new(c).apply_course_distance(a, r);
+            append(hab_points, [p.lat(), p.lon()]);
+        }
+    hab_counts = {};
+};
+var habitat_step = func(n) {
+    while (n > 0 and size(hab_points)) {
+        var p = pop(hab_points);
+        var gi = geodinfo(p[0], p[1]);
+        var cls = (gi != nil and gi[1] != nil) ? habitat_class(gi[1].names[0]) : "unknown";
+        hab_counts[cls] = (contains(hab_counts, cls) ? hab_counts[cls] : 0) + 1;
+        n -= 1;
+        if (!size(hab_points)) {
+            var tot = 0;
+            foreach (var k; keys(hab_counts)) tot += hab_counts[k];
+            var h = {};
+            foreach (var k; keys(hab_counts)) h[k] = hab_counts[k] / tot;
+            habitat = h;
+            var txt = [];
+            foreach (var k; sort(keys(h), func(a, b) h[b] - h[a])) append(txt, sprintf("%s %.0f%%", k, 100 * h[k]));
+            setprop(ROOT ~ "/env/habitat", string.join(", ", txt));
+        }
+    }
+};
+
+# The lowest cloud layer's top, ft: FlightGear stops its rain above it, so we do too.
+var rain_top_ft = func {
+    var best = nil;
+    foreach (var l; props.globals.getNode("/environment/clouds", 1).getChildren("layer")) {
+        var cov = l.getValue("coverage-type");
+        var el = l.getValue("elevation-ft");
+        if (el == nil or el <= 0 or cov == nil or cov >= 4) continue;   # coverage-type 4 = clear
+        var top = el + (l.getValue("thickness-ft") or 0);
+        if (best == nil or top < best) best = top;
+    }
+    return best;
+};
+
+var state = func {
+    var sun_el = 90 - num(getprop("/sim/time/sun-angle-rad"), 0) * R2D;
+    var lon = num(getprop("/position/longitude-deg"), 0);
+    var utc_h = num(getprop("/sim/time/utc/hour"), 12) + num(getprop("/sim/time/utc/minute"), 0) / 60;
+    var solar_h = math.mod(utc_h + lon / 15 + 48, 24);
+    var agl_m = num(getprop("/position/altitude-agl-ft"), 0) * FT2M;
+    var t_here = num(getprop("/environment/temperature-degc"), 15);
+    var wind_kt = getprop("/environment/config/boundary/entry[0]/wind-speed-kt");
+    if (wind_kt == nil) wind_kt = getprop("/environment/wind-speed-kt");
+    var top = rain_top_ft();
+    var alt_ft = num(getprop("/position/altitude-ft"), 0);
+    var internal = getprop("/sim/current-view/internal") ? 1 : 0;
+    if (getprop(ROOT ~ "/cabin-open")) internal = 0;    # open cockpit or doors open: hear it as outside
+    return {
+        sun_el: sun_el, morning: solar_h < 12 ? 1 : 0,
+        month: num(getprop("/sim/time/utc/month"), 6),
+        temp_c: t_here + 0.0065 * agl_m,                 # standard lapse back down to the ground
+        wind_mps: num(wind_kt, 0) * KT2MPS,
+        rain_norm: num(getprop("/environment/rain-norm"), 0),
+        raining_here: (top == nil or alt_ft < top) ? 1 : 0,
+        agl_m: agl_m,
+        airspeed_mps: num(getprop("/velocities/airspeed-kt"), 0) * KT2MPS,
+        inside: internal,
+        habitat: habitat,
+    };
+};
+
+var publish = func(s, lv) {
+    var n = props.globals.getNode(ROOT ~ "/env", 1);
+    n.setValue("weather", weather_source());
+    n.setValue("temp-c", s.temp_c);
+    n.setValue("wind-kt", s.wind_mps / KT2MPS);
+    n.setValue("rain-norm", s.rain_norm);
+    n.setValue("sun-elevation-deg", s.sun_el);
+    n.setValue("month", s.month);
+    n.setValue("agl-ft", s.agl_m / FT2M);
+    n.setValue("view", s.inside ? "inside (cabin closed)" : "outside");
+    var lines = [];
+    foreach (var k; sort(keys(lv), func(a, b) lv[b].dba - lv[a].dba))
+        append(lines, sprintf("%-14s %3.0f dBA  %s%s", k, lv[k].dba, lv[k].why, contains(layers, k) ? "" : " (no recording)"));
+    var ln = props.globals.getNode(ROOT ~ "/now", 1);
+    for (var i = 0; i < 6; i += 1)                 # fixed nodes: the window's live text stays bound to them
+        ln.getNode("line[" ~ i ~ "]", 1).setValue(i < size(lines) ? lines[i] : "");
+    ln.setValue("count", size(lines));
+    ln.setValue("text", size(lines) ? string.join("\n", lines) : "nothing loud enough to hear");
+};
+
+var ticks = 0;
+var last_update_t = 0;
+var update = func {
+    var now = systime();
+    if (!started) return;
+    ticks += 1;
+    if (math.mod(ticks, 20) == 0) setprop(ROOT ~ "/ticks", ticks);
+    var on = getprop(ROOT ~ "/enabled") and getprop("/sim/sound/enabled") != 0;
+    var paused = getprop("/sim/freeze/master") or getprop("/sim/sound/pause");
+    if (size(hab_points)) habitat_step(2);
+    else if (now - last_hab_t > 20) { last_hab_t = now; start_habitat_round(); }
+    var inside = getprop("/sim/current-view/internal") ? 1 : 0;
+    var snap = inside != last_inside;          # a view change is heard at once: work the levels out now
+    last_inside = inside;
+    var s = nil;
+    if (snap or now - last_state_t > 1.0) {
+        last_state_t = now;
+        s = state();
+        var lv = on ? M.levels(s) : {};
+        var trim = num(getprop(ROOT ~ "/trim-db"), 0);
+        targets = {};
+        foreach (var k; keys(lv)) targets[k] = M.gain(lv[k].dba, trim);
+        publish(s, lv);
+    }
+    var dt = last_update_t > 0 ? now - last_update_t : 0.05;
+    last_update_t = now;
+    var k = dt / 2.0; if (k > 1) k = 1;        # 2 s time constant otherwise
+    foreach (var name; keys(layers)) {
+        var L = layers[name];
+        var tgt = contains(targets, name) ? targets[name] : 0;
+        L.set_gain(snap ? tgt : L.gain + (tgt - L.gain) * k);
+        L.tick(now, on and !paused);
+    }
+};
+
+var load_clips = func {
+    var f = base ~ "/Sounds/clips.xml";
+    var n = call(io.read_properties, [f], nil, nil, var err = []);
+    if (size(err) or n == nil) {
+        setprop(ROOT ~ "/status", "no recordings yet: run the Board window's Update (it downloads them)");
+        return 0;
+    }
+    foreach (var l; n.getChildren("layer")) {
+        var files = [];
+        foreach (var c; l.getChildren("file")) append(files, c.getValue());
+        var name = l.getValue("name");
+        if (name == nil or !size(files)) continue;
+        layers[name] = Layer.new(name, num(l.getValue("length-s"), 12), files);
+    }
+    setprop(ROOT ~ "/status", sprintf("%d layers loaded", size(keys(layers))));
+    return size(keys(layers));
+};
+
+var start = func(addon_base) {
+    base = addon_base;
+    var n = load_clips();
+    started = 1;
+    start_habitat_round();
+    timer = maketimer(0.05, update);     # kept in the namespace: a timer only a local holds can be collected
+    timer.simulatedTime = 0;
+    timer.start();
+    logprint(LOG_INFO, "mga-ambient: " ~ (getprop(ROOT ~ "/status") or ""));
+};

@@ -279,6 +279,12 @@ while IFS= read -r f; do
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wildlife/$sub"
 done < <(find "$HERE/launcher/addons/mga-wildlife" -type f ! -path '*/tools/*' ! -path '*/tests/*' ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
 
+say "== ambient sound add-on (Ambient sound menu; the Board window's Update downloads the recordings)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/launcher/addons/mga-ambient/}"
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-ambient/$sub"
+done < <(find "$HERE/launcher/addons/mga-ambient" -type f ! -path '*/tools/*' ! -path '*/tests/*' ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
+
 say "== ROCK 5B performance profiles (yours are kept if you have them)"
 for f in "$HERE"/launcher/config/flightgear-rock5b/*; do
   d="$HOME/.config/flightgear-rock5b/${f##*/}"

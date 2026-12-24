@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-ambient settings (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+  <name>mga-ambient</name>
+  <layout>vbox</layout>
+  <group>
+    <layout>hbox</layout>
+    <text><label>Ambient sound</label></text>
+    <empty><stretch>true</stretch></empty>
+    <button><legend/><key>Esc</key><pref-width>16</pref-width><pref-height>16</pref-height>
+      <binding><command>dialog-close</command></binding></button>
+  </group>
+  <hrule/>
+  <checkbox>
+    <halign>left</halign>
+    <label>Ambient sound on</label>
+    <property>/sim/mga-ambient/enabled</property>
+    <live>true</live>
+    <binding><command>dialog-apply</command></binding>
+  </checkbox>
+  <checkbox>
+    <halign>left</halign>
+    <label>Cabin open (doors off or open cockpit): hear outside sounds at full level</label>
+    <property>/sim/mga-ambient/cabin-open</property>
+    <live>true</live>
+    <binding><command>dialog-apply</command></binding>
+  </checkbox>
+  <group>
+    <layout>table</layout>
+    <text><row>0</row><col>0</col><halign>left</halign><label>Level, dB (0 = real)</label></text>
+    <slider><row>0</row><col>1</col><min>-20</min><max>10</max><step>1</step><pref-width>200</pref-width>
+      <property>/sim/mga-ambient/trim-db</property><live>true</live>
+      <binding><command>dialog-apply</command></binding></slider>
+    <text><row>0</row><col>2</col><label>-00</label><format>%+.0f</format><live>true</live>
+      <property>/sim/mga-ambient/trim-db</property></text>
+  </group>
+  <text><halign>left</halign><label>At 0 the levels are real ones: next to a running engine you will hardly hear birds.</label></text>
+  <hrule/>
+  <text><halign>left</halign><label>Playing now (level at your ears)</label></text>
+  <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[0]</property></text>
+  <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[1]</property></text>
+  <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[2]</property></text>
+  <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[3]</property></text>
+  <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[4]</property></text>
+  <hrule/>
+  <group>
+    <layout>table</layout>
+    <text><row>0</row><col>0</col><halign>left</halign><label>Weather</label></text>
+    <text><row>0</row><col>1</col><halign>left</halign><label>live asked for, no report from XXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/env/weather</property></text>
+    <text><row>1</row><col>0</col><halign>left</halign><label>Ground temperature, C</label></text>
+    <text><row>1</row><col>1</col><halign>left</halign><label>-00.0</label><format>%.1f</format><live>true</live><property>/sim/mga-ambient/env/temp-c</property></text>
+    <text><row>2</row><col>0</col><halign>left</halign><label>Ground wind, kt</label></text>
+    <text><row>2</row><col>1</col><halign>left</halign><label>00</label><format>%.0f</format><live>true</live><property>/sim/mga-ambient/env/wind-kt</property></text>
+    <text><row>3</row><col>0</col><halign>left</halign><label>Rain (0 none, 1 heavy)</label></text>
+    <text><row>3</row><col>1</col><halign>left</halign><label>0.00</label><format>%.2f</format><live>true</live><property>/sim/mga-ambient/env/rain-norm</property></text>
+    <text><row>4</row><col>0</col><halign>left</halign><label>Sun above horizon, deg</label></text>
+    <text><row>4</row><col>1</col><halign>left</halign><label>-00</label><format>%.0f</format><live>true</live><property>/sim/mga-ambient/env/sun-elevation-deg</property></text>
+    <text><row>5</row><col>0</col><halign>left</halign><label>Height above ground, ft</label></text>
+    <text><row>5</row><col>1</col><halign>left</halign><label>00000</label><format>%.0f</format><live>true</live><property>/sim/mga-ambient/env/agl-ft</property></text>
+    <text><row>6</row><col>0</col><halign>left</halign><label>Land around you</label></text>
+    <text><row>6</row><col>1</col><halign>left</halign><label>forest 00%, open 00%, built 00%, wet 00%</label><format>%s</format><live>true</live><property>/sim/mga-ambient/env/habitat</property></text>
+    <text><row>7</row><col>0</col><halign>left</halign><label>Recordings</label></text>
+    <text><row>7</row><col>1</col><halign>left</halign><label>no recordings yet: run the Board window's Update</label><format>%s</format><live>true</live><property>/sim/mga-ambient/status</property></text>
+  </group>
+</PropertyList>
