@@ -2741,15 +2741,16 @@ ApplicationWindow {
                                         fillMode: Image.PreserveAspectFit
                                         smooth: true; cache: false
                                     }
+                                    // Bezel softkeys: blank keys under the labels drawn on the screen, as on the real PFD.
                                     RowLayout {
                                         spacing: 2
                                         Repeater {
                                             model: appBridge.nxiState.softkeys || []
                                             PrimaryButton {
                                                 Layout.preferredWidth: 51
-                                                text: modelData
+                                                Layout.preferredHeight: 18
+                                                text: ""
                                                 enabled: modelData !== ""
-                                                font.pixelSize: 7
                                                 onClicked: appBridge.pressNxiSoftkey(modelData)
                                             }
                                         }
@@ -2775,11 +2776,13 @@ ApplicationWindow {
                                         PrimaryButton { Layout.fillWidth: true; text: "RANGE +"; onClicked: appBridge.turnNxiRange(1) }
                                     }
                                     SectionLabel { text: "TAKEOFF ROLL · RUNWAY " + (appBridge.nxiState.runway || "02") + " (" + (appBridge.nxiState.runway_length_ft || 6000) + " FT)" }
-                                    CheckBox {
-                                        id: nxiOnRunway
-                                        text: "On the runway, rolling"
-                                        checked: appBridge.nxiState.on_runway || false
-                                        onToggled: appBridge.setNxiRoll(checked, nxiRemaining.value)
+                                    RowLayout {
+                                        CheckBox {
+                                            id: nxiOnRunway
+                                            checked: appBridge.nxiState.on_runway || false
+                                            onToggled: appBridge.setNxiRoll(checked, nxiRemaining.value)
+                                        }
+                                        Text { text: "On the runway, rolling"; color: "#d9e5ea"; font.pixelSize: 9 }
                                     }
                                     Text { text: "Distance left: " + nxiRemaining.value.toFixed(0) + " ft"; color: "#d9e5ea"; font.pixelSize: 9 }
                                     Slider {
@@ -2864,7 +2867,7 @@ ApplicationWindow {
                                         Layout.fillWidth: true; columns: 7; rowSpacing: 4; columnSpacing: 4
                                         Repeater {
                                             model: ["1","2","3","4","5","6","7","8","9","0",".","BKSP","ENTER","CANCEL"]
-                                            PrimaryButton { Layout.fillWidth: true; text: modelData; onClicked: appBridge.pressGtn(modelData) }
+                                            PrimaryButton { Layout.fillWidth: true; Layout.preferredWidth: 60; text: modelData; onClicked: appBridge.pressGtn(modelData) }
                                         }
                                     }
                                     RowLayout {

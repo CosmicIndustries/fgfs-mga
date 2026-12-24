@@ -478,7 +478,9 @@ def _map_points(pen, cx, cy, radius_px, range_nm, heading, active, color_wpt="#7
         pen.text(x + 6, y - 4, ident, "#e66ee0" if ident == active else color_wpt, 10, True)
     if route and active in TRAINING_WAYPOINTS and TRAINING_WAYPOINTS[active][1] > range_nm:
         rel = math.radians(TRAINING_WAYPOINTS[active][0] - heading)
-        pen.line(cx, cy, cx + radius_px * math.sin(rel), cy - radius_px * math.cos(rel), "#e66ee0", 2.4)
+        ex, ey = cx + radius_px * math.sin(rel), cy - radius_px * math.cos(rel)
+        pen.line(cx, cy, ex, ey, "#e66ee0", 2.4)
+        pen.text(ex + 6, ey + (12 if ey < cy else -4), active + " ›", "#e66ee0", 10, True)
 
 
 def _own_ship(pen, cx, cy, size=9):
@@ -508,7 +510,7 @@ def render_nxi_data_url(state: dict) -> str:
             pen.text(412, 34, station, "#e9eef0", 11, True)
         pen.line(0, 42, 640, 42, "#2c3b45")
 
-        cx, cy, rose = 320, 214, 128
+        cx, cy, rose = 320, 232, 122
         heading = float(values["heading"]) % 360
         layout = values.get("layout", "OFF")
         rng = nxi_range_nm(values)
@@ -570,11 +572,11 @@ def render_nxi_data_url(state: dict) -> str:
 
         # Runway distance remaining, above the HSI.
         if values.get("on_runway"):
-            pen.text(470, 70, f"RWY {values.get('runway', '02')}", "#9fb3bd", 10, True)
-            pen.text(470, 86, f"{int(values.get('rwy_remaining_ft', 0)):,} FT LEFT", "#e9eef0", 11)
+            pen.text(480, 104, f"RWY {values.get('runway', '02')}", "#9fb3bd", 10, True)
+            pen.text(480, 120, f"{int(values.get('rwy_remaining_ft', 0)):,} FT LEFT", "#e9eef0", 11)
         if values.get("callout"):
-            pen.rect(cx - 95, 50, 190, 22, "#e9eef0", "#1a2a33", 1.2, 3)
-            pen.text(cx, 66, values["callout"], "#ffffff", 13, True, "center")
+            pen.rect(cx - 95, 48, 190, 22, "#e9eef0", "#1a2a33", 1.2, 3)
+            pen.text(cx, 64, values["callout"], "#ffffff", 13, True, "center")
 
         # Softkeys.
         keys = nxi_softkeys(values)
@@ -590,10 +592,10 @@ def render_nxi_data_url(state: dict) -> str:
                 bg = "#d9e6ea" if lit.get(k) else None
                 if bg:
                     pen.rect(x + 3, y0 + 4, w - 6, 20, None, bg, 1, 2)
-                pen.text(x + w / 2, y0 + 19, k, "#05080c" if bg else "#e9eef0", 9, True, "center")
+                pen.text(x + w / 2, y0 + 18, k, "#05080c" if bg else "#e9eef0", 8, True, "center")
         if values.get("message"):
             pen.text(8, 368, values["message"], "#f4c84f", 10, True)
-        pen.text(632, 60, "TRAINING · NOT GARMIN SOFTWARE", "#5c6a72", 8, False, "right")
+        pen.text(632, 366, "TRAINING · NOT GARMIN SOFTWARE", "#5c6a72", 8, False, "right")
     finally:
         painter.end()
     return _to_data_url(image, qt)
@@ -643,8 +645,8 @@ def render_gtn_data_url(state: dict) -> str:
                 pen.text(x + tw / 2, y + th / 2 + 5, label, "#e9eef0" if key else "#5c6a72", 13, True, "center")
         elif page == "MAP":
             rng = gtn_range_nm(values)
-            cx, cy = W / 2, top + (bottom - top) * (0.62 if big else 0.55)
-            radius = (bottom - top) * (0.55 if big else 0.42)
+            cx, cy = W / 2, top + (bottom - top) / 2 + 4
+            radius = min((bottom - top) / 2 - 26, W / 2 - 30)
             painter.save()
             painter.setClipRect(qt["QRectF"](0, top, W, bottom - top))
             pen.circle(cx, cy, radius, "#2e4652", None, 1)
