@@ -4,11 +4,10 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
-| Before Panel Studio 0.5.24 (NXi, GTN and lightbar trainers) | `f29c4e1` | `main` before the three trainer units; undo with `git revert <commit>` |
-| Before putting back the avionics round 2 pieces | `e058aab` | `main` after PR #30, #29 and the 1.7.1 ramp fix, before `mga-gtn`/`mga-lightbar` went back in the default ADDONS and the 3 checks went back |
-| Before avionics round 2 (fgfs-mga 1.7.0) | `ad07604` | `main` before the NXi features, `mga-gtn`, `mga-lightbar` and the flight bag fix (merged as `6e848d1`) |
-| Before the KEZM ramp start fix (fgfs-mga 1.7.1) | `6bc1b8d` | `main` before the own airport data was put first in every scenery list |
-| Before the 2026-12-17 merge of PRs #17 to #24 | `c7ea0cb` | `main` with the cloud test bench, before FDLAS, sound fixes, strict jet tests, checklists and logbook, avionics, fleet round 4, sky round 2 and training lessons |
+| Before Panel Studio 0.5.24 (NXi, GTN and lightbar trainers) | `c8a19fc` | `main` before the three trainer units; undo with `git revert <commit>` |
+| Before putting back the avionics round 2 pieces | `49176b6` | `main` after PR #30, #29 and the 1.7.1 ramp fix, before `mga-gtn`/`mga-lightbar` went back in the default ADDONS and the 3 checks went back |
+| Before avionics round 2 (fgfs-mga 1.7.0) | `d5dc4ec` | `main` before the NXi features, `mga-gtn`, `mga-lightbar` and the flight bag fix (merged as `857a28d`) |
+| Before the KEZM ramp start fix (fgfs-mga 1.7.1) | `effb76a` | `main` before the own airport data was put first in every scenery list |
 | Before the Quaternius deer and coyote (mga-wildlife 1.3.1) | `0e9c10f` | `main`; undo with `git revert <commit>` (brings back 1.3.0's home-made deer and coyote) |
 | Before deer, coyotes, frogs and real fences (mga-wildlife 1.3.0, fgfs-mga 1.11.1) | `ae3e61a` | `main`; undo with `git revert 8171fd4`, or fly with `--no-fences` and the ground-animal slider at 0 |
 | Before the history scrub (all branches) | private bundle `fg-career/backups/fgfs-mga-before-history-scrub-2026-12-24.bundle`, old `main` `e795c0f` | restoring it republishes the IP; only with the user's word |
@@ -78,7 +77,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | 2026-12-10 checkpoint | `16e6178` | Carrier respawn fix |
 
 ## Undo avionics round 2 (fgfs-mga 1.7.0)
-- In the repo: `git revert 6e848d1` (the squash merge of PR #30) and this restore commit, then `bash launcher/build.sh`.
+- In the repo: `git revert 857a28d` (the squash merge of PR #30) and this restore commit, then `bash launcher/build.sh`.
 - On the board: `bash install.sh --undo`; put back the `~/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-YYYYMMDD` folder the Board window made (or just delete `CosmicNXi.nas` there and put back that folder's `glass.nas`). Remove `mga-gtn mga-lightbar` from a user `ADDONS=` line. The Seminole: copy `glass.nas` back from `SenecaII.bak-YYYYMMDD`.
 - Turn off only the NXi features: set `<nxi type="bool">false</nxi>` under `cosmic/glass` in the aircraft's set file.
 ## Undo the wildlife add-on

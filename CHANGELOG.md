@@ -156,12 +156,12 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 - **Rollback:** revert this commit (back to c8a19fc).
 
 ## 2026-12-24 (Panel Studio 0.5.24: trainers for the NXi, the GTN and the ag lightbar, branch `avionics-round2-restore`)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `f29c4e1` (`main`).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `c8a19fc` (`main`).
 - **Why:** the user didn't see the avionics round 2 units in Panel Studio's trainer ("i didnt see these in panel studio trainer"). Cause: only the NXi course had been added, under the plain G1000 PFD unit, with no NXi screen; the GTN and the lightbar had no trainer at all.
 - **Change:** `panel-studio/backend/avionics_trainer.py` (new): rules and QPainter screens for a G1000 NXi PFD (MAP/HSI > LAYOUT, HSI map, range 0.5-30 nm, runway remaining calls, COM1 station name), a GTN 750/650-style nav/com (keypad, swap, Direct-To, legs, Nearest, CDI, range, 750/650) and a 25-light ag swath lightbar (A/B, swaths, width, spray, cross-track), matching `CosmicNXi.nas`, `mga-gtn` and `mga-lightbar`. `backend/bridge.py`: three new units `g1000-nxi`, `gtn`, `lightbar` (always available, no artwork needed), their states, screens and slots. `qml/Main.qml`: the three units in SELECT GARMIN UNIT and a page each. `data/garmin_courses.json`: `g1000-nxi-features` moved to the `g1000-nxi` unit; new courses `gtn-nav-com-basics` and `lightbar-ab-swaths` (3 lessons each). Panel Studio 0.5.23 -> 0.5.24 (README, VERSION, window title). CI runs the new rules test (`.github/workflows/avionics-checks.yml`).
 - **Legal line (user asked):** all three are drawn from scratch, labelled "not Garmin software", use no Garmin software, artwork, fonts or navigation database (made-up training waypoints; COM1 knows KEZM tower and ground only), and name the real units only to say what they are like.
 - **Tests:** Panel Studio suite 50 passed with PySide6 6.8.3 offscreen (`tests/test_avionics_trainer.py` 6 rules tests, also in CI without Qt; `tests/test_garmin_curriculum.py` opens, draws and drives all three units); `Main.qml` loads with no QML errors and each page was screenshotted (NXi HSI map with the 2000 FT call, GTN direct to KMCN and keypad, GTN 650 Nearest, lightbar 8 ft right). Launcher, board and add-on contract suites still pass.
-- **Rollback:** `git revert` this commit; or set the trainer back to `f29c4e1`'s `panel-studio/`.
+- **Rollback:** `git revert` this commit; or set the trainer back to `c8a19fc`'s `panel-studio/`.
 
 ## 2026-12-24 (creepy Bigfoot on Halloween only, mga-career 0.2.2)
 - **Why:** right after the Easter egg went out, the user added "also only on haloween".
@@ -391,13 +391,13 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 - **Rollback:** `git revert` this commit, or `install-fleet-detail.sh --undo` on the board for the files only.
 
 ## 2026-12-23 (put back what the avionics round 2 merge dropped, branch `avionics-round2-restore`)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `e058aab` (`main`, fgfs-mga 1.7.1).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `49176b6` (`main`, fgfs-mga 1.7.1).
 - PR #30 merged on 2026-12-18 with its conflicts against the wildlife and fleet detail rounds resolved toward `main`, which dropped four of its pieces. The add-on folders, `CosmicNXi.nas` and the NXi course came through; these did not:
   - `mga-gtn mga-lightbar` in the default `ADDONS` (`launcher/src/fgfs-mga`, `launcher/src/install-body.sh`, regenerated `launcher/install-fgfs-mga.sh`). Without them the GTN and lightbar never loaded, and `test_wxradar_efb_contract.py` failed on `main`.
   - The three Board window checks `archer-nxi`, `arrow-gtn`, `at502b-lightbar` in `launcher/board-checks.json` (now 18 checks; the 15 already there are unchanged).
   - This file's, `ROLLBACK.md`'s and `SYSTEM_STATE.md`'s avionics round 2 entries (put back below, word for word).
 - Tests (2026-12-23, cloud bench rebuilt with `tests/bench/setup-fg-bench.sh`, FlightGear 2024.1.7): Archer 49/49 with every repo add-on loaded at once (mga-wildlife, mga-career, mga-gtn, mga-lightbar and the rest), AT-502B lightbar 11/11, `fgfs-mga -n archer` now lists `mga-gtn` and `mga-lightbar` from the default list; `test_wxradar_efb_contract` OK, `test_lessons_contract` OK, `test-board.sh` 46 passed, `launcher/tests/test.sh` ALL TESTS PASSED (234), `mga-wildlife/tests/test_contract.py` OK.
-- Rollback: `git revert` this branch's commits, or go back to `e058aab`.
+- Rollback: `git revert` this branch's commits, or go back to `49176b6`.
 
 ## 2026-12-23 (KEZM ramp start fix, fgfs-mga 1.7.1)
 - **Why:** board checks on 2026-12-18 (at bfbdcc6) and 2026-12-23 (at effb76a): `kezm-ramp` started on runway 02, not the ramp. The ATC box showed FlightGear's old field name "HEART OF GEORGIA RGNL", so FlightGear never saw `~/.fgfs/fgfs-mga-scenery`.
@@ -451,7 +451,7 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 - Not done in this round: dogfights and competitions (next round of package 8). Not seen drawn: the bench draws no scene, so the models were checked by rendering the AC3D files offline and by FlightGear loading them, not by a screenshot in the sim.
 
 ## 2026-12-17 (fgfs-mga 1.7.0: avionics round 2, branch `avionics-round2`)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `ad07604` (`main`, after career mode).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `d5dc4ec` (`main`, after career mode).
 - At the user's ask ("adding the other gseries and misc other producers to trainer and sim", then "get the actual nxi as well"). Picked by what MGA and ag aircraft fly: G1000 NXi (Archer TX), GTN 650/750 (Arrow), swath guidance lightbar (Air Tractors). Garmin's NXi/GTN software and artwork can't be used (Microsoft's NXi mirror licence forbids porting); all of this is independently written on FlightGear's own FG1000, radios, GPS and route manager.
 - **G1000 NXi features** `aircraft/fleet-round/tools/round5/nxi/CosmicNXi.nas` (copied to `built/PA28/Models/Cosmic-G500/` and `built/SenecaII/Models/Cosmic-G500/`): PFD softkey MAP/HSI > LAYOUT > MAP OFF / INSET MAP / HSI MAP (moving map inside the HSI rose, range knob 0.5-30 nm, DCLTR/TRAFFIC/TOPO), runway distance remaining (3000/2000/1000/500 FT REMAINING on the roll, `/cosmic/nxi/rwy-remaining-ft`), COM1 station name in the PFD bar (`/cosmic/nxi/com1-station`). `tools/round3/g500/glass.nas` (and both built copies) loads it when `/cosmic/glass/nxi` is true, or, when a set file doesn't say, when `/cosmic/glass/mfd` is true; `PA28-181-MGA-set.xml` and `PA44-180-nxi-set.xml` set it. Arrow and Seminole G500 stand-ins unchanged.
 - **GTN-style nav/com** add-on `launcher/addons/mga-gtn` (GTN menu): COM1/NAV1 with typed standby and swap, HOME, heading-up MAP, FLIGHT PLAN, DIRECT-TO, NEAREST, CDI GPS/VLOC; 750 and 650 sizes.
