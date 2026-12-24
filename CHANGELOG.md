@@ -2,6 +2,15 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (the wildlife add-on can read the fence file on the board; fgfs-mga 1.13.2)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `acc8a15` (`main`).
+- **Why:** the user's board log (both flights): `stat(): reading '/home/radxa/.cache/fgfs-mga/fences/fences.txt' denied (unauthorized directory ...)`. FlightGear 2024.1 lets Nasal read only FG_ROOT, FG_HOME, the aircraft and scenery folders and those passed with `--allow-nasal-read`, checked by real path. The fence downloader worked ("4 fence runs ... 15 drawn pieces"), but mga-wildlife never read the file, so no fence lines and no fence pieces were on the board since mga-wildlife 1.3.0.
+- **Fix:** `launcher/src/fgfs-mga`: the launcher passes `--allow-nasal-read=<real path of the fence cache>` and hands the add-on the real path of `fences.txt` (it refuses, with a warning, if the cache folder would hold FlightGear's home folder, which FlightGear treats as a fatal setup). The fence step also runs when mga-wildlife is given by path in `--addons`. `Nasal/ground.nas`: an unreadable fence file is logged with its path and FlightGear's reason.
+- **Tests:** bench at PHNL with a local stand-in Overpass server and the cache reached through a symbolic link: the old code showed the board's exact refusal (`fz2`); the fix read 1 fence line and placed its 6 pieces (`fz3`); full pattern `wl41` with fences, every check passing, no Nasal errors. `bench-flight.sh` now fails on a refused fence file. `launcher/tests/test.sh` 302 checks (new: the real-path hand-over and `--allow-nasal-read` through a linked cache); board tests 58 passed; contract 18 OK. Installer rebuilt.
+- **Board check:** `deer-fences` rev 2 (Fences must count lines, and no "denied" line in the launch log).
+- **IP check before push:** the changed files hold nothing from the IP Ledger or the user's ideas.
+- **Rollback:** `git revert <commit>` (back to `acc8a15`).
+
 ## 2026-12-24 (eastern cottontails all year; giant eggs by the runway on Easter Sunday; mga-wildlife 1.5.0)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `efc5b64` (`main`).
 - **Why:** the user asked for "a rabit that lays giant eggs" with the holiday moons; the coordinator's note: send both, with the eggs on the Holiday moon setting (Easter is in Denominational). Eastern cottontails are Eastman's own animals: Georgia's commonest rabbit, in every county (GA DNR), with 175 reported strikes with US civil aircraft 1990-2020 (FAA/USDA "Wildlife Strikes to Civil Aircraft").

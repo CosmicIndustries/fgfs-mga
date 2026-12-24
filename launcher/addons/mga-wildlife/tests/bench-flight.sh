@@ -42,6 +42,8 @@ grep -aq "mga-wildlife: bird strike, turkey vulture" "$log" && ok "vulture strik
 (( $(maxval rabbit) > 0 )) && ok "eastern cottontails near the aircraft (most at once: $(maxval rabbit))" || bad "no cottontails drawn"
 # Holidays by the sim's date: on December 24 one deer in each herd has the red nose; on Thanksgiving every
 # turkey wears the hat and the one on the centreline is pardoned, not struck.
+# When the launcher handed over a fence file, the add-on must be able to read it (FlightGear refused it on the board)
+if grep -aq "fence file not readable\|fences.txt' denied" "$log"; then bad "the fence file was refused: $(grep -a "fence file not readable\|fences.txt' denied" "$log" | head -1 | sed 's/.*nasal *//')"; fi
 if grep -aq "mga-wildlife: holiday december-24" "$log"; then
   (( $(maxval rednose) > 0 )) && ok "December 24: deer with the red nose at most at once: $(maxval rednose)" || bad "December 24 but no red nose drawn"
 fi

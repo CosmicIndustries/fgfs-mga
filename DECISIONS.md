@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: the fence cache stays where it is; FlightGear is let read it
+FlightGear refused the fence file because it sits outside its folders. Two ways were weighed: move the cache under FlightGear's home folder, or pass that one folder with `--allow-nasal-read`. The second was chosen: the cache stays in one place for the downloader, saved copies from earlier flights keep working, and FlightGear is let read only that folder, by its real path. Rejected: copying the file into FlightGear's home each launch (two copies to keep in step).
+
 ## 2026-12-24: lidar trees need random vegetation on; its density at 0 keeps FlightGear's made-up forest out
 FlightGear draws a TREE_LIST only through its tree effect, which needs random vegetation on. Turning it on at density 0 draws the measured trees and none of FlightGear's guessed ones, checked on the bench with and without. A site model from an older version is removed on any launch rather than waiting for a --buildings launch, because a plain flight kept drawing the broken one.
 

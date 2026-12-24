@@ -250,7 +250,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.13.1"
+VERSION="1.13.2"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1765,7 +1765,7 @@ trees_plant() {
 wildlife_fences() {
   local tool="$SHARE/tools/fgfs-mga-fences" lat="${OSM_LAT:-}" lon="${OSM_LON:-}" a prev="" apt own cache fe
   (( FENCES && USE_ADDONS )) || return 0
-  [[ " $ADDON_LIST " == *" mga-wildlife "* ]] || return 0
+  [[ " $ADDON_LIST " == *" mga-wildlife "* || " $ADDON_LIST " == *"/mga-wildlife "* ]] || return 0
   [[ -x "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/fgfs-mga-fences"
   [[ -f "$tool" ]] || return 0
   if [[ -z "$lat" || -z "$lon" ]]; then
@@ -1788,7 +1788,16 @@ wildlife_fences() {
   cache="${FGFS_MGA_FENCES_CACHE:-$HOME/.cache/fgfs-mga/fences}"
   if timeout 240 python3 "$tool" build "$lat" "$lon" --km "$FENCES_KM" --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
      && [[ -f "$cache/fences.txt" ]]; then
-    ARGS+=("--prop:/sim/mga-wildlife/fence-file=$cache/fences.txt" "--prop:/sim/mga-wildlife/fence-source=$(head -1 "$cache/source.txt" 2>/dev/null)")
+    # FlightGear lets Nasal read only its own folders and those given with --allow-nasal-read, and checks the
+    # real path (it no longer follows links), so the add-on gets the cache's real path and leave to read it.
+    local real; real="$(readlink -f "$cache")"
+    local fghome; fghome="$(readlink -f "${FG_HOME:-$HOME/.fgfs}" 2>/dev/null || true)"
+    if [[ -n "$fghome" && "$fghome/" == "$real/"* ]]; then
+      warn "fences: the fence cache $real holds FlightGear's home folder, so FlightGear can't be let read it; no fences this flight"
+      return 0
+    fi
+    ARGS+=("--allow-nasal-read=$real" "--prop:/sim/mga-wildlife/fence-file=$real/fences.txt"
+           "--prop:/sim/mga-wildlife/fence-source=$(head -1 "$cache/source.txt" 2>/dev/null)")
   else
     warn "fences: no OpenStreetMap fence data this flight (see above); the animals roam without fences"
   fi
