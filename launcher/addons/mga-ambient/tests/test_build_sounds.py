@@ -208,6 +208,11 @@ class Choosing(unittest.TestCase):
                 raise OSError("offline")
             b.fetch(src, d, get=get, pause=0)
             self.assertEqual(calls, ["https://freesound.org/s/3/"], "downloaded or turned-down ones not fetched again")
+            idx3 = b.load_index(d)[3]
+            self.assertEqual(idx3["tries"], 2)                           # its second failed try
+            b.fetch(src, d, get=get, pause=0)                              # third try
+            self.assertEqual(b.load_index(d)[3]["tries"], 3)
+            self.assertEqual(b.to_download(src, d), [], "given up after three failed Updates")
             os.remove(os.path.join(d, "4.mp3"))
             self.assertEqual(b.to_download(src, d, first_only=True), [("wind", 4)])
 

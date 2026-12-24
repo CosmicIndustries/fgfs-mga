@@ -2,6 +2,12 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (Board Update: engine sound files and failed downloads checked too)
+- **Why:** the user's Update at 15ec237 showed every other step skipping what was in place, but step 5 still rewrote all engine sound files, and step 5b retried a recording that keeps failing (wind 260670) each time.
+- **Change:** `aircraft/real-sounds/src/gen_sounds.py` writes a sound file only when its contents change ("already up to date" otherwise). `launcher/addons/mga-ambient/tools/build_sounds.py`: a failed download counts its tries; after `MAX_TRIES` (3) failed Updates it is left alone until the list changes. The clips' cut is unchanged.
+- **Tests:** `test_build_sounds.py` 21 pass (the failed one is tried twice more, then not again); `test_audio_tools.py` 12 pass; gen_sounds run twice in a temp folder: the second run says both PA28 files are already up to date.
+- **Rollback:** revert this commit (back to 15ec237).
+
 ## 2026-12-24 (bird song: sharp chips turned down, kept; mga-ambient 0.3.6)
 - **Why:** the user found the clink in birds-song ("its in birds-song"). The wren recording (659224) lists a Northern Cardinal in the background, whose call is a sharp metallic chip; kept as a real bird, but the user asked "maybe not so loud?".
 - **Change:** `tools/build_sounds.py` `soften_transients()`: on song layers (`soften` in `sources.json` turns it on or off per layer), a quick level limit relative to the song around it (median of 5 ms levels over 0.5 s): what stands more than 8 dB over it is turned down at 3:1, by at most 9 dB, releasing over about 30 ms; sustained song is unchanged. Credits say so. The next Update cuts again.

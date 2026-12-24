@@ -313,7 +313,15 @@ def main():
         bdir = os.path.dirname(base) if base else None
         txt = sound_xml(engines, bf, bdir, drop, d, GEAR_HORNS.get(d) if engines else None)
         txt, fixed = lengthen_short(txt, acroot, fgroot, d)
-        open(os.path.join(acroot, d, name), "w").write(txt)
+        out = os.path.join(acroot, d, name)
+        try:
+            same = open(out).read() == txt
+        except OSError:
+            same = False
+        if same:
+            print("%s/%s already up to date" % (d, name))
+            continue
+        open(out, "w").write(txt)
         print("wrote %s/%s  engines %s  lengthened %s" % (d, name, engines, fixed or "-"))
 
 

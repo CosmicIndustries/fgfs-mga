@@ -84,14 +84,19 @@ def load_index(dl):
         return {}
 
 
+MAX_TRIES = 3                    # a recording that failed this many Updates running is left until the list changes
+
+
 def needs_download(sid, known, dl):
-    """True for a recording not on disk yet, or one whose last try failed (a network error). A recording
-    already downloaded, or turned down for its licence, is not fetched again."""
+    """True for a recording not on disk yet, or one whose last try failed (a network error), up to MAX_TRIES
+    times. A recording already downloaded, or turned down for its licence, is not fetched again."""
     r = known.get(sid)
     if r is None:
         return True
     if r.get("status") == "ok":
         return not os.path.exists(os.path.join(dl, "%d.mp3" % sid))
+    if r.get("status", "").startswith("failed"):
+        return r.get("tries", 1) < MAX_TRIES
     return not r.get("status", "").startswith("rejected")
 
 
@@ -133,8 +138,9 @@ def fetch(sources, dl, get=_get, pause=1.0, first_only=False):
                                 f.write(audio)
                             os.replace(mp3 + ".part", mp3)
                         fetch.new += 1
-                except Exception as e:  # keep going; the index says what failed
-                    rec = {"id": sid, "status": "failed: %s" % e}
+                except Exception as e:  # keep going; the index says what failed and how often
+                    rec = {"id": sid, "status": "failed: %s" % e,
+                           "tries": known.get(sid, {}).get("tries", 1) + 1 if again else 1}
                 rec["layer"] = layer
                 known[sid] = rec
                 print("  %-14s %7d  %s  %s" % (layer, sid, rec["status"], rec.get("title", "")))
