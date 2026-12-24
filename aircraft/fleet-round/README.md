@@ -208,7 +208,7 @@ Fixes from the tests:
   `PA44-180-jsbsim.xml`: climb 1,339 fpm against the book's 1,340, cruise 156 KTAS on 72% power.
 - **G5 standby** (Arrow, Archer): the PA28 package's settings dialog restored a saved "standard" option, which
   froze the G5 on its "G5 sim" splash, and it waited for its own power button. `glass.nas` now keeps it in G5
-  mode and boots it when the avionics bus comes up, like the real one. Since fd43d73 it also boots with the
+  mode and boots it when the avionics bus comes up, like the real one. Since 1065cac it also boots with the
   avionics master while the sim is still paused (the launcher starts paused), and the trainer has one too.
 
 Notes on the table:

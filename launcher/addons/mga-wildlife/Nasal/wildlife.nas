@@ -59,7 +59,7 @@ var SPECIES = {
     },
 };
 var BUDGET = kernel.Budget();
-var SLOT_COUNT = {"sparrow": 48, "dragonfly": 8, "swarm": 10};   # = tools/build_models.py SLOTS
+var SLOT_COUNT = {"sparrow": 48, "dragonfly": 8, "swarm": 10, "deer": 16, "coyote": 4, "frog": 10};   # = tools/build_models.py SLOTS
 var SPAWN_ABOVE_AGL_M = 800;    # above this you can't see a 0.16 m bird; nothing is kept
 
 # ---- Real populations --------------------------------------------------------------------------------
@@ -110,14 +110,15 @@ var anchor = nil;        # geo.Coord of the local frame origin
 var agents = [];         # kernel agents
 var info = {};           # id -> {kind, slot, group, home, ground_m, ...}
 var groups = {};         # group id -> {kind, home, heading, ground_m, next_ground}
-var slot_used = {"sparrow": {}, "dragonfly": {}, "swarm": {}};
-var slot_loaded = {"sparrow": {}, "dragonfly": {}, "swarm": {}};
+var slot_used = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}};
+var slot_loaded = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}};
 var next_id = 0;
 var t_spawn = 0;
 var timer = nil;
 var basePath = "";
 var rng_state = 20261217;
 var last_ac = nil;
+var ground = nil;          # ground.nas (deer, coyotes, frogs), set by addon-main.nas
 
 var rand = func {
     # Deterministic LCG so a scenario seed reproduces (rand() would not).
@@ -170,6 +171,11 @@ var maybe_reanchor = func(ac) {
     set_anchor(geo.Coord.new().set_latlon(ac.lat, ac.lon, ac.pos[2]));
     forindex (var i; agents) agents[i].pos = kernel.v_sub(agents[i].pos, shift);
     foreach (var g; keys(groups)) groups[g].home = kernel.v_sub(groups[g].home, shift);
+    foreach (var id; keys(info)) {
+        var gp = contains(info[id], "gpos") ? info[id].gpos : nil;
+        if (gp != nil) info[id].gpos = [gp[0] - shift[0], gp[1] - shift[1]];
+    }
+    if (ground != nil) ground.shift(shift);
     ac.pos = kernel.v_sub(ac.pos, shift);
     return ac;
 };
@@ -248,13 +254,72 @@ var count = func(kind) {
     return n;
 };
 var num_or = func(v, dflt) { v == nil ? dflt : v };
+# Where the nearest small bird is from the aircraft, for the Wildlife window ("look there").
+var nearest_bird = func(ac) {
+    var best = nil;
+    var bd = 1e9;
+    foreach (var a; agents) {
+        if (info[a.id].kind != "sparrow") continue;
+        var d = kernel.v_norm(kernel.v_sub(a.pos, ac.pos));
+        if (d < bd) { bd = d; best = a; }
+    }
+    if (best == nil) { setprop(ROOT ~ "/nearest/text", "none flying near you"); return; }
+    var rel = kernel.v_sub(best.pos, ac.pos);
+    var brg = math.atan2(rel[0], rel[1]) * R2D - ac.hdg;
+    brg = math.mod(brg + 540, 360) - 180;
+    var side = math.abs(brg) < 15 ? "ahead" : (math.abs(brg) > 165 ? "behind"
+        : sprintf("%d deg %s", math.abs(brg), brg > 0 ? "right" : "left"));
+    var up = rel[2];
+    setprop(ROOT ~ "/nearest/distance-m", bd);
+    setprop(ROOT ~ "/nearest/text", sprintf("%d m, %s, %d m %s you", bd, side, math.abs(up), up >= 0 ? "above" : "below"));
+};
+# The Wildlife window's test flock, measured as drawn: its centre's speed over the ground and climb,
+# timed by the real clock (so a sim that runs faster than real time shows up too), once a second.
+var tw = nil;
+var test_watch = func(gid) {
+    tw = { gid: gid, last: nil, rt: 0, st: 0, logs: 0, anchor: anchor };
+    setprop(ROOT ~ "/test-flock/text", "measuring...");
+};
+var test_measure = func(dt) {
+    if (tw == nil) return;
+    var sum = [0, 0, 0];
+    var n = 0;
+    foreach (var a; agents) {
+        var inf = info[a.id];
+        if (inf.group != tw.gid) continue;
+        var since = t_now - inf.t_k;
+        var fade = since < inf.h ? 1 - since / inf.h : 0;
+        sum = kernel.v_add(sum, kernel.v_add(kernel.v_add(a.pos, kernel.v_scale(a.vel, since)), kernel.v_scale(inf.corr, fade)));
+        n += 1;
+    }
+    if (n == 0) { setprop(ROOT ~ "/test-flock/text", "gone (flew out of range)"); tw = nil; return; }
+    var c = kernel.v_scale(sum, 1 / n);
+    tw.rt += getprop("/sim/time/delta-realtime-sec") or 0;
+    tw.st += dt;
+    if (tw.last == nil or tw.anchor != anchor) { tw.last = c; tw.rt = 0; tw.st = 0; tw.anchor = anchor; return; }
+    if (tw.rt < 1.0) return;
+    var d = kernel.v_sub(c, tw.last);
+    var gs = math.sqrt(d[0] * d[0] + d[1] * d[1]) / tw.rt;
+    var climb = d[2] / tw.rt;
+    var ratio = tw.st / tw.rt;
+    var away = ac_now == nil ? 0 : kernel.v_norm(kernel.v_sub(c, ac_now.pos));
+    var txt = sprintf("%d birds, %.1f m/s, climb %.1f m/s, %d m away", n, gs, climb, away);
+    if (math.abs(ratio - 1) > 0.05) txt ~= sprintf(" (sim time runs %.2f x real time)", ratio);
+    setprop(ROOT ~ "/test-flock/text", txt);
+    setprop(ROOT ~ "/test-flock/speed-mps", gs);
+    if (tw.logs < 30) { tw.logs += 1; logprint(LOG_ALERT, "mga-wildlife: test flock " ~ txt); }
+    tw.last = c; tw.rt = 0; tw.st = 0;
+};
 # Where the sim's weather comes from: a live METAR FlightGear fetched and still holds, or not.
+# /environment/realwx/metar[0] is only the path of the node FlightGear fills for the nearest station
+# (/environment/metar[0] by default); reading it as the node said "no report" even with a live METAR (fixed
+# 2026-12-24).
 var weather_source = func {
     if (!getprop("/environment/realwx/enabled")) return "set, not live";
-    var m = props.globals.getNode("/environment/realwx/metar[0]");
+    var m = props.globals.getNode(getprop("/environment/realwx/metar[0]") or "/environment/metar[0]");
     if (m == nil) return "live asked for, no report yet";
     var stn = m.getValue("station-id") or "";
-    if (m.getValue("failure") or (m.getValue("time-to-live") or 0) <= 0)
+    if (m.getValue("failure") or !m.getValue("valid") or (m.getValue("time-to-live") or 0) <= 0)
         return "live asked for, no report" ~ (stn != "" ? " from " ~ stn : "");
     return "live" ~ (stn != "" ? " (" ~ stn ~ ")" : "");
 };
@@ -381,6 +446,7 @@ var populate = func(ac, e) {
     setprop(ROOT ~ "/env/temp-c", e.temp);
     setprop(ROOT ~ "/env/wind-mps", e.wind);
     setprop(ROOT ~ "/env/weather", weather_source());
+    nearest_bird(ac);
     geodinfo_budget = 6;
     var high = ac.agl > SPAWN_ABOVE_AGL_M;
     var here = cell_of(ac.lat, ac.lon);
@@ -482,11 +548,31 @@ var remove_agent = func(id) {
 var clear_all = func {
     foreach (var a; agents) if (contains(info, a.id)) free_slot(info[a.id].kind, info[a.id].slot);
     agents = []; info = {}; groups = {}; sites_live = {};
+    if (ground != nil) ground.clear_all();
 };
 
 # ---- behaviour: goal steering added to the flock kernel --------------------------------------------
 var ac_now = nil;
 var t_now = 0;
+# Ground under a flying animal. It is sampled about once a second (geodinfo is a scene query), and a bird
+# covers 10 m in that time, so on a slope the old sample can be a metre off by the next one: the slope seen
+# between the last two samples carries the estimate along (at most 3 m either way).
+var ground_sample = func(a, inf, h) {
+    if (contains(inf, "gpos") and inf.gpos != nil) {
+        var dx = a.pos[0] - inf.gpos[0]; var dy = a.pos[1] - inf.gpos[1];
+        var d2 = dx * dx + dy * dy;
+        inf.grad = d2 > 1 ? [dx * (h - inf.ground_m) / d2, dy * (h - inf.ground_m) / d2] : [0, 0];
+    } else {
+        inf.grad = [0, 0];
+    }
+    inf.ground_m = h; inf.gpos = [a.pos[0], a.pos[1]];
+};
+var ground_est = func(a, inf) {
+    if (!contains(inf, "gpos") or inf.gpos == nil) return inf.ground_m;
+    var e = inf.grad[0] * (a.pos[0] - inf.gpos[0]) + inf.grad[1] * (a.pos[1] - inf.gpos[1]);
+    return inf.ground_m + (e > 3 ? 3 : (e < -3 ? -3 : e));
+};
+
 var goal_accel = func(a) {
     var inf = info[a.id];
     var g = groups[inf.group];
@@ -521,7 +607,7 @@ var goal_accel = func(a) {
         acc[2] = 0;
     }
     # Height band above the ground (the animal's ground sample), or above the treetops in forest.
-    var agl = a.pos[2] - inf.ground_m;
+    var agl = a.pos[2] - ground_est(a, inf);
     var band = agl - (contains(g, "canopy") ? g.canopy : 0);
     if (band < sp.agl[0]) acc[2] += (sp.agl[0] - band) * 2.0 - a.vel[2];
     elsif (band > sp.agl[1]) acc[2] += (sp.agl[1] - band) * 0.8 - a.vel[2];
@@ -679,7 +765,7 @@ var update_frame = func {
     debug_id = p("debug-id", "");
     var dt = getprop("/sim/time/delta-sec") or 0;
     if (dt <= 0) return;                    # paused
-    if (!p("enabled", 1)) { if (size(agents)) clear_all(); return; }
+    if (!p("enabled", 1)) { if (size(agents)) clear_all(); elsif (ground != nil) ground.clear_all(); return; }
     t_now += dt;
     var ac = maybe_reanchor(aircraft_state());
     wind_now = wind_vector();
@@ -688,12 +774,26 @@ var update_frame = func {
     if (t_acc > 1.0) t_acc = 1.0;           # after a long stall, don't try to catch up
     while (t_acc >= STEP) {
         t_acc -= STEP;
-        kernel_step(ac);
+        kernel_step(ac_at(ac, t_acc));
     }
     view_update();
     foreach (var a; agents) { var inf = info[a.id]; draw(a, inf, t_now - inf.t_k, dt); }
+    test_measure(dt);
     var e = last_env;
     if (e != nil) aerial(ac, e, dt);
+    if (ground != nil) ground.update(ac, e, dt);
+};
+
+# Where the aircraft was "back" seconds before this frame's sample. A slow frame holds several steps;
+# each step gets the aircraft where it was at that step's time, so the swept contact tests cover the
+# whole path flown in the frame, not its last tenth of a second over and over.
+var ac_at = func(ac, back) {
+    if (back <= 0) return ac;
+    var r = {};
+    foreach (var k; keys(ac)) r[k] = ac[k];
+    r.pos = kernel.v_sub(ac.pos, kernel.v_scale(ac.vel, back));
+    r.agl = ac.agl - ac.vel[2] * back;
+    return r;
 };
 
 var last_env = nil;
@@ -717,7 +817,7 @@ var kernel_step = func(ac) {
         var a = agents[i];
         var gg = to_geo(a.pos);
         var gi = geodinfo(gg[0], gg[1]);
-        if (gi != nil) info[a.id].ground_m = gi[0];
+        if (gi != nil) ground_sample(a, info[a.id], gi[0]);
     }
     # Level of detail: a flock more than FAR_M from you is stepped every other step with twice the
     # step time (5 a second, each exactly 0.2 s after its last; flocks fall on either step, so each
@@ -824,9 +924,11 @@ foreach (var k; keys(SPECIES)) { LIMITS[k] = SPECIES[k].limits; CONFIGS[k] = SPE
 # Eye-scale. A screen pixel at FlightGear's 55 degree view on a 1920-pixel window is about 1.7 minutes
 # of arc, coarser than the eye (about 1 minute), so a small bird a few hundred metres away, which a
 # pilot sees as a dark dot, falls between pixels and vanishes. A far bird is drawn no smaller than
-# EYE_PX pixels long, up to EYE_MAX times its size; close in it is its real size.
+# EYE_PX pixels long, up to EYE_MAX times its size; close in it is its real size. Past about 500 m a
+# 15 cm bird is under about 1 minute of arc, where the eye loses it even against the sky, so the model
+# stops drawing at 550 m (range in tools/build_models.py).
 var EYE_PX = 2.0;
-var EYE_MAX = 6.0;
+var EYE_MAX = 4.0;
 var BIRD_LEN_M = 0.15;
 var view_pos = nil;       # viewer position in the local frame, once a frame
 var px_rad = 5e-4;        # one screen pixel in radians, once a frame

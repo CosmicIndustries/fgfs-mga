@@ -8,11 +8,22 @@
             <autostart type="bool">false</autostart>     <!-- turn the career on at start (fgfs-mga career option) -->
             <popups type="bool">true</popups>            <!-- pop-up tips for pay, bills and missions -->
             <screenshots type="bool">true</screenshots>  <!-- a mission photo also saves a real screenshot -->
+            <ag>
+                <auto-boom type="bool">true</auto-boom>     <!-- open the boom over the field at application height, like an ag GPS flow controller -->
+            </ag>
+            <release>
+                <auto type="bool">true</auto>             <!-- run the release machine inside the block at release altitude -->
+            </release>
             <bigfoot>
                 <autostart type="bool">false</autostart> <!-- start a Bigfoot hunt when the sim is ready -->
-                <close type="bool">false</close>         <!-- board check: he stands close-m ahead, close-deg right -->
+                <close type="bool">false</close>         <!-- board check: beside the runway, close-side-deg left; else close-m ahead, close-deg right -->
                 <close-m type="double">45</close-m>
                 <close-deg type="double">8</close-deg>
+                <close-side-deg type="double">16</close-side-deg>
+                <model type="string">realistic</model>      <!-- realistic (bigfoot.ac), box (bigfoot-box.ac) or creepy (bigfoot-creepy.ac) -->
+                <creepy-halloween-only type="bool">true</creepy-halloween-only>  <!-- the creepy one only on Halloween night (sim date Oct 31, to dawn Nov 1) -->
+                <creepy-at-3am type="bool">true</creepy-at-3am>          <!-- realistic: the creepy one comes in the 3 AM hour -->
+                <creepy-night-chance type="double">0.1</creepy-night-chance>  <!-- and in about 1 night hunt in 10 -->
             </bigfoot>
         </mga-career>
     </sim>

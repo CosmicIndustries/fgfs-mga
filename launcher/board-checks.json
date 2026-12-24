@@ -24,7 +24,7 @@
     },
     {
       "id": "seminole-nxi",
-      "rev": 1,
+      "rev": 2,
       "title": "Seminole NXi: twin engine strip, radar, flight bag",
       "args": [
         "seminole-nxi",
@@ -32,16 +32,20 @@
       ],
       "look": [
         "No Error Report window at start",
+        "The terminal shows a line starting Live weather: it names the METAR and the source, or says why no source answered",
         "Both engines show on the left strip of the centre screen",
-        "Ctrl-Y opens the radar (Radar > practice cell)",
-        "Ctrl-E opens the flight bag"
+        "Ctrl-Y opens the radar: the second line ends METAR and the station (green) when the weather is live, set weather (amber) when not; rain shows as uneven patches with ragged edges, no boxes",
+        "The radar's two lines of text don't run into each other",
+        "Ctrl-E opens the flight bag; on E6B, FROM SIM on the ground gives 162 kt (the Seminole's book 75% cruise) and the runway's course"
       ],
-      "from": "PR #21",
+      "from": "live METAR check and realistic radar returns (fgfs-mga 1.10.6, mga-wxradar 1.2.0)",
       "covers": [
         "aircraft/fleet-round/built/SenecaII",
         "aircraft/fleet-round/tools",
+        "launcher/addons/mga-efb",
         "launcher/addons/mga-wxradar",
-        "launcher/addons/mga-efb"
+        "launcher/sky/live-metar.py",
+        "launcher/src/fgfs-mga"
       ]
     },
     {
@@ -232,24 +236,46 @@
     },
     {
       "id": "career-bigfoot",
-      "rev": 2,
-      "title": "Career mode and the Bigfoot hunt (no flying)",
+      "rev": 6,
+      "title": "Career mode and the Bigfoot hunt (no flying, test career)",
       "args": [
         "warrior",
-        "--career",
+        "--career-test",
         "--bigfoot",
         "--",
         "--prop:/sim/mga-career/bigfoot/close=true"
       ],
       "look": [
-        "About 5 s after the sim is ready, a tip: your career is on with $500, then a Bigfoot sighting that says he's standing about 150 ft away at your 12 o'clock",
-        "From the cockpit view (V changes views), he stands on the ground just right of the nose: a brown, 9-ft figure. Close the Welcome window if it's in the way",
-        "Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay",
-        "Your career stays on; Career > Pause career turns it off"
+        "About 5 s after the sim is ready, a tip: your career is on with $500 (this check uses a separate test career, so your own balance is not touched; if the test career already ran, its balance), then a Bigfoot sighting that says he's standing in the grass off the left side of the runway, about 250 ft away at your 11 o'clock",
+        "From the cockpit view (V changes views), he stands in the grass left of the runway, a little left of the nose and clear of the windshield post: a 9-ft shaggy brown ape with long hanging hair. Close the Welcome window if it's in the way; zoomed in, his face is warm brown with two brown eyes and a small smile",
+        "Before the photo, Halloween: open Time Settings (Environment menu), set October 31 and 3 AM local time; within a few seconds he turns into the old creepy model. Set the date back and he turns friendly again",
+        "Zoom in a little with x (keep him in the picture), then Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay. In rain, the Warrior's own raindrops on the windshield look big when zoomed in and sit still while parked (they start running once you roll); that is the Warrior's rain on glass, not a fault",
+        "After the photo, close the sim and run: fgfs-mga logbook --photos ~/.fgfs/Export/mga-career-test/photos.jsonl. It lists the photo (time, Bigfoot, how clear, how far, KEZM) with the picture's file in ~/.fgfs/Export/mga-career-test/photos/",
+        "Your own career (fgfs-mga --career) is untouched: Ctrl-Q in a normal career flight still shows your own balance"
       ],
       "from": "career mode",
       "covers": [
         "launcher/addons/mga-career"
+      ]
+    },
+    {
+      "id": "red-nose",
+      "rev": 1,
+      "title": "Red nose on December 24 (Seasons)",
+      "args": [
+        "warrior",
+        "--",
+        "--start-date-lat=2026:12:24:18:30:00"
+      ],
+      "look": [
+        "The sim starts on the evening of December 24 at KEZM",
+        "Turn on the battery and the landing light, then look at the nose from outside (V changes views; turn the view with the mouse): a red lens glows on the lower cowl beside the landing light, and the landing light's beam has a red tint near the nose. Nav, beacon, strobe and the landing light itself stay as the Warrior has them",
+        "Seasons > Red nose on / off turns it off and on again (a tip says which)",
+        "Time Settings (Environment menu): set December 25 and within a few seconds the red nose is gone; set December 24 again and it comes back"
+      ],
+      "from": "seasons",
+      "covers": [
+        "launcher/addons/mga-seasons"
       ]
     },
     {
@@ -274,7 +300,7 @@
     },
     {
       "id": "wildlife",
-      "rev": 3,
+      "rev": 5,
       "title": "Birds where they live",
       "args": [
         "warrior",
@@ -282,16 +308,44 @@
         "--timeofday=noon"
       ],
       "look": [
-        "World > Wildlife settings (under the Wildlife heading) opens the window: sliders, Small birds flying near you, and the air temperature, wind and weather (live or set) the animals go by",
-        "From the cockpit on the runway: small dark dots of birds moving low over the grass, a few hundred metres out (from the outside view they show as dots too)",
-        "Fly low over Eastman, then over the pines: birds over both, above the treetops in the pines",
-        "Midge swarms: none below about 6 C or in a breeze over about 3 m/s; on a mild, calm December noon one now and then is real (winter midges). Note the temperature the window shows",
+        "World > Wildlife settings (under the Wildlife heading) opens the window: Small birds flying near you, Nearest small bird (distance and which way), and the temperature, wind and weather the animals go by",
+        "Press Test flock 50 m ahead while parked: 8 small brown birds fly across in front of the plane, a few metres up, and the window's Test flock, as drawn line reads about 7 to 11 m/s with a climb near 0 (a sparrow's real speed); if they look much faster than that line says, note how far you were zoomed in (x and X keys)",
+        "After about 20 s the flock is roughly 180 m away; the log has one 'mga-wildlife: test flock' line a second, so paste those lines with the result",
+        "Then look where Nearest small bird points: at 300 m or more a bird is a small dark dot at most, easy to miss, as in real life",
+        "Midge swarms: none below about 6 C or in a breeze over about 3 m/s; on a mild, calm December noon one now and then is real (winter midges)",
         "Frame rate about the same as in the frame-rate check"
       ],
       "from": "wildlife add-on",
       "covers": [
         "launcher/addons/mga-wildlife",
         "aircraft/wildlife"
+      ]
+    },
+    {
+      "id": "deer-fences",
+      "rev": 1,
+      "title": "Deer, coyotes and real fences at dawn",
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=dawn"
+      ],
+      "look": [
+        "While fgfs-mga starts, the terminal has a 'fgfs-mga-fences:' line: how many fence runs OpenStreetMap has within 5 km of KEZM and 'live' with today's date (or 'saved copy' and its date); paste that line",
+        "World > Wildlife settings: Deer out near you, Coyotes out near you and Frogs right around you show counts; at dawn near KEZM a few deer is real, coyotes may be 0 or 1; Fences says how many fence lines came from OpenStreetMap",
+        "Press Test deer 150 m ahead: three deer stand in front of the plane (grey-brown in winter, reddish in summer), lowering their heads to graze and looking up now and then, or walking with their legs in step; a buck carries antlers",
+        "Add power and start the takeoff roll toward them: they lift their heads and stare, then gallop off, one may bolt across the runway; if you hit one, a 'Wildlife strike: white-tailed deer' tip says where",
+        "Where Fences shows lines, look around the field edge: a fence is drawn only where OpenStreetMap maps one (see-through chain-link with posts, or posts and wires); no fence anywhere else",
+        "Frame rate about the same as in the frame-rate check"
+      ],
+      "from": "wildlife add-on (ground animals and fences)",
+      "covers": [
+        "launcher/addons/mga-wildlife/Nasal/ground.nas",
+        "launcher/addons/mga-wildlife/tools/ground_models.py",
+        "launcher/addons/mga-wildlife/tools/quaternius_models.py",
+        "launcher/addons/mga-wildlife/Models/white-tailed-deer.ac",
+        "launcher/addons/mga-wildlife/Models/coyote.ac",
+        "launcher/src/fgfs-mga-fences"
       ]
     },
     {
@@ -316,7 +370,7 @@
     },
     {
       "id": "radar-live",
-      "rev": 1,
+      "rev": 2,
       "title": "Weather radar shows FlightGear's real rain",
       "args": [
         "seminole-nxi",
@@ -327,11 +381,11 @@
       ],
       "look": [
         "Starts in heavy rain under an overcast",
-        "Ctrl-Y, set WX: the bottom line is green and starts LIVE: FlightGear's basic weather",
-        "Rain echo fills the screen near you (yellow to red), weaker farther out",
+        "Ctrl-Y, set WX: the second line is amber and reads LIVE: basic weather, set weather (this check gives FlightGear a fixed METAR)",
+        "Rain echo fills the screen near you (yellow to red), weaker farther out as the rain soaks up the beam",
         "Radar menu > Show the instructor's cells: the line turns amber SIMULATED and the rain goes away; Show FlightGear's weather brings it back"
       ],
-      "from": "radar real weather (mga-wxradar 1.1.0)",
+      "from": "radar inside a volume, live or set (mga-wxradar 1.2.0)",
       "covers": [
         "launcher/addons/mga-wxradar"
       ]
@@ -448,6 +502,98 @@
       ]
     },
     {
+      "id": "ambient-sound",
+      "rev": 4,
+      "title": "Ambient sound: rain, wind, birds, insects, distant dogs and voices from real recordings",
+      "from": "ambient sound (mga-ambient 0.3.2)",
+      "covers": [
+        "launcher/addons/mga-ambient"
+      ],
+      "args": [
+        "warrior"
+      ],
+      "look": [
+        "Update first: step 5b downloads any recordings still missing and cuts the clips (the first time takes a while; each recording prints as it lands)",
+        "World > Ambient sound settings: the Playing now lines say what plays and why, and for dogs and voices how often and the last one's level, distance and wind",
+        "Engine off, press v for an outside view: you hear the background the window lists (birds by day this time of year, wind if it is windy, rain if it is raining); now and then a dog far off or voices on the field",
+        "Listen for a minute: no stretch should come round sounding the same, and nothing should click or gap",
+        "Back in the cockpit (v again): outside sounds drop a lot; in rain you hear it on the cabin instead",
+        "Start the engine: the background is mostly lost under it, as in a real cockpit",
+        "The window's Status line reads 'N layers loaded'; if it says 'problem in ...', paste that line to me",
+        "Switch the weather (Environment > Weather, e.g. a stormy scenario then Fair weather): the wind line should follow within a few seconds",
+        "Tick and untick Cabin open in the cockpit, move the Level slider, untick Ambient sound on: each is heard at once",
+        "Wind should sound like air moving, not like a microphone being buffeted; rain on the cabin is a little under rain outside",
+        "Use Listen to in the window to play one layer at a time: tell me which one carries any steady hiss",
+        "Tell me if anything clicks, gaps, repeats in an obvious way, or sounds wrong for the weather, time or place"
+      ]
+    },
+    {
+      "id": "career-irs",
+      "rev": 1,
+      "title": "Career taxes: the In-game Revenue Service (no flying, test career)",
+      "args": [
+        "warrior",
+        "--career-test"
+      ],
+      "look": [
+        "The sim starts at KEZM with the test career on (your own career is not touched)",
+        "Career > In-game Revenue Service: where I stand: a tip with 2026 so far (profit, federal tax split into self-employment and income tax, Georgia) and either an estimated tax amount with its due date or \"No estimated tax due now\"",
+        "Career > Pay estimated tax: either \"No estimated tax due right now\" with the next due date, or a payment and the new balance",
+        "Career > Career window (Ctrl-Q): any tax payment shows in the last transactions"
+      ],
+      "from": "career",
+      "covers": [
+        "launcher/addons/mga-career/Nasal/irs.nas",
+        "launcher/addons/mga-career/data/tax-rules.xml"
+      ]
+    },
+    {
+      "id": "career-ag",
+      "rev": 1,
+      "title": "Career ag jobs: spraying a field in the AT-502B (test career, test date in July)",
+      "args": [
+        "at502b",
+        "--career-test",
+        "--",
+        "--prop:/sim/mga-career/test-date=2027-07-15"
+      ],
+      "look": [
+        "The AT-502B starts at KEZM with the test career on (your own career is not touched); the test date makes it July",
+        "Career > Ag jobs on offer this week: a tip lists up to 5 jobs (peanut and corn fungicide in July) with acres, pay at $12.00 an acre, and each crop's world price against its 5-year average, and says where the prices came from (FRED, or the saved copy if FRED wasn't reached)",
+        "Career > Take an ag job: a tip with the field's distance, clock position, row direction and size; the hopper is loaded (500 gal). From outside (V), an orange edge outlines the field on the ground",
+        "Optional, if there's time: fly to the field and make one pass along the rows at 20 ft AGL or lower; Career > Ag job status shows the covered share go up and the hopper go down",
+        "Career > Call off the ag job (bill what's done): a tip with the acres billed (none if you didn't spray)"
+      ],
+      "from": "career",
+      "covers": [
+        "launcher/addons/mga-career/Nasal/ag.nas",
+        "launcher/addons/mga-career/data/ag-jobs.xml"
+      ]
+    },
+    {
+      "id": "career-bugdrop",
+      "rev": 1,
+      "title": "Career bug drop jobs: sterile Medfly release block near Sarasota (test career)",
+      "args": [
+        "warrior",
+        "--career-test",
+        "--airport",
+        "KSRQ"
+      ],
+      "look": [
+        "The Warrior starts at Sarasota-Bradenton (KSRQ) with the test career on (your own career is not touched)",
+        "Career > Bug drop jobs this week: a tip lists 4 release jobs (Los Angeles, Tampa Bay, Miami, south Texas) with block size, pay, millions of flies, line spacing, altitude and how far each is",
+        "Career > Take the nearest bug drop job: the Tampa Bay block is taken (about 40 nm away), with lines 1/6 mile apart at 1,550 ft AGL and a chilled box loaded",
+        "Optional: fly toward Tampa, climb to 1,400-1,700 ft AGL, and inside the block Career > Bug drop job status shows the covered share going up and the box emptying",
+        "Career > Call off the bug drop job (bill what's done): a tip with the square miles billed (none if you didn't release)"
+      ],
+      "from": "career",
+      "covers": [
+        "launcher/addons/mga-career/Nasal/release.nas",
+        "launcher/addons/mga-career/data/release-jobs.xml"
+      ]
+    },
+    {
       "id": "r22-hover-trim",
       "rev": 1,
       "title": "R22 lift-off with the stick centred (2 minutes, try a hover)",
@@ -462,7 +608,7 @@
         "Small, gentle stick movements; it will still drift and wander like a real R22, but slowly enough to catch",
         "Left pedal (twist) is needed as the collective comes up"
       ],
-      "from": "branch heli-hover-trim",
+      "from": "PR #36",
       "covers": [
         "launcher/src/fgfs-mga"
       ]
@@ -470,7 +616,7 @@
   ],
   "confirmed": [
     {
-      "commit": "cdd5e0d",
+      "commit": "77a853e",
       "date": "2026-12-23",
       "note": "passes the user reported from the board in chat",
       "checks": {
@@ -488,7 +634,7 @@
       }
     },
     {
-      "commit": "75f7224",
+      "commit": "5b3036f",
       "date": "2026-12-23",
       "note": "pass the user reported from the board in chat (log and screenshots, 13:16 ET run)",
       "checks": {

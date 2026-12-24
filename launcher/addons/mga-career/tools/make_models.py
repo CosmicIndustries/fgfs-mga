@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Write the mga-career models (AC3D) from simple boxes: Bigfoot, a T-hangar and a house.
+"""Write the mga-career models (AC3D) from simple boxes: the box Bigfoot (bigfoot-box.ac, the
+fallback; the realistic one, bigfoot.ac, comes from make_bigfoot_blender.py), a T-hangar and a house.
 
 All three are original, made here from boxes and prisms. GPL-2.0-or-later (fgfs-mga).
     python3 tools/make_models.py [OUT_DIR]     (default: ../Models next to this file)
@@ -10,9 +11,11 @@ import os
 import sys
 
 MATS = {
-    "fur":    (0.23, 0.15, 0.09),
-    "fur2":   (0.17, 0.11, 0.07),
-    "face":   (0.36, 0.27, 0.20),
+    # reddish brown, light enough that his shaded side still reads brown under ALS (0.23/0.15/0.09
+    # came out black on the board with the sun behind him)
+    "fur":    (0.50, 0.33, 0.20),
+    "fur2":   (0.40, 0.26, 0.16),
+    "face":   (0.62, 0.48, 0.38),
     "eye":    (0.05, 0.04, 0.03),
     "metal":  (0.72, 0.74, 0.76),
     "door":   (0.55, 0.57, 0.60),
@@ -99,12 +102,23 @@ def hangar():
 
 
 def house():
-    """A one-storey house, 12 m by 9 m, gable roof."""
+    """A one-storey house, 12 m by 9 m, gable roof, with a room inside: an open front door (-X side),
+    a floor and a ceiling. Your career photos hang inside on the back wall; that gallery is a
+    separate model the add-on writes from your own photos (Nasal/career.nas, writeGallery)."""
     m = Model()
-    m.box("walls", "wall", 0.0, 9.0, 0.0, 3.0, -6.0, 6.0)
+    t = 0.2                                     # wall thickness
+    m.box("floor", "slab", 0.0, 9.0, 0.0, 0.05, -6.0, 6.0)
+    m.box("wall-back", "wall", 9.0 - t, 9.0, 0.0, 3.0, -6.0, 6.0)
+    m.box("wall-left", "wall", 0.0, 9.0, 0.0, 3.0, 6.0 - t, 6.0)
+    m.box("wall-right", "wall", 0.0, 9.0, 0.0, 3.0, -6.0, -6.0 + t)
+    # front wall with a doorway 1.0 m wide and 2.2 m high in the middle
+    m.box("wall-front-l", "wall", 0.0, t, 0.0, 3.0, 0.5, 6.0)
+    m.box("wall-front-r", "wall", 0.0, t, 0.0, 3.0, -6.0, -0.5)
+    m.box("wall-front-top", "wall", 0.0, t, 2.2, 3.0, -0.5, 0.5)
+    m.box("ceiling", "trim", 0.0, 9.0, 2.95, 3.0, -6.0, 6.0)
     m.gable("roof", "roof", -0.5, 9.5, 3.0, 5.2, -6.5, 6.5)
     m.box("porch", "slab", -2.0, 0.0, 0.0, 0.2, -2.0, 2.0)
-    m.box("door", "roof", -0.04, 0.0, 0.2, 2.2, -0.5, 0.5)
+    m.box("door", "roof", t, t + 0.95, 0.05, 2.15, 0.5, 0.55)   # swung open, inside
     for i, z in enumerate((-4.2, -2.4, 2.4, 4.2)):
         m.box(f"window-{i}", "window", -0.04, 0.0, 1.0, 2.1, z - 0.6, z + 0.6)
         m.box(f"sill-{i}", "trim", -0.10, 0.0, 0.92, 1.0, z - 0.7, z + 0.7)
@@ -114,7 +128,7 @@ def house():
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Models")
     os.makedirs(out, exist_ok=True)
-    for name, fn in (("bigfoot", bigfoot), ("hangar", hangar), ("house", house)):
+    for name, fn in (("bigfoot-box", bigfoot), ("hangar", hangar), ("house", house)):
         p = os.path.join(out, name + ".ac")
         fn().write(p)
         print(p)

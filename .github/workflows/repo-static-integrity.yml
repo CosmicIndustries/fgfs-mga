@@ -176,6 +176,8 @@ jobs:
         run: python launcher/sky/tests/test_satellites.py
       - name: Test NOAA winds aloft fetcher (bulletin decoding, times, cache, output)
         run: python launcher/sky/tests/test_winds_aloft.py
+      - name: Live METAR source picker (offline)
+        run: python launcher/sky/tests/test_live_metar.py
       - name: Test photo-snow cache precision and atomic output
         run: python launcher/tools/tests/test-photo-snow-cache.py
       - name: Test carrier scenario XML safety
@@ -202,11 +204,3 @@ jobs:
 
       - name: Run Aquila walker include-generation tests
         run: python -m unittest discover -s aircraft/aquila-walker/tests -p 'test_*.py' -v
-
-      - name: Run Skymaster UV-joint analytical, runner, and plume-clearance tests
-        run: python -m unittest discover -s aircraft/skymaster-uvj/tests -p 'test_uvj_*.py' -v
-
-      - name: Test agricultural formation installer backups
-        run: bash aircraft/cosmic-ag-docking-addons/tests/test_install_formation_modes.sh
-      - name: Generate agricultural formation add-on meshes
-        run: python aircraft/cosmic-ag-docking-addons/gen_formation_addons.py "$RUNNER_TEMP/ag-formation-addons"

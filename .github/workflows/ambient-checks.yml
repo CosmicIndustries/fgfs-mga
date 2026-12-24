@@ -1,0 +1,44 @@
+name: Ambient sound add-on checks
+
+on:
+  push:
+    branches:
+      - "main"
+      - "ambient-**"
+    paths:
+      - "launcher/addons/mga-ambient/**"
+      - ".github/workflows/ambient-checks.yml"
+  pull_request:
+    paths:
+      - "launcher/addons/mga-ambient/**"
+      - ".github/workflows/ambient-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ambient-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install numpy
+        run: python -m pip install numpy
+      - name: Cutting, levelling and licence tests (no network)
+        run: python -I -W error::ResourceWarning launcher/addons/mga-ambient/tests/test_build_sounds.py
+      - name: XML and JSON parse
+        run: |
+          python - <<'PY'
+          import json, xml.etree.ElementTree as ET
+          base = "launcher/addons/mga-ambient/"
+          for f in ("addon-metadata.xml", "addon-menubar-items.xml", "gui/dialogs/mga-ambient.xml",
+                    "tests/ambient-probe/addon-metadata.xml"):
+              ET.parse(base + f)
+          src = json.load(open(base + "sources.json"))
+          assert src["layers"] and all(s["kind"] in ("bed", "song") and s["ids"] for s in src["layers"].values())
+          print("ok")
+          PY

@@ -137,8 +137,26 @@ rows = [("PA28", "PA28-161-160", "ga-single", "Austin", "KEZM", "KEZM", 1, None,
         ("PA28", "PA28-161-160", "ga-single", "Dana", "KEZM", "", None, 1, 0.2, 0.0, 0.0, 0.2)]
 for a, v, t, cs, f, to, ld, cr, d, n, i, dur in rows:
     c.execute('INSERT INTO logbooks (aircraft, variant, aircraft_type, callsign, "from", "to", landing, crash, day, night, instrument, duration) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (a, v, t, cs, f, to, ld, cr, d, n, i, dur))
+c.execute("UPDATE logbooks SET date = '2026-12-24', time = '09:00' WHERE id = 1")
 c.commit()
 PY
+PHOTOS="$T/photos.jsonl"
+cat > "$PHOTOS" <<'JS'
+{"schema":"mga-career-photo/1","real_local":"2026-12-24 09:48:20","subject":"Bigfoot","grade":"clear","range_ft":240,"airport":"KEZM","aircraft":"PA28-161-160","pilot":"Austin","file":"photos/2026-12-24_094820-bigfoot-clear.png"}
+{"schema":"mga-career-photo/1","real_local":"2026-12-24 14:10:00","subject":"Bigfoot (the creepy one)","grade":"blurry","range_ft":900,"airport":"","lat":32.2,"lon":-83.1,"aircraft":"PA28-161-160","pilot":"Austin","file":null}
+{"schema":"mga-career-photo/1","real_local":"2026-12-24 09:50:00","subject":"Bigfoot","grade":"clear","range_ft":300,"airport":"KEZM","aircraft":"PA28-161-160","pilot":"Dana","file":null}
+JS
+out="$(fgfs-mga logbook --db "$LBDB" --pilot Austin --photos "$PHOTOS" 2>&1)"
+has "$out" "Photos: 2" "logbook lists the pilot's career photos"
+has "$out" "Flight 2026-12-24 09:00 PA28-161-160 KEZM to KEZM:" "photo filed under the flight it was taken on"
+has "$out" "Bigfoot, clear photo from 240 ft, at KEZM" "photo line says what, how good, how far, where"
+has "$out" "photos/2026-12-24_094820-bigfoot-clear.png" "photo line gives the picture"
+has "$out" "Not on a logged flight" "ground photo listed apart"
+has "$out" "32.2000, -83.1000" "photo off an airport gives its position"
+out="$(fgfs-mga logbook --db "$T/none.sqlite" --photos "$PHOTOS" --all 2>&1)"
+has "$out" "No Logbook flights yet" "photos listed with no Logbook yet"; has "$out" "Photos: 3" "all pilots' photos"
+out="$(fgfs-mga warrior --career-test -n 2>&1)"
+has "$out" "/sim/mga-career/profile=test" "--career-test keeps a separate test career"
 out="$(fgfs-mga logbook --db "$LBDB" --pilot Austin 2>&1)"
 has "$out" "Logbook, pilot Austin: 3 flights, 2.7 h (day 2.2, night 0.5, instrument 0.3), 3 landings" "logbook totals for one pilot"
 has "$out" "Home base KEZM: 2 flights from it, 2.3 h, 2 landings at it" "logbook home-base totals"

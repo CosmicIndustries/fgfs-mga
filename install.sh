@@ -202,7 +202,7 @@ for f in "$HERE"/launcher/tools/*; do
   case "$f" in *.c) continue ;; esac
   place_or_die "$f" "$TOOLS/${f##*/}" 755
 done
-for f in fgfs-mga-arcgis fgfs-mga-terrasync fgfs-mga-buildings; do place_or_die "$HERE/launcher/src/$f" "$TOOLS/$f" 755; done
+for f in fgfs-mga-arcgis fgfs-mga-terrasync fgfs-mga-buildings fgfs-mga-fences; do place_or_die "$HERE/launcher/src/$f" "$TOOLS/$f" 755; done
 
 # Lidar reader for measured building heights (laspy + lazrs from PyPI, in its own folder
 # ~/.local/share/fgfs-mga/lidar-venv; remove with: fgfs-mga-buildings remove-lidar). Asked for on Dec 23.
@@ -278,6 +278,12 @@ while IFS= read -r f; do
   sub="${f#"$HERE"/launcher/addons/mga-wildlife/}"
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wildlife/$sub"
 done < <(find "$HERE/launcher/addons/mga-wildlife" -type f ! -path '*/tools/*' ! -path '*/tests/*' ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
+
+say "== ambient sound add-on (Ambient sound menu; the Board window's Update downloads the recordings)"
+while IFS= read -r f; do
+  sub="${f#"$HERE"/launcher/addons/mga-ambient/}"
+  place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-ambient/$sub"
+done < <(find "$HERE/launcher/addons/mga-ambient" -type f ! -path '*/tools/*' ! -path '*/tests/*' ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
 
 say "== ROCK 5B performance profiles (yours are kept if you have them)"
 for f in "$HERE"/launcher/config/flightgear-rock5b/*; do

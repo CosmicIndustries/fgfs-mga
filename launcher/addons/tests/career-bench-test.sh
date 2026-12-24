@@ -46,7 +46,21 @@ unit() {
   else bad "ledger tool tests: $(tail -3 "$work/py.err")"; fi
   # the models in the add-on are the ones the generator makes
   python3 "$CAR/tools/make_models.py" "$work/models" >/dev/null
-  if diff -q "$work/models" "$CAR/Models" >/dev/null; then ok "models match make_models.py"; else bad "models differ from make_models.py"; fi
+  local mm=0 m
+  for m in "$work"/models/*.ac; do cmp -s "$m" "$CAR/Models/$(basename "$m")" || mm=1; done
+  (( mm )) && bad "models differ from make_models.py" || ok "models match make_models.py"
+  # the realistic Bigfoot: textured AC3D, texture next to it, polygon budget, 2.74 m tall
+  if python3 - "$CAR/Models/bigfoot.ac" <<'PY'
+import os, re, sys
+p = sys.argv[1]; t = open(p).read()
+tex = re.search(r'texture "([^"]+)"', t).group(1)
+assert os.path.isfile(os.path.join(os.path.dirname(p), tex)), "texture missing"
+nsurf = sum(int(n) for n in re.findall(r"numsurf (\d+)", t))
+assert 1000 < nsurf <= 20000, nsurf
+ys = [float(l.split()[1]) for l in t.split("numvert")[1].split("numsurf")[0].strip().split("\n")[1:]]
+assert abs(max(ys) - 2.74) < 0.03 and abs(min(ys)) < 0.01, (min(ys), max(ys))
+PY
+  then ok "realistic Bigfoot model: textured, under 20K faces, 2.74 m"; else bad "realistic Bigfoot model checks"; fi
 }
 
 flight() {
@@ -84,10 +98,24 @@ need(k.get("mission") and k["mission"][0]["amount_cents"] >= 150000 and k["missi
 need(k.get("purchase") and k["purchase"][0]["amount_cents"] == -100000, "hangar bought for $1,000")
 need(k.get("lesson") and k["lesson"][0]["amount_cents"] > 0, "lesson pay for the pattern")
 need(k.get("rental") and k["rental"][-1]["amount_cents"] < 0 and k["rental"][-1]["hobbs_tenths"] >= 1, "rental by the Hobbs")
+need(k.get("tax-estimate") and k["tax-estimate"][0]["amount_cents"] < 0 and k["tax-estimate"][0]["tax_year"] == 2026, "estimated tax paid")
+need(k.get("tax-federal") and k["tax-federal"][0]["tax_year"] == 2026, "2026 federal return")
+need(k.get("tax-state") and k["tax-state"][0]["amount_cents"] < 0, "Georgia return")
+need(k.get("job") and k["job"][0]["amount_cents"] > 0 and k["job"][0]["acres_billed"] == k["job"][0]["field_acres"]
+     and k["job"][0]["farm_avgas_gal"] > 0, "ag job billed with the fuel burned")
+need([j for j in k.get("job", []) if j.get("job") == "medfly-la" and j["flies_released"] > 0 and "farm_avgas_gal" not in j],
+     "bug drop job billed with the flies released (no farm fuel credit)")
 m = [json.loads(l) for l in open(sys.argv[2]) if l.strip()][-1]
 g = [p["grade"] for p in m["photos"]]
 print("  photos:", g, "paid", m["paid_cents"])
 need(g[-3:] == ["not-in-frame", "blurry", "clear"] and m["outcome"] == "clear photo", "photo grades")
+PY
+  python3 -I - "$EX/mga-career/photos.jsonl" <<'PY' && ok "each photo kept for the logbook" || bad "photos.jsonl"
+import json, sys
+ph = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+print("  photos kept:", [(p["grade"], p["airport"], p["file"]) for p in ph])
+assert [p["grade"] for p in ph][-3:] == ["not-in-frame", "blurry", "clear"]
+assert all(p["schema"] == "mga-career-photo/1" and p["real_local"] and p["subject"] == "Bigfoot" for p in ph)
 PY
 }
 

@@ -29,6 +29,7 @@ for plane in Zlin-50lx c182s; do
     dst="$AC/$f"
     [[ -L "$dst" ]] && { echo "refusing symlink: $dst" >&2; exit 1; }
     mkdir -p "$(dirname "$dst")"
+    if [[ -f "$dst" ]] && cmp -s "$HERE/built/$f" "$dst"; then n=$((n+1)); continue; fi   # already this one
     if [[ -f "$dst" ]]; then mkdir -p "$BK/$(dirname "$f")"; cp -p "$dst" "$BK/$f"; fi
     cp "$HERE/built/$f" "$dst.tmp.$$" && mv -f "$dst.tmp.$$" "$dst"
     n=$((n+1))

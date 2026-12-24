@@ -20,7 +20,7 @@
   </checkbox>
   <checkbox>
     <halign>left</halign>
-    <label>Tell me about bird strikes</label>
+    <label>Tell me about wildlife strikes</label>
     <property>/sim/mga-wildlife/announce-strikes</property>
     <binding><command>dialog-apply</command></binding>
   </checkbox>
@@ -38,6 +38,12 @@
       <binding><command>dialog-apply</command></binding></slider>
     <text><row>1</row><col>2</col><label>0.00</label><format>%.2f</format><live>true</live>
       <property>/sim/mga-wildlife/bug-density</property></text>
+    <text><row>2</row><col>0</col><halign>left</halign><label>Deer, coyotes, frogs</label></text>
+    <slider><row>2</row><col>1</col><min>0</min><max>1</max><step>0.05</step><pref-width>200</pref-width>
+      <property>/sim/mga-wildlife/ground-density</property><live>true</live>
+      <binding><command>dialog-apply</command></binding></slider>
+    <text><row>2</row><col>2</col><label>0.00</label><format>%.2f</format><live>true</live>
+      <property>/sim/mga-wildlife/ground-density</property></text>
   </group>
   <text><halign>left</halign><label>Density is the most there can be. Time of day, season,</label></text>
   <text><halign>left</halign><label>temperature, wind, rain and the scenery decide how many come.</label></text>
@@ -52,8 +58,14 @@
     <text><row>2</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/dragonfly</property></text>
     <text><row>3</row><col>0</col><halign>left</halign><label>Splats on the windshield</label></text>
     <text><row>3</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/splats/count</property></text>
-    <text><row>4</row><col>0</col><halign>left</halign><label>Bird strikes this flight</label></text>
+    <text><row>4</row><col>0</col><halign>left</halign><label>Wildlife strikes this flight</label></text>
     <text><row>4</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/strike/count</property></text>
+    <text><row>5</row><col>0</col><halign>left</halign><label>Deer out near you</label></text>
+    <text><row>5</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/deer</property></text>
+    <text><row>6</row><col>0</col><halign>left</halign><label>Coyotes out near you</label></text>
+    <text><row>6</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/coyote</property></text>
+    <text><row>7</row><col>0</col><halign>left</halign><label>Frogs right around you</label></text>
+    <text><row>7</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/frog</property></text>
   </group>
   <hrule/>
   <group>
@@ -64,12 +76,37 @@
     <text><row>1</row><col>1</col><label>00.0</label><format>%.1f</format><live>true</live><property>/sim/mga-wildlife/env/wind-mps</property></text>
     <text><row>2</row><col>0</col><halign>left</halign><label>Weather</label></text>
     <text><row>2</row><col>1</col><label>set, not live (XXXX)</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/env/weather</property></text>
+    <text><row>4</row><col>0</col><halign>left</halign><label>Nearest small bird</label></text>
+    <text><row>4</row><col>1</col><label>000 m, 000 deg right, 00 m below you</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/nearest/text</property></text>
+    <text><row>5</row><col>0</col><halign>left</halign><label>Test flock, as drawn</label></text>
+    <text><row>5</row><col>1</col><label>0 birds, 00.0 m/s, climb 0.0 m/s, 000 m away (sim time runs 0.00 x real time)</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/test-flock/text</property></text>
+    <text><row>6</row><col>0</col><halign>left</halign><label>Nearest deer or coyote</label></text>
+    <text><row>6</row><col>1</col><label>white-tailed deer, 0000 m, 000 deg right, watching you</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/nearest-ground/text</property></text>
+    <text><row>7</row><col>0</col><halign>left</halign><label>Fences</label></text>
+    <text><row>7</row><col>1</col><label>000 fence lines from OpenStreetMap (live, 0000-00-00)</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/fences/text</property></text>
     <text><row>3</row><col>0</col><halign>left</halign><label>Midge activity (0 to 1)</label></text>
     <text><row>3</row><col>1</col><label>0.00</label><format>%.2f</format><live>true</live><property>/sim/mga-wildlife/activity/midge-swarm</property></text>
   </group>
   <hrule/>
   <group>
     <layout>hbox</layout>
+    <button><legend>Test flock 50 m ahead</legend>
+      <binding><command>nasal</command><script><![CDATA[
+        # A check that the birds draw: one flock of 8 straight ahead, 5 m above the ground.
+        # Not part of the real population; it flies off like any flock.
+        var c = geo.aircraft_position();
+        var f = geo.Coord.new(c).apply_course_distance(getprop("/orientation/heading-deg") or 0, 50);
+        var gid = mgaWildlife.place_flock(f.lat(), f.lon(), 5, 8, math.mod((getprop("/orientation/heading-deg") or 0) + 90, 360));
+        mgaWildlife.test_watch(gid);
+      ]]></script></binding></button>
+    <button><legend>Test deer 150 m ahead</legend>
+      <binding><command>nasal</command><script><![CDATA[
+        # A check that deer draw and walk: three grazing in front of the plane. Not part of the
+        # real population; they notice you, watch, and run like any deer if you come at them.
+        var hd = getprop("/orientation/heading-deg") or 0;
+        var f = geo.Coord.new(geo.aircraft_position()).apply_course_distance(hd, 150);
+        mgaWildlife.ground.place_test("deer", f.lat(), f.lon(), 3, math.mod(hd + 90, 360));
+      ]]></script></binding></button>
     <button><legend>Clean windshield</legend>
       <binding><command>nasal</command><script>mgaWildlife.splats.clean();</script></binding></button>
     <button><legend>Close</legend><default>true</default>

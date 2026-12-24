@@ -15,7 +15,7 @@ var GROUPS = [
     # [menu label, add-on ids or id fragments, lower case]
     ["Training",      ["mga-lessons", "mga-checklist", "mga-fdlas", "mga-logbook", "logbook", "landing_rate", "landing-rate", "mga-career"]],
     ["Avionics",      ["mga-gtn", "mga-wxradar", "mga-efb", "mga-lightbar"]],
-    ["World",         ["mga-seasons", "mga-wildlife", "mga-carrier-live"]],
+    ["World",         ["mga-seasons", "mga-wildlife", "mga-ambient", "mga-carrier-live"]],
     ["ATC and radio", ["atc", "gca", "par", "runway", "radio", "chatter"]],
 ];
 var OTHER = "Add-ons";
