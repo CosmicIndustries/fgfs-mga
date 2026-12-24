@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the two private aircraft folders were taken off `main` | `87f48b83` | `main` with `aircraft/skymaster-uvj` and `aircraft/cosmic-ag-docking-addons`; `git revert <commit>` brings them back, and makes them public again |
 | Before distant dogs and voices on the wind (mga-ambient 0.3.0) | `f0d551d` | `main` without the event layers; undo with `git revert <commit>` |
 | Before ambient loops that never repeat and the spectrogram pass (mga-ambient 0.2.0) | `408e408` | `main` with two or three clips per layer in a random order; undo with `git revert <commit>`, then Board Update cuts the old way |
 | Before the red nose (mga-seasons 1.1.0) | `0bf898c` | `main` with no red nose; undo with `git revert <commit>`, or Seasons > Red nose on / off |

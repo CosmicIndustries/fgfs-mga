@@ -1,5 +1,9 @@
 # Decisions
 
+## 2026-12-24: the user's IP stays out of this public repo
+- The user's rule: "dont make any ip public". Work the user treats as their own invention is built in private repositories, never here. Two aircraft folders were moved out on this date.
+- History was not rewritten: the user picked the move, which keeps every commit hash (and the rollback points in these docs) valid. Removing the folders from `main` does not undo the earlier public dates.
+
 ## 2026-12-24: dogs and voices are single sounds placed in the world and carried on the sim's wind
 - They are real at airfields, so they are kept, but as occasional single sounds at a random distance and bearing, not left inside a loop where they would repeat. The level is the source's published level spread over the distance, with air absorption, the cabin, and the sim's own ground wind: downwind a little louder, upwind much quieter in the shadow zone (after Embleton 1996), so the same dog can be clear or gone depending on the wind.
 - How often they happen has no good published figure for a light-aircraft ramp, so the rates are our estimate, marked so in `model.nas`, for the user to tune by ear.

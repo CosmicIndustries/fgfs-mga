@@ -2,6 +2,14 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (two private aircraft projects taken off the public repo)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `87f48b83` (`main`).
+- **Why:** the user's rule: "dont make any ip public". The user picked moving these folders to a private repository and taking them off `main`.
+- **Change:** removed `aircraft/skymaster-uvj/` (32 files) and `aircraft/cosmic-ag-docking-addons/` (15 files); a copy of both, identical to `main` at `408e408`, is kept in a private repository. `.github/workflows/repo-static-integrity.yml`: removed the three steps that tested those two folders. Nothing else on `main` imports or installs them (checked with `git grep`). Older commits, branches and pull request records still hold the files; this commit does not rewrite history.
+- **Tests:** `repo-static-integrity.yml` steps run locally: 30 pass, 2 fail, and both fail on `main` without this change too (the F-22 FDM tests, a known red; `test-photo-snow-cache.py`'s FIFO test hangs in the cloud session). The copied folders' own tests pass in the private copy (15 UV-joint tests, formation installer test, formation mesh generator inside an fgfs-mga checkout).
+- **Rollback:** `git revert <this commit>` puts both folders and the CI steps back (that would make them public again).
+- **Not done:** the same folders are still in `CosmicIndustries/flightgear` under `mga/`; open branches and PRs (#15, #16, #32, #36) still carry them, and merging those PRs does not bring them back.
+
 ## 2026-12-24 (distant dogs and airfield voices on the wind, mga-ambient 0.3.0, check ambient-sound rev 2)
 Rollback point before this: `f0d551d` (`main`).
 - **Why:** the user: "dogs do exist and people talking happens on air fields but you know make it on the wind".
