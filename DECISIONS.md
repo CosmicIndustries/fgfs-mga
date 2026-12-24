@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: AC3D axes checked against SimGear's own loader, not assumed
+The campus model was written with height on the AC file's third axis because the code assumed the file holds FlightGear's model frame. Checked instead against SimGear's `ACProcessPolicy` (y-up to z-up) and osm2city's writer (-north, height, -east), and the test fixture now follows osm2city, so a test that agreed with the code's own mistake can't pass again.
+
 ## 2026-12-24: Eastman's wildlife picked by FAA hazard rank; estimates said plainly
 For "Eastman's own wildlife" the species were chosen by FAA AC 150/5200-32C's hazard ranking among those that live around KEZM: black vulture (4th) and turkey vulture (8th) in the air, wild turkey (15th) on the ground, with deer (1st) and coyote (21st) already in. Feral hogs were added because Georgia DNR reports them in every county and they cross runways at night. Vulture numbers come from a measured transect study (Stolen 2000); turkeys from NWTF's state total spread over land. Hogs use UGA Extension's Georgia total (200,000 to 600,000), the middle of it spread over the state's land; only the split by habitat is an estimate. Every value that has no measured source is marked ESTIMATE in the code and README and is told to the user as such (the user's rule: "moral and ethical tests over guesses"). The models are made in code (no free animated vulture, turkey or hog was reachable; Sketchfab needs a signed-in download). Rejected: Canada geese and red-tailed hawks this round (they need flight models of their own; next after rabbits).
 

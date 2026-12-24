@@ -111,7 +111,7 @@ def main():
         me, mn = loc.en(*loc.lonlat(mesh_e, mesh_n))
         ac = ("AC3Db\nMATERIAL \"m\" rgb 1 1 1 amb 1 1 1 emis 0 0 0 spec 0 0 0 shi 0 trans 0\nOBJECT world\nkids 1\n"
               "OBJECT poly\nname \"b\"\nnumvert 4\n" +
-              "".join("%.2f %.2f 8\n" % (-(mn + dn), me + de) for de, dn in ((-20, -15), (20, -15), (20, 15), (-20, 15))) +
+              "".join("%.2f 8 %.2f\n" % (-(mn + dn), -(me + de)) for de, dn in ((-20, -15), (20, -15), (20, 15), (-20, 15))) +
               "numsurf 1\nSURF 0x10\nmat 0\nrefs 4\n0 0 0\n1 0 0\n2 0 0\n3 0 0\nkids 0\n")
         open(os.path.join(ts, "osm-mesh.ac"), "w").write(ac)
         open(os.path.join(ts, "%d.stg" % b.index), "w").write(
