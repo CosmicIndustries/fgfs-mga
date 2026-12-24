@@ -7,6 +7,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the Quaternius deer and coyote (mga-wildlife 1.3.1) | `e88258b` | `main`; undo with `git revert <commit>` (brings back 1.3.0's home-made deer and coyote) |
 | Before deer, coyotes, frogs and real fences (mga-wildlife 1.3.0, fgfs-mga 1.11.1) | `e02bfe8` | `main`; undo with `git revert 9231820`, or fly with `--no-fences` and the ground-animal slider at 0 |
 | Before the two private aircraft folders were taken off `main` | `87f48b83` | `main` with `aircraft/skymaster-uvj` and `aircraft/cosmic-ag-docking-addons`; `git revert <commit>` brings them back, and makes them public again |
+| Before fgfs-mga memcheck (fgfs-mga 1.11.2) | `6d98469` | `main` without the memory tool; undo with `git revert <commit>` |
 | Before ambient hiss gate and Listen to (mga-ambient 0.3.2) | `e02bfe8` | `main` at mga-ambient 0.3.1; undo with `git revert <commit>`, then Board Update cuts the 0.3.1 way |
 | Before ambient wind low cut, quieter cabin rain and the guarded refresh (mga-ambient 0.3.1) | `1a49bd3` | `main` at mga-ambient 0.3.0; undo with `git revert <commit>`, then Board Update cuts the 0.3.0 way |
 | Before distant dogs and voices on the wind (mga-ambient 0.3.0) | `f0d551d` | `main` without the event layers; undo with `git revert <commit>` |

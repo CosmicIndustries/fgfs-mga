@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (fgfs-mga memcheck: memory by part; fgfs-mga 1.11.2)
+- **Why:** the user said the sim is "eating ram" overall and chose "Measure it"; they want heavy parts tied to performance, not removed ("not get rid of just tie to performance").
+- **Change:** `launcher/tools/fgfs-mga-memcheck` (new), run as `fgfs-mga memcheck`: flies the same plane through fgfs-mga a few times (default 150 s each), each run with one part left out (photo scenery, OSM 3D, all add-ons, fleet detail textures, sky overlay and satellites, the ambient sound), samples the sim's resident memory and the board's memory in use every 2 s, closes the sim (SIGTERM, then SIGKILL after 20 s), and writes a table of what each part costs to `~/.fgfs/Export/memcheck-<date>.txt` (launcher output in a `.log` beside it). Refuses to start while the sim runs. Reads ADDONS from the user's config (or `FGFS_MGA_CONF`), else the launcher's default. `launcher/src/fgfs-mga` and `launcher/install-fgfs-mga.sh`: `memcheck` subcommand and help line; version 1.11.2. Settings are not changed.
+- **Tests:** run in the cloud against a stand-in launcher whose stand-in sim takes 300/200/100/250 MB by flag: the table read full 308 MB, no-osm 208 (+100), no-photoscenery 108 (+200), no-addons 259 (+49), and no stand-in sim was left running; `--list` lists the 7 runs; `fgfs-mga memcheck --list` reaches the tool through the launcher. `launcher/tests/test.sh` all pass; `test-board.sh` 58 pass.
+- **Not checked:** on the board (Desktop Commander offline since Dec 22); the user runs it with the sim closed.
+- **Rollback:** revert this commit; nothing to undo on the board beyond removing `~/.local/share/fgfs-mga/tools/fgfs-mga-memcheck` if wanted.
+
 ## 2026-12-24 (Quaternius deer and coyote with their real animations; mga-wildlife 1.3.1)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `e88258b` (`main`).
 - **Why:** the user downloaded Quaternius' "Ultimate Animated Animal Pack" (CC0 1.0) and sent it, to replace the deer and coyote built in 1.3.0.

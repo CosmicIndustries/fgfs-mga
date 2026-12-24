@@ -36,6 +36,8 @@
 #   fgfs-mga board [update|checks|fly N|report]  the Board window: update this board from GitHub (pull and
 #                                   install everything, backups first), then fly the 2-minute checks as a
 #                                   list you tick off (also in the menu entry's right-click actions)
+#   fgfs-mga memcheck [--only RUNS] fly a few short flights, each with one part left out (photo scenery,
+#                                   OSM, add-ons, ...), and say how much memory each part takes
 #   fgfs-mga scenery-audit          (was fgfs-mga-scenery-fleet-audit)
 #   fgfs-mga aeonwave-test          (was aeonwave-output-test)
 #   fgfs-mga sound-test [-n]        play a test chime (left, right, then both) on the output a flight uses
@@ -113,7 +115,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.11.1"
+VERSION="1.11.2"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -407,6 +409,7 @@ tool_file() {
     scenery-audit) echo fgfs-mga-scenery-fleet-audit ;;
     aeonwave-test) echo aeonwave-output-test ;;
     board)         echo fgfs-mga-board ;;
+    memcheck)      echo fgfs-mga-memcheck ;;
     *) return 1 ;;
   esac
 }
@@ -1058,7 +1061,7 @@ case "${1:-}" in
   trainer|panel-trainer) shift; do_trainer "$@"; exit 0 ;;
   carrier) shift; do_carrier "$@" ;;
   logbook) shift; do_logbook "$@"; exit $? ;;
-  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test|board)
+  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test|board|memcheck)
            DRY=0; t="$1"; shift
            [[ "${1:-}" == -n || "${1:-}" == --dry-run ]] && { DRY=1; shift; }
            # the launcher window's Location page lists USS Nimitz: move it to the latest reported area first
