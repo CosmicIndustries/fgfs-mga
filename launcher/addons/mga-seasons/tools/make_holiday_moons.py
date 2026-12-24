@@ -192,17 +192,16 @@ def heart(path):
 
 def shamrock(path):
     m = Mesh()
-    green = m.mat("clover", (0.15, 0.75, 0.25), 0.85)
-    stem = m.mat("stem", (0.1, 0.5, 0.15), 0.8)
+    cream = m.mat("cream", (0.95, 0.92, 0.75), 0.85)
+    green = m.mat("clover", (0.1, 0.6, 0.2), 0.9)
+    stem = m.mat("stem", (0.08, 0.45, 0.12), 0.85)
+    slab(m, cream, circle(R * 0.95, 48), R * 0.0, R * 0.04)      # the disc it sits on covers the moon
     for k, rot in enumerate((0.0, 2.094, -2.094)):
         # each leaf is a heart with its point at the centre
-        ly, lz = 0.55 * R * math.cos(rot), 0.55 * R * math.sin(rot)
-        pts = heart_outline(R * 0.74, cy=ly, cz=lz, rot=rot + math.pi)
-        slab(m, green, pts, -R * 0.1 - 0.01 * k, R * 0.1)
-    # the middle where the three leaves meet, so the moon doesn't show between them
-    slab(m, green, [(0.6 * R * math.cos(a), 0.6 * R * math.sin(a)) for a in [2 * math.pi * j / 24 for j in range(24)]],
-         -R * 0.095, R * 0.095)
-    slab(m, stem, [(-R * 0.2, -R * 0.05), (-R * 1.05, R * 0.25), (-R * 1.05, R * 0.38), (-R * 0.2, R * 0.08)], -R * 0.06, R * 0.06)
+        ly, lz = 0.36 * R * math.cos(rot), 0.36 * R * math.sin(rot)
+        pts = heart_outline(R * 0.46, cy=ly, cz=lz, rot=rot)
+        slab(m, green, pts, -R * 0.05 - 0.01 * k, -R * 0.01)
+    slab(m, stem, [(-R * 0.05, -R * 0.04), (-R * 0.8, R * 0.2), (-R * 0.8, R * 0.3), (-R * 0.05, R * 0.06)], -R * 0.045, -R * 0.01)
     m.write(path)
 
 def disco(path):
@@ -215,7 +214,206 @@ def disco(path):
     cylinder(m, shades[0], R * 0.9, R * 1.15, R * 0.06, R * 0.06, n=8)
     m.write(path)
 
+
+# ---- more days (Non-denominational nature days and Denominational holy days) ----
+def circle(r, n=32, cy=0.0, cz=0.0):
+    return [(cy + r * math.cos(2 * math.pi * k / n), cz + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+def petal(cy, cz, ang, length, width, n=14):
+    """An almond petal from (cy, cz) outward at angle ang (radians in the y-z plane)."""
+    pts = []
+    for k in range(n + 1):
+        t = math.pi * k / n
+        a, b = length * (1 - math.cos(t)) / 2, width * math.sin(t) / 2
+        pts.append((a, b))
+    pts += [(a, -b) for a, b in reversed(pts[1:-1])]
+    ca, sa = math.cos(ang), math.sin(ang)
+    return [(cy + a * ca - b * sa, cz + a * sa + b * ca) for a, b in pts]
+
+def red_egg(path):
+    m = Mesh()
+    red = m.mat("red-egg", (0.8, 0.05, 0.08), 0.9, spec=0.7, shi=80)
+    ball(m, lambda la, lo: (R * 0.7, R * (0.95 if la > 0 else 0.8), R * 0.7), lambda la, lo: red)
+    m.write(path)
+
+def snowflake(path):
+    m = Mesh()
+    ice = m.mat("ice", (0.55, 0.75, 0.95), 0.8)
+    white = m.mat("snow", (1.0, 1.0, 1.0), 1.0)
+    slab(m, ice, circle(R * 0.9, 48), -R * 0.02, R * 0.04)          # the icy disc it sits on
+    for k in range(6):
+        a = math.pi / 2 + k * math.pi / 3
+        ca, sa = math.cos(a), math.sin(a)
+        def arm(pts):
+            return [(y * ca - z * sa, y * sa + z * ca) for y, z in pts]
+        w = R * 0.05
+        flat_poly(m, white, arm([(0, -w), (R * 0.82, -w), (R * 0.82, w), (0, w)]), -R * 0.03)
+        for f, l in ((0.45, 0.25), (0.65, 0.18)):              # the side branches
+            for sgn in (1, -1):
+                bx, by = R * f, 0.0
+                ex, ey = bx + l * R * math.cos(math.radians(55)), sgn * l * R * math.sin(math.radians(55))
+                nx, ny = -(ey - by), (ex - bx)
+                nn = math.hypot(nx, ny); nx, ny = nx / nn * w * 0.8, ny / nn * w * 0.8
+                flat_poly(m, white, arm([(bx - nx, by - ny), (ex - nx, ey - ny), (ex + nx, ey + ny), (bx + nx, by + ny)]), -R * 0.035)
+    m.write(path)
+
+def blossom(path):
+    m = Mesh()
+    pink = m.mat("blossom", (1.0, 0.72, 0.82), 0.95)
+    centre = m.mat("stamens", (1.0, 0.85, 0.3), 1.0)
+    slab(m, pink, circle(R * 0.66), -R * 0.02, R * 0.04)
+    for k in range(5):
+        a = math.pi / 2 + k * 2 * math.pi / 5
+        slab(m, pink, petal(0, 0, a, R * 1.0, R * 0.75), -R * 0.03 - 0.002 * k, R * 0.03)
+    flat_poly(m, centre, circle(R * 0.2), -R * 0.06)
+    m.write(path)
+
+def sunflower(path):
+    m = Mesh()
+    yellow = m.mat("petals", (1.0, 0.78, 0.1), 1.0)
+    brown = m.mat("seeds", (0.35, 0.2, 0.08), 0.8)
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        slab(m, yellow, petal(0.5 * R * math.cos(a), 0.5 * R * math.sin(a), a, R * 0.55, R * 0.25), -R * 0.02, R * 0.02)
+    slab(m, brown, circle(R * 0.68, 40), -R * 0.05, R * 0.03)
+    m.write(path)
+
+def maple_leaf(path):
+    m = Mesh()
+    orange = m.mat("maple", (0.95, 0.35, 0.05), 0.9)
+    # a maple leaf outline (y up, z across), five main points, then scaled
+    raw = [(1.0, 0.0), (0.62, 0.17), (0.7, 0.42), (0.45, 0.33), (0.38, 0.47), (0.22, 0.44), (0.3, 0.82),
+           (0.05, 0.62), (-0.05, 0.75), (-0.12, 0.42), (-0.35, 0.35), (-0.3, 0.16), (-0.42, 0.06), (-0.42, 0.03),
+           (-0.8, 0.03), (-0.8, -0.03), (-0.42, -0.03), (-0.42, -0.06), (-0.3, -0.16), (-0.35, -0.35), (-0.12, -0.42),
+           (-0.05, -0.75), (0.05, -0.62), (0.3, -0.82), (0.22, -0.44), (0.38, -0.47), (0.45, -0.33), (0.7, -0.42), (0.62, -0.17)]
+    pts = [((y + 0.1) * R * 1.35, z * R * 1.35) for y, z in raw]
+    slab(m, orange, circle(R * 0.6, 32, cy=R * 0.05), -R * 0.02, R * 0.02)
+    slab(m, orange, pts, -R * 0.03, R * 0.03)
+    m.write(path)
+
+def wreath(path):
+    """Yule: an evergreen wreath with red berries round a golden sun (the sun's return)."""
+    m = Mesh()
+    green = m.mat("evergreen", (0.1, 0.45, 0.2), 0.8)
+    berry = m.mat("berries", (0.9, 0.08, 0.1), 1.0)
+    sun = m.mat("sun", (1.0, 0.8, 0.3), 1.0)
+    slab(m, sun, circle(R * 0.62, 40), -R * 0.01, R * 0.03)
+    n = 18
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        slab(m, green, petal(0.62 * R * math.cos(a), 0.62 * R * math.sin(a), a + math.pi / 2 + 0.5, R * 0.45, R * 0.22), -R * 0.04, R * 0.0)
+        slab(m, green, petal(0.62 * R * math.cos(a), 0.62 * R * math.sin(a), a - math.pi / 2 + 0.5, R * 0.42, R * 0.2), -R * 0.045, R * 0.0)
+    for k in range(9):
+        a = 2 * math.pi * (k + 0.3) / 9
+        flat_poly(m, berry, circle(R * 0.07, 12, 0.7 * R * math.cos(a), 0.7 * R * math.sin(a)), -R * 0.06)
+    m.write(path)
+
+def diya(path):
+    """Diwali: a clay oil lamp with its flame, in its own glow."""
+    m = Mesh()
+    glow = m.mat("lamplight", (1.0, 0.6, 0.15), 0.75)
+    clay = m.mat("clay", (0.72, 0.33, 0.12), 0.85)
+    rim = m.mat("clay-rim", (0.9, 0.5, 0.2), 0.9)
+    flame = m.mat("flame", (1.0, 0.85, 0.35), 1.0)
+    core = m.mat("flame-core", (1.0, 1.0, 0.85), 1.0)
+    slab(m, glow, circle(R * 0.85, 48), R * 0.0, R * 0.04)
+    # the lamp seen from the side: a shallow bowl (y up, z across) drawn out to a spout on the right
+    bowl = [(-R * 0.05, -R * 0.75), (-R * 0.22, -R * 0.66), (-R * 0.34, -R * 0.42), (-R * 0.38, 0), (-R * 0.34, R * 0.4),
+            (-R * 0.2, R * 0.62), (-R * 0.02, R * 0.88), (R * 0.06, R * 0.92), (R * 0.02, R * 0.62), (-R * 0.05, R * 0.4)]
+    slab(m, clay, bowl, -R * 0.06, -R * 0.01)
+    flat_poly(m, rim, [(-R * 0.05, -R * 0.75), (R * 0.0, -R * 0.75), (R * 0.0, R * 0.42), (-R * 0.05, R * 0.4)], -R * 0.065)
+    # the flame rises from the wick at the spout
+    wick = R * 0.8
+    def tear(h, w, y0):
+        pts = []
+        for k in range(17):
+            t = math.pi * k / 16
+            pts.append((y0 + h * (1 - math.cos(t)) / 2, w * math.sin(t) * (1 - 0.6 * (1 - math.cos(t)) / 2)))
+        return [(y, wick + z) for y, z in pts] + [(y, wick - z) for y, z in reversed(pts[1:-1])]
+    flat_poly(m, flame, tear(R * 0.62, R * 0.14, R * 0.05), -R * 0.07)
+    flat_poly(m, core, tear(R * 0.3, R * 0.06, R * 0.07), -R * 0.075)
+    m.write(path)
+
+def fanous(path):
+    """Eid: a fanous, the pierced metal lantern hung for Ramadan and Eid, with coloured glass."""
+    m = Mesh()
+    brass = m.mat("brass", (0.85, 0.62, 0.22), 0.9, spec=0.8, shi=80)
+    glass = [m.mat("glass%d" % k, c, 1.0) for k, c in enumerate(((0.2, 0.6, 1.0), (0.2, 0.85, 0.45), (1.0, 0.75, 0.25), (0.9, 0.25, 0.35)))]
+    body = [(-R * 0.55, -R * 0.38), (R * 0.45, -R * 0.48), (R * 0.45, R * 0.48), (-R * 0.55, R * 0.38)]
+    slab(m, brass, [(-R * 0.62, -R * 0.42), (R * 0.5, -R * 0.52), (R * 0.5, R * 0.52), (-R * 0.62, R * 0.42)], -R * 0.02, R * 0.06)
+    for k, (z0, z1) in enumerate(((-0.44, -0.16), (-0.12, 0.12), (0.16, 0.44))):     # three glass panes
+        flat_poly(m, glass[k % 4], [(-R * 0.5, R * z0 * 0.85), (R * 0.4, R * z0), (R * 0.4, R * z1), (-R * 0.5, R * z1 * 0.85)], -R * 0.03)
+        flat_poly(m, glass[3], [(R * 0.05, R * (z0 + z1) / 2 - R * 0.05), (R * 0.15, R * (z0 + z1) / 2), (R * 0.05, R * (z0 + z1) / 2 + R * 0.05), (-R * 0.05, R * (z0 + z1) / 2)], -R * 0.035)
+    dome = [(R * 0.48, -R * 0.55), (R * 0.75, -R * 0.35), (R * 0.95, -R * 0.08), (R * 1.0, 0), (R * 0.95, R * 0.08), (R * 0.75, R * 0.35), (R * 0.48, R * 0.55)]
+    slab(m, brass, dome, -R * 0.03, R * 0.05)
+    slab(m, brass, [(-R * 0.62, -R * 0.42), (-R * 0.95, -R * 0.15), (-R * 0.95, R * 0.15), (-R * 0.62, R * 0.42)], -R * 0.03, R * 0.05)
+    ring = circle(R * 0.12, 16, cy=R * 1.1) + list(reversed(circle(R * 0.07, 16, cy=R * 1.1)))
+    flat_poly(m, brass, circle(R * 0.1, 16, cy=R * 1.1), -R * 0.03)
+    m.write(path)
+
+def red_lantern(path):
+    """Lunar New Year: a round red lantern with gold caps and a tassel."""
+    m = Mesh()
+    red = m.mat("lantern", (0.95, 0.1, 0.05), 1.0)
+    rib = m.mat("lantern-rib", (0.7, 0.05, 0.03), 0.9)
+    gold = m.mat("gold", (1.0, 0.75, 0.2), 1.0, spec=0.8, shi=80)
+    ball(m, lambda la, lo: (R * 0.95, R * 0.72, R * 0.95), lambda la, lo: rib if int(lo / (2 * math.pi) * 24) % 3 == 0 else red)
+    cylinder(m, gold, R * 0.62, R * 0.82, R * 0.42, R * 0.42, n=16)
+    cylinder(m, gold, -R * 0.82, -R * 0.62, R * 0.42, R * 0.42, n=16)
+    flat_poly(m, gold, [(-R * 0.82, -R * 0.06), (-R * 1.25, -R * 0.14), (-R * 1.25, R * 0.14), (-R * 0.82, R * 0.06)], -R * 0.1)
+    m.write(path)
+
+def lotus(path):
+    """Vesak: a lotus in bloom."""
+    m = Mesh()
+    pink = m.mat("lotus", (1.0, 0.6, 0.75), 0.95)
+    pale = m.mat("lotus-inner", (1.0, 0.85, 0.9), 1.0)
+    gold = m.mat("lotus-heart", (1.0, 0.8, 0.3), 1.0)
+    slab(m, pink, circle(R * 0.62, 32, cy=-R * 0.05), -R * 0.01, R * 0.03)
+    for k, a in enumerate((-80, -55, -30, 30, 55, 80, 0)):        # outer petals fan upward
+        ang = math.radians(a)              # 0 = straight up
+        slab(m, pink if a else pale, petal(-R * 0.45, 0, ang, R * 1.25, R * 0.48), -R * 0.02 - 0.003 * k, R * 0.02)
+    for a in (-35, 0, 35):
+        slab(m, pale, petal(-R * 0.35, 0, math.radians(a), R * 0.9, R * 0.38), -R * 0.05, -R * 0.02)
+    flat_poly(m, gold, circle(R * 0.12, 16, cy=-R * 0.3), -R * 0.07)
+    m.write(path)
+
+def hanukkiah(lit):
+    """Hanukkah: a hanukkiah on a deep blue disc, the shamash and `lit` candles burning. Candles are
+    added from the right as seen (AC3D +z shows on the viewer's right), as on the eight nights."""
+    def make(path):
+        m = Mesh()
+        blue = m.mat("night-blue", (0.08, 0.15, 0.45), 0.85)
+        gold = m.mat("menorah-gold", (1.0, 0.78, 0.3), 1.0, spec=0.8, shi=80)
+        wax = m.mat("candle", (0.92, 0.94, 1.0), 1.0)
+        flame = m.mat("candle-flame", (1.0, 0.85, 0.35), 1.0)
+        slab(m, blue, circle(R * 0.95, 48), -R * 0.0, R * 0.04)
+        bar_y = R * 0.15
+        flat_poly(m, gold, [(bar_y - R * 0.05, -R * 0.82), (bar_y + R * 0.03, -R * 0.82), (bar_y + R * 0.03, R * 0.82), (bar_y - R * 0.05, R * 0.82)], -R * 0.02)
+        flat_poly(m, gold, [(bar_y, -R * 0.04), (-R * 0.6, -R * 0.04), (-R * 0.6, R * 0.04), (bar_y, R * 0.04)], -R * 0.02)
+        flat_poly(m, gold, [(-R * 0.6, -R * 0.28), (-R * 0.68, -R * 0.32), (-R * 0.68, R * 0.32), (-R * 0.6, R * 0.28)], -R * 0.02)
+        zs = [-0.8, -0.6, -0.4, -0.2, 0.2, 0.4, 0.6, 0.8]           # the eight, left to right as seen
+        for k, z in enumerate(zs + [0.0]):
+            shamash = k == 8
+            base = bar_y + (R * 0.22 if shamash else 0)
+            if shamash:
+                flat_poly(m, gold, [(bar_y, -R * 0.04), (base, -R * 0.04), (base, R * 0.04), (bar_y, R * 0.04)], -R * 0.025)
+            zz = z * R
+            flat_poly(m, wax, [(base, zz - R * 0.035), (base + R * 0.28, zz - R * 0.035), (base + R * 0.28, zz + R * 0.035), (base, zz + R * 0.035)], -R * 0.03)
+            on = shamash or (8 - k) <= lit                            # lit from the right
+            if on:
+                ft = base + R * 0.28
+                flat_poly(m, flame, [(ft, zz - R * 0.04), (ft + R * 0.08, zz - R * 0.05), (ft + R * 0.2, zz), (ft + R * 0.08, zz + R * 0.05), (ft, zz + R * 0.04)], -R * 0.035)
+        m.write(path)
+    return make
+
+SHAPES_MORE = {"red-egg": red_egg, "snowflake": snowflake, "blossom": blossom, "sunflower": sunflower,
+               "maple-leaf": maple_leaf, "wreath": wreath, "diya": diya, "fanous": fanous,
+               "red-lantern": red_lantern, "lotus": lotus}
+SHAPES_MORE.update({"hanukkiah-%d" % n: hanukkiah(n) for n in range(1, 9)})
+
 SHAPES = {"pumpkin": pumpkin, "ornament": ornament, "egg": egg, "heart": heart, "shamrock": shamrock, "disco-ball": disco}
+SHAPES.update(SHAPES_MORE)
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Models")

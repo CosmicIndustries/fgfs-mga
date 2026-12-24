@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: holiday moon settings and each faith's own calendar
+The user asked for a denominational and a non-denominational setting "for respects", named in their words. Non-denominational is the default, so nobody sees a holy day's symbol unless they choose it. The denominational set takes days from several faiths, not one, and each costume is that tradition's own festive symbol (hanukkiah, fanous, diya, red lantern, lotus, Pascha's red egg, Yule wreath), not a joke. Dates come from each calendar (Hebrew, Umm al-Qura, Hindu, Chinese, Buddhist, the two computus rules), never estimated; where communities keep a day differently the README says which calendar the costume follows. The moon fix went in on the user's rule to fix what isn't real: the costume is placed by whichever geometry the build draws, read from a flag the fixed build sets, so the board stays right before and after its rebuild.
+
 ## 2026-12-24: military jets fixed against published data, unknown shapes marked as estimates
 - The afterburners are modulated because the real F119, F135 and F414 are; an on/off burner was the cause of every failed supersonic trim. The SR-72's only published figure is Mach 6, so its scramjet thrust now falls past Mach 6; the curve between the points is an estimate and says so. The F-22's control laws close on inertial (gyro) rates, as a real fly-by-wire jet does; the generated jets already matched the JSBSim F-16 in turbulence and were left alone. Test-harness faults (speed hold, start speed, the board script's brake step) were fixed in the tests, not by changing the aircraft. `built/` was patched only where these fixes touch it, because it has drifted from `build.py` output and a wholesale rebuild would change unrelated things.
 

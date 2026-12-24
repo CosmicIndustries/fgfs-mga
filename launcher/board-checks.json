@@ -628,8 +628,8 @@
     },
     {
       "id": "holiday-moon",
-      "rev": 1,
-      "title": "Holiday moon: a Christmas ornament over the moon (Seasons)",
+      "rev": 2,
+      "title": "Holiday moon settings: Non-denominational and Denominational (Seasons)",
       "args": [
         "warrior",
         "--",
@@ -637,15 +637,16 @@
       ],
       "look": [
         "The sim starts on the evening of December 24 at KEZM",
-        "Find the moon, low in the east-northeast (about 17 degrees up; turn the view with the mouse): a glowing red and gold Christmas ornament sits over it, a little bigger than the moon",
-        "Seasons > Holiday moon on / off: the plain full moon comes back; again, and the ornament returns (a tip says which)",
-        "Time Settings (Environment menu): set December 26 and within a few seconds the plain moon is back",
-        "If cloud covers the sky above you, the ornament hides as the moon would"
+        "Find the moon, low in the east-northeast (about 17 degrees up; turn the view with the mouse): with the default setting (Non-denominational) it is the plain moon",
+        "Seasons > Holiday moon: Denominational: within a few seconds a red and gold Christmas ornament sits over the moon (a tip names the setting)",
+        "Seasons > Holiday moon: Non-denominational: the plain moon again; Seasons > Holiday moon off: stays plain",
+        "Time Settings (Environment menu): set December 21 with Non-denominational: a snowflake (the winter solstice); with Denominational: an evergreen wreath round a golden sun (Yule)"
       ],
       "from": "seasons",
       "covers": [
         "launcher/addons/mga-seasons/holiday-moon.nas",
-        "launcher/addons/mga-seasons/Models"
+        "launcher/addons/mga-seasons/Models",
+        "launcher/addons/mga-seasons/data"
       ]
     },
     {

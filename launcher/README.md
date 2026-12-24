@@ -97,10 +97,16 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   extinction along its path through the air (Rayleigh plus haze from the visibility, Beer-Lambert), so it is warm
   white high up and orange to red near the horizon, and less red from altitude where the path is shorter.
   This is in the SimGear build, so --no-sky doesn't turn it off.
-- Sun and moon sizes: FlightGear drew them at their mean sizes (0.533 and 0.518 deg) every day.
-  `flightgear-2024.1.7/flightgear-sky-sun-moon-distance.patch` (src/Viewer/renderer.cxx) places them at the real
-  distance for the date from FlightGear's own ephemeris, so the moon goes 0.49 to 0.57 deg and the sun 0.524 to
-  0.542 deg. Parallax was already right. This is in the FlightGear build, so --no-sky doesn't turn it off.
+- Sun and moon sizes and the moon's place: FlightGear drew the sun at its mean size every day.
+  `flightgear-2024.1.7/flightgear-sky-sun-moon-distance.patch` (src/Viewer/renderer.cxx) places it at the real
+  distance for the date from FlightGear's own ephemeris, so it goes 0.524 to 0.542 deg. SimGear already sets the
+  moon's distance for the date (0.49 to 0.56 deg); until Dec 24 2026 the patch scaled it a second time, which drew
+  the moon about 6% too big and a little low near perigee. `flightgear-2024.1.7/simgear-sky-moon-place.patch`
+  (simgear/scene/sky/moon.cxx) fixes SimGear's parallax: it moved the viewer in the moon's frame without the
+  moon's declination, so the moon was drawn up to about half a degree from its real place when it is far north or
+  south. Bench, Dec 24 2026 at PHNL: the moon measured 0.554 deg against the real 0.557 (0.592 before). Both are
+  in the FlightGear build, so --no-sky doesn't turn them off; `flightgear-2024.1.7/apply-moon-fix.sh` puts them into
+  the board's source trees before a rebuild.
 - Not changed: stars in daylight (FlightGear's C++ shows only the brightest stars until the sun is down, even at
   100,000 ft). The black ground above about 200,000 ft is fixed in sky round 2 below.
 

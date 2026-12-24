@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by tools/make_holiday_dates.py (2025-2045); do not edit by hand. Each date's calendar is in source; equinoxes and solstices are the UTC date and second of the instant. -->
+<PropertyList>
+  <first-year type="int">2025</first-year>
+  <last-year type="int">2045</last-year>
+  <day><date>2025-01-29</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2025-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">32474</utc-second><source>PyEphem</source></day>
+  <day><date>2025-03-30</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2025-05-12</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2025-06-06</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2025-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">9738</utc-second><source>PyEphem</source></day>
+  <day><date>2025-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">65957</utc-second><source>PyEphem</source></day>
+  <day><date>2025-10-20</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2025-12-15</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2025-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">54171</utc-second><source>PyEphem</source></day>
+  <day><date>2026-02-17</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2026-03-20</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2026-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">53153</utc-second><source>PyEphem</source></day>
+  <day><date>2026-05-27</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2026-05-31</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2026-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">30271</utc-second><source>PyEphem</source></day>
+  <day><date>2026-09-23</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">309</utc-second><source>PyEphem</source></day>
+  <day><date>2026-11-08</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2026-12-05</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2026-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">74999</utc-second><source>PyEphem</source></day>
+  <day><date>2027-02-06</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2027-03-09</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2027-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">73472</utc-second><source>PyEphem</source></day>
+  <day><date>2027-05-16</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2027-05-20</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2027-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">51050</utc-second><source>PyEphem</source></day>
+  <day><date>2027-09-23</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">21692</utc-second><source>PyEphem</source></day>
+  <day><date>2027-10-29</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2027-12-22</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">9713</utc-second><source>PyEphem</source></day>
+  <day><date>2027-12-25</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2028-01-26</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2028-02-26</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2028-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">8217</utc-second><source>PyEphem</source></day>
+  <day><date>2028-05-05</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2028-05-09</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2028-06-20</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">72120</utc-second><source>PyEphem</source></day>
+  <day><date>2028-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">42316</utc-second><source>PyEphem</source></day>
+  <day><date>2028-10-17</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2028-12-13</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2028-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">29963</utc-second><source>PyEphem</source></day>
+  <day><date>2029-02-13</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2029-02-14</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2029-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">28911</utc-second><source>PyEphem</source></day>
+  <day><date>2029-04-24</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2029-05-27</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2029-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">6497</utc-second><source>PyEphem</source></day>
+  <day><date>2029-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">63498</utc-second><source>PyEphem</source></day>
+  <day><date>2029-11-05</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2029-12-02</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2029-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">51229</utc-second><source>PyEphem</source></day>
+  <day><date>2030-02-03</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2030-02-04</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2030-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">49906</utc-second><source>PyEphem</source></day>
+  <day><date>2030-04-13</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2030-05-16</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2030-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">27077</utc-second><source>PyEphem</source></day>
+  <day><date>2030-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">84410</utc-second><source>PyEphem</source></day>
+  <day><date>2030-10-26</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2030-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">72558</utc-second><source>PyEphem</source></day>
+  <day><date>2030-12-21</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2031-01-23</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2031-01-24</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2031-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">70851</utc-second><source>PyEphem</source></day>
+  <day><date>2031-04-02</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2031-06-04</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2031-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">47825</utc-second><source>PyEphem</source></day>
+  <day><date>2031-09-23</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">18907</utc-second><source>PyEphem</source></day>
+  <day><date>2031-11-14</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2031-12-10</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2031-12-22</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">6912</utc-second><source>PyEphem</source></day>
+  <day><date>2032-01-14</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2032-02-11</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2032-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">4892</utc-second><source>PyEphem</source></day>
+  <day><date>2032-03-22</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2032-05-23</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2032-06-20</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">68922</utc-second><source>PyEphem</source></day>
+  <day><date>2032-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">40242</utc-second><source>PyEphem</source></day>
+  <day><date>2032-11-02</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2032-11-28</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2032-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">28535</utc-second><source>PyEphem</source></day>
+  <day><date>2033-01-02</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2033-01-31</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2033-03-11</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2033-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">26547</utc-second><source>PyEphem</source></day>
+  <day><date>2033-05-13</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2033-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">3664</utc-second><source>PyEphem</source></day>
+  <day><date>2033-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">60688</utc-second><source>PyEphem</source></day>
+  <day><date>2033-10-22</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2033-12-17</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2033-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">49537</utc-second><source>PyEphem</source></day>
+  <day><date>2033-12-23</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2034-02-19</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2034-03-01</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2034-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">47829</utc-second><source>PyEphem</source></day>
+  <day><date>2034-06-01</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2034-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">24245</utc-second><source>PyEphem</source></day>
+  <day><date>2034-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">81551</utc-second><source>PyEphem</source></day>
+  <day><date>2034-11-10</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2034-12-07</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2034-12-12</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2034-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">70417</utc-second><source>PyEphem</source></day>
+  <day><date>2035-02-08</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2035-02-18</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2035-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">68543</utc-second><source>PyEphem</source></day>
+  <day><date>2035-05-22</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2035-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">45181</utc-second><source>PyEphem</source></day>
+  <day><date>2035-09-23</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">16729</utc-second><source>PyEphem</source></day>
+  <day><date>2035-10-30</date><kind>diwali</kind><days type="int">1</days><source>Hindu lunisolar calendar (India)</source></day>
+  <day><date>2035-12-01</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2035-12-22</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">5427</utc-second><source>PyEphem</source></day>
+  <day><date>2035-12-26</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2036-01-28</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2036-02-07</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2036-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">3758</utc-second><source>PyEphem</source></day>
+  <day><date>2036-05-10</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2036-06-20</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">66725</utc-second><source>PyEphem</source></day>
+  <day><date>2036-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">37381</utc-second><source>PyEphem</source></day>
+  <day><date>2036-11-19</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2036-12-14</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2036-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">25947</utc-second><source>PyEphem</source></day>
+  <day><date>2037-01-26</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2037-02-15</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2037-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">24592</utc-second><source>PyEphem</source></day>
+  <day><date>2037-05-29</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2037-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">1336</utc-second><source>PyEphem</source></day>
+  <day><date>2037-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">58376</utc-second><source>PyEphem</source></day>
+  <day><date>2037-11-08</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2037-12-03</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2037-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">47239</utc-second><source>PyEphem</source></day>
+  <day><date>2038-01-16</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2038-02-04</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2038-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">45621</utc-second><source>PyEphem</source></day>
+  <day><date>2038-05-18</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2038-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">22152</utc-second><source>PyEphem</source></day>
+  <day><date>2038-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">79319</utc-second><source>PyEphem</source></day>
+  <day><date>2038-10-29</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2038-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">68511</utc-second><source>PyEphem</source></day>
+  <day><date>2038-12-22</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2039-01-05</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2039-01-24</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2039-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">66695</utc-second><source>PyEphem</source></day>
+  <day><date>2039-05-07</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2039-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">43032</utc-second><source>PyEphem</source></day>
+  <day><date>2039-09-23</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">13752</utc-second><source>PyEphem</source></day>
+  <day><date>2039-10-19</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2039-12-12</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2039-12-22</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">2406</utc-second><source>PyEphem</source></day>
+  <day><date>2039-12-26</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2040-02-12</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2040-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">675</utc-second><source>PyEphem</source></day>
+  <day><date>2040-05-25</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2040-06-20</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">63970</utc-second><source>PyEphem</source></day>
+  <day><date>2040-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">35074</utc-second><source>PyEphem</source></day>
+  <day><date>2040-10-07</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2040-11-30</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2040-12-14</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2040-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">23539</utc-second><source>PyEphem</source></day>
+  <day><date>2041-02-01</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2041-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">21981</utc-second><source>PyEphem</source></day>
+  <day><date>2041-05-14</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2041-06-20</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">84937</utc-second><source>PyEphem</source></day>
+  <day><date>2041-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">55562</utc-second><source>PyEphem</source></day>
+  <day><date>2041-09-26</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2041-12-04</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2041-12-18</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2041-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">44266</utc-second><source>PyEphem</source></day>
+  <day><date>2042-01-22</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2042-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">42766</utc-second><source>PyEphem</source></day>
+  <day><date>2042-06-02</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2042-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">18934</utc-second><source>PyEphem</source></day>
+  <day><date>2042-09-15</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2042-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">76275</utc-second><source>PyEphem</source></day>
+  <day><date>2042-11-23</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2042-12-08</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2042-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">65010</utc-second><source>PyEphem</source></day>
+  <day><date>2043-02-10</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2043-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">62847</utc-second><source>PyEphem</source></day>
+  <day><date>2043-05-23</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2043-06-21</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">39486</utc-second><source>PyEphem</source></day>
+  <day><date>2043-09-04</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2043-09-23</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">11191</utc-second><source>PyEphem</source></day>
+  <day><date>2043-11-12</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2043-12-22</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">40</utc-second><source>PyEphem</source></day>
+  <day><date>2043-12-27</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2044-01-30</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2044-03-19</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">83999</utc-second><source>PyEphem</source></day>
+  <day><date>2044-05-12</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2044-06-20</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">60649</utc-second><source>PyEphem</source></day>
+  <day><date>2044-08-24</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2044-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">31652</utc-second><source>PyEphem</source></day>
+  <day><date>2044-10-31</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2044-12-15</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2044-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">20582</utc-second><source>PyEphem</source></day>
+  <day><date>2045-02-17</date><kind>lunar-new-year</kind><days type="int">1</days><source>Chinese calendar</source></day>
+  <day><date>2045-03-20</date><kind>march-equinox</kind><days type="int">1</days><utc-second type="int">18434</utc-second><source>PyEphem</source></day>
+  <day><date>2045-05-31</date><kind>vesak</kind><days type="int">1</days><source>Buddhist lunisolar calendar (Singapore)</source></day>
+  <day><date>2045-06-20</date><kind>june-solstice</kind><days type="int">1</days><utc-second type="int">81214</utc-second><source>PyEphem</source></day>
+  <day><date>2045-08-14</date><kind>eid-al-fitr</kind><days type="int">3</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2045-09-22</date><kind>september-equinox</kind><days type="int">1</days><utc-second type="int">52350</utc-second><source>PyEphem</source></day>
+  <day><date>2045-10-21</date><kind>eid-al-adha</kind><days type="int">4</days><source>Umm al-Qura calendar</source></day>
+  <day><date>2045-12-04</date><kind>hanukkah</kind><days type="int">8</days><source>Hebrew calendar</source></day>
+  <day><date>2045-12-21</date><kind>december-solstice</kind><days type="int">1</days><utc-second type="int">41672</utc-second><source>PyEphem</source></day>
+</PropertyList>

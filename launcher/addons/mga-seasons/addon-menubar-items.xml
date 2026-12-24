@@ -25,8 +25,16 @@
                 <binding><command>nasal</command><script>mgaRedNose.toggle();</script></binding>
             </item>
             <item>
-                <label>Holiday moon on / off (Halloween, Christmas, Easter...)</label>
-                <binding><command>nasal</command><script>mgaHolidayMoon.toggle();</script></binding>
+                <label>Holiday moon: Non-denominational</label>
+                <binding><command>nasal</command><script>mgaHolidayMoon.setMode("non-denominational");</script></binding>
+            </item>
+            <item>
+                <label>Holiday moon: Denominational</label>
+                <binding><command>nasal</command><script>mgaHolidayMoon.setMode("denominational");</script></binding>
+            </item>
+            <item>
+                <label>Holiday moon off</label>
+                <binding><command>nasal</command><script>mgaHolidayMoon.off();</script></binding>
             </item>
             <item>
                 <label>Back to the real season (date)</label>

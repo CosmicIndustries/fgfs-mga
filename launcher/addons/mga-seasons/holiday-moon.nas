@@ -1,6 +1,7 @@
-# mga-seasons: holiday moons. On a holiday (sim local date) the moon wears a costume: a jack-o'-
-# lantern on Halloween, a Christmas ornament on December 24 and 25, an egg on Easter Sunday, a heart
-# on Valentine's Day, a shamrock on St. Patrick's Day and a disco ball on New Year's Eve and Day.
+# mga-seasons: holiday moons. On a holiday (sim local date) the moon wears a costume. Seasons >
+# Holiday moon: Non-denominational (the default) shows Halloween, New Year, Valentine's Day, St
+# Patrick's Day and the solstices and equinoxes; Denominational adds Christmas (Gregorian and Julian
+# dates), Easter, Pascha, Hanukkah, Eid al-Fitr, Eid al-Adha, Diwali, Lunar New Year, Vesak and Yule.
 # GPL-2.0-or-later (fgfs-mga).
 #
 # FlightGear draws the moon itself from a texture it loads once, so the costume is a model kept in
@@ -39,34 +40,105 @@ var easter = func(y) {
     var mo = int((h + l - 7 * m + 114) / 31); var da = math.mod(h + l - 7 * m + 114, 31) + 1;
     return [mo, da];
 };
-var holidayFor = func(y, m, d) {
-    if (m == 10 and d == 31) return "pumpkin";
-    if (m == 12 and (d == 24 or d == 25)) return "ornament";
-    if ((m == 12 and d == 31) or (m == 1 and d == 1)) return "disco-ball";
-    if (m == 2 and d == 14) return "heart";
-    if (m == 3 and d == 17) return "shamrock";
-    var e = easter(y);
-    if (m == e[0] and d == e[1]) return "egg";
-    return "";
+# day number of a Gregorian date (days since 1970-01-01), for date arithmetic
+var dayNum = func(y, m, d) {
+    if (m <= 2) y -= 1;
+    var era = int((y >= 0 ? y : y - 399) / 400); var yoe = y - era * 400;
+    var mp = math.mod(m + 9, 12); var doy = int((153 * mp + 2) / 5) + d - 1;
+    var doe = yoe * 365 + int(yoe / 4) - int(yoe / 100) + doy;
+    return era * 146097 + doe - 719468;
 };
+# Pascha (Orthodox Easter): the Julian computus, then the Julian date as a day number (Julian
+# dates run 13 days behind Gregorian ones from 1900 to 2099)
+var paschaDay = func(y) {
+    var a = math.mod(y, 4); var b = math.mod(y, 7); var c = math.mod(y, 19);
+    var d = math.mod(19 * c + 15, 30); var e = math.mod(2 * a + 4 * b - d + 34, 7);
+    var mo = int((d + e + 114) / 31); var da = math.mod(d + e + 114, 31) + 1;
+    return dayNum(y, mo, da) + 13;
+};
+
+# What each day wears. Non-denominational days are shown in both settings; Denominational adds the
+# holy days of several faiths, each on its own calendar's date (data/holiday-dates.xml, written by
+# tools/make_holiday_dates.py, with the calendar each date comes from).
+var NONDENOM_FIXED = [[10, 31, "pumpkin"], [12, 31, "disco-ball"], [1, 1, "disco-ball"], [2, 14, "heart"], [3, 17, "shamrock"]];
+var DENOM_FIXED = [[12, 24, "ornament"], [12, 25, "ornament"],      # Christmas Eve and Day
+                   [1, 6, "ornament"], [1, 7, "ornament"]];         # the same on the Julian calendar
+var DENOM_TABLE = {"hanukkah": "hanukkiah", "eid-al-fitr": "fanous", "eid-al-adha": "fanous", "diwali": "diya",
+                   "lunar-new-year": "red-lantern", "vesak": "lotus"};
+# the seasons' turning points, by hemisphere (south of the equator the March equinox is autumn)
+var NATURE = {"march-equinox": ["blossom", "maple-leaf"], "june-solstice": ["sunflower", "snowflake"],
+              "september-equinox": ["maple-leaf", "blossom"], "december-solstice": ["snowflake", "sunflower"]};
+var dates = [];          # [{n: day number, days, kind, sec (or nil)}], from the XML
+var loadDates = func(node) {
+    dates = [];
+    if (node == nil) return;
+    foreach (var c; node.getChildren("day")) {
+        var ymd = split("-", c.getValue("date") or "");
+        if (size(ymd) != 3) continue;
+        append(dates, {y: num(ymd[0]), m: num(ymd[1]), d: num(ymd[2]), days: c.getValue("days") or 1,
+                       kind: c.getValue("kind") or "", sec: c.getValue("utc-second")});
+    }
+};
+# Every costume for a local date: mode "denominational" or "non-denominational"; south = 1 south of
+# the equator; sunDown = 1 after sunset (Hanukkah's candles are lit at nightfall); offset = local
+# time offset in seconds (for the instant of a solstice or equinox).
+var holidaysFor = func(y, m, d, mode, south, sunDown, offset) {
+    var out = [];
+    var denom = mode == "denominational";
+    var dn = dayNum(y, m, d);
+    foreach (var f; NONDENOM_FIXED) if (f[0] == m and f[1] == d) append(out, f[2]);
+    foreach (var e; dates) {
+        var nat = NATURE[e.kind];
+        if (nat != nil) {
+            var ld = localDate(e.y, e.m, e.d, e.sec or 0, offset);
+            if (dayNum(ld[0], ld[1], ld[2]) != dn) continue;
+            var winter = (e.kind == "december-solstice" and !south) or (e.kind == "june-solstice" and south);
+            append(out, (denom and winter) ? "wreath" : nat[south ? 1 : 0]);    # Yule on the winter solstice
+            continue;
+        }
+        if (!denom) continue;
+        var costume = DENOM_TABLE[e.kind];
+        if (costume == nil) continue;
+        var k = dn - dayNum(e.y, e.m, e.d);            # 0 = the first day
+        if (e.kind == "hanukkah") {
+            # the first candle is lit on the evening before the first day; one more each nightfall
+            var lit = k + 1 + (sunDown ? 1 : 0);
+            if (lit >= 1 and lit <= 8 and k >= -1) append(out, costume ~ "-" ~ lit);
+        } elsif (k >= 0 and k < e.days) append(out, costume);
+    }
+    if (denom) {
+        foreach (var f; DENOM_FIXED) if (f[0] == m and f[1] == d) append(out, f[2]);
+        var es = easter(y);
+        if (es[0] == m and es[1] == d) append(out, "egg");
+        if (paschaDay(y) == dn) append(out, "red-egg");
+    }
+    return out;
+};
+# One costume: when two days fall together they take turns a minute each.
+var pick = func(list, minute) size(list) ? list[math.mod(minute, size(list))] : "";
 var today = func {
     var t = rootN.getValue("test-holiday");
     if (t != nil and t != "") return t;
+    var off = getprop("/sim/time/local-offset") or 0;
+    var ds = getprop("/sim/time/utc/day-seconds") or 0;
     var ymd = localDate(getprop("/sim/time/utc/year") or 2000, getprop("/sim/time/utc/month") or 1,
-                        getprop("/sim/time/utc/day") or 1, getprop("/sim/time/utc/day-seconds") or 0,
-                        getprop("/sim/time/local-offset") or 0);
-    return holidayFor(ymd[0], ymd[1], ymd[2]);
+                        getprop("/sim/time/utc/day") or 1, ds, off);
+    var mode = rootN.getValue("mode") or "non-denominational";
+    var south = (getprop("/position/latitude-deg") or 0) < 0;
+    var sunDown = (getprop("/sim/time/sun-angle-rad") or 0) > 90.833 * D2R;
+    var list = holidaysFor(ymd[0], ymd[1], ymd[2], mode, south, sunDown, off);
+    rootN.setValue("today", string.join(",", list));
+    return pick(list, int(math.mod(ds + off + 86400, 86400) / 60));
 };
 
 # Where FlightGear draws the moon, worked out the way its sky does it (simgear SGSky::reposition and
 # SGMoon::reposition): the moon's geocentric RA and declination, a rendered distance of
-# 40000 * (r / a) * factor units with the Earth 40000 / a units in radius (a = 60.2666 Earth radii),
-# and the viewer moved off the Earth's centre in the moon's frame before the declination turn. That is
-# the real parallax only for a moon on the equator; at the moon's high or low declinations FlightGear
-# puts it up to about half a degree from where it really is, so the costume follows FlightGear, not
-# the true sky. `moon-dist-power` is how many times FlightGear scales the distance by r / a: 2 with
-# fgfs-mga's flightgear-sky-sun-moon-distance.patch (it multiplies by r / a again on top of
-# simgear's own), 1 for a stock FlightGear.
+# 40000 * (r / a) units with the Earth 40000 / a units in radius (a = 60.2666 Earth radii), and the
+# viewer moved off the Earth's centre. A build with fgfs-mga's moon fixes
+# (simgear-sky-moon-place.patch and the current flightgear-sky-sun-moon-distance.patch) sets
+# /sim/rendering/mga-sky/moon-true-place and draws the moon where it really is. Older fgfs-mga builds
+# scaled the distance by r / a twice and moved the viewer before the declination turn, so the moon
+# was drawn up to about half a degree off; without the flag the costume follows that drawn moon.
 var MOON_A = 60.2666;        # the moon's semi-major axis in Earth radii (simgear)
 var BARE = 40000.0;          # FlightGear's rendered moon distance unit (renderer.cxx)
 var moonVec = func [getprop("/ephemeris/moon/local/x") or 0, getprop("/ephemeris/moon/local/y") or 0, getprop("/ephemeris/moon/local/z") or 0];
@@ -81,14 +153,16 @@ var moonDir = func(eye) {     # unit vector from the eye to the drawn moon (ECEF
     }
     var ra = math.atan2(ye, xe); var dec = math.atan2(ze, math.sqrt(xe * xe + ye * ye));
     var k = r / MOON_A;
-    var pw = rootN.getValue("moon-dist-power"); if (pw == nil) pw = 2;
-    var dist = BARE * k * ((pw >= 2 and k > 0.85 and k < 1.15) ? k : 1);
+    var fixed = getprop("/sim/rendering/mga-sky/moon-true-place") or 0;
+    var dist = BARE * k * ((!fixed and k > 0.85 and k < 1.15) ? k : 1);
     var er = BARE / MOON_A;
     var lat = eye.lat() * D2R; var vr = (1 + eye.alt() / 6371000.0) * er;
     var mlon = math.atan2(mv[1], mv[0]);           # the moon's longitude in the Earth frame = RA - GST
     var lha = eye.lon() * D2R - mlon;               # its local hour angle
-    var p = [-vr * math.cos(lat) * math.sin(-lha), dist - vr * math.cos(lat) * math.cos(lha), -vr * math.sin(lat)];
     var cd = math.cos(dec); var sd = math.sin(dec);
+    var y0 = vr * math.cos(lat) * math.cos(lha); var z0 = vr * math.sin(lat);
+    if (fixed) { var y1 = y0 * cd + z0 * sd; z0 = -y0 * sd + z0 * cd; y0 = y1; }   # in the moon's frame
+    var p = [-vr * math.cos(lat) * math.sin(-lha), dist - y0, -z0];
     p = [p[0], p[1] * cd - p[2] * sd, p[1] * sd + p[2] * cd];
     var a = mlon - math.pi / 2; var ca = math.cos(a); var sa = math.sin(a);
     p = [p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca, p[2]];
@@ -160,16 +234,38 @@ var check = func {
     if (name == "" or !moonReady() or up < -1 or cloudAbove(eye.alt() * M2FT)) hide(); else show(name);
 };
 
-var toggle = func {
-    var on = rootN.getValue("enabled");
-    rootN.setBoolValue("enabled", !(on == nil or on));
+var TIPS = {"non-denominational": "Holiday moon: Non-denominational (Halloween, New Year, Valentine's, St Patrick's, solstices and equinoxes)",
+            "denominational": "Holiday moon: Denominational (adds Christmas, Easter, Pascha, Hanukkah, Eid, Diwali, Lunar New Year, Vesak, Yule)"};
+var setMode = func(mode) {
+    rootN.setBoolValue("enabled", 1);
+    rootN.setValue("mode", mode);
     check();
-    gui.popupTip(rootN.getBoolValue("enabled") ? "Holiday moon on (Halloween, Christmas, Easter and more)" : "Holiday moon off", 4);
+    gui.popupTip(TIPS[mode], 5);
+};
+var off = func {
+    rootN.setBoolValue("enabled", 0);
+    check();
+    gui.popupTip("Holiday moon off", 4);
+};
+var toggle = func {           # kept for older menus and key bindings
+    var on = rootN.getValue("enabled");
+    if (on == nil or on) off(); else setMode(rootN.getValue("mode") or "non-denominational");
 };
 
 var init = func(path) {
     basePath = path;
     rootN.getNode("enabled", 1).setAttribute("userarchive", 1);
+    var mn = rootN.getNode("mode", 1);
+    if ((mn.getValue() or "") == "") mn.setValue("non-denominational");
+    mn.setAttribute("userarchive", 1);
+    var dn = rootN.getNode("dates", 1);
+    if (dn.getNode("day") == nil) {
+        var f = path ~ "/data/holiday-dates.xml";
+        if (io.stat(f) != nil) io.read_properties(f, dn);
+        else logprint(LOG_WARN, "mga-seasons: holiday moon: no ", f, "; only the fixed days and Easter");
+    }
+    loadDates(dn);
+    logprint(LOG_INFO, "mga-seasons: holiday moon: ", size(dates), " dated days loaded, mode ", mn.getValue());
     frame = maketimer(0, func place());      # every frame, so it stays on the moon as you move
     frame.simulatedTime = 0;
     timer = maketimer(3, check);
