@@ -594,7 +594,7 @@
   ],
   "confirmed": [
     {
-      "commit": "cdd5e0d",
+      "commit": "77a853e",
       "date": "2026-12-23",
       "note": "passes the user reported from the board in chat",
       "checks": {
@@ -612,7 +612,7 @@
       }
     },
     {
-      "commit": "75f7224",
+      "commit": "5b3036f",
       "date": "2026-12-23",
       "note": "pass the user reported from the board in chat (log and screenshots, 13:16 ET run)",
       "checks": {

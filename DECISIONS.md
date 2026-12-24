@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: history rewritten to take the user's IP out
+- The user chose to scrub history ("Scrub history", "All three"), reversing the earlier "move, don't rewrite" choice for the two private aircraft folders. All branches were rewritten so no public commit holds them; commit hashes from Nov 26 on changed and the docs were updated to match. The pre-push IP Ledger check now runs before every push so a rewrite isn't needed again.
+
 ## 2026-12-24: Quaternius animals baked into frames
 The user sent Quaternius' CC0 pack. FlightGear can't play a rig, so each animation is posed into a handful of frames and the add-on switches between them (the usual FlightGear way for animated AI animals). That makes the deer file about 10 MB (does and bucks, 32 frames each); the glTF sources stay out of the repository and the bake is redone with `tools/quaternius_models.py --src DIR`. Bucks use the pack's Stag (a red-deer rack) as the nearest buck it has; the coyote is its Wolf at a coyote's size and colour; the frog stays home-made because the pack has none.
 
