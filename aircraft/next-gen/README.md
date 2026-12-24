@@ -347,8 +347,9 @@ What was wrong, and what the real aircraft do:
 - **The SR-72's scramjet got stronger past Mach 6.** Its thrust rose to Mach 6.5 and the jet ran away past Mach 6.9 at
   full power. Lockheed Martin's one published figure is Mach 6. The scramjet now peaks in ramjet mode (Mach 4 to 5)
   and falls past its design Mach of 6 (the fixed inlet spills and the combustor runs short of heat). Its design-point
-  thrust is 62,000 lbf at Mach 6 and 80,000 ft (was 90,000 lbf near Mach 6.5). The shape is an estimate; full power
-  now settles at Mach 6.09 at 80,000 ft. The 2.5 to 3.5 ramp keeps its old thrust, so the turbine hand-over is the same.
+  thrust is set to 62,000 lbf at Mach 6 and 80,000 ft (was 90,000 lbf near Mach 6.5). No SR-72 thrust figure is
+  published: both the 62,000 lbf and the curve's shape are estimates, chosen so full power holds the one published
+  number, Mach 6. In the strict test full power now settles at Mach 6.09 at 80,000 ft. The 2.5 to 3.5 ramp keeps its old thrust, so the turbine hand-over is the same.
 - **Test speed hold.** The cruise check started every jet at 70% throttle whatever the trim found and corrected on
   the integral alone, which against 4 to 6.5 s engine spool made a 140 s speed oscillation, so no 60 s window could
   settle (RQ-180, SR-72, X-59, X-66A). It now starts at the trimmed power with a proportional-plus-integral hold.
@@ -361,7 +362,7 @@ What was wrong, and what the real aircraft do:
   off. A real fly-by-wire loop closes on rate gyros, which sense the airframe's own rotation. The control laws now use
   the inertial rates (`velocities/p,q,r-rad_sec`); the aero damping terms still use the air-relative rates. Same
   check now +0.1 to +2.0 g in light and -0.3 to +2.4 g in moderate turbulence. Stock JSBSim F-16 for comparison:
-  +0.4 to +1.7 g (the F-22's wing loading is about 66 psf against the F-16's 90, so it bumps a little more). The
+  +0.4 to +1.7 g (the F-22's wing loading, about 66 psf at a typical combat weight against roughly 90 for the F-16, means it should bump a little more; that comparison is a rough guide, not a test). The
   generated jets already read F-16-like and were left alone. New check `turbulence` in `f22/tools/fdm_tests.py`.
 - **F-47 "parking brake keeps re-setting"** on the board's Dec 10 takeoff run was the check script, not the jet: its
   t = 1 s step (gear down, brake off) shared a key with the line that raises the gear, so it never ran
