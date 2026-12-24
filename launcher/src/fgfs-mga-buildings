@@ -6,6 +6,7 @@
   fgfs-mga-buildings lidar LAT LON [KM]         measure heights from USGS lidar for footprints within KM (6)
   fgfs-mga-buildings install-lidar              install the lidar reader (laspy, lazrs) in its own folder
   fgfs-mga-buildings remove-lidar               remove that folder again
+  fgfs-mga-buildings prune-models               take away site models made by an older version (every launch)
   fgfs-mga-buildings trees LAT LON [KM]         plant the trees the USGS lidar shows within KM (3)
   fgfs-mga-buildings models LAT LON [KM] [--tex PX]
                                                 model the places in SITES (the MGA campus) within KM, from the lidar,
@@ -2029,6 +2030,34 @@ def cmd_models(lat, lon, km, if_needed, fg_root, scenery, tex=SITE_TEX_PX):
     return 0
 
 
+def cmd_prune_models():
+    """Every launch: a site model made by an older model maker is taken away at once (model, roof photo, its
+    STG lines, the mark), so it isn't drawn until a --buildings launch makes it again. The 1.12.0 campus stood
+    on its side and stayed drawn on flights without --buildings (board, Dec 24)."""
+    mark = os.path.join(OUT, "Objects", MODELS_MARK)
+    try:
+        old = json.load(open(mark))
+    except (OSError, ValueError):
+        return 0
+    if (" code %s " % MODEL_CODE) in (old.get("stamp", "") + " "):
+        return 0
+    for st in old.get("sites", []):
+        f = os.path.join(OUT, "Objects", st.get("file", ""))
+        d = os.path.dirname(f)
+        if not st.get("file") or not os.path.basename(f).startswith("fgfs-mga-") or not os.path.isdir(d):
+            continue
+        for x in (f, os.path.join(d, "fgfs-mga-%s-roof.png" % st.get("id", ""))):
+            if os.path.isfile(x):
+                os.remove(x)
+        for stg in os.listdir(d):
+            if stg.endswith(".stg"):
+                _put_stg_lines(os.path.join(d, stg), [])
+        say("%s: the model made by an older fgfs-mga is taken away; a --buildings launch makes it again"
+            % st.get("name", st.get("id", "site")))
+    os.remove(mark)
+    return 0
+
+
 MODEL_CODE = "3"                                  # bump when the model maker changes, so models are made again
 
 
@@ -2058,6 +2087,8 @@ def main(argv):
         return cmd_fetch(lat, lon, ring, km)
     if argv[1] == "install-lidar":
         return cmd_install_lidar()
+    if argv[1] == "prune-models":
+        return cmd_prune_models()
     if argv[1] == "remove-lidar":
         return cmd_remove_lidar()
     if argv[1] == "lidar":

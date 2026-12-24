@@ -249,6 +249,16 @@ def main():
     p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--if-needed"] + TEX, env=menv, capture_output=True, text=True)
     check("already built" not in p.stdout and "Test site: 1 buildings" in p.stdout,
           "models --if-needed: a model from an older model maker is made again (1.12.1 kept the sideways campus)")
+    p = subprocess.run([sys.executable, "-I", TOOL, "prune-models"], env=menv, capture_output=True, text=True)
+    check(p.returncode == 0 and "taken away" not in p.stdout and os.path.exists(acs[0]), "prune-models: a current model is left alone")
+    mj = json.load(open(mk)); mj["stamp"] = mj["stamp"].replace(" code 3 ", " code 1 "); json.dump(mj, open(mk, "w"))
+    p = subprocess.run([sys.executable, "-I", TOOL, "prune-models"], env=menv, capture_output=True, text=True)
+    sb = open(stgm[0]).read() if os.path.exists(stgm[0]) else ""
+    check(p.returncode == 0 and "taken away" in p.stdout and not os.path.exists(acs[0]) and not os.path.exists(mk)
+          and not os.path.exists(os.path.join(os.path.dirname(acs[0]), "fgfs-mga-test-site-roof.png"))
+          and "fgfs-mga-test-site.ac" not in sb and "Models/other.xml" in sb,
+          "prune-models: a model from an older version is taken away with its photo and STG line, other lines kept (board, Dec 24) (%s)" % p.stdout.strip()[-120:])
+    subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2"] + TEX, env=menv, capture_output=True, text=True)
     p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--tex", "100"], env=menv, capture_output=True, text=True)
     check(p.returncode == 2 and "power of two" in p.stdout, "models --tex: a size that isn't a power of two is refused")
     p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--tex", "128"],

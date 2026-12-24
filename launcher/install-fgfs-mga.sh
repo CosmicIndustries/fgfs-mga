@@ -250,7 +250,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.13.0"
+VERSION="1.13.1"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1466,6 +1466,20 @@ if [[ "$REAL_TREES" != 0 ]]; then
   done
 fi
 ARGS+=("${OSM_ARGS[@]}")
+# FlightGear's tree effect (fgdata Effects/tree.eff) draws nothing unless random vegetation is on, in every
+# technique, and a TREE_LIST uses that effect: so with it off (fast and balanced) the lidar trees were planted
+# and never seen (board, Dec 24: 116,973 planted, none drawn). Turn it on with its density at 0: FlightGear
+# then makes no made-up forest of its own (simgear SGTileDetailsCallback: density 0 = no random trees) and
+# draws only the lidar's. Random trees asked for (--trees, high) stay as they are.
+if [[ -n "$TREES_KM" ]]; then
+  want_random=0
+  for a in "${ARGS[@]}"; do [[ "$a" == --enable-random-vegetation ]] && want_random=1; done
+  [[ "$TREES" == 0 ]] && want_random=0
+  if (( ! want_random )); then   # one option only: fgfs ignores a second one of the same option
+    keep=(); for a in "${ARGS[@]}"; do case "$a" in --enable-random-vegetation|--disable-random-vegetation) ;; *) keep+=("$a") ;; esac; done
+    ARGS=("${keep[@]}" --enable-random-vegetation --prop:/sim/rendering/vegetation-density=0); unset keep
+  fi
+fi
 if (( OSM_BUILDINGS )); then   # one --disable-random-buildings only: fgfs ignores a second one of the same option
   # Random objects are made-up buildings too: on Urban land FlightGear drops apartment blocks and glass
   # offices (fgdata Materials/base/urban-buildings.xml), 8 storeys among Eastman's real houses (board, Dec 23).
@@ -1722,6 +1736,16 @@ buildings_fill() {
   python3 "$tool" build "$OSM_LAT" "$OSM_LON" "$OSM_RING" --km "$BUILDINGS_KM" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
     || warn "--buildings: build failed (see above); flying without the extra buildings"
 }
+# A site model (the MGA campus) made by an older fgfs-mga is taken away on every launch, with or without
+# --buildings: the 1.12.0 campus stood on its side and stayed drawn on plain flights (board, Dec 24).
+prune_models() {
+  local tool="$SHARE/tools/fgfs-mga-buildings"
+  [[ -x "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/fgfs-mga-buildings"
+  [[ -f "$tool" && -f "$FG_HOME_DIR/fgfs-mga-scenery/Objects/fgfs-mga-models.json" ]] || return 0
+  if (( DRY )); then say "would take away site models made by an older version: python3 $tool prune-models"; return 0; fi
+  python3 "$tool" prune-models || warn "couldn't check the site models (see above)"
+}
+prune_models
 (( BLD_FILL )) && buildings_fill
 # --real-trees: one tree per crown the USGS lidar measured, at its measured height
 trees_plant() {

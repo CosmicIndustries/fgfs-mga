@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-24: lidar trees need random vegetation on; its density at 0 keeps FlightGear's made-up forest out
+FlightGear draws a TREE_LIST only through its tree effect, which needs random vegetation on. Turning it on at density 0 draws the measured trees and none of FlightGear's guessed ones, checked on the bench with and without. A site model from an older version is removed on any launch rather than waiting for a --buildings launch, because a plain flight kept drawing the broken one.
+
 ## 2026-12-24: campus roofs from the USDA photo, fetched live; walls plain; no made-up security features
 The roof photo is USDA NAIP (US public domain), asked from the national image service each launch like the other sources, not a copy in the repo. 1024 px is the most it gets, because that already matches the photo's own detail over the site. Walls stay one colour, because a photo from above shows only roofs. The user asked whether to add fake gates or hide paths; the model draws building shapes only, so there was nothing to hide, and made-up gates would be the one part that isn't real.
 ## 2026-12-24: cottontails at the low end of the published range; Easter eggs only in Denominational
