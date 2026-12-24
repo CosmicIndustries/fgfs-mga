@@ -302,11 +302,14 @@ var photo = func {
     var blocked = pic.in_frame ? blockedByGround(eye, [hunt.lat, hunt.lon, hunt.elev + 0.9 * h]) : 0;
     var g = gradePhoto(pic, blocked, {clear_fraction: B("clear-fraction"), blurry_fraction: B("blurry-fraction"),
                                      clear_pay: B("clear-pay"), blurry_pay: B("blurry-pay"), centre_bonus: B("centre-bonus")});
-    if (setting("screenshots", 1)) fgcommand("screen-capture");
+    var shot = setting("screenshots", 1);
+    var lastShot = getprop("/sim/paths/screenshot-last") or "";
+    if (shot) fgcommand("screen-capture");
     var rec = {utc: utcStamp(), grade: g.grade, cents: g.cents, range_m: pic.range_m, frame_fraction: pic.frame_fraction,
                x_deg: pic.x_deg, y_deg: pic.y_deg, fov_deg: hfov, agl_ft: getprop("/position/altitude-agl-ft"),
                ias_kt: getprop("/velocities/airspeed-kt")};
     append(hunt.photos, rec);
+    keepPhoto(rec, shot ? lastShot : nil);
     if (hunt.best == nil or g.cents > hunt.best.cents) hunt.best = rec;
     bfN.setValue("photos", size(hunt.photos));
     bfN.setValue("last-grade", g.grade);
@@ -320,6 +323,77 @@ var photo = func {
         tell("Photo: " ~ g.why ~ ".", 6);
     }
     return g;
+};
+
+# The photo album for the logbook: every photo gets a line in photos.jsonl (when, where, what), and
+# its picture is copied into photos/ next to it. `fgfs-mga logbook` lists them by flight. The
+# screenshot is written a frame or two after it's asked for, so the copy waits for a new file.
+var photoTimers = [];
+var fileStamp = func(t) {          # "2026-12-24 09:48:20" -> "2026-12-24_094820"
+    var out = "";
+    for (var i = 0; i < size(t); i += 1)
+        out ~= t[i] == 32 ? "_" : (t[i] == 58 ? "" : chr(t[i]));
+    return out;
+};
+var keepPhoto = func(rec, before) {
+    var apt = airportinfo();
+    var line = {schema: "mga-career-photo/1", real_local: realLocalStamp(), sim_utc: getprop("/sim/time/gmt-string") or "",
+                mission: "bigfoot-photo-hunt", subject: (hunt != nil and hunt.creepy) ? "Bigfoot (the creepy one)" : "Bigfoot",
+                grade: rec.grade, range_ft: int(rec.range_m * M2FT), agl_ft: int(rec.agl_ft or 0),
+                lat: getprop("/position/latitude-deg"), lon: getprop("/position/longitude-deg"),
+                airport: apt == nil ? "" : apt.id, aircraft: getprop("/sim/aircraft") or "",
+                pilot: getprop("/sim/multiplay/callsign") or "", file: nil};
+    var write = func {
+        var err = [];
+        call(func {
+            os.path.new(exportDir() ~ "/photos/x").create_dir();
+            var fh = io.open(exportDir() ~ "/photos.jsonl", "a");
+            io.write(fh, json(line) ~ "\n");
+            io.close(fh);
+        }, [], nil, nil, err);
+        if (size(err)) logprint(LOG_ALERT, "mga-career: could not write photos.jsonl: ", err[0]);
+        else logprint(LOG_INFO, "mga-career: photo kept for the logbook: ", line.file or "(no picture)");
+    };
+    if (before == nil) { write(); return; }
+    var tries = 0;
+    var seen = 0;          # half-seconds since a new screenshot path showed up
+    var t = nil;
+    t = maketimer(0.5, func {
+        tries += 1;
+        var now = getprop("/sim/paths/screenshot-last") or "";
+        if (now != "" and now != before) {
+            seen += 1;
+            if (io.stat(now) == nil) {
+                # FlightGear names the file before it is written, and names it even when the capture
+                # fails (/sim/signals/screenshot false): wait up to 3 s for it, then keep no picture
+                if (seen < 6) return;
+                logprint(LOG_ALERT, "mga-career: the screenshot was not saved (", now, "); photo kept without a picture");
+                t.stop();
+                write();
+                return;
+            }
+            t.stop();
+            var name = sprintf("%s-bigfoot-%s%s", fileStamp(line.real_local),
+                               rec.grade, substr(now, size(now) - 4) == ".jpg" ? ".jpg" : ".png");
+            var err = [];
+            call(func {
+                os.path.new(exportDir() ~ "/photos/x").create_dir();
+                var data = io.readfile(now);
+                var fh = io.open(exportDir() ~ "/photos/" ~ name, "wb");
+                io.write(fh, data);
+                io.close(fh);
+                line.file = "photos/" ~ name;
+            }, [], nil, nil, err);
+            if (size(err)) logprint(LOG_ALERT, "mga-career: could not copy the photo: ", err[0]);
+            write();
+        } elsif (tries >= 20) {    # 10 s and no new screenshot: keep the line without a picture
+            t.stop();
+            write();
+        }
+    });
+    append(photoTimers, t);
+    if (size(photoTimers) > 20) photoTimers = subvec(photoTimers, 1);
+    t.start();
 };
 
 var finish = func(why) {

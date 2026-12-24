@@ -103,6 +103,13 @@ g = [p["grade"] for p in m["photos"]]
 print("  photos:", g, "paid", m["paid_cents"])
 need(g[-3:] == ["not-in-frame", "blurry", "clear"] and m["outcome"] == "clear photo", "photo grades")
 PY
+  python3 -I - "$EX/mga-career/photos.jsonl" <<'PY' && ok "each photo kept for the logbook" || bad "photos.jsonl"
+import json, sys
+ph = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+print("  photos kept:", [(p["grade"], p["airport"], p["file"]) for p in ph])
+assert [p["grade"] for p in ph][-3:] == ["not-in-frame", "blurry", "clear"]
+assert all(p["schema"] == "mga-career-photo/1" and p["real_local"] and p["subject"] == "Bigfoot" for p in ph)
+PY
 }
 
 case "$WHAT" in

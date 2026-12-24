@@ -88,6 +88,20 @@ and `creepy-at-3am=0` with `creepy-night-chance=0` turns him off.
 About one career start in twelve, the tip after "Career on" is a joke patch note: "Patch notes:
 removed creepy Bigfoot." It is an Easter egg in the sim, not a real change note.
 
+## Photos and the logbook
+
+Every Ctrl-O photo is kept: a line in `photos.jsonl` (real local time, sim time, what was in it, how
+clear, how far, where, aircraft, pilot) and the screenshot copied into `photos/`. `fgfs-mga logbook`
+lists them under the Logbook flight they were taken on; photos taken on the ground (the Logbook keeps
+only flights that leave the ground) are listed apart. If FlightGear could not save the screenshot,
+the line is kept with no picture.
+
+## A test career
+
+`fgfs-mga --career-test` (or `--prop:/sim/mga-career/profile=NAME`) runs a separate career in
+`Export/mga-career-test` (or `mga-career-NAME`): its own balance, ledger, photos and buildings.
+Board checks use it, so trying things never touches your own career.
+
 ## Files
 
 In `~/.fgfs/Export/mga-career/`:

@@ -79,6 +79,8 @@
 #                           straight-and-level, warrior-xc-kezm-kmcn, warrior-ils-kmcn,
 #                           r22-autorotation, or your
 #                           own (mga-lessons add-on; Ctrl-D coach)
+#       --career-test       career mode in a separate test career (Export/mga-career-test), so
+#                           trying things never touches your own balance, ledger, photos or house
 #       --career            turn career mode on (pay for graded lessons, rental by the Hobbs,
 #                           savings for a hangar and a house; mga-career add-on, Ctrl-Q window)
 #       --bigfoot           start the Bigfoot photo hunt when the sim is ready (Ctrl-O takes a photo)
@@ -110,7 +112,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.10.6"
+VERSION="1.10.7"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -910,7 +912,7 @@ do_demo() {
 # Totals from the Logbook add-on's database (read-only). By default all flights; --pilot keeps the
 # ones logged under that callsign (fgfs-mga --pilot NAME), --home picks the home base.
 do_logbook() {
-  local pilot="$PILOT" home="${HOME_BASE:-$DEFAULT_AIRPORT}" db=""
+  local pilot="$PILOT" home="${HOME_BASE:-$DEFAULT_AIRPORT}" db="" photos="$FG_HOME_DIR/Export/mga-career/photos.jsonl"
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --pilot) need_v "$@"; pilot="$2"; shift ;;
@@ -920,7 +922,9 @@ do_logbook() {
       --home=*) home="${1#*=}" ;;
       --db) need_v "$@"; db="$2"; shift ;;
       --db=*) db="${1#*=}" ;;
-      -h|--help) say "fgfs-mga logbook [--pilot NAME | --all] [--home ICAO] [--db FILE]"; return 0 ;;
+      --photos) need_v "$@"; photos="$2"; shift ;;
+      --photos=*) photos="${1#*=}" ;;
+      -h|--help) say "fgfs-mga logbook [--pilot NAME | --all] [--home ICAO] [--db FILE] [--photos FILE]"; return 0 ;;
       *) die "logbook: don't know '$1' (fgfs-mga logbook --help)" ;;
     esac
     shift
@@ -932,11 +936,65 @@ do_logbook() {
       [[ -n "$f" ]] && db="$f"
     fi
   fi
-  [[ -f "$db" ]] || die "no Logbook database yet ($db). Fly one take-off and landing with the Logbook add-on loaded."
+  [[ -f "$db" || -f "$photos" ]] || die "no Logbook database yet ($db). Fly one take-off and landing with the Logbook add-on loaded."
   command -v python3 >/dev/null || die "fgfs-mga logbook needs python3"
-  python3 - "$db" "$pilot" "${home^^}" <<'PY'
-import sqlite3, sys
-db, pilot, home = sys.argv[1], sys.argv[2], sys.argv[3]
+  python3 - "$db" "$pilot" "${home^^}" "$photos" <<'PY'
+import sqlite3, sys, os, json, datetime
+db, pilot, home, photos_file = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+
+# Career photos (mga-career photos.jsonl), listed under the flight they were taken on
+def read_photos():
+    out = []
+    if not os.path.isfile(photos_file):
+        return out
+    with open(photos_file, encoding="utf-8") as fh:
+        for ln in fh:
+            try:
+                p = json.loads(ln)
+                p["_t"] = datetime.datetime.strptime(p.get("real_local", ""), "%Y-%m-%d %H:%M:%S")
+            except (ValueError, TypeError):
+                continue
+            if pilot and p.get("pilot", "") != pilot:
+                continue
+            out.append(p)
+    return out
+def photo_line(p):
+    where = p.get("airport") or f"{p.get('lat', 0):.4f}, {p.get('lon', 0):.4f}"
+    pic = os.path.join(os.path.dirname(photos_file), p["file"]) if p.get("file") else "no picture saved"
+    return (f"    {p['_t']:%Y-%m-%d %H:%M} {p.get('subject', '?')}, {p.get('grade', '?')} photo from "
+            f"{p.get('range_ft', 0)} ft, at {where}, {p.get('aircraft', '')}: {pic}")
+def show_photos(rows):
+    ph = read_photos()
+    if not ph:
+        return
+    flights = []
+    for r in rows:
+        try:
+            st = datetime.datetime.strptime(f"{r['date']} {r['time']}", "%Y-%m-%d %H:%M")
+        except (ValueError, TypeError, IndexError, KeyError):
+            continue
+        dur = float(r["duration"] or 0)
+        flights.append((st, st + datetime.timedelta(hours=dur, minutes=2), r))
+    print(f"Photos: {len(ph)}")
+    used = set()
+    for st, en, r in sorted(flights, key=lambda f: f[0]):
+        mine = [i for i, p in enumerate(ph) if i not in used and st <= p["_t"] <= en]
+        if not mine:
+            continue
+        used.update(mine)
+        print(f"  Flight {st:%Y-%m-%d %H:%M} {r['variant'] or r['aircraft']} {r['from'] or '?'} to {r['to'] or '?'}:")
+        for i in mine:
+            print(photo_line(ph[i]))
+    rest = [p for i, p in enumerate(ph) if i not in used]
+    if rest:
+        print("  Not on a logged flight (taken on the ground, or the Logbook kept no flight then):")
+        for p in rest:
+            print(photo_line(p))
+
+if not os.path.isfile(db):
+    print(f"No Logbook flights yet ({db}).")
+    show_photos([])
+    sys.exit(0)
 con = sqlite3.connect("file:" + db + "?mode=ro", uri=True)
 con.row_factory = sqlite3.Row
 cols = {r[1] for r in con.execute("PRAGMA table_info(logbooks)")}
@@ -963,6 +1021,7 @@ if not rows:
     others = [r[0] for r in con.execute("SELECT DISTINCT callsign FROM logbooks WHERE callsign <> ''")]
     if pilot and others:
         print("  pilots in this logbook: " + ", ".join(sorted(others)))
+    show_photos(rows)
     sys.exit(0)
 fr = [r for r in rows if (r["from"] or "").upper() == home]
 at = sum(1 for r in rows if (r["to"] or "").upper() == home and num(r, "landing") >= 1)
@@ -978,6 +1037,7 @@ def table(title, key):
         print(f"  {k:<24} {c:>4} flights {hh:>7.1f} h {l:>4} landings")
 table("By aircraft type:", "aircraft_type")
 table("By aircraft:", "variant")
+show_photos(rows)
 PY
 }
 need_v() { [[ $# -ge 2 && -n "$2" ]] || die "$1 needs a value"; }
@@ -1057,6 +1117,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --lesson)      need "$@"; PASS+=("--prop:/sim/mga-lessons/autostart=$2"); shift ;;
     --lesson=*)    PASS+=("--prop:/sim/mga-lessons/autostart=${1#*=}") ;;
     --career)      PASS+=("--prop:/sim/mga-career/autostart=true") ;;
+    --career-test) PASS+=("--prop:/sim/mga-career/autostart=true" "--prop:string:/sim/mga-career/profile=test") ;;
     --bigfoot)     PASS+=("--prop:/sim/mga-career/bigfoot/autostart=true") ;;
     --aeonwave)    AUDIO=aeonwave ;;
     --new|--fg2024) NEW_BUILD=1 ;;

@@ -3,6 +3,9 @@
 
 
 
+## 2026-12-24: career photos are listed with the Logbook, not written into it
+- The FlightGear Logbook add-on is a third-party add-on with its own database; fgfs-mga only reads it. Photos live in mga-career's own `photos.jsonl` and `photos/`, and `fgfs-mga logbook` lists them under the flight whose time covers them. The Logbook keeps only flights that leave the ground, so ground photos are listed apart.
+- Board checks run in a separate test career (`--career-test`), so a check never changes the user's own balance, ledger, photos or buildings.
 ## 2026-12-24: the radar shapes the rain inside Advanced Weather's volumes; FlightGear is pointed at an NWS METAR source that answers
 Advanced Weather gives each rain volume one value from edge to edge, so the radar drew boxes. FlightGear says nothing about where inside its volume the rain is heavier, so the radar now shapes it: fading edges, ragged outlines, round corners and patches that average FlightGear's own rate and never exceed 1.6 times it, all inside the volume. That is our model, said so on the README, and it adds no rain anywhere FlightGear has none. For live weather the launcher keeps FlightGear's own fetching (it updates every 15 minutes) and only points it at the first National Weather Service source that answers from the computer, aviationweather.gov's data API before tgftp, and prints which answered. Passing the launcher's METAR with `--metar` was ruled out: it turns live updates off.
 

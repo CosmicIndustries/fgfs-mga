@@ -18,7 +18,28 @@ var hobbsAtStart = nil;   # meter reading when the engine started this flight
 var lastT = nil;
 var recent = [];          # last few ledger lines, newest first, for the window
 
-var exportDir = func { return getprop("/sim/fg-home") ~ "/Export/mga-career"; };
+# profile: "" is your career; any other name keeps a separate career (its own balance, ledger,
+# photos and buildings) in Export/mga-career-NAME, so board checks and tests never touch yours
+var profileName = func {
+    var p = getprop("/sim/mga-career/profile") or "";
+    var out = "";
+    for (var i = 0; i < size(p); i += 1) {      # letters, digits, - and _ only
+        var c = p[i];
+        if ((c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 45 or c == 95)
+            out ~= chr(c);
+    }
+    return out;
+};
+var exportDir = func {
+    var p = profileName();
+    return getprop("/sim/fg-home") ~ "/Export/mga-career" ~ (p == "" ? "" : "-" ~ p);
+};
+# real (computer) local time, as FlightGear's /sim/time/real/* and the Logbook keep it
+var realLocalStamp = func {
+    var r = [getprop("/sim/time/real/year"), getprop("/sim/time/real/month"), getprop("/sim/time/real/day"),
+             getprop("/sim/time/real/hour"), getprop("/sim/time/real/minute"), getprop("/sim/time/real/second")];
+    return sprintf("%04d-%02d-%02d %02d:%02d:%02d", r[0] or 0, r[1] or 0, r[2] or 0, r[3] or 0, r[4] or 0, r[5] or 0);
+};
 var setting = func(name, dflt) { var v = careerN.getValue(name); return v == nil ? dflt : v; };
 var num = func(n, name, dflt) { var v = n == nil ? nil : n.getValue(name); return v == nil ? dflt : v; };
 var utcStamp = func {

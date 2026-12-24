@@ -234,21 +234,22 @@
     },
     {
       "id": "career-bigfoot",
-      "rev": 5,
-      "title": "Career mode and the Bigfoot hunt (no flying)",
+      "rev": 6,
+      "title": "Career mode and the Bigfoot hunt (no flying, test career)",
       "args": [
         "warrior",
-        "--career",
+        "--career-test",
         "--bigfoot",
         "--",
         "--prop:/sim/mga-career/bigfoot/close=true"
       ],
       "look": [
-        "About 5 s after the sim is ready, a tip: your career is on with $500 (or, if your career is already running from earlier flights, your balance), then a Bigfoot sighting that says he's standing in the grass off the left side of the runway, about 250 ft away at your 11 o'clock",
+        "About 5 s after the sim is ready, a tip: your career is on with $500 (this check uses a separate test career, so your own balance is not touched; if the test career already ran, its balance), then a Bigfoot sighting that says he's standing in the grass off the left side of the runway, about 250 ft away at your 11 o'clock",
         "From the cockpit view (V changes views), he stands in the grass left of the runway, a little left of the nose and clear of the windshield post: a 9-ft shaggy brown ape with long hanging hair. Close the Welcome window if it's in the way; zoomed in, his face is warm brown with two brown eyes and a small smile",
+        "Before the photo, Halloween: open Time Settings (Environment menu), set October 31 and 3 AM local time; within a few seconds he turns into the old creepy model. Set the date back and he turns friendly again",
         "Zoom in a little with x (keep him in the picture), then Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay. In rain, the Warrior's own raindrops on the windshield look big when zoomed in and sit still while parked (they start running once you roll); that is the Warrior's rain on glass, not a fault",
-        "Halloween: open Time Settings (Environment menu), set October 31 and 3 AM local time; within a few seconds he turns into the old creepy model. Set the date back and he turns friendly again",
-        "Your career stays on; Career > Pause career turns it off"
+        "After the photo, close the sim and run: fgfs-mga logbook --photos ~/.fgfs/Export/mga-career-test/photos.jsonl. It lists the photo (time, Bigfoot, how clear, how far, KEZM) with the picture's file in ~/.fgfs/Export/mga-career-test/photos/",
+        "Your own career (fgfs-mga --career) is untouched: Ctrl-Q in a normal career flight still shows your own balance"
       ],
       "from": "career mode",
       "covers": [
