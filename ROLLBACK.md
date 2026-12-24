@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the campus remake stamp (fgfs-mga 1.12.2) | `580d140` | `main`; undo with `git revert <commit>` |
 | Before the campus axis fix (fgfs-mga 1.12.1) | `88efc9d` | `main` with the campus model on its side; undo with `git revert <commit>` |
 | Before Eastman's vultures, wild turkeys and feral hogs (mga-wildlife 1.4.0) | `00018d1` | `main`; undo with `git revert <commit>` (or the Wildlife sliders at 0) |
 | Before holiday moon settings and the moon fix (mga-seasons 1.3.0) | `757371a` | `main`; undo with `git revert <commit>`; a board already rebuilt with the moon fix keeps it until its trees are rebuilt from the old patches |

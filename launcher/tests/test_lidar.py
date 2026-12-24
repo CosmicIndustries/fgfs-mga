@@ -217,6 +217,13 @@ def main():
     subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2"], env=menv, capture_output=True, text=True)
     sb = open(stgm[0]).read()
     check(sb.count("OBJECT_STATIC fgfs-mga-test-site.ac") == 1 and "Models/other.xml" in sb, "models: made again, other lines in the STG are kept")
+    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--if-needed"], env=menv, capture_output=True, text=True)
+    check("already built" in p.stdout, "models --if-needed: same survey and model maker: not made again")
+    mk = os.path.join(tmp, "out", "Objects", "fgfs-mga-models.json")
+    mj = json.load(open(mk)); mj["stamp"] = mj["stamp"].rsplit(" code ", 1)[0] + " code 1"; json.dump(mj, open(mk, "w"))
+    p = subprocess.run([sys.executable, "-I", TOOL, "models", str(lat0), str(lon0), "2", "--if-needed"], env=menv, capture_output=True, text=True)
+    check("already built" not in p.stdout and "Test site: 1 buildings" in p.stdout,
+          "models --if-needed: a model from an older model maker is made again (1.12.1 kept the sideways campus)")
     p = subprocess.run([sys.executable, "-I", TOOL, "build", str(lat0), str(lon0), "0"], env=menv, capture_output=True, text=True)
     check(p.returncode == 0 and "1 drawn by a site model" in p.stdout, "build: the footprint the site model draws is left out (%s)" % p.stdout.strip()[-200:])
     shutil.rmtree(os.path.join(tmp, "out", "Objects"), ignore_errors=True)

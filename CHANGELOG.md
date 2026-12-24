@@ -25,6 +25,10 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 - **Not checked:** on the board; the board shows the moon fix only after the rebuild (until then the costumes follow the old drawn moon).
 - **Rollback:** revert this commit (back to `757371a`); on the board, run the old trees' rebuild or leave them.
 
+## 2026-12-24 (the campus is made again on the board, fgfs-mga 1.12.2)
+- **Why:** 1.12.1 fixed the model maker but left its stamp (`MODEL_CODE`) at 1, so the board's `models --if-needed` would have kept the sideways 1.12.0 campus.
+- **Change:** `MODEL_CODE` 2. New `test_lidar.py` checks: an unchanged model is not made again; one from an older model maker is.
+- **Rollback:** revert this commit (back to `580d140`).
 ## 2026-12-24 (the MGA campus model stood on its side, fgfs-mga 1.12.1)
 - **Why:** the user's board screenshot at 1.12.0: the campus at KEZM drawn as a dark wall a few hundred metres tall, its floor plan standing up, and the Warrior's nose gear damaged beside it.
 - **Cause:** AC3D files count height on their second axis. SimGear turns AC models y-up to z-up as it loads them (`ACProcessPolicy` in simgear `scene/model/ModelRegistry.cxx`: x stays, y becomes up, z becomes -y), and osm2city writes each vertex as (-north, height, -east). `write_site_model` wrote (-north, east, height), so the school was turned 90 degrees.

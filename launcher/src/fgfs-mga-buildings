@@ -1953,7 +1953,7 @@ def cmd_models(lat, lon, km, if_needed, fg_root, scenery):
     return 0
 
 
-MODEL_CODE = "1"                                  # bump when the model maker changes, so models are made again
+MODEL_CODE = "2"                                  # bump when the model maker changes, so models are made again
 
 
 def main(argv):
