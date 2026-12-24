@@ -93,6 +93,16 @@ setx = """<?xml version="1.0"?>
   <limits>
     <MTOW>1543</MTOW>
   </limits>
+  <!-- Cyclic trim at the hover. A real cyclic has no centring spring: it stays where the pilot leaves it. A joystick
+       springs back to its centre, and this rotor hovers with the cyclic 24% right and 18% aft (bench pilot model,
+       2026-12-23, 1,358 lb), so with no trim a centred stick rolls it left at about 60 deg/s. Starting with the trim
+       there puts the joystick's centre at the hover cyclic. The flight model itself is unchanged. -->
+  <controls>
+    <flight>
+      <aileron-trim>0.24</aileron-trim>
+      <elevator-trim>-0.18</elevator-trim>
+    </flight>
+  </controls>
 </PropertyList>
 """
 open(os.path.join(out, "Cabri-G2-set.xml"), "w").write(setx)

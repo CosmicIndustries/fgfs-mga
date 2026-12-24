@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<PropertyList>
+  <meta><file-type type="string">FlightGear add-on metadata</file-type><format-version type="int">1</format-version></meta>
+  <addon>
+    <identifier type="string">org.cosmic.benchpilot</identifier>
+    <name type="string">Bench pilot</name>
+    <version type="string">0.1.0</version>
+    <min-FG-version type="string">2020.1.0</min-FG-version>
+    <max-FG-version type="string">none</max-FG-version>
+  </addon>
+</PropertyList>

@@ -83,11 +83,24 @@ if light:
             ped = max(-1.0, min(1.0, ped + max(-0.1, min(0.1, want_ped - ped))))   # feet move smoothly
             setp("/controls/flight/rudder", round(ped, 3)); peds.append(ped); time.sleep(dt)
         return sum(peds) / len(peds)
+    override = None
     while coll < 1.0:
         coll = round(coll + 0.01, 3); setp("/controls/engines/engine/throttle", 1 - coll); hold(0.1, 6)
+        thr = get("/controls/engines/engine/throttle")
+        if abs(thr - (1 - coll)) > 0.05:                # a stick's throttle lever (event input) is writing the collective
+            override = thr; break
         if wow() < 4 or comp() <= 0.5 * rest or get("/position/altitude-agl-ft") > rest_agl + 0.5:
             light_at = coll; break
     res = {"gross_lb": round(w, 1), "fuel_gal": round(sum(caps), 1), "rotor_rpm_ground": round(rpm_idle, 1)}
+    if override is not None:
+        setp("/controls/flight/rudder", 0)
+        res.update(collective_overridden=True, helper_lever=round(1 - coll, 3), lever_read=round(override, 3))
+        print(json.dumps(res), flush=True)
+        say("Something else is moving the collective. Stopping.")
+        print("PROBLEM: another control is moving the collective (a throttle lever?): the helper set the lever to %.2f "
+              "and read %.2f back (on the R22 and Cabri the throttle lever is the collective, 1 = down). Fly this check "
+              "with fgfs-mga's --input off, or leave the lever fully forward." % (1 - coll, override), flush=True)
+        sys.exit(0)
     if light_at is None:
         res.update(light=False, rotor_rpm=round(get("/rotors/main/rpm"), 1))
     else:
@@ -111,7 +124,12 @@ if light:
         else:
             want = 1 if turn == "cw" else -1          # a clockwise rotor needs right pedal (+), counter-clockwise left
             pd = res["pedal_to_hold_heading"]
-            ok = pd * want > 0.02 and res["heading_err_max_deg"] < 20 and abs(res["rotor_rpm_light"] - 530) < 40
+            # Half light, the skids' friction still carries most of the torque, so the pedal is small (bench
+            # 2026-12-23: 1% right at 28% collective). It must not be the wrong way; the hover pedal itself was checked
+            # on the bench with a pilot model (Cabri 18% right, R22 27% left). Light at 15-60% collective: the board's
+            # 8% on 2026-12-23 came with the rotor drooping to 490 rpm, i.e. a stick lever was holding the collective up.
+            ok = (pd * want > -0.02 and res["heading_err_max_deg"] < 20 and abs(res["rotor_rpm_light"] - 530) < 40
+                  and 0.15 <= light_at <= 0.6)
             print("%s: light on the skids at %d%% collective, rotor %d rpm; it took %d%% %s pedal to hold the heading "
                   "(within %.0f deg); the real one needs %s pedal" % ("PASS" if ok else "PROBLEM", round(light_at * 100),
                   res["rotor_rpm_light"], round(abs(pd) * 100), "right" if pd > 0 else "left", res["heading_err_max_deg"],

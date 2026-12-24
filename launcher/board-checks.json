@@ -67,18 +67,20 @@
     },
     {
       "id": "cabri",
-      "rev": 4,
+      "rev": 5,
       "title": "Cabri G2 light on the skids (you watch, no flying)",
       "args": [
         "cabri",
+        "--input",
+        "off",
         "--",
         "--telnet=5502"
       ],
       "look": [
-        "Hands off the controls: on-screen lines say what the helper does (engine start, collective up, pedals)",
-        "The helper raises the collective until the skids are light and holds the heading with the pedals, like a pilot; it never lifts off, then lowers the collective",
+        "Hands off: the sticks are switched off for this check (--input off), so only the helper moves the controls; on-screen lines say what it does (engine start, collective up, pedals)",
+        "The helper raises the collective until the skids are light (about 28% collective) and holds the heading with the pedals; it never lifts off, then lowers the collective",
         "After about 2 minutes this window shows a line starting PASS or PROBLEM",
-        "PASS means it took right pedal to hold the nose straight (the real Cabri's rotor turns clockwise, so it needs right pedal)",
+        "PASS means it got light at a normal collective with the rotor near 530 rpm and the nose held straight, with no pedal the wrong way",
         "No warning about weight over 1,370 lb (that was the R22's limit)"
       ],
       "from": "PR #22",
@@ -589,6 +591,26 @@
       "covers": [
         "launcher/addons/mga-career/Nasal/release.nas",
         "launcher/addons/mga-career/data/release-jobs.xml"
+      ]
+    },
+    {
+      "id": "r22-hover-trim",
+      "rev": 1,
+      "title": "R22 lift-off with the stick centred (2 minutes, try a hover)",
+      "args": [
+        "r22"
+      ],
+      "look": [
+        "Before it opens: no 'isn't plugged in' line from the controls check. If it names the Saitek Cyborg Evo Force, plug the stick in first: the cyclic is on that stick, and nobody can hover a helicopter on the keyboard",
+        "Starts on the ground. Start the engine (R22 menu > Autostart) and wait for the rotor at about 530 rpm",
+        "The throttle lever is the collective, the way FlightGear helicopters work: lever fully forward = collective down; pull it back slowly to lift",
+        "Keep the stick near centre: the R22 now starts with its cyclic trimmed to the hover, so it should come off the ground fairly level instead of snapping over to the right",
+        "Small, gentle stick movements; it will still drift and wander like a real R22, but slowly enough to catch",
+        "Left pedal (twist) is needed as the collective comes up"
+      ],
+      "from": "PR #36",
+      "covers": [
+        "launcher/src/fgfs-mga"
       ]
     }
   ],
