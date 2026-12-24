@@ -1,0 +1,13 @@
+{
+  "_comment": "Freesound recordings considered for mga-ambient. fetch_recordings.py downloads each preview and keeps only CC0 or CC BY. The ones used, and the part used, are in ../sources.json and ../CREDITS.md.",
+  "rain-light": [167034, 234317, 212580],
+  "rain-heavy": [243628, 380153, 645922],
+  "rain-cabin": [875619, 875621, 672703, 834231],
+  "wind": [751473, 104485, 260670],
+  "birds-winter": [881971],
+  "birds-song": [672441, 659224, 639985],
+  "insects-night": [442218, 536723, 209804, 522298],
+  "cicadas": [398279, 440926, 525152],
+  "frogs": [813256],
+  "traffic": [460114, 754788]
+}

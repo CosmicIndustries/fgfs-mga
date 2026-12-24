@@ -1,0 +1,32 @@
+name: Ambient sound recordings fetch
+
+# Downloads the Freesound previews listed in launcher/addons/mga-ambient/tools/candidates.json
+# (CC0 / CC BY only, checked on each sound's own page) and keeps them as a workflow artifact,
+# so the clips can be cut and tested where freesound.org can't be reached. Changes nothing in the repo.
+on:
+  push:
+    branches:
+      - "ambient-sound"
+    paths:
+      - "launcher/addons/mga-ambient/tools/candidates.json"
+      - "launcher/addons/mga-ambient/tools/fetch_recordings.py"
+      - ".github/workflows/ambient-fetch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch previews
+        run: python3 launcher/addons/mga-ambient/tools/fetch_recordings.py launcher/addons/mga-ambient/tools/candidates.json fetched
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ambient-recordings
+          path: fetched/
+          retention-days: 7
