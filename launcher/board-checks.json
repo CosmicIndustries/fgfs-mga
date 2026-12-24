@@ -230,7 +230,7 @@
     },
     {
       "id": "career-bigfoot",
-      "rev": 4,
+      "rev": 5,
       "title": "Career mode and the Bigfoot hunt (no flying)",
       "args": [
         "warrior",
@@ -240,9 +240,10 @@
         "--prop:/sim/mga-career/bigfoot/close=true"
       ],
       "look": [
-        "About 5 s after the sim is ready, a tip: your career is on with $500, then a Bigfoot sighting that says he's standing in the grass off the left side of the runway, about 250 ft away at your 11 o'clock",
+        "About 5 s after the sim is ready, a tip: your career is on with $500 (or, if your career is already running from earlier flights, your balance), then a Bigfoot sighting that says he's standing in the grass off the left side of the runway, about 250 ft away at your 11 o'clock",
         "From the cockpit view (V changes views), he stands in the grass left of the runway, a little left of the nose and clear of the windshield post: a 9-ft shaggy brown ape with long hanging hair. Close the Welcome window if it's in the way; zoomed in, his face is warm brown with two brown eyes and a small smile",
-        "Zoom in a little with x (keep him in the picture), then Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay",
+        "Zoom in a little with x (keep him in the picture), then Ctrl-O takes his photo: a clear photo, the hunt ends and pays; Ctrl-Q opens the Career window and shows the pay. In rain, the Warrior's own raindrops on the windshield look big when zoomed in and sit still while parked (they start running once you roll); that is the Warrior's rain on glass, not a fault",
+        "Halloween: open Time Settings (Environment menu), set October 31 and 3 AM local time; within a few seconds he turns into the old creepy model. Set the date back and he turns friendly again",
         "Your career stays on; Career > Pause career turns it off"
       ],
       "from": "career mode",
@@ -272,7 +273,7 @@
     },
     {
       "id": "wildlife",
-      "rev": 4,
+      "rev": 5,
       "title": "Birds where they live",
       "args": [
         "warrior",
@@ -281,7 +282,8 @@
       ],
       "look": [
         "World > Wildlife settings (under the Wildlife heading) opens the window: Small birds flying near you, Nearest small bird (distance and which way), and the temperature, wind and weather the animals go by",
-        "Press Test flock 50 m ahead: from the cockpit, 8 small brown birds flying across in front of the plane, a few metres up (this is the check that the birds draw at all)",
+        "Press Test flock 50 m ahead while parked: 8 small brown birds fly across in front of the plane, a few metres up, and the window's Test flock, as drawn line reads about 7 to 11 m/s with a climb near 0 (a sparrow's real speed); if they look much faster than that line says, note how far you were zoomed in (x and X keys)",
+        "After about 20 s the flock is roughly 180 m away; the log has one 'mga-wildlife: test flock' line a second, so paste those lines with the result",
         "Then look where Nearest small bird points: at 300 m or more a bird is a small dark dot at most, easy to miss, as in real life",
         "Midge swarms: none below about 6 C or in a breeze over about 3 m/s; on a mild, calm December noon one now and then is real (winter midges)",
         "Frame rate about the same as in the frame-rate check"

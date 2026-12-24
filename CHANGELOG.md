@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-24 (Bigfoot swaps when the clock changes, mga-career 0.2.3; board check rev 5)
+- **Why:** board run of `career-bigfoot` rev 4 (Dec 24, KEZM 20, rain): Bigfoot stood in the grass just past the left runway edge (tip: 240 ft, 11 o'clock), friendly model. The user then set Time Settings to Oct 31, 3 AM local, and the friendly model stayed. The tip read "already running: $2,000.00" where the check said $500. Large dark ovals that came and went showed across the zoomed view.
+- **Cause:** the creepy choice was made once, when the hunt started, so a clock change during the hunt did nothing. The $500 line in the check only holds for a new career. The ovals are the Warrior's own rain on glass (FlightGear's glass effect with `Systems/glass-rain.xml`; drops are drawn from a splash direction that follows airspeed; below 5 kt the direction is fixed, so on a parked plane the drops sit still and change only now and then, as on a real parked windshield), made big by zooming in; not ours, not changed.
+- **Change:** `Nasal/bigfoot.nas`: `creepyNow(r)`; the night chance is rolled once per hunt and the clock is looked at every 3 s in `tick()`; if the answer changes the model is removed and placed again as the other one. Board check `career-bigfoot` rev 5: balance wording, a Halloween step (Oct 31, 3 AM local in Time Settings), a note on the rain drops.
+- **Tests:** `career-core-test.nas` 98 checks; full `career-bench-test.sh all` passes; bench run started Oct 31 02:59:15 local with the night chance off: friendly `bigfoot.ac` at the sighting, `bigfoot-creepy.ac` swapped in 20 s later at 3 AM.
+- **Rollback:** revert this commit (back to f29c4e1).
+
 ## 2026-12-24 (Panel Studio 0.5.24: trainers for the NXi, the GTN and the ag lightbar, branch `avionics-round2-restore`)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `f29c4e1` (`main`).
 - **Why:** the user didn't see the avionics round 2 units in Panel Studio's trainer ("i didnt see these in panel studio trainer"). Cause: only the NXi course had been added, under the plain G1000 PFD unit, with no NXi screen; the GTN and the lightbar had no trainer at all.
@@ -30,6 +37,14 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 - **Tests:** unit and model checks pass; bench flight at PHNL passes (close sighting off the runway, clear photo after a little zoom, paid; rest of the driver); drawn bench screenshots show the textured model with no blotches. Blender preview renders reviewed with the user (creepy first pass, shaggy second pass, friendly face third and fourth).
 - **Backups:** the 0.1.2 model, generator, Nasal and config are in `/mnt/project-files/fg-career/backup-bigfoot-0.1.2-0453d93/` (with SHA256SUMS); the creepy pass also in `/mnt/project-files/fg-career/creepy-bigfoot/`.
 - **Rollback:** reset to `2d1dacf`, or revert this commit; or keep this version and set `--prop:/sim/mga-career/bigfoot/model=box`.
+## 2026-12-24 (wildlife: measure the test flock as drawn, mga-wildlife 1.2.2)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `14c7fda` (`main`).
+- Board run at 2d1dacf: Test flock drew, then the birds "took off like they were hypersonic".
+- Bench copy of that run (parked, 5 and 6 frames a second, flock placed 50 m ahead the same way as the button): every bird flew 8 to 11 m/s as worked out and as drawn, climb near 0, 50 m to 180 m away in about 20 s; probe: no speed, acceleration or ground faults (worst 12.1 m/s, 8.0 m/s2). Not reproduced, so no flight behaviour changed.
+- Wildlife window: "Test flock, as drawn" line: the test flock's centre speed over the ground and climb, timed by the real clock, distance, and a note if sim time runs faster or slower than real time. One `mga-wildlife: test flock` log line a second (30 at most).
+- Board check `wildlife` rev 4 -> 5: read that line while the flock flies, paste the log lines.
+- Seen in the same board log, not changed here: "Audio device not available" and an ALC context error at every start (sound package).
+- Tests: contract 13 OK, Nasal kernel all passed, board tool 56 passed, bench quick run `wf2` (5 frames a second): window line and log lines read 7.2 to 9.2 m/s, no Nasal errors.
 
 ## 2026-12-23 (wildlife: find the birds, mga-wildlife 1.2.1)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `0453d93` (`main`). Branch `wildlife-r3`.

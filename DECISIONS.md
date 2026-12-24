@@ -13,6 +13,8 @@
 - Gigantopithecus blacki is known only from teeth and four partial mandibles, so the jaw follows the published tooth sizes and mandible ratios (Zhang and Harrison 2017; Frayer 1973 from Woo 1962). Corpus height (about 80 mm) is derived with an assumed corpus breadth; it is marked derived in `data/gigantopithecus-jaw.json`.
 - The user wanted him friendly ("make me want to hug him"): soft brow, round cheeks, brown eyes with a catchlight, a small smile. The first pass (called creepypasta) is kept as an opt-in model, not deleted ("dont waste something good").
 - Upright, as Bigfoot is in the hunt's stories; the real animal probably moved on all fours. 2.74 m kept from the earlier model.
+## 2026-12-24: test flock looked far too fast on the board; measure before changing flight
+The bench flew the same test flock at the board's frame rate and measured real sparrow speeds (8 to 11 m/s, climb near 0) both in the kernel and as drawn. Slowing the birds would make them slower than real sparrows ("dont make it disney world"), so flight is unchanged in 1.2.2; the window and log now show the flock's speed as drawn, timed by the real clock, so the board's next run shows whether the birds really move too fast there or only look it.
 
 ## 2026-12-23: far wildlife is drawn at the size the eye would see, not smaller than a pixel
 A real 15 cm bird a few hundred metres off is a dark dot a pilot sees; on a 1920-pixel screen it falls between pixels and vanishes. The add-on draws it at least 2 pixels long, never more than 4 times its size, at its real size close in, and not past 550 m, where the eye loses it (1.2.1; 1.2.0 had 6 times and 900 m). Considered: leave it at real size (rejected: a real sight disappears because of the screen, not the world).

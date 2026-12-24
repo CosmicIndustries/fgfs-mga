@@ -125,20 +125,12 @@ var start = func {
             nextTurn: 0, running: 0, photos: [], best: nil, ruckus: RUCKUS[int(rand() * size(RUCKUS))],
             moved: 0, stand: bfN.getValue("test-stand") ? 1 : 0, startedUtc: utcStamp(), nextCall: 0, close: close,
             creepy: 0};
-    # every so often the old creepy Bigfoot comes back (3 AM sim time, or a rare night)
-    var mk0 = bfN.getValue("model") or "";
-    if (mk0 == "" or mk0 == "realistic") {
-        var at3 = bfN.getValue("creepy-at-3am"); if (at3 == nil) at3 = 1;
-        var ch = bfN.getValue("creepy-night-chance"); if (ch == nil) ch = 0.1;
-        var tr = bfN.getValue("test-creepy-r");
-        var hr = hourOf(getprop("/sim/time/local-time-string"));
-        var hwOnly = bfN.getValue("creepy-halloween-only"); if (hwOnly == nil) hwOnly = 1;
-        var ld = localDate(getprop("/sim/time/utc/year") or 2000, getprop("/sim/time/utc/month") or 1,
-                           getprop("/sim/time/utc/day") or 1, getprop("/sim/time/utc/day-seconds") or 0,
-                           getprop("/sim/time/local-offset") or 0);
-        var hw = !hwOnly or isHalloween(ld[0], ld[1], hr);
-        hunt.creepy = creepyTonight(hr, getprop("/sim/time/sun-angle-rad"), tr != nil ? tr : rand(), at3, ch, hw);
-    }
+    # every so often the old creepy Bigfoot comes back (Halloween night: 3 AM, or a rare night);
+    # the night chance is rolled once per hunt, and the clock is looked at again as he's watched
+    var tr = bfN.getValue("test-creepy-r");
+    hunt.creepyR = tr != nil ? tr : rand();
+    hunt.creepy = creepyNow(hunt.creepyR);
+    hunt.creepyCheck = hunt.t0;
     bfN.setValue("active", 1);
     status("searching");
     updateModel();
@@ -175,6 +167,21 @@ var hint = func {
 };
 var showHint = func tell(hint(), 8);
 
+# Whether the creepy model should stand there now, from the sim clock and this hunt's roll r.
+var creepyNow = func(r) {
+    var mk0 = bfN.getValue("model") or "";
+    if (mk0 != "" and mk0 != "realistic") return 0;
+    var at3 = bfN.getValue("creepy-at-3am"); if (at3 == nil) at3 = 1;
+    var ch = bfN.getValue("creepy-night-chance"); if (ch == nil) ch = 0.1;
+    var hr = hourOf(getprop("/sim/time/local-time-string"));
+    var hwOnly = bfN.getValue("creepy-halloween-only"); if (hwOnly == nil) hwOnly = 1;
+    var ld = localDate(getprop("/sim/time/utc/year") or 2000, getprop("/sim/time/utc/month") or 1,
+                       getprop("/sim/time/utc/day") or 1, getprop("/sim/time/utc/day-seconds") or 0,
+                       getprop("/sim/time/local-offset") or 0);
+    var hw = !hwOnly or isHalloween(ld[0], ld[1], hr);
+    return creepyTonight(hr, getprop("/sim/time/sun-angle-rad"), r, at3, ch, hw);
+};
+
 var updateModel = func {
     var g = groundAt(hunt.lat, hunt.lon);
     if (g == nil) return;   # tile not loaded yet; try next tick
@@ -207,6 +214,17 @@ var updateModel = func {
 
 var tick = func(dt) {
     var t = getprop("/sim/time/elapsed-sec") or 0;
+    # the pilot may change the clock (Time Settings): swap the model if the night has changed
+    if (t - (hunt.creepyCheck) >= 3) {
+        hunt.creepyCheck = t;
+        var c = creepyNow(hunt.creepyR);
+        if (c != hunt.creepy and hunt.model != nil) {
+            hunt.creepy = c;
+            hunt.model.remove();
+            hunt.model = nil;
+            updateModel();
+        }
+    }
     if ((t - hunt.t0) / 60 > B("time-limit-min")) { finish("time ran out"); return; }
     var lat = getprop("/position/latitude-deg"); var lon = getprop("/position/longitude-deg");
     var away = distM(hunt.lat, hunt.lon, lat, lon);

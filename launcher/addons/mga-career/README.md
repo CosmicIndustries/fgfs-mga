@@ -82,7 +82,7 @@ pass, kept for a night hunt).
 With `realistic` (the default), the creepy one comes back only on Halloween night (sim local date
 Oct 31, and Nov 1 until 6 AM): every hunt that starts in the 3 AM hour, and about one night hunt in
 ten (sun 5 deg or more below the horizon). Daytime hunts are always the friendly one. To see him,
-start with `--start-date-lat=2026:10:31:03:00:00`. `creepy-halloween-only` (true), `creepy-at-3am`
+start with `--start-date-lat=2026:10:31:03:00:00`, or change the date and time in Time Settings during a hunt: the clock is looked at every few seconds and he swaps. `creepy-halloween-only` (true), `creepy-at-3am`
 (true) and `creepy-night-chance` (0.1) set this; `creepy-halloween-only=0` lets him in on any night,
 and `creepy-at-3am=0` with `creepy-night-chance=0` turns him off.
 About one career start in twelve, the tip after "Career on" is a joke patch note: "Patch notes:
