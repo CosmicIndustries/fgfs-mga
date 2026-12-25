@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-25: a wholly new aircraft needs its own board-install step, not just a repo folder
+- Every other fleet aircraft in `fgfs-mga-board`'s install steps overlays files onto a stand-in the user already installed from FlightGear's own launcher - the step only ever refreshes an existing folder. The Cosmic UFO has no such stand-in, so a plain `refresh_tree()` guarded by "stop if missing" would never install it at all. Its step instead copies the whole folder fresh the first time (no backup - nothing to back up), then behaves like the others once it exists.
+
 ## 2026-12-24: the East Beach UFO is a variant of the stock `ufo` flight model, not a new FDM
 - The user's own point: "notice theres already in ingame ufo for camera work make a variant." FlightGear already ships a frictionless, inertia-less, no-engine FDM built exactly for camera/observation work; reusing it (`flight-model = ufo`) with our hull swapped in is both less code and a better fit for "camera work" than scripting a position loop by hand. This also means the craft is pilot-flown and free, not an autonomous replay of the sighting's recorded flight path.
 - Hull proportions and real-world scale are carried over from the `CosmicIndustries/Patents` repo's Three.js reconstruction rather than re-derived from the witness account a second time: that model's own witness-figure calibration (`CRAFT_SCALE = 2.4`) is the single source of truth for size, so the two reconstructions can't quietly drift apart.
