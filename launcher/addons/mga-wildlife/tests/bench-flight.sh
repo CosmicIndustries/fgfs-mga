@@ -40,6 +40,13 @@ grep -aq "mga-wildlife: bird strike, turkey vulture" "$log" && ok "vulture strik
 (( $(maxval turkey) > 0 )) && ok "wild turkeys near the aircraft (most at once: $(maxval turkey))" || bad "no wild turkeys drawn"
 (( $(val flushed) > 0 )) && ok "turkeys the takeoff roll flushed into the air: $(val flushed)" || bad "no turkey flushed"
 (( $(maxval rabbit) > 0 )) && ok "eastern cottontails near the aircraft (most at once: $(maxval rabbit))" || bad "no cottontails drawn"
+# Sea life: the test humpbacks and dolphins come up to breathe; the whale blows; the low climb-out makes the
+# whales dive early and brings the 1,000 ft rule tip.
+(( $(maxval whale) > 0 && $(maxval dolphin) > 0 )) && ok "whales and dolphins near the aircraft (most at once: whales $(maxval whale), dolphins $(maxval dolphin))" || bad "no whales or dolphins"
+(( $(maxval sea_up) > 0 && $(val surfacings) > 0 )) && ok "sea animals came up to breathe: $(val surfacings) times; at the surface at most at once: $(maxval sea_up)" || bad "no sea animal surfaced"
+(( $(maxval blows) > 0 )) && ok "whale blows seen (most at once: $(maxval blows))" || bad "no whale blow drawn"
+(( $(val too_close) > 0 )) && ok "whale-approach rule tip: $(grep -a "mga-wildlife: You are within" "$log" | head -1 | sed 's/.*mga-wildlife: //')" || bad "no whale-approach rule tip"
+echo "      whales and dolphins that dived early under the low pass: $(val dived_early)"
 # Holidays by the sim's date: on December 24 one deer in each herd has the red nose; on Thanksgiving every
 # turkey wears the hat and the one on the centreline is pardoned, not struck.
 # When the launcher handed over a fence file, the add-on must be able to read it (FlightGear refused it on the board)

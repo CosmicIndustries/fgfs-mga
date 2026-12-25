@@ -44,6 +44,17 @@ var go = func {
     var r = geo.Coord.new(c).apply_course_distance(hd, 150);
     r.apply_course_distance(hd + 90, 25);
     mgaWildlife.ground.place_test("rabbit", r.lat(), r.lon(), 2, math.mod(hd - 90, 360));
+    # Sea life (bench only; the bench flies at Honolulu): a humpback mother and calf 1.6 km ahead of the start,
+    # 80 m right of the centreline, coming up to breathe as the climb-out passes low over them (they dive
+    # early, and the 1,000 ft rule tip shows); a group of offshore dolphins 900 m ahead, 300 m left.
+    var wpos = geo.Coord.new(c).apply_course_distance(hd, 1600);
+    wpos.apply_course_distance(hd + 90, 80);
+    var wg = mgaWildlife.marine.place_test("hawaii-humpback", wpos.lat(), wpos.lon());
+    var dpos = geo.Coord.new(c).apply_course_distance(hd, 900);
+    dpos.apply_course_distance(hd - 90, 300);
+    var dg = mgaWildlife.marine.place_test("wna-offshore", dpos.lat(), dpos.lon());
+    foreach (var a; mgaWildlife.marine.agents)
+        if (a.gid == wg or a.gid == dg) { a.t = 2; if (a.gid == wg) a.n = 6; }
     # Vultures: one group of each circling 500 m ahead, 120 m up (none live where the bench flies).
     var v = geo.Coord.new(c).apply_course_distance(hd, 500);
     var gl = geodinfo(v.lat(), v.lon());
@@ -51,7 +62,7 @@ var go = func {
     mgaWildlife.soaring.place_test("tvulture", v.lat(), v.lon(), gh + 120);
     v.apply_course_distance(hd + 90, 300);
     mgaWildlife.soaring.place_test("bvulture", v.lat(), v.lon(), gh + 200);
-    logprint(LOG_ALERT, "wildlife-probe: test swarm 350 m, flock 600 m, deer 380 m and 450 m ahead, hogs 300 m, turkeys 250 m, rabbits 150 m, vultures 500 m ahead");
+    logprint(LOG_ALERT, "wildlife-probe: test swarm 350 m, flock 600 m, deer 380 m and 450 m ahead, hogs 300 m, turkeys 250 m, rabbits 150 m, humpbacks 1.6 km, dolphins 900 m, vultures 500 m ahead");
 };
 
 # Once after takeoff, about 60 m up: a turkey vulture gliding head-on into the climb-out, unaware of the

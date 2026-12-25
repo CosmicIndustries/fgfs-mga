@@ -399,6 +399,31 @@
       ]
     },
     {
+      "id": "sea-life-coast",
+      "rev": 1,
+      "title": "Dolphins and right whales off St Simons (sea life)",
+      "args": [
+        "warrior",
+        "--airport",
+        "KSSI",
+        "--",
+        "--start-date-lat=2027:01:20:12:00:00"
+      ],
+      "look": [
+        "The Warrior starts at McKinnon St. Simons Island (KSSI) at midday on January 20, in the right whales' calving season",
+        "Take off and fly south about 3 km over St. Simons Sound at 500 to 1,000 ft. World > Wildlife settings: 'Dolphins near you (at sea)' goes above 0, and 'Nearest animal at sea' names Tamanend's bottlenose dolphin. Grey backs roll up out of the water a few times in a row, then stay down for half a minute",
+        "Over open water, press Test sea life: a black right whale (about 15 m) comes up 800 m ahead with a puff of blow, and a group of dolphins 300 m to its left",
+        "Fly toward the test whale below 1,000 ft: inside about 460 m a tip says federal law bars aircraft from coming within 500 yards of a right whale",
+        "Low and close (under 600 ft, within 250 m), a whale or dolphin that is up goes down early"
+      ],
+      "from": "wildlife add-on (sea life)",
+      "covers": [
+        "launcher/addons/mga-wildlife/Nasal/marine.nas",
+        "launcher/addons/mga-wildlife/Models/bottlenose-dolphin.ac",
+        "launcher/addons/mga-wildlife/Models/great-whale.ac"
+      ]
+    },
+    {
       "id": "fleet-lesson",
       "rev": 1,
       "title": "Cessna 182S traffic pattern lesson (graded on landing rate)",

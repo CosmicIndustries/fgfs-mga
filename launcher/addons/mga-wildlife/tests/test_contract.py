@@ -37,7 +37,7 @@ class Contract(unittest.TestCase):
     def test_slot_counts_match(self):
         row = re.search(r'SLOT_COUNT = \{([^}]*)\}', nasal("wildlife.nas"))[1]
         want = {k: int(v) for k, v in re.findall(r'"(\w+)": (\d+)', row)}
-        kinds = ("sparrow", "dragonfly", "swarm", "deer", "coyote", "frog", "tvulture", "bvulture", "hog", "turkey", "rabbit", "egg")
+        kinds = ("sparrow", "dragonfly", "swarm", "deer", "coyote", "frog", "tvulture", "bvulture", "hog", "turkey", "rabbit", "egg", "dolphin", "whale")
         self.assertEqual(sorted(want), sorted(kinds))
         built = {k: len(list((ADDON / "Models" / "slots").glob(k + "-*.xml"))) for k in kinds}
         self.assertEqual(want, built)
@@ -65,6 +65,22 @@ class Contract(unittest.TestCase):
         pop = g[:g.index("# ---- Easter Sunday")] + g[g.index("# ---- per frame"):]
         self.assertNotIn("aircraft_position", pop)
         self.assertNotIn("apply_course_distance", pop)
+
+    def test_sea_life_real_numbers(self):
+        m = nasal("marine.nas")
+        # each zone's source figure is written beside it, and the derived density follows from it
+        for text in ("9,121", "194 counted", "129 different whales", "64,587", "11,278", "50 CFR 224.103", "50 CFR 216.19"):
+            self.assertIn(text, m)
+        self.assertIn("rule_m: 460", m)          # 500 yards
+        self.assertIn("rule_m: 305", m)          # 1,000 ft
+        self.assertIn("season: [11, 15, 4, 15]", m)   # right whales Nov 15 to Apr 15
+        # the population is drawn over the disc around you, never laid out along your heading (only the
+        # Test sea life button places animals ahead of you)
+        pop = m[m.index("var populate = func"):m.index("# ---- swimming and breathing")]
+        self.assertNotIn("heading-deg", pop)
+        self.assertNotIn("apply_course_distance(hd", pop)
+        credits = (ADDON / "Models" / "CREDITS.md").read_text()
+        self.assertIn("quaternius.com/packs/animatedfish.html", credits)
 
     def test_ground_probe_limits_match(self):
         g = nasal("ground.nas")

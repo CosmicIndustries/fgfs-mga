@@ -78,6 +78,10 @@
     <text><row>14</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/rabbit</property></text>
     <text><row>15</row><col>0</col><halign>left</halign><label>Easter eggs beside the runway (Easter Sunday only)</label></text>
     <text><row>15</row><col>1</col><label>0</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/holiday/eggs</property></text>
+    <text><row>16</row><col>0</col><halign>left</halign><label>Dolphins near you (at sea)</label></text>
+    <text><row>16</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/dolphin</property></text>
+    <text><row>17</row><col>0</col><halign>left</halign><label>Whales near you (at sea)</label></text>
+    <text><row>17</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/whale</property></text>
     <text><row>8</row><col>0</col><halign>left</halign><label>Turkey vultures up near you</label></text>
     <text><row>8</row><col>1</col><label>000</label><format>%d</format><live>true</live><property>/sim/mga-wildlife/count/tvulture</property></text>
     <text><row>9</row><col>0</col><halign>left</halign><label>Black vultures up near you</label></text>
@@ -98,6 +102,8 @@
     <text><row>5</row><col>1</col><label>0 birds, 00.0 m/s, climb 0.0 m/s, 000 m away (sim time runs 0.00 x real time)</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/test-flock/text</property></text>
     <text><row>6</row><col>0</col><halign>left</halign><label>Nearest animal on the ground</label></text>
     <text><row>6</row><col>1</col><label>white-tailed deer, 0000 m, 000 deg right, watching you</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/nearest-ground/text</property></text>
+    <text><row>9</row><col>0</col><halign>left</halign><label>Nearest animal at sea</label></text>
+    <text><row>9</row><col>1</col><label>North Atlantic right whale (calf), 0000 m, 000 deg right, at the surface</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/nearest-sea/text</property></text>
     <text><row>7</row><col>0</col><halign>left</halign><label>Fences</label></text>
     <text><row>7</row><col>1</col><label>000 fence lines from OpenStreetMap (live, 0000-00-00)</label><format>%s</format><live>true</live><property>/sim/mga-wildlife/fences/text</property></text>
     <text><row>8</row><col>0</col><halign>left</halign><label>Nearest vulture</label></text>
@@ -124,6 +130,11 @@
         var hd = getprop("/orientation/heading-deg") or 0;
         var f = geo.Coord.new(geo.aircraft_position()).apply_course_distance(hd, 150);
         mgaWildlife.ground.place_test("deer", f.lat(), f.lon(), 3, math.mod(hd + 90, 360));
+      ]]></script></binding></button>
+    <button><legend>Test sea life</legend>
+      <binding><command>nasal</command><script><![CDATA[
+        # A whale (the zone's species) 800 m ahead and dolphins beside it, coming up to breathe; open water only.
+        mgaWildlife.marine.test_ahead();
       ]]></script></binding></button>
     <button><legend>Test hogs, turkeys, rabbits</legend>
       <binding><command>nasal</command><script><![CDATA[

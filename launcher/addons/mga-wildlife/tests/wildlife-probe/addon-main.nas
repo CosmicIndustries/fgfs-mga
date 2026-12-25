@@ -130,7 +130,7 @@ var main = func(addon) {
         t_log += dt;
         if (t_log >= 1) {
             t_log = 0;
-            logprint(LOG_ALERT, sprintf("wildlife-probe: t=%.0f agl=%.0f sparrow=%d swarm=%d dragonfly=%d act_s=%.2f act_m=%.2f splats=%d strikes=%d insects=%d windshield=%d bad_speed=%d bad_accel=%d bad_ground=%d worst_v=%.1f worst_a=%.1f fdt=%.4f cost_ms=%.2f budget=%d hab=%s deer=%d coyote=%d frog=%d ground_v=%.1f ground_strikes=%d fled=%d flushed=%d tv=%d bv=%d hog=%d turkey=%d rabbit=%d eggs=%d rednose=%d hats=%d light=%d power=%.2f lit_noticed=%d strike_species=%s",
+            logprint(LOG_ALERT, sprintf("wildlife-probe: t=%.0f agl=%.0f sparrow=%d swarm=%d dragonfly=%d act_s=%.2f act_m=%.2f splats=%d strikes=%d insects=%d windshield=%d bad_speed=%d bad_accel=%d bad_ground=%d worst_v=%.1f worst_a=%.1f fdt=%.4f cost_ms=%.2f budget=%d hab=%s deer=%d coyote=%d frog=%d ground_v=%.1f ground_strikes=%d fled=%d flushed=%d tv=%d bv=%d hog=%d turkey=%d rabbit=%d eggs=%d dolphin=%d whale=%d blows=%d sea_up=%d surfacings=%d dived_early=%d too_close=%d rednose=%d hats=%d light=%d power=%.2f lit_noticed=%d strike_species=%s",
                 getprop("/sim/time/elapsed-sec") or 0, (getprop("/position/altitude-agl-ft") or 0) * FT,
                 getprop("/sim/mga-wildlife/count/sparrow") or 0, getprop("/sim/mga-wildlife/count/swarm") or 0,
                 getprop("/sim/mga-wildlife/count/dragonfly") or 0,
@@ -143,6 +143,10 @@ var main = func(addon) {
                 getprop("/sim/mga-wildlife/count/tvulture") or 0, getprop("/sim/mga-wildlife/count/bvulture") or 0,
                 getprop("/sim/mga-wildlife/count/hog") or 0, getprop("/sim/mga-wildlife/count/turkey") or 0,
                 getprop("/sim/mga-wildlife/count/rabbit") or 0, slots_set("egg", "visible"),
+                getprop("/sim/mga-wildlife/count/dolphin") or 0, getprop("/sim/mga-wildlife/count/whale") or 0,
+                slots_set("whale", "blow"), slots_set("dolphin", "visible") + slots_set("whale", "visible"),
+                getprop("/sim/mga-wildlife/marine/surfacings") or 0, getprop("/sim/mga-wildlife/marine/dived-early") or 0,
+                getprop("/sim/mga-wildlife/marine/too-close") or 0,
                 slots_set("deer", "red-nose"), slots_set("turkey", "hat"),
                 getprop("/sim/mga-wildlife/cues/landing-light") or 0, getprop("/sim/mga-wildlife/cues/engine-power") or 0,
                 getprop("/sim/mga-wildlife/ground/noticed-in-light") or 0,
@@ -155,6 +159,17 @@ var main = func(addon) {
         logprint(LOG_ALERT, "wildlife-probe: quitting after " ~ q ~ " s");
         fgcommand("exit");
     }).start();
+    # Bench only: press the Wildlife window's Test sea life button for a spot in Mamala Bay, south of PHNL
+    # (the Hawaii humpback zone), after the given seconds.
+    var ts = getprop("/sim/mga-wildlife-probe/test-sea-at");
+    if (ts != nil and ts > 0) {
+        var t3 = maketimer(num(ts), func {
+            var n = mgaWildlife.marine.test_ahead(geo.Coord.new().set_latlon(21.295, -157.94), 180);
+            logprint(LOG_ALERT, "wildlife-probe: test sea life groups=" ~ n);
+        });
+        t3.singleShot = 1;
+        t3.start();
+    }
     var ta = getprop("/sim/mga-wildlife-probe/test-animals");
     logprint(LOG_ALERT, "wildlife-probe: test animals " ~ (ta == nil ? "off" : ta));
     if (ta) {

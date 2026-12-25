@@ -16,8 +16,11 @@ var main = func(addon) {
     io.load_nasal(base ~ "/Nasal/soaring.nas", ns ~ "_soaring");
     mgaWildlife.soaring = globals[ns ~ "_soaring"];
     mgaWildlife.soaring.init(mgaWildlife);
+    io.load_nasal(base ~ "/Nasal/marine.nas", ns ~ "_marine");
+    mgaWildlife.marine = globals[ns ~ "_marine"];
+    mgaWildlife.marine.init(mgaWildlife);
     var n = props.globals.getNode("/sim/mga-wildlife", 1);
-    foreach (var k; [["enabled", 1], ["bird-density", 1.0], ["bug-density", 1.0], ["announce-strikes", 1], ["ground-density", 1.0]])
+    foreach (var k; [["enabled", 1], ["bird-density", 1.0], ["bug-density", 1.0], ["announce-strikes", 1], ["ground-density", 1.0], ["sea-density", 1.0]])
         if (n.getNode(k[0]) == nil or n.getValue(k[0]) == nil) n.setValue(k[0], k[1]);
     mgaWildlife.splats.init();
     var t = maketimer(0, func mgaWildlife.splats.update(getprop("/sim/time/delta-realtime-sec") or 0));
