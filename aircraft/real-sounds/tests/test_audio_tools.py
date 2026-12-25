@@ -111,6 +111,28 @@ class GearHornTests(unittest.TestCase):
         self.assertLess(np.max(np.abs(data - ref)), 1e-3)
         self.assertGreaterEqual(data.size * 2, gen_sounds.MIN_DATA_BYTES)   # AeonWave can load it
 
+    def test_stock_pa28_wind_and_avionics_fan_tidied(self):
+        # FlightGear's own PA28 sound.xml (FGAddon trunk, fetched Dec 24 2026): wind had a floor that played at
+        # 0 kt, and the avionics fan played at up to 0.1 inside and outside the plane
+        import xml.etree.ElementTree as ET
+        base = os.path.join(HERE, "fixtures", "pa28-stock-sound.xml")
+        stock = ET.parse(base).getroot()
+        self.assertGreater(float(stock.findtext("./fx/wind/volume/min")), 0)
+        self.assertAlmostEqual(float(stock.findtext("./fx/avfan/volume/max")), 0.1)
+        root = ET.fromstring(gen_sounds.sound_xml([], base, "Aircraft/PA28/Sounds", (), "PA28"))
+        self.assertEqual(float(root.findtext("./fx/wind/volume/min")), 0.0)
+        fan = root.find("./fx/avfan")
+        self.assertLessEqual(float(fan.findtext("volume/max")), gen_sounds.AVFAN_MAX)
+        self.assertEqual(fan.findtext("condition/and/property"), "/sim/current-view/internal")
+        self.assertEqual(fan.findtext("condition/and/greater-than/property"), "/fdm/jsbsim/libraries/av-fan-rpm")
+        self.assertIsNone(fan.find("property"))
+        # same ramp shape: full fan rpm (0.1 / factor) still reaches the new max
+        self.assertAlmostEqual(float(fan.findtext("volume/factor")) * 0.1 / 0.00001089, gen_sounds.AVFAN_MAX, 6)
+        # the Warrior keeps its own engine sounds, and gets no gear horn
+        self.assertEqual(len(root.findall("./fx/engine")), 1)
+        self.assertEqual(root.findall("./fx/gear-horn"), [])
+        self.assertEqual(len(root.find("fx")), len(stock.find("fx")))
+
     def test_arrow_sound_file_gets_the_horn_on_the_fdm_property(self):
         import xml.etree.ElementTree as ET
         gear = open(os.path.join(ROOT, "aircraft", "fleet-round", "src", "pa28r-gear.xml")).read()

@@ -1,0 +1,23 @@
+== Anduril YFQ-44A Fury (Cosmic concept) ==
+
+
+     JSBSim Flight Dynamics Model v1.3.3 Oct 16 2026 00:34:01
+            [JSBSim-ML v2.0]
+
+JSBSim startup beginning ...
+
+parked, brakes on, idle            PASS    pitch 1.62 deg, moved 0.4 kt max, wheels on ground [0, 1, 2], nose wheel carries 4%
+brakes off, idle 60 s              PASS    rolls to 11.6 kt
+hands-off 3000 ft 168 kt gear down PASS    trimmed, 30 s hands-off: altitude +2 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 9 deg, bank 1 deg 30 s later, sideslip settles under 0.0 deg
+hands-off 3000 ft 237 kt           PASS    trimmed, 30 s hands-off: altitude +4 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 11 deg, bank 1 deg 30 s later, sideslip settles under 0.0 deg
+hands-off 30000 ft M0.8            PASS    trimmed, 30 s hands-off: altitude +13 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 12 deg, bank 2 deg 30 s later, sideslip settles under 0.0 deg
+takeoff clearance (full dry power), rotate 125 kt PASS    airborne at 153 kt after 1665 ft at 9.2 deg pitch (max 9.2); 15 s later 441 ft AGL; non-wheel contact no, liftoff before rotation speed no, climb PASS, attitude PASS
+takeoff performance vs published   BLOCKED UNCHARACTERIZED: no published liftoff speed or ground roll; liftoff 153 kt (+28 kt past the model's 125 kt rotation speed), ground roll 1665 ft
+cruise 30000 ft Mach 0.80          PASS    steady Mach 0.800 (target 0.800), altitude 30000 ft (target 30000), window 60 s, Mach span 0.0000, Mach drift -0.00000/min, altitude drift -0.0 ft/min, qbar span 0.00%; throttle 69.3%, fuel flow 556 lb/h, 85% usable-fuel estimate 2.3 h / 1081 nm (no climb or reserve)
+top-speed start trim at 25000 ft   PASS    JSBSim trim completed
+top speed at 25000 ft (dry)        PASS    steady Mach 0.937 against published Mach 0.95, band 0.931-0.969 (-1.4%, inside band); Blue Force Technologies design target, reported by The War Zone: "transonic speeds of up to around Mach 0.95"; window 60 s, Mach span 0.0000, altitude drift -0.0 ft/min, transient peak 0.937
+service ceiling (half fuel)        BLOCKED measured 100 ft/min boundary 56045 ft; reported reference 45000 ft; acceptance band UNSPECIFIED (no sourced two-sided ceiling band); trim PASS
+catapult subsystem, static deck (5000 lb) BLOCKED static-deck mechanism subset met its internal checks; C-13-1 model stroke 310 ft, launch bar down, shuttle 11200 lbf: off stroke at 136 kt after 318 ft in 2.9 s, peak 2.7 g; 25 s later +1128 ft, climb 5383 ft/min; structural contact: no. FULL CARRIER INTEGRATION BLOCKED.
+carrier wire capture               BLOCKED BLOCKED: standalone JSBSim has no carrier-wire collision geometry; never force-set arrestor-wire-engaged-hook. Validate actual hook/wire contact, relative deck speed, engagement speed, tension, payout, absorbed energy, run-out and bolter in integrated FlightGear.
+RESULT SUMMARY: 9 PASS, 0 FAIL, 4 BLOCKED
+NOT GREEN: required tests failed or are blocked

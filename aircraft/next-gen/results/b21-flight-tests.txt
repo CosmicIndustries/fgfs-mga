@@ -6,13 +6,16 @@
 
 JSBSim startup beginning ...
 
-parked, brakes on, idle            PASS  pitch -0.04 deg, moved 0.0 kt max, wheels on ground [0, 1, 2], nose wheel carries 12%
-brakes off, idle 60 s              PASS  rolls to 0.0 kt
-hands-off 3000 ft 209 kt gear down PASS  trimmed, 30 s hands-off: altitude +3 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 4 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
-hands-off 3000 ft 294 kt           PASS  trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 5 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
-hands-off 40000 ft M0.8            PASS  trimmed, 30 s hands-off: altitude +12 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 6 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
-takeoff (full dry power), rotate 155 kt PASS  airborne at 165 kt after 7180 ft of runway at 10.5 deg pitch (max 10.5 on the runway); anything but wheels touched: no; 15 s later 132 ft
-cruise 40000 ft Mach 0.80          PASS  holds it at 74% throttle, 5896 lb/h; with 85% of 110000 lb fuel: about 15.9 h, 7241 nm (no climb or reserve)
-top speed at 40000 ft (dry)        PASS  reaches Mach 0.88; target about 0.85
-service ceiling (half fuel)        PASS  still climbing 100 ft/min at 52071 ft; target 50000 ft or more
-ALL PASS
+parked, brakes on, idle            PASS    pitch -0.04 deg, moved 0.0 kt max, wheels on ground [0, 1, 2], nose wheel carries 12%
+brakes off, idle 60 s              PASS    rolls to 0.0 kt
+hands-off 3000 ft 209 kt gear down PASS    trimmed, 30 s hands-off: altitude +3 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 4 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
+hands-off 3000 ft 294 kt           PASS    trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 5 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
+hands-off 40000 ft M0.8            PASS    trimmed, 30 s hands-off: altitude +12 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 6 deg, bank 1 deg 30 s later, sideslip settles under 0.1 deg
+takeoff clearance (full dry power), rotate 155 kt PASS    airborne at 162 kt after 6935 ft at 9.3 deg pitch (max 9.3); 15 s later 195 ft AGL; non-wheel contact no, liftoff before rotation speed no, climb PASS, attitude PASS
+takeoff performance vs published   BLOCKED UNCHARACTERIZED: no published liftoff speed or ground roll; liftoff 162 kt (+7 kt past the model's 155 kt rotation speed), ground roll 6935 ft
+cruise 40000 ft Mach 0.80          PASS    steady Mach 0.800 (target 0.800), altitude 40000 ft (target 40000), window 59 s, Mach span 0.0001, Mach drift -0.00005/min, altitude drift -0.0 ft/min, qbar span 0.01%; throttle 85.4%, fuel flow 6010 lb/h, 85% usable-fuel estimate 15.6 h / 7139 nm (no climb or reserve)
+top-speed start trim at 40000 ft   PASS    JSBSim trim completed
+top speed at 40000 ft (dry)        BLOCKED UNCHARACTERIZED: no published figure; measured steady Mach 0.883; model's own design target Mach 0.850 (+3.9%, not an acceptance criterion); window 60 s, Mach span 0.0001, altitude drift 0.0 ft/min, transient peak 0.883
+service ceiling (half fuel)        BLOCKED measured 100 ft/min boundary 52082 ft; reported reference 50000 ft; acceptance band UNSPECIFIED (no sourced two-sided ceiling band); trim PASS
+RESULT SUMMARY: 8 PASS, 0 FAIL, 3 BLOCKED
+NOT GREEN: required tests failed or are blocked

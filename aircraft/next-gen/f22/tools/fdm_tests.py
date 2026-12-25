@@ -288,14 +288,40 @@ def airstart():
     return report("in-air start after FG trim", ok, "; ".join(txt))
 
 
+def turbulence():
+    """Light and moderate turbulence (Cosmic, Dec 24 2026), the MIL-F-8785C (Dryden) model FlightGear hands to
+    JSBSim by default (ttMilspec), 15 kt wind at 20 ft, 3,000 ft and 300 kt, hands off for 60 s. Before this the
+    control laws fed back air-relative rates and the pilot felt -8.6 to +16.7 g in light turbulence. Reference:
+    JSBSim's own F-16 in the same air, same seed, light: +0.36 to +1.73 g (sd 0.18 g), moderate: +0.16 to +2.07 g
+    (sd 0.25 g). The F-22's lighter wing loading (about 66 against 90 psf) gives it a bigger gust response, so the
+    limits are 0.45 g sd for light and 0.6 g for moderate, and the bank must stay under 15 deg."""
+    ok = True; txt = []
+    for sev, name, sd_max in ((3, "light", 0.45), (4, "moderate", 0.6)):
+        f = air(3000, kt=300)
+        f["simulation/randomseed"] = 1
+        while f.get_sim_time() < 10: f.run()
+        f["atmosphere/turb-type"] = 3
+        f["atmosphere/turbulence/milspec/windspeed_at_20ft_AGL-fps"] = 25
+        f["atmosphere/turbulence/milspec/severity"] = sev
+        nz = []; bank = 0.0; t0 = f.get_sim_time()
+        while f.get_sim_time() < t0 + 60:
+            f.run(); nz.append(-f["accelerations/n-pilot-z-norm"]); bank = max(bank, abs(f["attitude/phi-deg"]))
+        mean = sum(nz) / len(nz); sd = math.sqrt(sum((x - mean) ** 2 for x in nz) / len(nz))
+        case = sd <= sd_max and bank < 15
+        ok = ok and case
+        txt.append("%s: g %.2f to %.2f (sd %.2f, limit %.2f), bank max %.1f deg%s" % (name, min(nz), max(nz), sd, sd_max, bank, "" if case else " FAIL"))
+    return report("turbulence 3000 ft 300 kt", ok, "; ".join(txt))
+
+
 if __name__ == "__main__":
-    which = sys.argv[3:] or ["ground", "engine", "trim", "highq", "airstart", "takeoff", "speed", "ceiling"]
+    which = sys.argv[3:] or ["ground", "engine", "trim", "highq", "airstart", "turbulence", "takeoff", "speed", "ceiling"]
     res = []
     if "ground" in which: res.append(ground_sit())
     if "engine" in which: res.append(engine())
     if "trim" in which: res.append(trims())
     if "highq" in which: res.append(highq())
     if "airstart" in which: res.append(airstart())
+    if "turbulence" in which: res.append(turbulence())
     if "takeoff" in which: res.append(takeoff())
     if "speed" in which: res.append(speed())
     if "ceiling" in which: res.append(ceiling())

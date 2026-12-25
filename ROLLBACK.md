@@ -5,10 +5,29 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Point | Commit | What it is |
 |---|---|---|
 | Before the Cosmic UFO (East Beach) camera craft | `5006634` | `main` with no `aircraft/cosmic-ufo-east-beach/`; undo with `git revert <commit>`, or just delete that directory - nothing else references it |
+| Before dolphins and whales at sea (mga-wildlife 1.6.0) | `ba7f867` | `main`; undo with `git revert <commit>` (or `/sim/mga-wildlife/sea-density` at 0) |
+| Before in-air starts with the engine running (fgfs-mga 1.13.3, mga-airstart) | `ef54b47` | `main`; undo with `git revert <commit>` (or `--prop:/sim/mga-airstart/enabled=0`) |
+| Before the fence-file read fix (fgfs-mga 1.13.2) | `acc8a15` | `main` where FlightGear refused mga-wildlife's fence file; undo with `git revert <commit>` |
+| Before lidar trees drawn and old-model pruning (fgfs-mga 1.13.1) | `d2c02f4` | `main`; undo with `git revert <commit>` |
+| Before the campus roof photo (fgfs-mga 1.13.0) | `a15ec41` | `main`; undo with `git revert <commit>` |
+| Before eastern cottontails and the Easter eggs (mga-wildlife 1.5.0) | `efc5b64` | `main`; undo with `git revert <commit>` (or the ground-animal slider at 0) |
+| Before the campus remake stamp (fgfs-mga 1.12.2) | `580d140` | `main`; undo with `git revert <commit>` |
+| Before the campus axis fix (fgfs-mga 1.12.1) | `88efc9d` | `main` with the campus model on its side; undo with `git revert <commit>` |
+| Before Eastman's vultures, wild turkeys and feral hogs (mga-wildlife 1.4.0) | `00018d1` | `main`; undo with `git revert <commit>` (or the Wildlife sliders at 0) |
+| Before holiday moon settings and the moon fix (mga-seasons 1.3.0) | `757371a` | `main`; undo with `git revert <commit>`; a board already rebuilt with the moon fix keeps it until its trees are rebuilt from the old patches |
+| Before real trees and the MGA campus from the lidar (fgfs-mga 1.12.0) | `6370927` | `main` without lidar trees or site models; on the board also remove `~/.fgfs/fgfs-mga-scenery/Trees` and the campus model and its marked STG lines in `Objects` |
+| Before the military jets round (modulated burner, SR-72 scramjet, F-22 turbulence) | `5006634` | `main`; undo with `git revert <commit>`, then Board window > Update puts the old jets back |
+| Before holiday moons (mga-seasons 1.2.0) | `e92339d` | `main`; undo with `git revert <commit>`, or switch off with Seasons > Holiday moon on / off |
+
 | Before the Quaternius deer and coyote (mga-wildlife 1.3.1) | `0e9c10f` | `main`; undo with `git revert <commit>` (brings back 1.3.0's home-made deer and coyote) |
 | Before deer, coyotes, frogs and real fences (mga-wildlife 1.3.0, fgfs-mga 1.11.1) | `ae3e61a` | `main`; undo with `git revert 8171fd4`, or fly with `--no-fences` and the ground-animal slider at 0 |
 | Before the history scrub (all branches) | private bundle `fg-career/backups/fgfs-mga-before-history-scrub-2026-12-24.bundle`, old `main` `e795c0f` | restoring it republishes the IP; only with the user's word |
 | Before the two private aircraft folders were taken off `main` | `5ddd808a` | `main` with `aircraft/skymaster-uvj` and `aircraft/cosmic-ag-docking-addons`; history was scrubbed, so these folders are no longer in this repository (the private repo has them) |
+| Before engine sound files and failed downloads were checked | `15ec237` | `main` that rewrote engine sound files and retried failed recordings every Update; undo with `git revert <commit>` |
+| Before bird-song chips were turned down (mga-ambient 0.3.6) | `691e642` | `main` at mga-ambient 0.3.5; undo with `git revert <commit>` |
+| Before event clips passed over clinks (mga-ambient 0.3.5) | `0b2dce1` | `main` at mga-ambient 0.3.4; undo with `git revert <commit>` |
+| Before the ambient Level slider went to +30 dB and was kept (mga-ambient 0.3.4) | `18d54c5` | `main` with the slider at -20..+10 dB, reset each flight; undo with `git revert <commit>` |
+| Before the Warrior's stock wind and avionics fan were tidied | `5006634` | `main` where the stock PA28 wind played at 0 kt and the avionics fan at engine-like level; undo with `git revert <commit>` and on the board `bash aircraft/real-sounds/install.sh --undo` |
 | Before the Board Update skipped what is already in place (mga-ambient 0.3.3) | `965aacf` | `main` that re-fetched turned-down recordings and re-made every fleet DDS each Update; undo with `git revert <commit>` |
 | Before fgfs-mga memcheck (fgfs-mga 1.11.2) | `915e956` | `main` without the memory tool; undo with `git revert <commit>` |
 | Before ambient hiss gate and Listen to (mga-ambient 0.3.2) | `ae3e61a` | `main` at mga-ambient 0.3.1; undo with `git revert <commit>`, then Board Update cuts the 0.3.1 way |

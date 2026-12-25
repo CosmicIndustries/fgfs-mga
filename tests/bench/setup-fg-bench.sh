@@ -92,7 +92,7 @@ step_patch() {
   if ! git -C "$sg" rev-parse -q --verify refs/heads/mga-$TAG >/dev/null; then
     log "patch SimGear"
     git -C "$sg" switch -q -c "mga-$TAG"
-    git -C "$sg" apply "$P/simgear-mga-on-2024.1.7.patch" "$P/simgear-sky-sun-color.patch"
+    git -C "$sg" apply "$P/simgear-mga-on-2024.1.7.patch" "$P/simgear-sky-sun-color.patch" "$P/simgear-sky-moon-place.patch"
     git -C "$sg" -c user.name=bench -c user.email=bench@localhost commit -qam "fgfs-mga patch stack"
   fi
   if ! git -C "$fg" rev-parse -q --verify refs/heads/mga-$TAG >/dev/null; then

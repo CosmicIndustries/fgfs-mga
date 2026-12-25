@@ -307,6 +307,44 @@ BLD_TOOL="${TS_TOOL%/*}/fgfs-mga-buildings"; install -m 755 "$ROOT/src/fgfs-mga-
 out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "would first download scenery" "--buildings fetches the OSM tiles first (overlap check, ground)"
 has "$out" "fgfs-mga-buildings build 32.20500000 -83.12900000 1 --km 15 --if-needed" "--buildings builds the 3x3 tiles around the airport"
 has "$out" "lidar heights within 6 km" "--buildings measures lidar heights within 6 km of the start"
+has "$out" "fgfs-mga-buildings models 32.20500000 -83.12900000 15 --if-needed --tex 1024" "--buildings models the MGA campus from the lidar, roof photo 1024 px on balanced"
+out2="$(fgfs-mga fast --buildings -n 2>&1)"; has "$out2" "models 32.20500000 -83.12900000 15 --if-needed --tex 512" "fast: a 512 px roof photo"
+has "$out" "fgfs-mga-buildings trees 32.20500000 -83.12900000 3 --if-needed" "--buildings plants the lidar's trees, 3 km on balanced"
+has "$out" "scenery-path-suffix\\[5\\]/enabled=true" "real trees: FlightGear's Trees layer is drawn"
+out="$(fgfs-mga high --buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 6 --if-needed" "high plants trees over the whole lidar area (6 km)"
+out="$(fgfs-mga fast --buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 1.5 --if-needed" "fast plants 1.5 km"
+out="$(fgfs-mga --buildings --real-trees=10 --osm buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 10 --if-needed" "--real-trees=KM: a fast machine plants further"
+has "$out" "scenery-path-suffix\\[5\\]/enabled=true" "--osm without trees still draws the Trees layer for the lidar trees"
+out="$(fgfs-mga --buildings --no-real-trees -n 2>&1)"; grep -qF "plant the lidar's trees" <<<"$out" && bad "--no-real-trees still plants" || ok "--no-real-trees leaves the trees out"
+out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "vegetation-density=0" "lidar trees: random vegetation on at density 0, since FlightGear's tree effect draws nothing with it off (board, Dec 24)"
+has "$out" "enable-random-vegetation" "lidar trees: --enable-random-vegetation passed"
+grep -qF -- "--disable-random-vegetation" <<<"$out" && bad "lidar trees: balanced still passes --disable-random-vegetation (fgfs keeps the first)" || ok "lidar trees: only one random-vegetation option"
+out="$(fgfs-mga high --buildings -n 2>&1)"; grep -qF "vegetation-density=0" <<<"$out" && bad "high: random trees turned to density 0" || ok "high keeps FlightGear's random trees as well"
+out="$(fgfs-mga --buildings --no-real-trees -n 2>&1)"; grep -qF "vegetation-density=0" <<<"$out" && bad "no lidar trees: density 0 still set" || ok "no lidar trees: random vegetation left to the preset"
+mkdir -p "$HOME/.fgfs/fgfs-mga-scenery/Objects"; echo '{"stamp": "models depth 8 x v-1 code 1 photo none", "sites": []}' > "$HOME/.fgfs/fgfs-mga-scenery/Objects/fgfs-mga-models.json"
+out="$(fgfs-mga -n 2>&1)"; has "$out" "would take away site models made by an older version" "every launch checks for a campus model made by an older version (board, Dec 24)"
+rm -f "$HOME/.fgfs/fgfs-mga-scenery/Objects/fgfs-mga-models.json"
+grep -q '^ADDONS=".* mga-airstart mga-menu"' "$ROOT/src/fgfs-mga" && ok "default add-ons include mga-airstart (in-air starts begin with the engine running; board, Dec 24)" || bad "mga-airstart not in the default add-ons"
+grep -q 'mga-airstart' "$ROOT/../install.sh" && ok "install.sh installs mga-airstart" || bad "install.sh leaves mga-airstart out"
+out="$(fgfs-mga --real-trees=99 -n 2>&1)"; has "$out" "KM is 0.2 to 15" "--real-trees=KM out of range is refused"
+out="$(fgfs-mga --real-trees -n 2>&1)"; has "$out" "would first download scenery" "--real-trees alone fetches the tiles it needs first"
+# Fences reach the wildlife add-on: FlightGear lets Nasal read only its own folders and --allow-nasal-read ones,
+# by real path, so the launcher hands over the cache's real path (the board's FlightGear refused a linked one).
+FEN_TOOL="$HOME/.local/share/fgfs-mga/tools/fgfs-mga-fences"; mkdir -p "${FEN_TOOL%/*}" "$T/fence-real"
+ln -sfn "$T/fence-real" "$T/fence-link"
+cat > "$FEN_TOOL" <<'PYEOF'
+import os
+c = os.environ["FGFS_MGA_FENCES_CACHE"]
+os.makedirs(c, exist_ok=True)
+open(os.path.join(c, "fences.txt"), "w").write("F fence 3.00 1 1 x 32.2 -83.1 32.21 -83.1\n")
+open(os.path.join(c, "source.txt"), "w").write("live test\n")
+PYEOF
+chmod +x "$FEN_TOOL"
+out="$(FGFS_MGA_FENCES_CACHE="$T/fence-link" fgfs-mga --airport KEZM --addons mga-wildlife 2>&1)"
+has "$out" "ARG --allow-nasal-read=$T/fence-real" "fences: FlightGear may read the fence cache (its real path)"
+has "$out" "ARG --prop:/sim/mga-wildlife/fence-file=$T/fence-real/fences.txt" "fences: the add-on gets the real path, not the link"
+rm -f "$FEN_TOOL"
+
 # a refused building download must not stop the flight (board, Dec 23: the old Georgia link answered 409 forever)
 # a local server that answers 404 to everything; it writes its port to a file once it listens
 python3 -c 'import http.server,sys

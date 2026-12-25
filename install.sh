@@ -240,12 +240,13 @@ for f in "$HERE"/launcher/addons/mga-logbook/*; do
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-logbook/${f##*/}"
 done
 
-for addon in mga-wxradar mga-efb mga-gtn mga-lightbar mga-menu; do
+for addon in mga-wxradar mga-efb mga-gtn mga-lightbar mga-airstart mga-menu; do
   case $addon in
     mga-wxradar) say "== simulated weather radar add-on (Ctrl-Y in flight)" ;;
     mga-efb)     say "== flight bag add-on (Ctrl-E in flight)" ;;
     mga-gtn)     say "== GTN-style GPS nav/com add-on (GTN menu in flight)" ;;
     mga-lightbar) say "== ag swath guidance lightbar add-on (A/B button on the bar)" ;;
+    mga-airstart) say "== in-air start add-on (a flight started in the air begins with the engine running)" ;;
     mga-menu)    say "== menu bar add-on (the add-on menus grouped; MGA > Back to menu)" ;;
     *)           say "== $addon add-on" ;;
   esac

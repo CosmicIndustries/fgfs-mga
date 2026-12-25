@@ -144,6 +144,50 @@ def _engine_index(fx):
     return int(m.group(1) or 0) if m else None
 
 
+# Two stock sounds that play when they shouldn't (Dec 24 2026, the user: a constant white noise on the ground
+# with the ambient sound off, gone with all sound off):
+# - wind with a floor (<min>) plays airflow noise at 0 kt, outside the plane too; real airflow noise is
+#   nothing at rest, so the floor goes and the volume still follows airspeed;
+# - the avionics cooling fan (FlightGear's PA28 "avfan") plays at up to 0.1, about 20 dB under the engine
+#   loop at full power (some 72 dBA), and outside the plane as loud as inside. No measured figure for the
+#   Piper avionics blower (P/N 104423-800) was found (searched Dec 24 2026). The nearest real figure is a
+#   comparable 24 V avionics-size blower's datasheet: Delta BFB0524HH, 45.0 dB(A) (delta-fan.com). So the
+#   fan peaks at 45 dBA on the same scale as the engine loop at 92 dBA (gain 10^((45-92)/20) = 0.0045), is
+#   heard in the cockpit view only, and a measurement in a real Warrior would replace this.
+AVFAN_DBA = 45.0                 # Delta BFB0524HH datasheet, 24 V blower (stand-in for the Piper part)
+ENGINE_LOOP_DBA = 92.0           # the level gain 1.0 stands for, as in mga-ambient's REF_DBA
+AVFAN_MAX = round(10 ** ((AVFAN_DBA - ENGINE_LOOP_DBA) / 20), 4)
+
+
+def tidy_fx(fx):
+    """Fix the two stock sounds above in place; returns a word for what was changed, or None."""
+    name = (fx.findtext("name") or fx.tag).strip().lower()
+    if fx.tag == "wind" or name == "wind":
+        mn = fx.find("volume/min")
+        if mn is not None and float(mn.text or 0) > 0:
+            mn.text = "0"
+            return "wind silent at rest"
+    if fx.tag == "avfan" or name == "avfan":
+        vol = fx.find("volume")
+        if vol is not None and vol.find("max") is not None and float(vol.findtext("max")) > AVFAN_MAX:
+            old = float(vol.findtext("max"))
+            vol.find("max").text = str(AVFAN_MAX)
+            if vol.find("factor") is not None:
+                vol.find("factor").text = "%.6g" % (float(vol.findtext("factor")) * AVFAN_MAX / old)
+        prop = fx.find("property")
+        if prop is not None or fx.find("condition") is None:
+            c = ET.Element("condition"); a = ET.SubElement(c, "and")
+            ET.SubElement(a, "property").text = "/sim/current-view/internal"
+            src = prop.text.strip() if prop is not None else fx.findtext("volume/property", "").strip()
+            g = ET.SubElement(a, "greater-than"); ET.SubElement(g, "property").text = src
+            ET.SubElement(g, "value").text = "0.001"
+            if prop is not None:
+                fx.remove(prop)
+            fx.append(c)
+        return "avionics fan in the cabin only, at a cabin level"
+    return None
+
+
 def _keep_base(base, base_dir, drop):
     """Load a plane's own sound file, minus the engine samples in `drop`.
     Returns (root, fx element, {engine index: <position> of a dropped engine sample})."""
@@ -161,6 +205,8 @@ def _keep_base(base, base_dir, drop):
         if any(d.lower() in path.lower() for d in drop):
             _remember_position(fx, positions)
             fxroot.remove(fx)
+            continue
+        tidy_fx(fx)
     return root, fxroot, positions
 
 
@@ -238,6 +284,8 @@ FLEET = [
     ("Cosmic-Decathlon", "decathlon-sound.xml", [(0, "piston")], None, ()),
     ("PA28", "PA28R-201-sound.xml", [(0, "piston")], "Aircraft/PA28/Sounds/sound.xml",
      ("engine.wav", "engine-idle", "engine-start", "engine-crank")),
+    # the Warriors keep their own engine sounds; only the stock wind and avionics fan are tidied (tidy_fx)
+    ("PA28", "PA28-161-sound.xml", [], "Aircraft/PA28/Sounds/sound.xml", ()),
     ("SenecaII", "PA44-180-sound.xml", [(0, "piston"), (1, "piston")], "Aircraft/SenecaII/SenecaII-Sound.xml",
      ("wasp.wav", "cranking.wav", "engstart.wav", "coughing.wav")),
     ("Cessna337", "Cessna337-real-sound.xml", [(0, "piston"), (1, "piston")], "Aircraft/Cessna337/Cessna337-sound.xml",
@@ -267,9 +315,17 @@ def main():
             print("skip %s (not installed)" % d); continue
         bf = os.path.join(acroot, base[len("Aircraft/"):]) if base else None
         bdir = os.path.dirname(base) if base else None
-        txt = sound_xml(engines, bf, bdir, drop, d, GEAR_HORNS.get(d))
+        txt = sound_xml(engines, bf, bdir, drop, d, GEAR_HORNS.get(d) if engines else None)
         txt, fixed = lengthen_short(txt, acroot, fgroot, d)
-        open(os.path.join(acroot, d, name), "w").write(txt)
+        out = os.path.join(acroot, d, name)
+        try:
+            same = open(out).read() == txt
+        except OSError:
+            same = False
+        if same:
+            print("%s/%s already up to date" % (d, name))
+            continue
+        open(out, "w").write(txt)
         print("wrote %s/%s  engines %s  lengthened %s" % (d, name, engines, fixed or "-"))
 
 

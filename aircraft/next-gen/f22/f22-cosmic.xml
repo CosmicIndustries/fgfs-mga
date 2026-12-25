@@ -231,6 +231,13 @@
     </propulsion>
 
     <flight_control name="F-22 FC">
+        <!-- Cosmic Dec 24 2026: the control laws read the jet's own rotation (velocities/p-, q-, r-rad_sec, what the
+             rate gyros measure) instead of its rotation relative to the moving air (velocities/*-aero-rad_sec,
+             body rate minus turbulence). With the air-relative rates the flight controls answered every gust's
+             rotation at full gain, so in FlightGear's light turbulence the stabilators thrashed and the pilot
+             felt -8.6 to +16.7 g at 3,000 ft and 300 kt (tools/fdm_tests.py turbulence check; JSBSim's own
+             F-16 in the same air: +0.4 to +1.7 g). Now +0.1 to +2.0 g.
+             The aerodynamic damping terms still use the air-relative rates, as they should. -->
 
         <!-- Declare some interface properties -->
 <!--        <property>fcs/alpha-norm</property>
@@ -367,7 +374,7 @@
 
             <summer name="fcs/roll-rate-error">
                 <input>fcs/roll-rate-cmd</input>
-                <input>-velocities/p-aero-rad_sec</input>
+                <input>-velocities/p-rad_sec</input>
                 <input>-fcs/roll-windup-trigger</input>
             </summer>
 
@@ -427,7 +434,7 @@
 
             <!-- washout filter to fullfill handling qualities-->
             <washout_filter name="fcs/yaw-rate-filter">
-                <input>velocities/r-aero-rad_sec</input>
+                <input>velocities/r-rad_sec</input>
                 <c1> 1.2 </c1>
             </washout_filter>
 
@@ -461,7 +468,7 @@
             <fcs_function name="fcs/yaw-rate-override">
                 <function>
                     <table>
-                        <independentVar lookup="row">velocities/r-aero-rad_sec</independentVar>
+                        <independentVar lookup="row">velocities/r-rad_sec</independentVar>
                         <independentVar lookup="column">velocities/mach</independentVar>
                         <tableData>
                                     0    0.4    0.8    1.0    2.0
@@ -557,7 +564,7 @@
                                         1000  1.0     1.0      1.0
                                      </tableData>
                                 </table-->
-                              <property>velocities/p-aero-rad_sec</property>
+                              <property>velocities/p-rad_sec</property>
                               <value>-.35</value>
                               <table>
                                   <independentVar lookup="row">velocities/vc-kts</independentVar>
@@ -1034,7 +1041,7 @@
 
             <summer name="fcs/pitch-rate-error">
                 <input>fcs/alpha-limiter</input>
-                <input>-velocities/q-aero-rad_sec</input>
+                <input>-velocities/q-rad_sec</input>
                 <input>-fcs/pitch-windup-trigger</input>
             </summer>
 
@@ -1156,7 +1163,7 @@
                                     900   1   1   1
                                 </tableData>
                             </table>
-                            <property>velocities/q-aero-rad_sec</property>
+                            <property>velocities/q-rad_sec</property>
                             <value>-0.3</value>
                             <table>
                                 <independentVar lookup="row">velocities/vc-kts</independentVar>
@@ -1381,7 +1388,7 @@
                                         900   0.225  0.225  0.2
                                     </tableData>
                                 </table>
-                                <property>velocities/q-aero-rad_sec</property>
+                                <property>velocities/q-rad_sec</property>
                                 <value>-1</value>
                                 <table>
                                     <independentVar lookup="row">velocities/vc-kts</independentVar>
@@ -1467,7 +1474,7 @@
                             </product>
                             <product>
                                 <value>-5.1005</value>
-                                <property>velocities/q-aero-rad_sec</property>
+                                <property>velocities/q-rad_sec</property>
                             </product>
                         </sum>
                         <table>
@@ -1507,7 +1514,7 @@
             <fcs_function name="fcs/ss-trim-override">
                 <function>
                     <table>
-                        <independentVar lookup="row">velocities/q-aero-rad_sec</independentVar>
+                        <independentVar lookup="row">velocities/q-rad_sec</independentVar>
                         <tableData>
                             -0.15  0
                             -0.1   1
@@ -1729,13 +1736,24 @@
             <fcs_function name="fcs/throttle-dry-0">
                 <function> <min> <value>1</value> <quotient> <property>fcs/throttle1</property> <value>0.97</value> </quotient> </min> </function>
             </fcs_function>
-            <switch name="fcs/burner-request-0">
+            <!-- Modulated burner (Cosmic, Dec 24 2026): the F119's afterburner is fully modulated, so the detent
+                 runs from minimum to maximum burner instead of switching full burner on at 98%. With an on/off
+                 burner no thrust between full dry power and full burner could be held, so low, fast in-air starts
+                 (3,000 ft, Mach 1.15) could not trim. The burner fraction follows the lever itself (the
+                 actuator below still sets the 1.7 s light-off), not the 1 s throttle filter, so a slam to full
+                 burner takes as long as before. -->
+            <switch name="fcs/burner-lit-0">
                 <default value="0"/>
                 <test logic="AND" value="1">
-                    fcs/throttle1 GE 0.98
+                    fcs/throttle1 GT 0.97
                     propulsion/engine[0]/n2 GE 97
                 </test>
             </switch>
+            <fcs_function name="fcs/burner-request-0">
+                <function> <product> <property>fcs/burner-lit-0</property>
+                    <max> <value>0</value> <min> <value>1</value> <quotient> <difference> <property>fcs/throttle-cmd-norm[0]</property> <value>0.97</value> </difference> <value>0.03</value> </quotient> </min> </max>
+                </product> </function>
+            </fcs_function>
             <actuator name="fcs/burner-pos-0">
                 <input>fcs/burner-request-0</input>
                 <rate_limit sense="incr">0.6</rate_limit>
@@ -1778,13 +1796,24 @@
             <fcs_function name="fcs/throttle-dry-1">
                 <function> <min> <value>1</value> <quotient> <property>fcs/throttle2</property> <value>0.97</value> </quotient> </min> </function>
             </fcs_function>
-            <switch name="fcs/burner-request-1">
+            <!-- Modulated burner (Cosmic, Dec 24 2026): the F119's afterburner is fully modulated, so the detent
+                 runs from minimum to maximum burner instead of switching full burner on at 98%. With an on/off
+                 burner no thrust between full dry power and full burner could be held, so low, fast in-air starts
+                 (3,000 ft, Mach 1.15) could not trim. The burner fraction follows the lever itself (the
+                 actuator below still sets the 1.7 s light-off), not the 1 s throttle filter, so a slam to full
+                 burner takes as long as before. -->
+            <switch name="fcs/burner-lit-1">
                 <default value="0"/>
                 <test logic="AND" value="1">
-                    fcs/throttle2 GE 0.98
+                    fcs/throttle2 GT 0.97
                     propulsion/engine[1]/n2 GE 97
                 </test>
             </switch>
+            <fcs_function name="fcs/burner-request-1">
+                <function> <product> <property>fcs/burner-lit-1</property>
+                    <max> <value>0</value> <min> <value>1</value> <quotient> <difference> <property>fcs/throttle-cmd-norm[1]</property> <value>0.97</value> </difference> <value>0.03</value> </quotient> </min> </max>
+                </product> </function>
+            </fcs_function>
             <actuator name="fcs/burner-pos-1">
                 <input>fcs/burner-request-1</input>
                 <rate_limit sense="incr">0.6</rate_limit>
