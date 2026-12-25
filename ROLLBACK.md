@@ -4,19 +4,20 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
-| Before the building ground fix (missed fgelev heights) | `f2d18bd` | `main`; undo with `git revert <commit>` |
-| Before the fence ground fix (missed fgelev heights) | `d48c910` | `main`; undo with `git revert <commit>` |
-| Before Board Update installed the Cosmic UFO (East Beach) | `db7be2a` | `main` where the UFO's files exist in the repo but Board Update never copies them anywhere; undo with `git revert <commit>` |
+| Before the Dec 25 history scrub (one changelog sentence) | private bundle `fg-career/backups/fgfs-mga-before-scrub-2026-12-25.bundle`, old `main` `26706ab` | restoring it republishes the sentence; only with the user's word |
+| Before the building ground fix (missed fgelev heights) | `71a056f` | `main`; undo with `git revert <commit>` |
+| Before the fence ground fix (missed fgelev heights) | `3b18090` | `main`; undo with `git revert <commit>` |
+| Before Board Update installed the Cosmic UFO (East Beach) | `9b46706` | `main` where the UFO's files exist in the repo but Board Update never copies them anywhere; undo with `git revert <commit>` |
 | Before the Cosmic UFO (East Beach) camera craft | `5006634` | `main` with no `aircraft/cosmic-ufo-east-beach/`; undo with `git revert <commit>`, or just delete that directory - nothing else references it |
-| Before dolphins and whales at sea (mga-wildlife 1.6.0) | `ba7f867` | `main`; undo with `git revert <commit>` (or `/sim/mga-wildlife/sea-density` at 0) |
-| Before launch hooks (fgfs-mga 1.13.4) | `7c298b5` | `main`; undo with `git revert <commit>` |
-| Before in-air starts with the engine running (fgfs-mga 1.13.3, mga-airstart) | `ef54b47` | `main`; undo with `git revert <commit>` (or `--prop:/sim/mga-airstart/enabled=0`) |
-| Before the fence-file read fix (fgfs-mga 1.13.2) | `acc8a15` | `main` where FlightGear refused mga-wildlife's fence file; undo with `git revert <commit>` |
-| Before lidar trees drawn and old-model pruning (fgfs-mga 1.13.1) | `d2c02f4` | `main`; undo with `git revert <commit>` |
-| Before the campus roof photo (fgfs-mga 1.13.0) | `a15ec41` | `main`; undo with `git revert <commit>` |
-| Before eastern cottontails and the Easter eggs (mga-wildlife 1.5.0) | `efc5b64` | `main`; undo with `git revert <commit>` (or the ground-animal slider at 0) |
-| Before the campus remake stamp (fgfs-mga 1.12.2) | `580d140` | `main`; undo with `git revert <commit>` |
-| Before the campus axis fix (fgfs-mga 1.12.1) | `88efc9d` | `main` with the campus model on its side; undo with `git revert <commit>` |
+| Before dolphins and whales at sea (mga-wildlife 1.6.0) | `9293b80` | `main`; undo with `git revert <commit>` (or `/sim/mga-wildlife/sea-density` at 0) |
+| Before launch hooks (fgfs-mga 1.13.4) | `213742e` | `main`; undo with `git revert <commit>` |
+| Before in-air starts with the engine running (fgfs-mga 1.13.3, mga-airstart) | `aeb9a56` | `main`; undo with `git revert <commit>` (or `--prop:/sim/mga-airstart/enabled=0`) |
+| Before the fence-file read fix (fgfs-mga 1.13.2) | `6de6df2` | `main` where FlightGear refused mga-wildlife's fence file; undo with `git revert <commit>` |
+| Before lidar trees drawn and old-model pruning (fgfs-mga 1.13.1) | `1addde1` | `main`; undo with `git revert <commit>` |
+| Before the campus roof photo (fgfs-mga 1.13.0) | `75017e0` | `main`; undo with `git revert <commit>` |
+| Before eastern cottontails and the Easter eggs (mga-wildlife 1.5.0) | `fd9ef1a` | `main`; undo with `git revert <commit>` (or the ground-animal slider at 0) |
+| Before the campus remake stamp (fgfs-mga 1.12.2) | `8a3f116` | `main`; undo with `git revert <commit>` |
+| Before the campus axis fix (fgfs-mga 1.12.1) | `f259a50` | `main` with the campus model on its side; undo with `git revert <commit>` |
 | Before Eastman's vultures, wild turkeys and feral hogs (mga-wildlife 1.4.0) | `00018d1` | `main`; undo with `git revert <commit>` (or the Wildlife sliders at 0) |
 | Before holiday moon settings and the moon fix (mga-seasons 1.3.0) | `757371a` | `main`; undo with `git revert <commit>`; a board already rebuilt with the moon fix keeps it until its trees are rebuilt from the old patches |
 | Before real trees and the MGA campus from the lidar (fgfs-mga 1.12.0) | `6370927` | `main` without lidar trees or site models; on the board also remove `~/.fgfs/fgfs-mga-scenery/Trees` and the campus model and its marked STG lines in `Objects` |

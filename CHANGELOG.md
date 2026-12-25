@@ -2,6 +2,15 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (history scrub: one changelog sentence about the user's own idea taken out of every commit since Dec 24)
+Mandatory Change Documentation Protocol record. Done on the user's yes in the wildlife task (Dec 25).
+- **Why:** a sentence in the Dec 24 wildlife entry of this file described an idea of the user's that belongs only in their private IP records. It was taken out of the file on Dec 25 but stayed in older commits.
+- **What changed:** `git filter-repo --replace-text` removed that one sentence from `CHANGELOG.md` in the 24 commits from the Dec 24 wildlife 1.4.0 commit to `main`'s tip, on `main` and the three `claude/cosmic-ufo-*` branches that contain it. Commits before it (and their signatures) are unchanged; every other branch and tag is unchanged; the files at each branch tip are byte-for-byte the same. Pushed with `--force-with-lease` against the hashes saved first.
+- **Hashes:** the 24 commits have new hashes; the hashes in this file and ROLLBACK.md were updated to the new ones. Old-to-new map and a full backup bundle (all branches, tags and PR refs) are kept privately, outside this repo (restoring the bundle would bring the sentence back).
+- **Left as is:** GitHub's pull request refs for PRs #38 to #40 still point at old commits; only GitHub Support can purge those.
+- **Clones:** any clone made before this (the board's included) needs `git fetch origin && git reset --hard origin/main` before its next pull; nothing in the files changes.
+- **Rollback:** only from the private bundle, and only on the user's word, since it republishes the sentence.
+
 ## 2026-12-25 (mga-ambient 0.3.7: Listen to as a scrolling list)
 - **Report:** on the board the user couldn't drag the Ambient sound "picker".
 - **Tests (cloud bench, FlightGear 2024.1.7 on Xvfb, every fgfs-mga add-on, real mouse via xdotool):** the window itself drags with sound off and on, after a flood of PUI warnings, after reopening, and at 4 fps (screenshots before and after each drag). The Listen to drop-down was the fault: plib opened it upward and, at the window's normal place, its top half (all layers, rain, rain-heavy, rain-cabin, wind, birds-song) sat above the top of the screen, where nothing can reach or scroll it.
@@ -10,19 +19,19 @@ _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries b
 - **Bench script:** `tests/bench-ambient.sh` sets Ambient sound on, since 0.3.4 keeps that switch between flights and an earlier test run had left it off (amb-w7 failed for that reason only).
 - **Tests:** bench amb-w8 26/26 checks; list picks wind, voices and all layers by mouse, scroll bar and arrows work; test_build_sounds OK; Nasal model and player tests pass; board tests 58 pass.
 - **Board check:** `ambient-sound` rev 6 (Listen to list, drag the window).
-- **Rollback:** revert this commit (back to f159174).
+- **Rollback:** revert this commit (back to c983085).
 
 ## 2026-12-25 (buildings, lidar trees and the campus no longer sit 1,000 m down where FlightGear's height lookup misses)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `f2d18bd` (`main`).
-- **Why:** the coordinator asked whether `launcher/src/fgfs-mga-buildings` has the same gap as the fence tool (fixed in `36bb66c`). It does: it took fgelev's `-1000` (no terrain found) as a real height. A test with a stand-in fgelev that misses every third point put buildings 1,025 m under the ground with the old code.
+Mandatory Change Documentation Protocol record. Rollback point before this work: `71a056f` (`main`).
+- **Why:** the coordinator asked whether `launcher/src/fgfs-mga-buildings` has the same gap as the fence tool (fixed in `775908b`). It does: it took fgelev's `-1000` (no terrain found) as a real height. A test with a stand-in fgelev that misses every third point put buildings 1,025 m under the ground with the old code.
 - **Fix:** a `-1000` answer counts as no height and takes the height of the nearest point fgelev did find (for buildings, in the same map square; for lidar trees and the campus model, on the same ground grid). Buildings in a map square where fgelev found no terrain at all are left out, counted in `fgfs-mga-buildings.json` (`skipped_no_ground`) and named in the launch output; trees or the campus with no terrain found at all stop with a clear message, as a missing answer already did.
 - **Tests:** `launcher/tests/test_buildings.py` gains two checks (every third point missed: all 44 houses on the found 25 m ground; none found: none placed, all 44 counted and reported); the old code fails both. `test_lidar.py --install` all pass. Bench `bg2` at Honolulu with the real fgelev: 14 buildings built at 5.4 to 6.3 m and drawn on the ground in FlightGear's screenshot.
 - **Seen, not changed:** the launcher adds `~/.fgfs/fgfs-mga-scenery` to FlightGear's scenery list only when it holds `Airports` or `Objects`; the board always has `Airports` (install.sh), the bench home didn't, so the first bench run (`bg1`) drew none until that folder existed.
 - **IP check before push:** the changed files hold nothing from the IP Ledger or the user's ideas.
-- **Rollback:** `git revert <commit>` (back to `f2d18bd`).
+- **Rollback:** `git revert <commit>` (back to `71a056f`).
 
 ## 2026-12-25 (Cosmic UFO (East Beach) gets a 2-minute board check)
-Rollback point before this: `36bb66c` (`main`).
+Rollback point before this: `775908b` (`main`).
 - **Why:** the user ("stil dont see a testt in fgmga board") pointed out the UFO had no entry in the Board window's 2-minute checks, unlike every other aircraft and add-on landed this session.
 - **Change:** `launcher/board-checks.json`: new check `cosmic-ufo` - flies `fgfs-mga cosmic-ufo-east-beach` (resolves as a plain aircraft id, not through `fleet_map`, since the UFO has no FGAddon stand-in) and looks for the hull shape, the `ufo` flight model's lack of engine/instruments, the Gould's Inlet start, and the easter egg.
 - **Tests:** `test-board.sh` 60 pass; `board-checks.json` well-formed check confirms the new entry's shape (unique id, required fields); confirmed by hand that `fgfs-mga cosmic-ufo-east-beach` resolves to the installed aircraft folder through the launcher's own `resolve_aircraft()`.
@@ -30,16 +39,16 @@ Rollback point before this: `36bb66c` (`main`).
 - **Rollback:** revert this commit.
 
 ## 2026-12-25 (fence pieces no longer stand 1,000 m down where FlightGear's height lookup misses)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `d48c910` (`main`).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `3b18090` (`main`).
 - **Why:** found while checking the user's night shots at KEZM (the red lines in them were glide-path lines, not this): `fgelev` prints `-1000` for a point where it finds no terrain (tile not there, or a hole), and `launcher/src/fgfs-mga-fences` took that as a real height, so a fence piece could be drawn from 1,000 m under the ground or reach 1,000 m up. The coordinator asked for the fix.
 - **Fix:** `launcher/src/fgfs-mga-fences`: a `-1000` answer counts as no height; the point takes the height of the nearest point of its piece that fgelev found; a piece with none found gets `nan`, so mga-wildlife places it on the ground it finds in the sim (as when fgelev isn't there at all). `status.json` gains `ground_missed_pieces`.
 - **Tests:** new `launcher/tests/test_fences.py` (stand-in Overpass server and a stand-in fgelev that misses every third point and all of one fence): 7 checks pass; the old code fails 4 of them, with a model vertex 1,120 m from its base. Bench `fz4` at PHNL with that stand-in fgelev: 6 pieces built (5 on found ground, 1 left to the add-on), all 6 placed in FlightGear, no Nasal errors. Launcher tests (`test.sh`) include it.
 - **Not changed:** `fgfs-mga-buildings` reads fgelev the same way; it was not checked here.
 - **IP check before push:** the changed files hold nothing from the IP Ledger or the user's ideas.
-- **Rollback:** `git revert <commit>` (back to `d48c910`).
+- **Rollback:** `git revert <commit>` (back to `3b18090`).
 
 ## 2026-12-25 (Board Update installs the Cosmic UFO (East Beach) aircraft)
-Rollback point before this: `db7be2a` (`main`).
+Rollback point before this: `9b46706` (`main`).
 - **Why:** the user couldn't find the Cosmic UFO after Board Update ("i still dont see it on the board pull are you sure"). It had never gone in: every other fleet aircraft overlays MGA files onto a stand-in the user installs from the launcher's own Aircraft page, so `fgfs-mga-board`'s install steps only ever copy *onto* an aircraft folder that already exists. The UFO has no FGAddon stand-in - it is a whole, self-contained aircraft - so no step ever created its folder in `~/.fgfs/Aircraft`.
 - **Change:** `launcher/tools/fgfs-mga-board`: new step `cosmic_ufo()` (step "4d"). The first time, it copies every file in `aircraft/cosmic-ufo-east-beach/` straight into `~/.fgfs/Aircraft/cosmic-ufo-east-beach/` (no backup needed - there's nothing there yet); after that it's `refresh_tree()` like the overlay steps, copying and backing up only what changed.
 - **Tests:** `test-board.sh` 60 pass (new: fresh install with no prior folder, hull file copied byte-for-byte, a second run says "already up to date").
@@ -47,12 +56,12 @@ Rollback point before this: `db7be2a` (`main`).
 - **Rollback:** revert this commit; delete `~/.fgfs/Aircraft/cosmic-ufo-east-beach` on any board that already ran the new step.
 
 ## 2026-12-25 (launch hooks; fgfs-mga 1.13.4)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `7c298b5` (`main`).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `213742e` (`main`).
 - **Why:** an add-in for the board that is kept outside this repo needs a way into the launch. 
 - **Change:** `LAUNCH_HOOKS` (default `~/.config/fgfs-mga/launch.d`): every `*.sh` there is sourced just before FlightGear starts (not in raw mode); a hook may add options to `ARGS` and set `KEEP_CONSOLE=FILE` for a copy of the flight's console. A failing hook is reported and the launch goes on. `--no-launch-hooks` skips them for one launch. Nothing is installed there by this repo.
 - **Tests:** launcher tests 314 passed (new: a hook adds an option, --no-launch-hooks skips it, a failing hook is reported); board tests 58 passed. A hook was also run with FlightGear on the cloud bench: its options reached FlightGear and the console copy was written.
 - **IP check before push:** every changed file checked against `/mnt/project-files/ip-ledger/`: a plain hook folder, nothing from the ledger or the user's ideas.
-- **Rollback:** `git revert <commit>` (back to `7c298b5`); with an empty hook folder nothing changes anyway.
+- **Rollback:** `git revert <commit>` (back to `213742e`); with an empty hook folder nothing changes anyway.
 
 ## 2026-12-24 (Cosmic UFO (East Beach), a `ufo`-flight-model camera craft)
 Rollback point before this: `5006634` (`main`).
@@ -63,12 +72,12 @@ Rollback point before this: `5006634` (`main`).
 - **Rollback:** delete `aircraft/cosmic-ufo-east-beach/`; nothing else references it.
 - **Follow-up (same day):** this entry originally quoted the user naming the private project this pipeline was proven on; dropped once the history scrub below made clear that name is to stay out of this repo entirely, quoted or not.
 ## 2026-12-25 (mga-airstart 1.0.1: its lines show in the terminal)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `036b53d` (`main`).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `90f16dd` (`main`).
 - **Why:** the board run of `osm3d-eastman` at 1.13.3 (19:37 ET) showed no "mga-airstart:" line in the terminal. On the bench the lines went only to `~/.fgfs/fgfs.log`: `logprint(LOG_INFO, ...)` doesn't reach the terminal, `print()` does (mga-seasons uses it).
 - **Change:** the three log lines use `print()`. Bench: both lines appear in the terminal, engine 2,259 rpm at 38 s, level flight.
 - **Rollback:** `git revert <commit>`.
 ## 2026-12-25 (dolphins and whales off the Georgia coast and around the carrier starts; mga-wildlife 1.6.0)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `ba7f867` (`main`).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `9293b80` (`main`).
 - **Why:** the user asked where the Quaternius sea-life pack goes: "Coast and carrier". The coordinator's note: only where real data supports it, numbers from real sources or marked as estimates, fish and sharks only if they would be seen from the air.
 - **Licence:** Quaternius' own page for the Animated Fish Pack says CC0 (https://quaternius.com/packs/animatedfish.html). The OBJ sources are not in the repository; `tools/sea_models.py --src DIR` makes `Models/bottlenose-dolphin.ac` and `Models/great-whale.ac` (scaled, turned to FlightGear's axes, the whale's colours set per species, a blow added).
 - **Where and how many:** `Nasal/marine.nas` (new): Tamanend's bottlenose dolphins SC/GA coastal stock (NOAA SAR 2024: 9,121), Southern Georgia estuarine stock (NOAA SAR 2014: 194 in the northern part), North Atlantic right whales Nov 15 to Apr 15 (NOAA: 129 in the 2025-26 calving season), western North Atlantic offshore bottlenose dolphins (NOAA SAR 2023: 64,587), Hawaii humpbacks Dec to Apr (NOAA SAR 2022: 11,278). Every area and density worked out from them is marked as an estimate in the file and the README. Placed only on FlightGear's water (Ocean, Estuary, Watercourse, Lagoon), near or far from land as each stock lives. No counts for other carrier areas: nothing drawn there.
@@ -78,10 +87,10 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 - **Board check:** `sea-life-coast` rev 1 (new; KSSI, January 20, 2027).
 - **Tests:** contract 19 OK (sea zone sources and limits); `build_models.py --check` 247 files; bench `wl42` full pattern at PHNL with a test humpback mother and calf and offshore dolphins: every check passed (whales 6 and dolphins 13 at most at once, 141 surfacings, whale blows drawn, the 1,000 ft rule tip, one early dive under the climb-out, no Nasal errors); `wl45` short run pressed Test sea life over Mamala Bay: 2 groups placed on open water.
 - **IP check before push:** every changed file checked against `/mnt/project-files/ip-ledger/` and the user's ideas: nothing there concerns marine animals or their models.
-- **Rollback:** `git revert <commit>` (back to `ba7f867`), or `/sim/mga-wildlife/sea-density` set to 0.
+- **Rollback:** `git revert <commit>` (back to `9293b80`), or `/sim/mga-wildlife/sea-density` set to 0.
 
 ## 2026-12-24 (in-air starts begin with the engine running; fgfs-mga 1.13.3, add-on mga-airstart 1.0.0)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `ef54b47` (`main`).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `aeb9a56` (`main`).
 - **Why:** the user: "its cause you start me in the air power off for some reason". Board runs of `osm3d-eastman` at 1.13.1 logged JSBSim's start-up trim failing and the Logbook's "crash detected" at 127 s and 174 s. Cloud bench (FlightGear 2024.1.7, Warrior, `--in-air --altitude=1500 --vc=100`): engine stopped, magnetos 0, mixture 0, about 700 fpm down, on the ground in about two minutes. FlightGear's `/sim/presets/running` does start the engine (193 rpm at 10 s), but FGAddon's PA28 resets magnetos and mixture to 0 in its own `systems.ENG.init()` on `fdm-initialized`, so it stops again.
 - **Fix:** new add-on `launcher/addons/mga-airstart` (in the default ADDONS before mga-menu; installed by install.sh; the Board window adds it to a saved ADDONS line). On the ground it does nothing. In the air, a second after the flight model starts, it runs the aircraft's own ready-for-takeoff panel state (`acconfig.takeoff`) when there is one, or else sets mixture, magnetos, fuel pump and master switches that exist and `/fdm/jsbsim/propulsion/set-running`; once the engine runs it sets cruise throttle (FlightGear's trim throttle if its trim passed, else 0.75) and the elevator trim measured for level flight (PA28-161-160: 0.18), sets the throttle again when the aircraft's own script sets idle after it, and at 12 s starts any engine still stopped. It counts JSBSim's engines, not `/engines/engine` nodes (the PA28 has three for one engine). Add-ons may not call `settimer()` in 2024.1, so it uses one-shot `maketimer`s.
 - **Not used:** JSBSim's own trim (`/fdm/jsbsim/simulation/do_simple_trim`): with the engine running the trim still failed and the failure stopped FlightGear on the bench. A self-trimming loop was tried and dropped: it swung the nose up and down.
@@ -90,26 +99,26 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 - **Looked at, not ours:** the campus roofs that look plain grey: the photo is on them (bench shot shows the rooftop units), and the real roofs are plain white metal (the NAIP photo). The pale grey-blue ground in both board runs: FlightGear's wet ground in the live rain (bench at Eastman, Dec 24, rain METAR: wetness 0.67 matching rain 0.67, snow line 4,700 m, so no snow). The Red Griffin popup: the user had turned Red Griffin off.
 - **Tests:** launcher tests 309 passed (new: mga-airstart in the default add-ons and in install.sh), board tests 58 passed, add-on contract tests (menu, wxradar/EFB, launcher extras) OK.
 - **IP check before push:** every changed file checked against `/mnt/project-files/ip-ledger/` and the user's ideas: the only engine-start entry is #14, a pre-start warning horn, which this has nothing to do with.
-- **Rollback:** `git revert <commit>` (back to `ef54b47`), or `--prop:/sim/mga-airstart/enabled=0` for one flight.
+- **Rollback:** `git revert <commit>` (back to `aeb9a56`), or `--prop:/sim/mga-airstart/enabled=0` for one flight.
 ## 2026-12-24 (the wildlife add-on can read the fence file on the board; fgfs-mga 1.13.2)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `acc8a15` (`main`).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `6de6df2` (`main`).
 - **Why:** the user's board log (both flights): `stat(): reading '/home/radxa/.cache/fgfs-mga/fences/fences.txt' denied (unauthorized directory ...)`. FlightGear 2024.1 lets Nasal read only FG_ROOT, FG_HOME, the aircraft and scenery folders and those passed with `--allow-nasal-read`, checked by real path. The fence downloader worked ("4 fence runs ... 15 drawn pieces"), but mga-wildlife never read the file, so no fence lines and no fence pieces were on the board since mga-wildlife 1.3.0.
 - **Fix:** `launcher/src/fgfs-mga`: the launcher passes `--allow-nasal-read=<real path of the fence cache>` and hands the add-on the real path of `fences.txt` (it refuses, with a warning, if the cache folder would hold FlightGear's home folder, which FlightGear treats as a fatal setup). The fence step also runs when mga-wildlife is given by path in `--addons`. `Nasal/ground.nas`: an unreadable fence file is logged with its path and FlightGear's reason.
 - **Tests:** bench at PHNL with a local stand-in Overpass server and the cache reached through a symbolic link: the old code showed the board's exact refusal (`fz2`); the fix read 1 fence line and placed its 6 pieces (`fz3`); full pattern `wl41` with fences, every check passing, no Nasal errors. `bench-flight.sh` now fails on a refused fence file. `launcher/tests/test.sh` 302 checks (new: the real-path hand-over and `--allow-nasal-read` through a linked cache); board tests 58 passed; contract 18 OK. Installer rebuilt.
 - **Board check:** `deer-fences` rev 2 (Fences must count lines, and no "denied" line in the launch log).
 - **IP check before push:** the changed files hold nothing from the IP Ledger or the user's ideas.
-- **Rollback:** `git revert <commit>` (back to `acc8a15`).
+- **Rollback:** `git revert <commit>` (back to `6de6df2`).
 
 ## 2026-12-24 (eastern cottontails all year; giant eggs by the runway on Easter Sunday; mga-wildlife 1.5.0)
-Mandatory Change Documentation Protocol record. Rollback point before this work: `efc5b64` (`main`).
+Mandatory Change Documentation Protocol record. Rollback point before this work: `fd9ef1a` (`main`).
 - **Why:** the user asked for "a rabit that lays giant eggs" with the holiday moons; the coordinator's note: send both, with the eggs on the Holiday moon setting (Easter is in Denominational). Eastern cottontails are Eastman's own animals: Georgia's commonest rabbit, in every county (GA DNR), with 175 reported strikes with US civil aircraft 1990-2020 (FAA/USDA "Wildlife Strikes to Civil Aircraft").
 - **Cottontails:** `Nasal/ground.nas`: 114 per km2 (0.46 per acre) on open and brushy ground, the low end of the published 0.46 to 8.09 per acre (Chapman and Litvaitis 2003, cited in USDA APHIS's 2019 Delaware mammal EA; 8 per acre is a local, island or enclosure top, US Forest Service FEIS), chosen because Georgia's numbers have fallen since the 1960s (GA DNR); half in towns, a quarter in forest (estimate). Out mostly from dusk till dawn (GA DNR); kept within about 320 m (24 slots, drawn to 350 m). They freeze and watch, then dart off in a zigzag at up to about 8 m/s for 2 to 5 s (speed, zigzag, flush distance: estimates). Range: eastern North America to Central America (none in Hawaii). Hop gait (hind feet together, a bounce of a few cm to about 0.2 m). `tools/eastman_models.py`: a hunched cottontail (0.43 m nose to tail, rusty nape, white tail, long ears, folded haunches with the long hind feet flat). Strikes record the eastern cottontail, 1.3 kg (2 to 4 lb, GA DNR). `geo_budget` 4 to 10 habitat looks a second so the rabbits' many small sites get their ground in time.
 - **Easter Sunday:** Western Easter by the anonymous Gregorian computus, on the sim's local date; only when mga-seasons' Holiday moon is set to Denominational and not off (Easter is a holy day; the default, Non-denominational, shows none); `/sim/mga-wildlife/easter-eggs = 0` turns them off. Six painted eggs (0.9 m, two colours in bands, each pair its own) in the grass 30 to 45 m out from the edge of the runway nearest you, spread down its length, three each side, with a cottontail by each where cottontails live. They are taken up when you go 6 km away and laid again at the next airport. Not wildlife: nothing strikes them. Thanksgiving hats stay on (a civic day) and the red noses stay on mga-seasons' own Red nose switch, as mga-seasons' own red nose does.
 - **Window:** Eastern cottontails out near you; Easter eggs beside the runway; Test hogs, turkeys, rabbits (adds two cottontails 60 m ahead).
 - **Board checks:** `eastman-wildlife` rev 2 (rabbits added); `easter-eggs` rev 1 (new; starts on Easter Sunday 2027, you choose Denominational).
-- **Tests:** contract 18 OK (slot counts incl. rabbit and egg, cottontail density = 0.46 per acre, cottontail run speed in the probe; the Easter section is the one thing laid out from a point); Nasal kernel all passed (new: Western Easter 2000, 2008, 2011, 2019, 2024-2027, 2038, 2285, each a Sunday, a week before is not); build_models --check OK (207 files); previews of the cottontail and egg checked; bench at PHNL, every check passing: `wl38` Easter (6 eggs, 2 cottontails), `wl39` Easter in Denominational (6 eggs along runway 08L 741 to 2990 m from the threshold, 55 to 67 m from the centreline, matched against the aircraft's own takeoff track; a cottontail struck on the right wing at 25 m/s; no Nasal errors), `wl40` on the tree rebased onto `efc5b64`, Easter Sunday in the default setting (no eggs, every other check passing). Launcher tests 299 passed, board tests 58 passed.
+- **Tests:** contract 18 OK (slot counts incl. rabbit and egg, cottontail density = 0.46 per acre, cottontail run speed in the probe; the Easter section is the one thing laid out from a point); Nasal kernel all passed (new: Western Easter 2000, 2008, 2011, 2019, 2024-2027, 2038, 2285, each a Sunday, a week before is not); build_models --check OK (207 files); previews of the cottontail and egg checked; bench at PHNL, every check passing: `wl38` Easter (6 eggs, 2 cottontails), `wl39` Easter in Denominational (6 eggs along runway 08L 741 to 2990 m from the threshold, 55 to 67 m from the centreline, matched against the aircraft's own takeoff track; a cottontail struck on the right wing at 25 m/s; no Nasal errors), `wl40` on the tree rebased onto `fd9ef1a`, Easter Sunday in the default setting (no eggs, every other check passing). Launcher tests 299 passed, board tests 58 passed.
 - **IP check before push:** every changed file checked against `/mnt/project-files/ip-ledger/` and the user's ideas: nothing in it concerns rabbits, eggs, holidays or animal models.
-- **Rollback:** `git revert <commit>` (back to `efc5b64`), or the ground-animal slider at 0.
+- **Rollback:** `git revert <commit>` (back to `fd9ef1a`), or the ground-animal slider at 0.
 
 ## 2026-12-24 (Eastman's own wildlife: turkey and black vultures, wild turkeys, feral hogs; December 24 and Thanksgiving extras; mga-wildlife 1.4.0)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `00018d1` (`main`).
@@ -139,7 +148,7 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 - **Trees:** every technique in FlightGear's tree effect (fgdata 2024.1 `Effects/tree.eff`) needs `/sim/rendering/random-vegetation`, and TREE_LIST trees use that effect, so with random vegetation off (fast and balanced) the lidar trees were never drawn. The launcher now turns random vegetation on whenever lidar trees are planted, with `/sim/rendering/vegetation-density=0`, which makes FlightGear grow none of its own (simgear `SGTileDetailsCallback`: density 0 = no random forest). Where random trees were asked for (high, `--trees`) nothing changes. Bench (FlightGear 2024.1.7, a test grid of 625 TREE_LIST trees near Honolulu): none drawn with random vegetation off, all drawn with it on at density 0, and no made-up trees around them.
 - **Old campus model:** the model file stays in `~/.fgfs/fgfs-mga-scenery/Objects` and is drawn on every flight, but was only made again on a `--buildings` launch, and the board's 16:26 run came before 1.12.2's remake stamp. New `fgfs-mga-buildings prune-models`, run by the launcher on every launch: a site model whose stamp is from an older model maker is taken away with its roof photo and STG line (other lines kept), so the next `--buildings` launch makes it fresh. Nothing is downloaded for this check.
 - **Tests:** `test.sh` 307 (density 0 with lidar trees and only one random-vegetation option; high keeps random trees; none of this without lidar trees; every launch checks for an old model). `test_lidar.py`: prune leaves a current model alone and takes an old one away with its photo and STG line. Board check `lidar-trees-campus` rev 4.
-- **Rollback:** revert this commit (or reset to `d2c02f4`).
+- **Rollback:** revert this commit (or reset to `1addde1`).
 ## 2026-12-24 (the MGA campus roofs from the USDA aerial photo, fgfs-mga 1.13.0)
 - **Why:** the user: "pull up the actual map an imageery cause imma want a real model", "yeah no secruity risks or anythiing like that".
 - **Source:** USDA NAIP aerial imagery (US public domain), the national `conus_naip` ImageServer that the USDA NAIP GeoHub links (`apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip/ImageServer`). The campus photo was looked at first (the lidar outlines line up with the buildings in it).
@@ -148,17 +157,17 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 - **Launcher:** `--buildings` passes `--tex` by preset: fast 512 px, balanced/training/high 1024 px (about the photo's own 0.6 m detail over the 520 m site; more pixels would add memory, not detail).
 - **Tests:** `test_lidar.py`: a stand-in NAIP photo served locally; the roof carries it and the walls don't; the roof's texture coordinates fall where the house stands (middle of the site, 12 m of 80 m); `--tex 100` refused; no photo gives plain roofs and removes the old one. `test.sh` 301 (preset sizes). FlightGear 2024.1.7 cloud bench: the real campus model with the photo, placed near Honolulu, stands upright with both T-hangars; 76% of roof faces sit on bright roof pixels of the photo (17% of the whole photo is that bright). Board check `lidar-trees-campus` rev 3.
 - **Not checked:** the live USDA download, which the cloud can't reach; only the board can confirm it.
-- **Rollback:** revert this commit (or reset to `a15ec41`); on the board remove `fgfs-mga-*-roof.png` under `~/.fgfs/fgfs-mga-scenery/Objects` (the next launch then makes the model again).
+- **Rollback:** revert this commit (or reset to `75017e0`); on the board remove `fgfs-mga-*-roof.png` under `~/.fgfs/fgfs-mga-scenery/Objects` (the next launch then makes the model again).
 ## 2026-12-24 (the campus is made again on the board, fgfs-mga 1.12.2)
 - **Why:** 1.12.1 fixed the model maker but left its stamp (`MODEL_CODE`) at 1, so the board's `models --if-needed` would have kept the sideways 1.12.0 campus.
 - **Change:** `MODEL_CODE` 2. New `test_lidar.py` checks: an unchanged model is not made again; one from an older model maker is.
-- **Rollback:** revert this commit (back to `580d140`).
+- **Rollback:** revert this commit (back to `8a3f116`).
 ## 2026-12-24 (the MGA campus model stood on its side, fgfs-mga 1.12.1)
 - **Why:** the user's board screenshot at 1.12.0: the campus at KEZM drawn as a dark wall a few hundred metres tall, its floor plan standing up, and the Warrior's nose gear damaged beside it.
 - **Cause:** AC3D files count height on their second axis. SimGear turns AC models y-up to z-up as it loads them (`ACProcessPolicy` in simgear `scene/model/ModelRegistry.cxx`: x stays, y becomes up, z becomes -y), and osm2city writes each vertex as (-north, height, -east). `write_site_model` wrote (-north, east, height), so the school was turned 90 degrees.
 - **Change:** `launcher/src/fgfs-mga-buildings`: site models are written (-north, height, -east). The same mistake was in `_mesh_faces`, which reads OpenStreetMap's own detailed building models (osm2city .ac) to leave out footprints they already draw and to report any over 15 m: it now turns AC vertices the same way, so those overlaps and heights are read on the right axes (before, a Microsoft outline could be added under an OpenStreetMap model). glTF models are read as written (no axis turn in SimGear's glTF loader).
 - **Tests:** `test_lidar.py` new check: the site model's height is on the AC file's second axis (fails on 1.12.0). `test_buildings.py`: its fake OpenStreetMap model is now written the way osm2city writes one (the old fixture had the same wrong axes, which is why the tests passed); 4 checks fail on 1.12.0, all pass now. Board check `lidar-trees-campus` rev 2.
-- **Rollback:** revert this commit (or reset to `88efc9d`).
+- **Rollback:** revert this commit (or reset to `f259a50`).
 ## 2026-12-24 (real trees and the MGA campus from the USGS lidar, fgfs-mga 1.12.0)
 - **Why:** the user: "Plant real trees", "the school still hasnt been buillt", "use les polys im needed", "but allow for scaling on better hardware".
 - **Trees:** `launcher/src/fgfs-mga-buildings trees LAT LON [KM]` reads the same USGS 3DEP survey as the building heights (GA_SW_Georgia_B5_2017, US public domain), makes a canopy height model on a 1.5 m grid (vegetation points minus ground), and plants one tree at each crown top (highest point within about 3 m, 4.5 m for trees over 18 m; 4 to 45 m tall). Trees are written as FlightGear TREE_LIST files in `~/.fgfs/fgfs-mga-scenery/Trees`, on FlightGear's own ground (fgelev on a 40 m grid). FlightGear draws a TREE_LIST at one size per material, so the measured height picks the nearest material: 25 m MixedForest, 20 m MixedCrop, 15 m DeciduousNeedleCover, 12 m Town, 10 m GardenVegetation. A tree within 4 m of one in OpenStreetMap's own Trees layer is left to it. Results kept in `~/.cache/fgfs-mga/buildings/lidar-trees.csv`; `--if-needed` skips planting when the survey and area are unchanged. Around KEZM: 128,361 trees within 3 km (about 45 per hectare, median 18 m, tallest 44 m); the first run downloads about 700 lidar tiles. Dense young pine stands get fewer trees than they have: the survey (about one point per 1.5 m2 at the depth read) only tells apart crowns some metres apart.
