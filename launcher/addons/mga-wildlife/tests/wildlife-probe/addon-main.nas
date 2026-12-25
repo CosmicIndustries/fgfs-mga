@@ -18,6 +18,15 @@ var slots_set = func(kind, prop) {
         if (c.getValue("visible") and c.getValue(prop)) n += 1;
     return n;
 };
+# Which songbirds are flying: how many kinds, and whether any is not the plain small songbird.
+var bird_kinds = func {
+    var seen = {};
+    foreach (var a; mgaWildlife.agents) {
+        var inf = mgaWildlife.info[a.id];
+        if (inf.kind == "sparrow" and inf.bird != nil) seen[inf.bird.name] = 1;
+    }
+    return seen;
+};
 var GLIM = { deer: 13.0, coyote: 15.0, frog: 2.5, hog: 13.0, turkey: 13.0, rabbit: 8.0 };   # = Nasal/ground.nas run speeds (frog: 0.8 m in 0.35 s; turkey: flying)
 var frames = 0;
 var ground_strikes = func { getprop("/sim/mga-wildlife/strike/last/ground") ? 1 : 0 };
@@ -130,7 +139,7 @@ var main = func(addon) {
         t_log += dt;
         if (t_log >= 1) {
             t_log = 0;
-            logprint(LOG_ALERT, sprintf("wildlife-probe: t=%.0f agl=%.0f sparrow=%d swarm=%d dragonfly=%d act_s=%.2f act_m=%.2f splats=%d strikes=%d insects=%d windshield=%d bad_speed=%d bad_accel=%d bad_ground=%d worst_v=%.1f worst_a=%.1f fdt=%.4f cost_ms=%.2f budget=%d hab=%s deer=%d coyote=%d frog=%d ground_v=%.1f ground_strikes=%d fled=%d flushed=%d tv=%d bv=%d hog=%d turkey=%d rabbit=%d eggs=%d dolphin=%d whale=%d blows=%d sea_up=%d surfacings=%d dived_early=%d too_close=%d rednose=%d hats=%d light=%d power=%.2f lit_noticed=%d strike_species=%s",
+            logprint(LOG_ALERT, sprintf("wildlife-probe: t=%.0f agl=%.0f sparrow=%d swarm=%d dragonfly=%d act_s=%.2f act_m=%.2f splats=%d strikes=%d insects=%d windshield=%d bad_speed=%d bad_accel=%d bad_ground=%d worst_v=%.1f worst_a=%.1f fdt=%.4f cost_ms=%.2f budget=%d hab=%s deer=%d coyote=%d frog=%d ground_v=%.1f ground_strikes=%d fled=%d flushed=%d tv=%d bv=%d hog=%d turkey=%d rabbit=%d eggs=%d dolphin=%d whale=%d blows=%d sea_up=%d surfacings=%d dived_early=%d too_close=%d rednose=%d hats=%d light=%d power=%.2f lit_noticed=%d strike_species=%s bird_kinds=%d named_birds=%d",
                 getprop("/sim/time/elapsed-sec") or 0, (getprop("/position/altitude-agl-ft") or 0) * FT,
                 getprop("/sim/mga-wildlife/count/sparrow") or 0, getprop("/sim/mga-wildlife/count/swarm") or 0,
                 getprop("/sim/mga-wildlife/count/dragonfly") or 0,
@@ -150,7 +159,8 @@ var main = func(addon) {
                 slots_set("deer", "red-nose"), slots_set("turkey", "hat"),
                 getprop("/sim/mga-wildlife/cues/landing-light") or 0, getprop("/sim/mga-wildlife/cues/engine-power") or 0,
                 getprop("/sim/mga-wildlife/ground/noticed-in-light") or 0,
-                string.replace(getprop("/sim/mga-wildlife/strike/last/common-name") or "none", " ", "_")));
+                string.replace(getprop("/sim/mga-wildlife/strike/last/common-name") or "none", " ", "_"),
+                size(keys(bird_kinds())), size(keys(bird_kinds())) - (contains(bird_kinds(), "small songbird") ? 1 : 0)));
         }
     });
     t.start();

@@ -286,7 +286,17 @@ def build() -> dict[str, str]:
     sp_ac, sp_names = convert_ac(sp_text, sparrow_scale)
     files["house-sparrow.ac"] = sp_ac
     # eye-scale: the add-on keeps a far bird at least the dot an eye would see (see wildlife.nas).
-    sp_anims = [{"type": "scale", "prop": "eye-scale"}] + source_anims(
+    # Colour swaps (Nasal/wildlife.nas BIRDS): one bird model drawn as Georgia's commonest songbirds. Each part
+    # takes its colour from the slot's back-, head-, belly-, bib- and wing-r/g/b; eyes, bill and legs stay.
+    wing_parts = (["SparrowWingSurface" + s for s in ("Left", "Right")]
+                  + ["SparrowPrimary%s%d" % (s, k) for s in ("Left", "Right") for k in range(5)]
+                  + ["SparrowTail"] + ["TailFeather%d" % k for k in range(1, 6)])
+    sp_colour = [{"type": "material", "objects": ["SparrowBody"], "prop": "back"},
+                 {"type": "material", "objects": ["SparrowHead"], "prop": "head"},
+                 {"type": "material", "objects": ["SparrowBreast"], "prop": "belly"},
+                 {"type": "material", "objects": ["SparrowBib"], "prop": "bib"},
+                 {"type": "material", "objects": wing_parts, "prop": "wing"}]
+    sp_anims = [{"type": "scale", "prop": "eye-scale"}] + sp_colour + source_anims(
         SRC / "house-sparrow" / "house-sparrow.xml", lambda o, x, y, z: (x * SPARROW_X, y, z))
     df_text = (SRC / "aeshna-juncea" / "aeshna-juncea.ac").read_text()
     df_ac, df_names = convert_ac(df_text)

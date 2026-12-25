@@ -66,6 +66,15 @@ class Contract(unittest.TestCase):
         self.assertNotIn("aircraft_position", pop)
         self.assertNotIn("apply_course_distance", pop)
 
+    def test_songbird_colour_swaps(self):
+        w = nasal("wildlife.nas")
+        for text in ("Partners in Flight Population Estimates Database", "EltonTraits", "pif: 14000000", "pif: 15733230",
+                     "var GEORGIA = "):
+            self.assertIn(text, w)
+        slot = (ADDON / "Models" / "slots" / "sparrow-00.xml").read_text()
+        for role in ("back", "head", "belly", "bib", "wing"):
+            self.assertIn("sparrow[0]/%s-r" % role, slot)
+
     def test_sea_life_real_numbers(self):
         m = nasal("marine.nas")
         # each zone's source figure is written beside it, and the derived density follows from it

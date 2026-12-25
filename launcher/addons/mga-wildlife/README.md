@@ -13,7 +13,19 @@ past. The world is cut into 250 m cells with fixed sites drawn from each cell's 
 in the same place every time you come back. Only the ones within reach are flown (small birds 500 m,
 swarms 300 m, dragonflies 200 m; a small bird is under a pixel past 400 m); the rest stay as numbers.
 
-- **Small birds** (drawn with the house sparrow model; `sparrow` in properties and code): about 40 per
+- **Which small birds** (colour swaps on one bird model): in Georgia each flock is one of the state's 15
+  commonest songbirds, picked by its share of Partners in Flight's Georgia breeding estimates (2020, from the
+  Breeding Bird Survey 2006-2015): blue-gray gnatcatcher 14 million, northern cardinal 7.8, eastern towhee 4.4,
+  indigo bunting 3.2, Carolina wren, chipping sparrow, blue grosbeak, northern mockingbird, white-eyed vireo,
+  pine warbler, eastern bluebird, blue jay, brown-headed cowbird, northern parula and eastern phoebe (1.0); the
+  other 63 songbirds PIF counts there (15.7 million together) fly as a plain brown "small songbird". Each is
+  coloured on the back, head, breast, throat and wings (males and females where they differ; the colours are
+  estimates from field-guide descriptions), drawn at the cube root of its mass against a house sparrow's (masses
+  from EltonTraits, after Dunning 2008), and a strike names it with its own mass. Gnatcatchers, indigo buntings,
+  blue grosbeaks, white-eyed vireos and northern parulas are summer visitors (month shares an estimate); winter
+  visitors aren't drawn yet (PIF counts breeding birds only). Outside Georgia every flock is the plain brown
+  small songbird until that place's counts are loaded.
+- **Small birds** (one bird model; `sparrow` in properties and code): about 40 per
   km2 in the air over farmland, open ground and forest (above the treetops), 60 over towns and scrub,
   50 over wetland, a few over open water and runway pavement. Derived from Rosenberg et al. 2019
   (Science 366:120-124): about 7.2 billion breeding birds in the US and Canada, about 400 per km2 of
@@ -146,6 +158,7 @@ window's wildlife check.
 | `/sim/mga-wildlife/enabled`, `bird-density`, `bug-density` (0..1), `announce-strikes` | settings |
 | `/sim/mga-wildlife/aircraft-radius-m` | contact half-span (default 5.5, a PA-28); the contact volume is that wide and a third as tall |
 | `/sim/mga-wildlife/count/{sparrow,swarm,dragonfly,deer,coyote,frog,tvulture,bvulture,hog,turkey,rabbit}` | how many are near you |
+| `/sim/mga-wildlife/slot/sparrow[n]/{back,head,belly,bib,wing}-{r,g,b}` | each small bird's colours (set when it appears) |
 | `/sim/mga-wildlife/count/{dolphin,whale}`, `nearest-sea/text` | sea animals near you; the nearest |
 | `/sim/mga-wildlife/marine/{surfacings,dived-early,too-close}`, `sea-density` | times sea animals came up, went down early under a low pass, and approach-rule tips; the sea setting (1 = the real numbers, 0 = none) |
 | `/sim/mga-wildlife/ground/{fled,flushed}` | ground animals that ran from you; turkeys that flew |

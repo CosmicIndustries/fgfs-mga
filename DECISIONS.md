@@ -1,6 +1,9 @@
 # Decisions
 
 
+## 2026-12-25: songbird kinds by Georgia's breeding counts; the rest stay plain brown
+The colour swaps follow Partners in Flight's Georgia breeding estimates, the one source that counts every common songbird in the state on the same footing. Only the 15 with a million or more get their own colours; the long tail (63 species, a quarter of the birds) stays a plain brown "small songbird" rather than guessing at 63 colour schemes. The mix is used only inside Georgia, because it is Georgia's; elsewhere every flock is the plain songbird until that place's counts are loaded. Winter visitors wait for a winter count (PIF counts breeding birds only).
+
 ## 2026-12-25: Listen to is a list, not a drop-down (mga-ambient 0.3.7)
 - A plib drop-down opens upward when it decides there is no room below, and can't scroll. At the window's normal place half of Listen to's 13 layers were above the screen. A five-row list with a scroll bar stays inside the window wherever it is dragged, and every layer can be reached. Found by a bench test with a real mouse, not by reasoning.
 

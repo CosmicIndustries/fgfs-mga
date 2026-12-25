@@ -71,7 +71,8 @@ var SPAWN_ABOVE_AGL_M = 800;    # above this you can't see a 0.16 m bird; nothin
 # the rest exist only as their cell's numbers.
 #
 # Densities, animals per km2 in the air at full activity:
-#  - Small birds ("sparrow" in the code and properties; drawn with the house sparrow model), DERIVED:
+#  - Small birds ("sparrow" in the code and properties; one bird model, coloured as Georgia's commonest
+#    songbirds in Georgia, see BIRDS), DERIVED:
 #    Rosenberg et al. 2019 (Science 366:120-124) estimate about 7.2 billion breeding birds in the
 #    United States and Canada, on about 18 million km2 of land: about 400 birds per km2 on average.
 #    Only some are flying at any moment: ENGINEERING ESTIMATE that a small bird spends about a tenth
@@ -198,6 +199,89 @@ var ground_and_material = func(v) {
     return [info[0], mat];
 };
 
+# ---- Which small bird a flock is: Georgia's commonest songbirds, coloured on the one bird model ------------
+# Shares: Partners in Flight Population Estimates Database v3.1 (2020, BBS 2006-2015), Georgia breeding
+# populations. The 15 songbirds with 1 million or more in Georgia are drawn in their own colours; the other 63
+# songbirds PIF counts in Georgia (15.7 million together; swallows, martins and crows left out as they don't fly
+# like these) are drawn in the plain brown of the model and named "small songbird". A flock is one species.
+# Masses: EltonTraits 1.0 (Wilman et al. 2014), from Dunning 2008. Size on screen: the model (a 26.5 g house
+# sparrow) scaled by the cube root of the mass ratio, so a 5.8 g gnatcatcher draws at 0.60 and an 88 g blue jay
+# at 1.49 (an ESTIMATE of length from mass). Seasons: five are summer visitors that winter on the coast or
+# farther south (Cornell's All About Birds); the month shares in SUMMER are ESTIMATES of arrival and leaving.
+# PIF counts breeding birds only, so winter visitors (yellow-rumped warblers, juncos, white-throated sparrows)
+# are not drawn yet: in winter the same density is shared among the birds that stay. Colours are ESTIMATES
+# from field-guide descriptions, as RGB for the back, head, belly (breast), throat and wings (with the tail).
+var SUMMER = [0, 0, 0.3, 1, 1, 1, 1, 1, 1, 0.3, 0, 0];
+var ALL_YEAR = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+var BIRDS = [
+    { name: "blue-gray gnatcatcher", latin: "Polioptila caerulea", pif: 14000000, g: 5.8, months: SUMMER,
+      m: [[0.55, 0.62, 0.70], [0.55, 0.62, 0.70], [0.88, 0.89, 0.90], [0.88, 0.89, 0.90], [0.15, 0.15, 0.17]] },
+    { name: "northern cardinal", latin: "Cardinalis cardinalis", pif: 7800000, g: 42.64, months: ALL_YEAR,
+      m: [[0.62, 0.08, 0.06], [0.78, 0.09, 0.07], [0.80, 0.12, 0.09], [0.04, 0.04, 0.04], [0.52, 0.08, 0.06]],
+      f: [[0.55, 0.45, 0.35], [0.60, 0.50, 0.38], [0.75, 0.65, 0.50], [0.40, 0.35, 0.30], [0.60, 0.25, 0.15]] },
+    { name: "eastern towhee", latin: "Pipilo erythrophthalmus", pif: 4400000, g: 40.03, months: ALL_YEAR,
+      m: [[0.05, 0.05, 0.05], [0.05, 0.05, 0.05], [0.70, 0.38, 0.18], [0.05, 0.05, 0.05], [0.06, 0.06, 0.06]],
+      f: [[0.40, 0.26, 0.15], [0.40, 0.26, 0.15], [0.70, 0.40, 0.20], [0.40, 0.26, 0.15], [0.35, 0.23, 0.14]] },
+    { name: "indigo bunting", latin: "Passerina cyanea", pif: 3200000, g: 14.69, months: SUMMER,
+      m: [[0.12, 0.30, 0.75], [0.12, 0.30, 0.75], [0.14, 0.34, 0.78], [0.12, 0.30, 0.75], [0.10, 0.18, 0.45]],
+      f: [[0.55, 0.42, 0.30], [0.55, 0.42, 0.30], [0.72, 0.62, 0.50], [0.72, 0.65, 0.55], [0.45, 0.35, 0.25]] },
+    { name: "Carolina wren", latin: "Thryothorus ludovicianus", pif: 2000000, g: 18.96, months: ALL_YEAR,
+      m: [[0.55, 0.32, 0.17], [0.55, 0.32, 0.17], [0.85, 0.65, 0.42], [0.85, 0.82, 0.75], [0.45, 0.28, 0.15]] },
+    { name: "chipping sparrow", latin: "Spizella passerina", pif: 1900000, g: 12.2, months: ALL_YEAR,
+      m: [[0.50, 0.38, 0.26], [0.60, 0.30, 0.15], [0.75, 0.76, 0.76], [0.78, 0.78, 0.78], [0.42, 0.30, 0.20]] },
+    { name: "blue grosbeak", latin: "Passerina caerulea", pif: 1800000, g: 27.39, months: SUMMER,
+      m: [[0.15, 0.22, 0.55], [0.15, 0.22, 0.55], [0.15, 0.22, 0.55], [0.08, 0.08, 0.10], [0.35, 0.22, 0.20]],
+      f: [[0.55, 0.40, 0.25], [0.55, 0.40, 0.25], [0.70, 0.58, 0.42], [0.65, 0.55, 0.42], [0.42, 0.30, 0.20]] },
+    { name: "northern mockingbird", latin: "Mimus polyglottos", pif: 1700000, g: 48.5, months: ALL_YEAR,
+      m: [[0.55, 0.55, 0.53], [0.55, 0.55, 0.53], [0.85, 0.85, 0.83], [0.88, 0.88, 0.86], [0.25, 0.25, 0.25]] },
+    { name: "white-eyed vireo", latin: "Vireo griseus", pif: 1600000, g: 11.4, months: SUMMER,
+      m: [[0.45, 0.50, 0.30], [0.50, 0.53, 0.40], [0.85, 0.85, 0.70], [0.88, 0.88, 0.86], [0.25, 0.27, 0.22]] },
+    { name: "pine warbler", latin: "Setophaga pinus", pif: 1600000, g: 11.79, months: ALL_YEAR,
+      m: [[0.50, 0.55, 0.25], [0.65, 0.65, 0.25], [0.85, 0.80, 0.30], [0.88, 0.82, 0.30], [0.40, 0.42, 0.40]] },
+    { name: "eastern bluebird", latin: "Sialia sialis", pif: 1400000, g: 27.5, months: ALL_YEAR,
+      m: [[0.20, 0.40, 0.80], [0.20, 0.40, 0.80], [0.78, 0.42, 0.20], [0.78, 0.42, 0.20], [0.20, 0.40, 0.82]],
+      f: [[0.45, 0.50, 0.60], [0.50, 0.52, 0.58], [0.75, 0.55, 0.40], [0.78, 0.60, 0.45], [0.30, 0.45, 0.70]] },
+    { name: "blue jay", latin: "Cyanocitta cristata", pif: 1200000, g: 88.0, months: ALL_YEAR,
+      m: [[0.30, 0.45, 0.75], [0.30, 0.45, 0.75], [0.85, 0.86, 0.88], [0.90, 0.90, 0.90], [0.25, 0.40, 0.80]] },
+    { name: "brown-headed cowbird", latin: "Molothrus ater", pif: 1100000, g: 40.26, months: ALL_YEAR,
+      m: [[0.06, 0.06, 0.07], [0.35, 0.25, 0.18], [0.06, 0.06, 0.07], [0.30, 0.22, 0.16], [0.06, 0.06, 0.07]],
+      f: [[0.45, 0.40, 0.35], [0.45, 0.40, 0.35], [0.55, 0.50, 0.45], [0.60, 0.55, 0.50], [0.40, 0.36, 0.32]] },
+    { name: "northern parula", latin: "Setophaga americana", pif: 1100000, g: 7.84, months: SUMMER,
+      m: [[0.45, 0.55, 0.65], [0.45, 0.55, 0.65], [0.88, 0.88, 0.88], [0.90, 0.80, 0.25], [0.40, 0.48, 0.58]] },
+    { name: "eastern phoebe", latin: "Sayornis phoebe", pif: 1000000, g: 19.7, months: ALL_YEAR,
+      m: [[0.40, 0.38, 0.33], [0.28, 0.26, 0.24], [0.85, 0.84, 0.78], [0.86, 0.85, 0.80], [0.25, 0.24, 0.22]] },
+    { name: "small songbird", latin: "Passeriformes", pif: 15733230, g: 26.51, months: ALL_YEAR, other: 1,
+      m: [[0.40, 0.25, 0.15], [0.40, 0.25, 0.15], [0.78, 0.70, 0.56], [0.78, 0.70, 0.56], [0.30, 0.20, 0.13]] },
+];
+var BIRD_ROLES = ["back", "head", "belly", "bib", "wing"];
+var MODEL_G = 26.51;            # the model is a house sparrow (EltonTraits / Dunning 2008)
+# The bird of a flock, picked by the share of each one here this month; u in 0..1.
+var pick_bird = func(u, month) {
+    var tot = 0;
+    foreach (var b; BIRDS) tot += b.pif * b.months[month - 1];
+    var x = u * tot;
+    foreach (var b; BIRDS) {
+        x -= b.pif * b.months[month - 1];
+        if (x < 0) return b;
+    }
+    return BIRDS[size(BIRDS) - 1];
+};
+# Georgia's box (a little of its neighbours falls inside it): the shares above are Georgia's only, so
+# elsewhere a flock is drawn as the plain brown small songbird until that place's own counts are loaded.
+var GEORGIA = [30.36, 35.00, -85.61, -80.84];
+var bird_for = func(lat, lon, u, month) {
+    if (lat >= GEORGIA[0] and lat <= GEORGIA[1] and lon >= GEORGIA[2] and lon <= GEORGIA[3]) return pick_bird(u, month);
+    return BIRDS[size(BIRDS) - 1];
+};
+var bird_size = func(b) { math.pow(b.g / MODEL_G, 1 / 3) };
+var paint_bird = func(slot, b, female) {
+    var cols = (female and contains(b, "f")) ? b.f : b.m;
+    var vals = {};
+    forindex (var i; BIRD_ROLES)
+        foreach (var c; [["r", 0], ["g", 1], ["b", 2]]) vals[BIRD_ROLES[i] ~ "-" ~ c[0]] = cols[i][c[1]];
+    props.globals.getNode(slot_root("sparrow", slot), 1).setValues(vals);
+};
+
 # ---- slots (one model per animal, loaded once) -----------------------------------------------------
 var slot_root = func(kind, i) { ROOT ~ "/slot/" ~ kind ~ "[" ~ i ~ "]" };
 var take_slot = func(kind) {
@@ -237,19 +321,22 @@ var add_agent = func(kind, group, pos, vel) {
     var sp = SPECIES[kind];
     next_id += 1;
     var id = sprintf("%s-%06d", kind, next_id);
+    var bird = kind == "sparrow" ? groups[group].bird : nil;
+    var mass = bird != nil ? bird.g / 1000 : sp.mass_kg;
     # Energy for about two hours of flight: an ambient agent is never depleted in a session.
-    var a = kernel.Agent(id, kind, pos, vel, sp.mass_kg, (sp.limits.cruise_power_w_per_kg + 1) * sp.mass_kg * 7200);
+    var a = kernel.Agent(id, kind, pos, vel, mass, (sp.limits.cruise_power_w_per_kg + 1) * mass * 7200);
     append(agents, a);
     info[id] = { kind: kind, slot: slot, group: group, phase: rand(), hdg: 0, bank: 0,
                  insects: 0, radius: sp.radius_m, escaping: 0, k_step: -1, corr: [0, 0, 0], t_k: in_step ? t_step - STEP : t_step, h: STEP, fresh: 1,
-                 ground_m: groups[group].ground_m };
+                 ground_m: groups[group].ground_m, bird: bird, size: bird != nil ? bird_size(bird) : 1 };
+    if (bird != nil) paint_bird(slot, bird, rand() < 0.5);
     return id;
 };
 var new_group = func(kind, home, ground_m) {
     next_id += 1;
     var gid = kind ~ "-g" ~ next_id;
     groups[gid] = { kind: kind, home: home, heading: uniform(0, 360), ground_m: ground_m,
-                    next_ground: 0, demo: 0, canopy: 0 };
+                    next_ground: 0, demo: 0, canopy: 0, bird: nil };
     return gid;
 };
 var count = func(kind) {
@@ -275,7 +362,8 @@ var nearest_bird = func(ac) {
         : sprintf("%d deg %s", math.abs(brg), brg > 0 ? "right" : "left"));
     var up = rel[2];
     setprop(ROOT ~ "/nearest/distance-m", bd);
-    setprop(ROOT ~ "/nearest/text", sprintf("%d m, %s, %d m %s you", bd, side, math.abs(up), up >= 0 ? "above" : "below"));
+    var bn = info[best.id].bird;
+    setprop(ROOT ~ "/nearest/text", sprintf("%s, %d m, %s, %d m %s you", bn == nil ? "small bird" : bn.name, bd, side, math.abs(up), up >= 0 ? "above" : "below"));
 };
 # The Wildlife window's test flock, measured as drawn: its centre's speed over the ground and climb,
 # timed by the real clock (so a sim that runs faster than real time shows up too), once a second.
@@ -405,6 +493,8 @@ var start_site = func(site, ac) {
         var home = [pos[0], pos[1], site.ground + canopy + 3 + site.h_u * 12];
         var gid = new_group("sparrow", home, site.ground);
         groups[gid].canopy = canopy;
+        # the same site always holds the same bird in a given month (its own uniforms, mixed)
+        groups[gid].bird = bird_for(site.lat, site.lon, math.mod(site.size_u * 9301.0 + site.h_u * 49297.0, 1.0), month_now);
         var hd = groups[gid].heading * D2R;
         var placed = 0;
         for (var k = 0; k < n; k += 1)
@@ -528,7 +618,7 @@ var place_swarm = func(lat, lon, agl_m, radius_m = 2.0, insects = 400) {
     return place_swarm_local(to_local(lat, lon, ground + agl_m), ground, radius_m, insects, 1);
 };
 # Public: place a sparrow flock (tests, demo).
-var place_flock = func(lat, lon, agl_m, n = 8, heading_deg = 0) {
+var place_flock = func(lat, lon, agl_m, n = 8, heading_deg = 0, bird_name = nil) {
     if (anchor == nil) aircraft_state();
     var gm = geodinfo(lat, lon);
     var ground = gm == nil ? 0 : gm[0];
@@ -536,6 +626,8 @@ var place_flock = func(lat, lon, agl_m, n = 8, heading_deg = 0) {
     var gid = new_group("sparrow", home, ground);
     groups[gid].heading = heading_deg;
     groups[gid].demo = 1;
+    groups[gid].bird = bird_for(lat, lon, rand(), month_now);
+    if (bird_name != nil) foreach (var bb; BIRDS) if (bb.name == bird_name) groups[gid].bird = bb;
     var hd = heading_deg * D2R;
     for (var k = 0; k < n; k += 1)
         add_agent("sparrow", gid, [home[0] + uniform(-5, 5), home[1] + uniform(-5, 5), home[2] + uniform(-1, 1)],
@@ -671,8 +763,8 @@ var record_strike = func(a, rel, ac) {
     var n = (strike_n.getValue("count") or 0) + 1;
     strike_n.setValues({
         "count": n,
-        "last/species": inf.kind == "sparrow" ? "Passer domesticus" : "Aeshna juncea",
-        "last/common-name": inf.kind == "sparrow" ? "house sparrow" : "common hawker dragonfly",
+        "last/species": inf.kind == "sparrow" ? inf.bird.latin : "Aeshna juncea",
+        "last/common-name": inf.kind == "sparrow" ? inf.bird.name : "common hawker dragonfly",
         "last/mass-kg": a.mass_kg,
         "last/relative-speed-mps": vrel,
         "last/kinetic-energy-j": 0.5 * a.mass_kg * vrel * vrel,
@@ -683,8 +775,8 @@ var record_strike = func(a, rel, ac) {
     });
     strike_n.getNode("signal", 1).setIntValue(n);   # listeners (strike package) watch this
     if (inf.kind == "sparrow") {
-        logprint(LOG_INFO, sprintf("mga-wildlife: bird strike, house sparrow, %s, %.0f m/s", loc, vrel));
-        if (p("announce-strikes", 1)) gui.popupTip("Bird strike: house sparrow (" ~ loc ~ ")", 3);
+        logprint(LOG_INFO, sprintf("mga-wildlife: bird strike, %s, %s, %.0f m/s", inf.bird.name, loc, vrel));
+        if (p("announce-strikes", 1)) gui.popupTip("Bird strike: " ~ inf.bird.name ~ " (" ~ loc ~ ")", 3);
     } elsif (loc == "windshield") {
         splats.add(1, 1);
     }
@@ -954,12 +1046,13 @@ var view_update = func {
     if (w < 100) w = 1920;
     px_rad = fov * D2R / w;
 };
-var eye_scale = func(g) {
-    if (view_pos == nil) return 1;
+# The bird's own size (1 = the model) times what keeps a far one the dot an eye would see.
+var eye_scale = func(g, size = 1) {
+    if (view_pos == nil) return size;
     var p = to_local(g[0], g[1], g[2]);
     var d = kernel.v_norm(kernel.v_sub(p, view_pos));
-    var s = d * EYE_PX * px_rad / BIRD_LEN_M;
-    return s < 1 ? 1 : (s > EYE_MAX ? EYE_MAX : s);
+    var s = d * EYE_PX * px_rad / (BIRD_LEN_M * size);
+    return size * (s < 1 ? 1 : (s > EYE_MAX ? EYE_MAX : s));
 };
 
 var draw = func(a, inf, since, dt) {
@@ -981,7 +1074,7 @@ var draw = func(a, inf, since, dt) {
         inf.bank += (bank - inf.bank) * kernel._min(1, dt * 8);
         node.setValues({ "heading-deg": hdg, "pitch-deg": math.atan2(v[2], hs + 0.01) * R2D,
                          "roll-deg": inf.bank });
-        if (inf.kind == "sparrow") node.setValue("eye-scale", eye_scale(g));
+        if (inf.kind == "sparrow") node.setValue("eye-scale", eye_scale(g, inf.size));
         wings(node, inf, a);
     } else {
         node.setValue("heading-deg", 0);

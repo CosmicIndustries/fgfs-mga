@@ -2,6 +2,16 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (Georgia's commonest songbirds by colour swaps on the one bird model; mga-wildlife 1.7.0)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `8d9fa6a` (`main`).
+- **Why:** the user: "use colour swaps like minecraft", then "Start with small birds". Every small bird was drawn as a house sparrow.
+- **What:** `Nasal/wildlife.nas` `BIRDS`: in Georgia each flock is one of the 15 songbirds with 1 million or more in Partners in Flight's Georgia breeding estimates (Population Estimates Database v3.1, 2020; BBS 2006-2015; downloaded from the PIF database today), picked by its share; the other 63 PIF songbirds in Georgia (15.7 million) fly as a plain brown "small songbird" (swallows, martins and crows left out). Masses from EltonTraits 1.0 (Dunning 2008) go into the strike record; drawn size is the cube root of the mass ratio to a house sparrow (an estimate of length). Five summer visitors (gnatcatcher, indigo bunting, blue grosbeak, white-eyed vireo, northern parula; Cornell All About Birds) leave in winter; month shares are estimates. Colours are estimates from field-guide descriptions, by sex where it differs. Outside Georgia (box 30.36-35.00 N, 85.61-80.84 W) every flock is the plain small songbird. `tools/build_models.py`: the bird slots take back, head, breast, throat and wing colours from properties. The Wildlife window's nearest bird and strike tips name the kind.
+- **Not drawn yet:** winter visitors (PIF counts breeding birds only).
+- **Board check:** `wildlife` rev 6 (Test flock shows a Georgia songbird by colour).
+- **Tests:** Nasal unit tests (June shares within 0.2% of PIF's, no summer visitors in January, the rest share the flocks then, plain songbird outside Georgia, sizes); contract 20 OK; `build_models.py --check` 247; bench picture with named flocks at Honolulu: red cardinals and blue jays with white bellies drawn; bench `wl46` full pattern: every check passes (outside Georgia every flock is the plain small songbird).
+- **IP check before push:** the changed files hold nothing from the IP Ledger or the user's ideas.
+- **Rollback:** `git revert <commit>` (back to `8d9fa6a`).
+
 ## 2026-12-25 (history scrub: one changelog sentence about the user's own idea taken out of every commit since Dec 24)
 Mandatory Change Documentation Protocol record. Done on the user's yes in the wildlife task (Dec 25).
 - **Why:** a sentence in the Dec 24 wildlife entry of this file described an idea of the user's that belongs only in their private IP records. It was taken out of the file on Dec 25 but stayed in older commits.

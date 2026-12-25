@@ -39,6 +39,8 @@ grep -aq "mga-wildlife: bird strike, turkey vulture" "$log" && ok "vulture strik
 (( $(maxval hog) > 0 )) && ok "feral hogs near the aircraft (most at once: $(maxval hog))" || bad "no feral hogs drawn"
 (( $(maxval turkey) > 0 )) && ok "wild turkeys near the aircraft (most at once: $(maxval turkey))" || bad "no wild turkeys drawn"
 (( $(val flushed) > 0 )) && ok "turkeys the takeoff roll flushed into the air: $(val flushed)" || bad "no turkey flushed"
+# Songbird colour swaps: the bench flies at Honolulu, outside Georgia, so every flock is the plain small songbird
+(( $(maxval bird_kinds) == 1 && $(maxval named_birds) == 0 )) && ok "outside Georgia every flock is the plain small songbird" || bad "Georgia songbirds drawn outside Georgia (kinds $(maxval bird_kinds), named $(maxval named_birds))"
 (( $(maxval rabbit) > 0 )) && ok "eastern cottontails near the aircraft (most at once: $(maxval rabbit))" || bad "no cottontails drawn"
 # Sea life: the test humpbacks and dolphins come up to breathe; the whale blows; the low climb-out makes the
 # whales dive early and brings the 1,000 ft rule tip.
