@@ -1,0 +1,21 @@
+== Boeing F-47 (Cosmic concept) ==
+
+
+     JSBSim Flight Dynamics Model v1.3.3 Oct 16 2026 00:34:01
+            [JSBSim-ML v2.0]
+
+JSBSim startup beginning ...
+
+parked, brakes on, idle            PASS    pitch -0.06 deg, moved 0.0 kt max, wheels on ground [0, 1, 2], nose wheel carries 12%
+brakes off, idle 60 s              PASS    rolls to 12.1 kt
+hands-off 3000 ft 195 kt gear down PASS    trimmed, 30 s hands-off: altitude +3 ft, 0.98 g. After a 1 s aileron+rudder kick: max bank 8 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
+hands-off 3000 ft 275 kt           PASS    trimmed, 30 s hands-off: altitude +5 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 10 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
+hands-off 40000 ft M0.9            PASS    trimmed, 30 s hands-off: altitude +16 ft, 0.99 g. After a 1 s aileron+rudder kick: max bank 12 deg, bank 0 deg 30 s later, sideslip settles under 0.0 deg
+takeoff clearance (full burner), rotate 145 kt PASS    airborne at 187 kt after 1514 ft at 8.9 deg pitch (max 8.9); 15 s later 1075 ft AGL; non-wheel contact no, liftoff before rotation speed no, climb PASS, attitude PASS
+takeoff performance vs published   BLOCKED UNCHARACTERIZED: no published liftoff speed or ground roll; liftoff 187 kt (+42 kt past the model's 145 kt rotation speed), ground roll 1514 ft
+cruise 40000 ft Mach 0.90          PASS    steady Mach 0.900 (target 0.900), altitude 40000 ft (target 40000), window 60 s, Mach span 0.0000, Mach drift -0.00000/min, altitude drift -0.0 ft/min, qbar span 0.00%; throttle 65.5%, fuel flow 5602 lb/h, 85% usable-fuel estimate 3.8 h / 1958 nm (no climb or reserve)
+top-speed start trim at 40000 ft   PASS    JSBSim trim completed
+top speed at 40000 ft (burner)     PASS    steady Mach 2.319 against published minimum Mach 2.00 (+15.9%); upper end UNCHARACTERIZED, no maximum published; US Air Force F-47 graphic, as reported by Aviation Week: "a top speed over Mach 2"; window 60 s, Mach span 0.0003, altitude drift -0.0 ft/min, transient peak 2.319
+service ceiling (half fuel)        BLOCKED measured 100 ft/min boundary 69287 ft; reported reference 55000 ft; acceptance band UNSPECIFIED (no sourced two-sided ceiling band); trim PASS
+RESULT SUMMARY: 9 PASS, 0 FAIL, 2 BLOCKED
+NOT GREEN: required tests failed or are blocked

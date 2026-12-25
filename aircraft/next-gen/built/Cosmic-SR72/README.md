@@ -10,7 +10,7 @@ FlightGear 2024.1 aircraft, made by Cosmic Industries, Dec 2026. Every number no
 | Length | 32 m (over 100 ft) | Reported "over 100 ft"; 32 m is an estimate |
 | Span, wing area | 18 m, 220 m2 (2,368 ft2) | Estimates, drawn from concept art |
 | Turbines | 2 x 24,000 lbf dry, 34,000 lbf burner; inlet closes above Mach 3.4 | Estimates |
-| Scramjet | 90,000 lbf at 80,000 ft near Mach 6, zero thrust below Mach 2.5 | Estimate, modelled as a JSBSim turbine that burns fuel |
+| Scramjet | 62,000 lbf at its design point, Mach 6 and 80,000 ft; strongest at Mach 4-5, falling past Mach 6; zero thrust below Mach 2.5 | Estimate (Dec 24 2026), set so full power holds about Mach 6; modelled as a JSBSim turbine that burns fuel |
 | Empty / fuel | 70,000 / 70,000 lb | Estimates |
 
 Not based on the Microsoft Flight Simulator "SR-72" (that is the fictional Darkstar, and its files can't be used).

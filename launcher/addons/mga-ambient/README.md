@@ -50,7 +50,7 @@ to** in the window plays one layer alone, so you can tell which layer a sound co
 If anything in the add-on fails, the window's **Status** line says "problem in ..." and the sound fades out, so
 a fault shows instead of the switches seeming dead. Paste that line when reporting it.
 
-The **Level** slider shifts everything by up to -20 / +10 dB; 0 is the real level. **Cabin open** treats the
+The **Level** slider shifts everything by -20 to +30 dB and is kept between flights; 0 is the real level next to the engine. **Cabin open** treats the
 cockpit view as outside (doors off, open cockpit). The window's lines show what is playing, its level and why.
 
 ## How it plays

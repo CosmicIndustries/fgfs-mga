@@ -84,14 +84,19 @@ def load_index(dl):
         return {}
 
 
+MAX_TRIES = 3                    # a recording that failed this many Updates running is left until the list changes
+
+
 def needs_download(sid, known, dl):
-    """True for a recording not on disk yet, or one whose last try failed (a network error). A recording
-    already downloaded, or turned down for its licence, is not fetched again."""
+    """True for a recording not on disk yet, or one whose last try failed (a network error), up to MAX_TRIES
+    times. A recording already downloaded, or turned down for its licence, is not fetched again."""
     r = known.get(sid)
     if r is None:
         return True
     if r.get("status") == "ok":
         return not os.path.exists(os.path.join(dl, "%d.mp3" % sid))
+    if r.get("status", "").startswith("failed"):
+        return r.get("tries", 1) < MAX_TRIES
     return not r.get("status", "").startswith("rejected")
 
 
@@ -133,8 +138,9 @@ def fetch(sources, dl, get=_get, pause=1.0, first_only=False):
                                 f.write(audio)
                             os.replace(mp3 + ".part", mp3)
                         fetch.new += 1
-                except Exception as e:  # keep going; the index says what failed
-                    rec = {"id": sid, "status": "failed: %s" % e}
+                except Exception as e:  # keep going; the index says what failed and how often
+                    rec = {"id": sid, "status": "failed: %s" % e,
+                           "tries": known.get(sid, {}).get("tries", 1) + 1 if again else 1}
                 rec["layer"] = layer
                 known[sid] = rec
                 print("  %-14s %7d  %s  %s" % (layer, sid, rec["status"], rec.get("title", "")))
@@ -294,6 +300,39 @@ def denoise(seg, floor, frame=DENOISE_FRAME, hop=DENOISE_HOP):
     return out[frame:frame + len(seg)]
 
 
+# Sharp short calls (a cardinal's metallic chip in the background of a close-miked wren) jump out of a song
+# clip far more than they would from across a yard. They are kept, but a quick level limit relative to the
+# song around them turns down only what stands more than SOFTEN_ABOVE_DB over it, by at most SOFTEN_MAX_DB
+# (the user: "maybe not so loud?", Dec 24 2026). Sustained song is left as it is.
+SOFTEN_ABOVE_DB = 8.0
+SOFTEN_RATIO = 3.0
+SOFTEN_MAX_DB = 9.0
+
+
+def soften_transients(seg, rate=RATE):
+    """seg with sharp short peaks pulled down toward the level of the song around them (see SOFTEN_*)."""
+    seg = np.asarray(seg, dtype=np.float64)
+    n = len(seg)
+    if n < rate // 2:
+        return seg
+    fr = max(1, rate // 200)                                  # 5 ms frames
+    m = n // fr
+    e = np.sqrt(np.mean(seg[:m * fr].reshape(m, fr) ** 2, axis=1) + 1e-20)
+    short_db = 20 * np.log10(e)
+    k = 100                                                   # the song around it: median over 0.5 s,
+    pad = np.pad(short_db, k // 2, mode="edge")               # read every 50 ms and joined up
+    at = np.arange(0, m, 10)
+    local = np.interp(np.arange(m), at, [np.median(pad[i:i + k]) for i in at])
+    over = short_db - local - SOFTEN_ABOVE_DB
+    cut = np.clip(over * (1 - 1 / SOFTEN_RATIO), 0, SOFTEN_MAX_DB)
+    cut = np.maximum(cut, np.concatenate([[0], cut[:-1]]))    # catch the frame's onset too
+    for i in range(1, m):                                     # let go over about 30 ms
+        cut[i] = max(cut[i], cut[i - 1] - SOFTEN_MAX_DB / 6)
+    g = 10 ** (-cut / 20)
+    gs = np.interp(np.arange(n), np.arange(m) * fr + fr / 2, g)
+    return seg * gs
+
+
 def low_cut(x, hz, rate=RATE):
     """x with everything below hz removed (by spectrum, steep). The layer's own sound is all above it."""
     if not hz or hz <= 30:
@@ -367,11 +406,16 @@ EVENT_MIN_DB = 6.0               # an event stands at least this far over the re
 EVENT_EDGE_DB = 3.0              # and has died down at the clip's ends (not cut off mid-bark)
 
 
+EVENT_CLINK_DB = 11.0            # 10 ms peak over the loudest 0.25 s by more than this: a clink, not a bark or a word
+
+
 def choose_events(x, clip_s, count, band_hz, rate=RATE):
     """Start times (s) of up to `count` non-overlapping clip_s windows that each hold one clear event (a bark
     bout, a few words) well inside them: loudest in band_hz, quiet again at both ends, no clipping-loud bang."""
     hop = int(0.25 * rate)
-    lev = frame_db(a_weighted(x, rate), hop)
+    aw = a_weighted(x, rate)
+    lev = frame_db(aw, hop)
+    short = frame_db(aw, hop // 25)                     # 10 ms frames: a clink or a tap stands out here
     act = frame_db(band(x, band_hz[0], band_hz[1], rate), hop)
     w = int(round(clip_s / 0.25))
     if len(lev) < w:
@@ -383,6 +427,10 @@ def choose_events(x, clip_s, count, band_hz, rate=RATE):
         peak = float(np.max(act[s + e:s + w - e])) - med
         edges = float(max(np.max(act[s:s + e]), np.max(act[s + w - e:s + w]))) - med
         if peak < EVENT_MIN_DB or float(np.max(lev[s:s + w])) - lmed > 30:
+            continue
+        # a sharp clink (a collar tag, a glass, cutlery) in the window: its 10 ms peak stands far over the
+        # loudest quarter second, which a bark or a voice does not; such a window is not used
+        if float(np.max(short[s * 25:(s + w) * 25])) - float(np.max(lev[s:s + w])) > EVENT_CLINK_DB:
             continue
         scores.append((-peak + max(0.0, edges - EVENT_EDGE_DB), s))
     scores.sort()
@@ -429,7 +477,7 @@ def resample(seg, n):
     return np.fft.irfft(out, n) * (n / m)
 
 
-def make_clip(x, start_s, slot_s, rate=RATE, speed=1.0, floor=None):
+def make_clip(x, start_s, slot_s, rate=RATE, speed=1.0, floor=None, soften=False):
     """One clip: slot_s - GAP_S long, played `speed` times as fast as recorded, levelled and sine-faded."""
     n = int(round((slot_s - GAP_S) * rate))
     m = int(round(n * speed))
@@ -438,6 +486,8 @@ def make_clip(x, start_s, slot_s, rate=RATE, speed=1.0, floor=None):
         raise ValueError("clip runs past the end of the recording")
     if floor is not None:
         seg = denoise(seg, floor)
+    if soften:
+        seg = soften_transients(seg, rate)
     seg = resample(seg, n)
     seg *= 10 ** ((TARGET_DBA_FS - rms_db(a_weighted(seg, rate))) / 20)
     seg *= np.sin(np.pi * (np.arange(n) + 0.5) / n)   # sine fade over the whole clip
@@ -463,7 +513,7 @@ def cut(sources, dl, out, decoder=None):
     credits = ["# mga-ambient recordings", "",
                "Cut from Freesound (freesound.org) recordings, from their 128 kbps previews, by "
                "`tools/build_sounds.py`: mono, 32 kHz, high-passed at 30 Hz, levelled to the engine pack's "
-               "loudness and faded in and out over each clip; birds, dogs and voices have the recording's steady hiss turned down (by at most 15 dB); steady sounds (not birds) are also played up to 1.8 % "
+               "loudness and faded in and out over each clip; birds, dogs and voices have the recording's steady hiss turned down (by at most 15 dB); in bird song, sharp calls that jump far out of the song are turned down by up to 9 dB; steady sounds (not birds) are also played up to 1.8 % "
                "faster or slower per clip so a loop never repeats exactly. Only CC0 and CC BY recordings are used.", "",
                "| Layer | Recording | Recorded by | Licence | Parts used |", "|---|---|---|---|---|"]
     made = {}
@@ -499,7 +549,8 @@ def cut(sources, dl, out, decoder=None):
                 v = speeds[len(files)]
                 name = "%s-%d.wav" % (layer, len(files) + 1)
                 clip = (make_event_clip(x, st, spec["length_s"], floor=floor) if spec["kind"] == "event"
-                        else make_clip(x, st, spec["length_s"], speed=v, floor=floor))
+                        else make_clip(x, st, spec["length_s"], speed=v, floor=floor,
+                                       soften=spec.get("soften", spec["kind"] == "song")))
                 write_wav(os.path.join(out, name), clip)
                 files.append(name)
                 parts.append("%.1f-%.1f s%s" % (st, st + (spec["length_s"] - GAP_S) * v,

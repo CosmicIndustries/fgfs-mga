@@ -8,19 +8,19 @@ anything without a source is an estimate, not manufacturer data.
 | Aircraft | Folder / id | Length x span x height (m) | Flight tests (JSBSim) | First part to touch nose-up |
 |---|---|---|---|---|
 | B-21 Raider | `Cosmic-B21/b21` | 18.60 x 46.30 x 4.57 | 9 of 9 pass | wing trailing edge at 16.7 deg |
-| RQ-180 | `Cosmic-RQ180/rq180` | 15.21 x 39.60 x 2.96 | Trim convergence fails in top-speed case | wing trailing edge at 14.2 deg |
-| F-47 | `Cosmic-F47/f47` | 20.35 x 14.00 x 3.52 | Takeoff liftoff 187 kt exceeds 181 kt test ceiling | nozzles at 16.8 deg |
-| SR-72 | `Cosmic-SR72/sr72` | 32.10 x 18.00 x 6.60 | High-speed trim convergence fails; hypersonic run reaches Mach 6.92 | aft fuselage at 13.1 deg |
-| F/A-XX | `Cosmic-FAXX/faxx` | 19.60 x 14.50 x 3.51 | Takeoff 176 kt exceeds 175 kt limit; ceiling trim fails | nozzles at 16.4 deg |
+| RQ-180 | `Cosmic-RQ180/rq180` | 15.21 x 39.60 x 2.96 | 8 pass, 0 fail, 3 blocked (Dec 24) | wing trailing edge at 14.2 deg |
+| F-47 | `Cosmic-F47/f47` | 20.35 x 14.00 x 3.52 | 9 pass, 0 fail, 2 blocked (Dec 24); lifts off at 187 kt | nozzles at 16.8 deg |
+| SR-72 | `Cosmic-SR72/sr72` | 32.10 x 18.00 x 6.60 | 10 pass, 0 fail, 2 blocked (Dec 24); full scramjet holds Mach 6.09 | aft fuselage at 13.1 deg |
+| F/A-XX | `Cosmic-FAXX/faxx` | 19.60 x 14.50 x 3.51 | 8 pass, 0 fail, 5 blocked (Dec 24); lifts off at 176 kt | nozzles at 16.4 deg |
 | YFQ-44A Fury | `Cosmic-YFQ44/fury` | 6.20 x 5.20 x 2.40 | 11 of 11 pass (incl. catapult, trap) | stowed hook at 16.3 deg |
 | YFQ-42A | `Cosmic-YFQ42/yfq42` | 11.07 x 9.00 x 3.20 | 11 of 11 pass (incl. catapult, trap) | aft fuselage at 14.0 deg |
 | Vectis | `Cosmic-Vectis/vectis` | 10.43 x 11.60 x 1.86 | 11 of 11 pass (incl. catapult, trap) | aft fuselage at 16.1 deg |
-| X-59 Quesst | `Cosmic-X59/x59` | 30.40 x 9.00 x 5.84 | Top-speed and service-ceiling trim convergence fail | aft fuselage at 10.3 deg |
+| X-59 Quesst | `Cosmic-X59/x59` | 30.40 x 9.00 x 5.84 | 9 pass, 0 fail, 3 blocked (Dec 24); NASA cruise Mach 1.44 at 55,000 ft | aft fuselage at 10.3 deg |
 | X-57 Maxwell | `Cosmic-X57/x57` | 8.80 x 11.52 x 3.09 | 9 of 9 pass (battery ~32 min at 149 kt) | aft fuselage at 13.2 deg |
-| X-66A | `Cosmic-X66/x66` | 46.80 x 52.00 x 10.35 | 9 of 9 pass | aft fuselage at 9.4 deg |
-| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 14 of 15 pass; 3,000 ft / M1.15 post-trim start fails trim convergence | elevator at 16.3 deg |
+| X-66A | `Cosmic-X66/x66` | 46.80 x 52.00 x 10.35 | 8 pass, 0 fail, 3 blocked (Dec 24) | aft fuselage at 9.4 deg |
+| F-22 Raptor | `f22/` (flight model for the FGAddon F-22) | 18.92 x 13.56 x 5.17 | 16 of 16 pass (Dec 24; the 3,000 ft / Mach 1.15 in-air start now trims, new turbulence check) | elevator at 16.3 deg |
 
-The flight-test column above predates the Dec 17 2026 strict criteria; see "Strict top-speed and takeoff criteria" below.
+The rows marked Dec 24 are the strict-criteria results after the military jets round (see "Military jets round" below); the others predate the Dec 17 2026 strict criteria.
 
 Each tests run trims the aircraft, flies 30 s hands-off, takes a 1 s aileron-and-rudder kick, and checks the
 takeoff (rotation, runway used, nothing but wheels touching), cruise, top speed and service ceiling.
@@ -58,7 +58,8 @@ boom and Nasal) into it, backing up what it replaces. Fly it as `f22-cosmic`.
 
 - The eleven generated concept aircraft have not been flown inside FlightGear in the current validation pass; standalone JSBSim results do not establish cockpit or runtime fidelity. The separate FGAddon F-22 has prior board observations documented in `f22/results/report.md`, but its current full in-air start envelope is not green. Control-surface travel direction still needs a current in-sim check.
 - RQ-180 endurance comes out about 16 h against reported figures near 24 h.
-- F-47 and F/A-XX exceed their current takeoff-speed acceptance ceilings (187 kt vs 181 kt; 176 kt vs 175 kt). These are measured outputs of the current models, not real-aircraft performance claims.
+- F-47 and F/A-XX lift off at 187 and 176 kt after rotating at 145 and 140 kt. No liftoff speed is published for either, so the strict takeoff performance check is BLOCKED; these are measured outputs of the current models, not real-aircraft performance claims.
+- `built/` is not a plain `build.py` output any more (its lift tables, carrier Nasal and set files were changed after the last full build), so a full rebuild into `built/` would undo those changes. Fixes since go into both: `build.py`/`fdmgen.py` (what CI tests) and the matching block in `built/`.
 - The X-66A model has no buffet limit, so it climbs to about 58,000 ft.
 - The hook and launch-bar animations, the carrier keys and air refuelling are not checked inside FlightGear yet.
 
@@ -145,6 +146,7 @@ statements. Do not widen bands or drop trim requirements to get a green matrix.
 - Afterburner (F/A-XX, F-47, SR-72, X-59): the last 3% of throttle travel is the burner detent. The burner lights
   once the core is at full dry power and builds over about 1.7 s; it went from nothing to full the instant N2
   passed 97% before. FlightGear check: the catapult shot ran in full burner, built over 1.5 s.
+  Since Dec 24 the burner is modulated across the detent (minimum at 97%, maximum at 100%), as on the real engines.
 - Engine sound (`Sounds/engines-sound.xml`) from FlightGear's own sound files, driven by each engine's N1 and N2:
   turbine whine, fan, roar (quieter in the cockpit), burner rumble with the burner, wind with airspeed.
 - Aircraft selector: thumbnail (from the blueprint), long description, tags and rating in each `-set.xml`.
@@ -330,3 +332,61 @@ no time of day, so its shots take the real local time at KEZM, and the dark ones
 Next board check: run it with `F22TEST_EXTRA=--timeofday=noon`. The bench can't fly the F-22 itself yet: every in-air
 start there (main and PR #15, 3,000 ft Mach 1.2 and 10,000 ft Mach 0.6) breaks up in the first seconds while the
 Citabria flies fine, so the F-22's flying still rests on the board runs above.
+
+## Military jets round (Dec 24 2026)
+
+What was wrong, and what the real aircraft do:
+
+- **The afterburner was all or nothing.** The burner detent (last 3% of throttle) switched full burner on at 98%. The
+  F119, F135 and F414 afterburners are fully modulated, from minimum to maximum burner. With an on/off burner no
+  thrust between full dry power and full burner could be held, so every trim that needed one failed: the X-59 at its
+  NASA cruise (Mach 1.4, 55,000 ft) and its top-speed start, the SR-72's turbine top-speed start, the F/A-XX and
+  X-59 ceiling climbs, and the F-22's 3,000 ft / Mach 1.15 in-air start. The burner now runs from minimum at 97% to
+  maximum at 100% (`fdmgen.throttle_xml`, and `f22/f22-cosmic.xml`, where the burner follows the lever itself so a
+  slam to full burner still takes about 2 s). It still lights only at full dry power (N2 97%) and builds over 1.7 s.
+- **The SR-72's scramjet got stronger past Mach 6.** Its thrust rose to Mach 6.5 and the jet ran away past Mach 6.9 at
+  full power. Lockheed Martin's one published figure is Mach 6. The scramjet now peaks in ramjet mode (Mach 4 to 5)
+  and falls past its design Mach of 6 (the fixed inlet spills and the combustor runs short of heat). Its design-point
+  thrust is set to 62,000 lbf at Mach 6 and 80,000 ft (was 90,000 lbf near Mach 6.5). No SR-72 thrust figure is
+  published: both the 62,000 lbf and the curve's shape are estimates, chosen so full power holds the one published
+  number, Mach 6. In the strict test full power now settles at Mach 6.09 at 80,000 ft. The 2.5 to 3.5 ramp keeps its old thrust, so the turbine hand-over is the same.
+- **Test speed hold.** The cruise check started every jet at 70% throttle whatever the trim found and corrected on
+  the integral alone, which against 4 to 6.5 s engine spool made a 140 s speed oscillation, so no 60 s window could
+  settle (RQ-180, SR-72, X-59, X-66A). It now starts at the trimmed power with a proportional-plus-integral hold.
+  The scramjet run holds the flight path instead of the altitude rate (the phugoid at Mach 6 is about 13 minutes
+  long). The RQ-180's top-speed run starts at Mach 0.65, not 0.85, which it can't reach at 40,000 ft (3,900 lb of
+  thrust against 14,000 lb of drag). None of the window criteria or bands changed.
+- **The F-22 thrashed in turbulence.** Its flight controls fed back the air-relative rotation rates (body rate
+  minus the gust), so every gust looked like the jet rotating and the controls slammed the stabilators against it.
+  In light MIL-F-8785C turbulence at 3,000 ft and 300 kt that gave -8.6 to +16.7 g and 32 degrees of bank, hands
+  off. A real fly-by-wire loop closes on rate gyros, which sense the airframe's own rotation. The control laws now use
+  the inertial rates (`velocities/p,q,r-rad_sec`); the aero damping terms still use the air-relative rates. Same
+  check now +0.1 to +2.0 g in light and -0.3 to +2.4 g in moderate turbulence. Stock JSBSim F-16 for comparison:
+  +0.4 to +1.7 g (the F-22's wing loading, about 66 psf at a typical combat weight against roughly 90 for the F-16, means it should bump a little more; that comparison is a rough guide, not a test). The
+  generated jets already read F-16-like and were left alone. New check `turbulence` in `f22/tools/fdm_tests.py`.
+- **F-47 "parking brake keeps re-setting"** on the board's Dec 10 takeoff run was the check script, not the jet: its
+  t = 1 s step (gear down, brake off) shared a key with the line that raises the gear, so it never ran
+  (`tools/board/sstest.sh`, fixed).
+
+Strict-criteria rerun after the fixes (`results/strict-2026-12-24/`, JSBSim 1.3.3, cloud):
+
+| Aircraft | Result |
+|---|---|
+| SR-72 | scramjet run steady Mach 6.094, PASS against Mach 6 (5.5-6.5); cruise Mach 6.00 at 80,000 ft PASS; turbine top speed Mach 2.995 (no published figure) |
+| X-59 | NASA design cruise steady Mach 1.442 at 55,000 ft, PASS (1.35-1.45); cruise Mach 0.80 PASS; top speed at 45,000 ft Mach 1.533 (none published) |
+| RQ-180 | cruise Mach 0.60 at 60,000 ft PASS; top speed Mach 0.769 at 40,000 ft (none published) |
+| X-66A | cruise Mach 0.80 at 35,000 ft PASS |
+| F/A-XX | ceiling trim now passes (ceiling 66,446 ft, no sourced band) |
+| F-47, Fury | unchanged: Mach 2.319 and 0.937, PASS |
+| F-22 | 16 of 16, including the new turbulence check (`f22/results/fdm-test-results.txt`) |
+
+All eleven: 0 FAIL. What is left is BLOCKED by design (no published figure to judge against, or carrier gear that
+only FlightGear can test).
+
+FlightGear 2024.1.7 on the cloud bench (PHNL): the F-47 at 40,000 ft and Mach 1.3, gear up, trims at 91.5% throttle
+and holds Mach 1.293 to 1.299 for 90 s hands off (the old model failed the trim, started at idle and slowed to
+Mach 0.9). The SR-72 at 80,000 ft from Mach 5.9 at full power reaches 6.06 at 70 s and 6.12 at 130 s, levelling.
+Two bench lessons for in-air starts: FlightGear's `--mach` and `--vc` give the wrong speed at these altitudes (use
+`--uBody` in ft/s), and it starts with the gear down unless told otherwise. The X-59 at 55,000 ft is right at the
+edge: full burner barely holds Mach 1.40 to 1.44, so FlightGear's trim there fails on small heading or speed
+changes. That is why its board check was replaced with the F-47 supersonic hold.

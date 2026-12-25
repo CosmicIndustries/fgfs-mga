@@ -28,7 +28,7 @@
   <group>
     <layout>table</layout>
     <text><row>0</row><col>0</col><halign>left</halign><label>Level, dB (0 = real)</label></text>
-    <slider><row>0</row><col>1</col><min>-20</min><max>10</max><step>1</step><pref-width>200</pref-width>
+    <slider><row>0</row><col>1</col><min>-20</min><max>30</max><step>1</step><pref-width>200</pref-width>
       <property>/sim/mga-ambient/trim-db</property><live>true</live>
       <binding><command>dialog-apply</command></binding></slider>
     <text><row>0</row><col>2</col><label>-00</label><format>%+.0f</format><live>true</live>
@@ -44,7 +44,7 @@
       <binding><command>dialog-apply</command></binding></combo>
     <text><label>(one layer alone, to hear what each one is)</label></text>
   </group>
-  <text><halign>left</halign><label>At 0 the levels are real ones: next to a running engine you will hardly hear birds.</label></text>
+  <text><halign>left</halign><label>At 0 each sound is at its real level next to the engine; your speakers set how loud that is. Raise it to taste (kept for your next flight).</label></text>
   <hrule/>
   <text><halign>left</halign><label>Playing now (level at your ears)</label></text>
   <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><live>true</live><property>/sim/mga-ambient/now/line[0]</property></text>

@@ -131,6 +131,44 @@ class Choosing(unittest.TestCase):
         self.assertLess(abs(clip[0]) + abs(clip[-1]), 1e-3)
         self.assertEqual(b.speeds_for("event", 3), [1.0] * 3)          # real pitch
 
+    def test_events_pass_over_clinks(self):
+        """A burst with a sharp clink in it (a collar tag, a glass) is not used; clean bursts are."""
+        x = noise(90, level=-50)
+        t = np.arange(len(x)) / R
+        bark = sum(np.sin(2 * np.pi * h * 600 * t) for h in (1, 2, 3)) * 0.05
+        gate = np.zeros(len(x)); bl = int(0.6 * R)
+        for c in (12.0, 33.0, 61.0):
+            gate[int(c * R):int(c * R) + bl] = np.hanning(bl)
+        y = x + bark * gate
+        k = int(0.02 * R)                                                # a 20 ms clink at 4 kHz by the second bark
+        clink = np.sin(2 * np.pi * 4000 * np.arange(k) / R) * np.exp(-np.arange(k) / (0.004 * R)) * 0.6
+        y[int(34.0 * R):int(34.0 * R) + k] += clink
+        st = b.choose_events(y, 5.75, 6, (400, 3000))
+        self.assertEqual(len(st), 2, st)
+        for s0 in st:
+            self.assertFalse(s0 <= 34.0 <= s0 + 5.75, "the clinking window was used (%.2f)" % s0)
+
+    def test_sharp_chips_turned_down_not_cut(self):
+        """A sharp chip standing far over the song around it is turned down by several dB, still there;
+        the song itself is left as it is."""
+        rng = np.random.default_rng(3)
+        n = 6 * R
+        t = np.arange(n) / R
+        song = np.sin(2 * np.pi * (3000 + 500 * np.sin(2 * np.pi * 6 * t)) * t) * 0.02     # sustained warble
+        x = song + rng.normal(0, 1e-4, n)
+        k = int(0.015 * R)
+        chip = np.sin(2 * np.pi * 6000 * np.arange(k) / R) * np.hanning(k) * 0.4          # ~20 dB over the song
+        at = 3 * R
+        x[at:at + k] += chip
+        y = b.soften_transients(x)
+        self.assertEqual(len(y), n)
+        drop = b.rms_db(x[at:at + k]) - b.rms_db(y[at:at + k])
+        self.assertGreater(drop, 4, "chip turned down by %.1f dB" % drop)
+        self.assertLessEqual(drop, b.SOFTEN_MAX_DB + 0.5)
+        self.assertGreater(b.rms_db(y[at:at + k]) - b.rms_db(song[at:at + k]), 3, "chip still heard")
+        calm = slice(R, 2 * R)
+        self.assertLess(abs(b.rms_db(x[calm]) - b.rms_db(y[calm])), 0.3, "song untouched")
+
     def test_hiss_under_birdsong_gated_down(self):
         rng = np.random.default_rng(7)
         r = b.RATE
@@ -170,6 +208,11 @@ class Choosing(unittest.TestCase):
                 raise OSError("offline")
             b.fetch(src, d, get=get, pause=0)
             self.assertEqual(calls, ["https://freesound.org/s/3/"], "downloaded or turned-down ones not fetched again")
+            idx3 = b.load_index(d)[3]
+            self.assertEqual(idx3["tries"], 2)                           # its second failed try
+            b.fetch(src, d, get=get, pause=0)                              # third try
+            self.assertEqual(b.load_index(d)[3]["tries"], 3)
+            self.assertEqual(b.to_download(src, d), [], "given up after three failed Updates")
             os.remove(os.path.join(d, "4.mp3"))
             self.assertEqual(b.to_download(src, d, first_only=True), [("wind", 4)])
 

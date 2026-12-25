@@ -141,7 +141,21 @@ def frame_list(m, eat_scale):
     return out
 
 
-def bake(path, prefix, scale, roles, colours, mat_base):
+def nose_ball(name, c, r, mat):
+    """A small glowing ball (icosahedron) at c, in AC native axes: the December 24 red nose."""
+    t = (1 + 5 ** 0.5) / 2
+    V = np.array([(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
+                  (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)], float)
+    V = V / np.linalg.norm(V[0]) * r + c
+    F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6),
+         (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10),
+         (8, 6, 7), (9, 8, 1)]
+    return "\n".join(['OBJECT poly', 'name "%s"' % name, "numvert 12"] + ["%.4f %.4f %.4f" % tuple(v) for v in V]
+                     + ["numsurf 20"] + ["SURF 0x10\nmat %d\nrefs 3\n%d 0 0\n%d 0 0\n%d 0 0" % ((mat,) + f) for f in F]
+                     + ["kids 0"])
+
+
+def bake(path, prefix, scale, roles, colours, mat_base, nose_r=0.0):
     """AC materials and objects for one animal. roles: glTF material name -> object suffix (default the name);
     colours: glTF material name -> sRGB override."""
     m = Model(path)
@@ -152,12 +166,26 @@ def bake(path, prefix, scale, roles, colours, mat_base):
         matl.append('MATERIAL "%s_%s" rgb %.3f %.3f %.3f amb %.3f %.3f %.3f emis 0 0 0 spec 0.04 0.04 0.04 shi 8 trans 0'
                     % ((prefix, roles.get(mt["name"], mt["name"].lower().replace(".", ""))) + tuple(c) + tuple(c)))
     eat_scale = m.duration("Eating") / 6.0
+    nose_at = None
+    if nose_r:
+        # the nose tip: the most forward vertex (glTF +z) of the idle pose, followed through every frame
+        tri0 = m.triangles("Idle", 0.0)
+        best = max(((k, int(np.argmax(V[:, 2])), V[:, 2].max()) for k, (mi, V, I) in enumerate(tri0)), key=lambda x: x[2])
+        nose_at = best[:2]
+        matl.append('MATERIAL "%s_rednose" rgb 1.000 0.080 0.040 amb 1.000 0.080 0.040 emis 1.000 0.080 0.040 '
+                    'spec 0.4 0.4 0.4 shi 64 trans 0' % prefix)
     objs = []
     for fname, anim, t in frame_list(m, eat_scale):
         groups = {}
-        for mi, V, I in m.triangles(anim, t):
+        tris = m.triangles(anim, t)
+        for mi, V, I in tris:
             groups.setdefault(mi, []).append((V, I))
         kids = []
+        if nose_at:
+            v = tris[nose_at[0]][1][nose_at[1]]
+            c = np.array([-v[2], v[1], v[0]]) * scale
+            c[0] -= nose_r * 0.4                                   # a little ahead of the muzzle
+            kids.append(nose_ball("%s_%s_nose" % (prefix, fname), c, nose_r, mat_base + len(mats)))
         for mi, lst in sorted(groups.items()):
             verts, surf, base = [], [], 0
             for V, I in lst:
@@ -192,6 +220,7 @@ def ac_text(parts):
 DEER_SCALE = 0.95 / 2.89    # white-tailed doe about 0.95 m at the shoulder
 BUCK_SCALE = 1.00 / 3.19    # buck about 1.0 m
 COYOTE_SCALE = 0.60 / 2.10  # coyote about 0.6 m
+NOSE_R = 0.035              # the December 24 red nose: a 7 cm glowing ball on the muzzle (an Easter egg, not biology)
 # Coyote coat: grizzled buff-grey back and sides, pale throat and belly (the wolf model's grey is a timber wolf's).
 COYOTE_COLOURS = {"Main": [0.55, 0.47, 0.38], "Main_Light": [0.80, 0.73, 0.62]}
 
@@ -200,8 +229,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--src", required=True, type=Path)
     a = p.parse_args()
-    doe = bake(a.src / "Deer.gltf", "doe", DEER_SCALE, {"Main": "coat"}, {}, 0)
-    buck = bake(a.src / "Stag.gltf", "buck", BUCK_SCALE, {"Material": "coat", "Material.003": "coat2"}, {}, len(doe[0]))
+    doe = bake(a.src / "Deer.gltf", "doe", DEER_SCALE, {"Main": "coat"}, {}, 0, NOSE_R)
+    buck = bake(a.src / "Stag.gltf", "buck", BUCK_SCALE, {"Material": "coat", "Material.003": "coat2"}, {}, len(doe[0]), NOSE_R)
     (OUT / "white-tailed-deer.ac").write_text(ac_text([doe, buck]))
     coy = bake(a.src / "Wolf.gltf", "coy", COYOTE_SCALE, {}, COYOTE_COLOURS, 0)
     (OUT / "coyote.ac").write_text(ac_text([coy]))

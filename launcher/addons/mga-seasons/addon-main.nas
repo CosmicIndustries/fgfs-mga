@@ -135,7 +135,8 @@ var main = func(addon) {
     io.load_nasal(addon.basePath ~ "/real-snow.nas", "mgaRealSnow");
     mgaRealSnow.init(func activeN.getBoolValue());
     io.load_nasal(addon.basePath ~ "/red-nose.nas", "mgaRedNose");
-    var fdm = func mgaRedNose.init(addon.basePath);
+    io.load_nasal(addon.basePath ~ "/holiday-moon.nas", "mgaHolidayMoon");
+    var fdm = func { mgaRedNose.init(addon.basePath); mgaHolidayMoon.init(addon.basePath); };
     if (getprop("/sim/signals/fdm-initialized")) fdm();
     else {
         var l = setlistener("/sim/signals/fdm-initialized", func(n) { if (n.getBoolValue()) { removelistener(l); fdm(); } }, 0, 0);
