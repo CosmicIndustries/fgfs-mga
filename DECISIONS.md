@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-25: sea life only where NOAA counts place it; no sharks, fish or rays
+The pack has seven animals. Dolphins and whales are drawn because NOAA stock assessments count them in the places asked for (the Georgia coast, the Western Atlantic carrier area, Hawaii), and because from an aircraft you do see their backs and blows. Sharks, fish and manta rays are left out: they are seldom seen from the air and no counts exist to place them by, so drawing them would be a guess. Counts are turned into densities over areas the reports don't give; each such step is marked as an estimate in the code. Carrier areas without counts get nothing rather than borrowed numbers. The approach-rule tips quote the federal limits because a pilot flying low over a right whale or a Hawaii humpback is really breaking them.
+
 ## 2026-12-24: in-air starts run the aircraft's own panel state, then a measured trim; no JSBSim trim
 An in-air start should look like a pilot who is already flying: engine running, cruise power, trimmed. The aircraft's own ready-for-takeoff state is used where it has one, because it knows its own switches, avionics and starter; the add-on only fills in what it can't. The level trim is a number measured on the bench per aircraft, not a controller, because a trimming loop rocked the nose and JSBSim's trim stops FlightGear when it fails. Aircraft without a measured number keep their own trim.
 ## 2026-12-24: the fence cache stays where it is; FlightGear is let read it

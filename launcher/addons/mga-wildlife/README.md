@@ -1,7 +1,8 @@
 # mga-wildlife
 
 Birds, turkey and black vultures, midge swarms, dragonflies, white-tailed deer, coyotes, wild turkeys, feral hogs,
-eastern cottontails and frogs around your aircraft in FlightGear
+eastern cottontails and frogs around your aircraft, and dolphins and whales at sea off the Georgia coast and around
+the carrier starts, in FlightGear
 2024.1.x, with insect splats on the windshield and the real fences around the field. Loaded by default by `fgfs-mga` (add-on `mga-wildlife`). Nothing in the aircraft, its
 FDM or FlightGear's world is changed.
 
@@ -105,6 +106,27 @@ swarms 300 m, dragonflies 200 m; a small bird is under a pixel past 400 m); the 
   sometimes clears an 8 ft fence); 1.2 m or taller keep coyotes out; wire, barbed wire, electric, wood and
   rail farm fences are jumped or slipped through. Gates are gaps. With no height tag the usual height for
   the type is assumed (chain-link 2.4 m, the FAA perimeter spec of 7 ft fabric and barbed wire).
+- **Sea life** (`Nasal/marine.nas`): dolphins and whales only where measured counts place them, each zone
+  with its source in the file. Tamanend's bottlenose dolphins along the South Carolina and Georgia coast,
+  shore to about 30 km out: 0.6 per km2 (NOAA stock assessment 2024: 9,121 from Little River Inlet to the
+  Georgia/Florida line, most under 20 m deep; the area is an estimate). In the sounds and rivers around
+  Brunswick and St. Simons: 1 per km2 (NOAA 2014: 194 counted in the northern half of the Southern Georgia
+  Estuarine System; the water area is an estimate). North Atlantic right whales off Georgia and north-east
+  Florida from November 15 to April 15 only, about a third as mother and calf (NOAA: 129 different whales
+  there in the 2025-26 season, about 380 in all; 0.0013 per km2 at the peak is an estimate, so one is a rare
+  sight). Offshore bottlenose dolphins at least 40 km out from the Carolinas to New England, for the
+  Western Atlantic carrier area: 0.15 per km2 (NOAA 2023: 64,587; area an estimate). Humpback whales round
+  the main Hawaiian Islands within 10 km of land, December to April, most in February and March (NOAA
+  2022: 11,278 at the 2020 peak; the density and month shares are estimates). Elsewhere, carrier areas
+  included, nothing is drawn: no counts are loaded for them yet. You see an animal coming up to breathe:
+  dolphins roll up 2 to 4 times and stay down 15 to 40 s; whales show their backs and blow 3 to 6 times,
+  then dive for 5 to 15 minutes, tail up on the last breath (timings are estimates of the usual
+  patterns). Passing low and close (at or below 182 m and within 250 m, where Patenaude et al. 2002 found
+  most reactions) makes an animal that is up go down early, about 3 times in 4. A tip gives the real
+  approach rules when you are inside them: 500 yards (460 m) for right whales (50 CFR 224.103(c)), 1,000 ft
+  (305 m) for humpbacks in Hawaii (50 CFR 216.19). Sea animals are never struck. Not drawn: sharks, fish
+  and manta rays, which are seldom seen from an aircraft and have no counts to place them by. Models:
+  Quaternius' Animated Fish Pack (CC0); the whale is coloured per species.
 - **Strikes**: a bird or dragonfly that meets the aircraft is recorded (below) and leaves the sky. A deer
   or coyote in your path on the ground roll, takeoff or landing (below about 8 m) is recorded the same
   way, with `last/ground` set and where it hit (propeller and nose gear, a main gear, a wing).
@@ -112,7 +134,7 @@ swarms 300 m, dragonflies 200 m; a small bird is under a pixel past 400 m); the 
 
 Wildlife menu: on/off, bird, insect and ground-animal sliders (1 = the real numbers, the default; 0 = none), live
 counts (vultures, hogs and turkeys too), nearest bird, nearest vulture and nearest animal on the ground, fences,
-Test flock, Test deer, Test vultures and Test hogs, turkeys, rabbits buttons, Clean windshield. Nothing is kept while you are more than 800 m above the ground. The
+Test flock, Test deer, Test vultures, Test hogs, turkeys, rabbits and Test sea life buttons, Clean windshield. Nothing is kept while you are more than 800 m above the ground. The
 flock rules run 10 times a second, not every frame; on the cloud bench that is about 1 to 3 ms of
 Nasal a frame with 30 to 40 birds near you. Check the frame rate on the ROCK 5B+ with the Board
 window's wildlife check.
@@ -124,6 +146,8 @@ window's wildlife check.
 | `/sim/mga-wildlife/enabled`, `bird-density`, `bug-density` (0..1), `announce-strikes` | settings |
 | `/sim/mga-wildlife/aircraft-radius-m` | contact half-span (default 5.5, a PA-28); the contact volume is that wide and a third as tall |
 | `/sim/mga-wildlife/count/{sparrow,swarm,dragonfly,deer,coyote,frog,tvulture,bvulture,hog,turkey,rabbit}` | how many are near you |
+| `/sim/mga-wildlife/count/{dolphin,whale}`, `nearest-sea/text` | sea animals near you; the nearest |
+| `/sim/mga-wildlife/marine/{surfacings,dived-early,too-close}`, `sea-density` | times sea animals came up, went down early under a low pass, and approach-rule tips; the sea setting (1 = the real numbers, 0 = none) |
 | `/sim/mga-wildlife/ground/{fled,flushed}` | ground animals that ran from you; turkeys that flew |
 | `/sim/mga-wildlife/holiday/{red-noses,thanksgiving,easter,eggs}` | true on December 24 (red noses on), on Thanksgiving and on Easter Sunday (Denominational); how many eggs are out |
 | `/sim/mga-wildlife/activity/{sparrow,midge-swarm,dragonfly}` | 0..1 activity now, times the slider |

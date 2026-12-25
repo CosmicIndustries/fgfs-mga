@@ -2,6 +2,19 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (dolphins and whales off the Georgia coast and around the carrier starts; mga-wildlife 1.6.0)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `ba7f867` (`main`).
+- **Why:** the user asked where the Quaternius sea-life pack goes: "Coast and carrier". The coordinator's note: only where real data supports it, numbers from real sources or marked as estimates, fish and sharks only if they would be seen from the air.
+- **Licence:** Quaternius' own page for the Animated Fish Pack says CC0 (https://quaternius.com/packs/animatedfish.html). The OBJ sources are not in the repository; `tools/sea_models.py --src DIR` makes `Models/bottlenose-dolphin.ac` and `Models/great-whale.ac` (scaled, turned to FlightGear's axes, the whale's colours set per species, a blow added).
+- **Where and how many:** `Nasal/marine.nas` (new): Tamanend's bottlenose dolphins SC/GA coastal stock (NOAA SAR 2024: 9,121), Southern Georgia estuarine stock (NOAA SAR 2014: 194 in the northern part), North Atlantic right whales Nov 15 to Apr 15 (NOAA: 129 in the 2025-26 calving season), western North Atlantic offshore bottlenose dolphins (NOAA SAR 2023: 64,587), Hawaii humpbacks Dec to Apr (NOAA SAR 2022: 11,278). Every area and density worked out from them is marked as an estimate in the file and the README. Placed only on FlightGear's water (Ocean, Estuary, Watercourse, Lagoon), near or far from land as each stock lives. No counts for other carrier areas: nothing drawn there.
+- **Behaviour:** surfacing cycles (dolphin rolls, whale breaths and blows, long dives, tail up), early dives when an aircraft passes at or below 182 m within 250 m (Patenaude et al. 2002), and a tip inside the real approach limits (50 CFR 224.103(c) 460 m for right whales; 50 CFR 216.19 305 m for Hawaii humpbacks). Never struck.
+- **Skipped:** sharks, fish and manta rays (seldom seen from the air; no counts to place them by).
+- **Window:** dolphins and whales counts, nearest animal at sea, Test sea life button. Slots: dolphin 30, whale 8.
+- **Board check:** `sea-life-coast` rev 1 (new; KSSI, January 20, 2027).
+- **Tests:** contract 19 OK (sea zone sources and limits); `build_models.py --check` 247 files; bench `wl42` full pattern at PHNL with a test humpback mother and calf and offshore dolphins: every check passed (whales 6 and dolphins 13 at most at once, 141 surfacings, whale blows drawn, the 1,000 ft rule tip, one early dive under the climb-out, no Nasal errors); `wl45` short run pressed Test sea life over Mamala Bay: 2 groups placed on open water.
+- **IP check before push:** every changed file checked against `/mnt/project-files/ip-ledger/` and the user's ideas: nothing there concerns marine animals or their models.
+- **Rollback:** `git revert <commit>` (back to `ba7f867`), or `/sim/mga-wildlife/sea-density` set to 0.
+
 ## 2026-12-24 (in-air starts begin with the engine running; fgfs-mga 1.13.3, add-on mga-airstart 1.0.0)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `ef54b47` (`main`).
 - **Why:** the user: "its cause you start me in the air power off for some reason". Board runs of `osm3d-eastman` at 1.13.1 logged JSBSim's start-up trim failing and the Logbook's "crash detected" at 127 s and 174 s. Cloud bench (FlightGear 2024.1.7, Warrior, `--in-air --altitude=1500 --vc=100`): engine stopped, magnetos 0, mixture 0, about 700 fpm down, on the ground in about two minutes. FlightGear's `/sim/presets/running` does start the engine (193 rpm at 10 s), but FGAddon's PA28 resets magnetos and mixture to 0 in its own `systems.ENG.init()` on `fdm-initialized`, so it stops again.
