@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!-- Cosmic UFO (East Beach) - a variant of FlightGear's stock "ufo" aircraft
+     (flight-model = ufo: frictionless, inertia-less free 6DOF movement, no
+     engine) built for camera/observation work over the real East Beach, St.
+     Simons Island, GA scenery - the location behind the Patents repo's
+     "East Beach Materialization" writeup.
+
+     Hull: cosmic-ufo.ac / cosmic-ufo.xml, from generate_ufo_model.py, with
+     proportions carried over from that reconstruction's Three.js model.
+
+     Start position is an approximate, easily-nudged placement near Gould's
+     Inlet at the north end of East Beach, not yet sim-tested - adjust
+     /sim/presets below (or just fly it there) and confirm against the real
+     scenery before relying on it. -->
+<PropertyList>
+  <sim>
+    <description>Cosmic UFO (East Beach) - camera craft, ufo flight model</description>
+    <author>Cosmic Industries</author>
+    <flight-model>ufo</flight-model>
+    <model>
+      <path>Aircraft/cosmic-ufo-east-beach/cosmic-ufo.xml</path>
+    </model>
+    <presets>
+      <latitude-deg type="double">31.1988</latitude-deg>
+      <longitude-deg type="double">-81.3797</longitude-deg>
+      <altitude-ft type="double">500</altitude-ft>
+      <heading-deg type="double">270</heading-deg>
+      <speed-set type="string">UVW</speed-set>
+      <uBody-fps type="double">0</uBody-fps>
+      <vBody-fps type="double">0</vBody-fps>
+      <wBody-fps type="double">0</wBody-fps>
+    </presets>
+  </sim>
+</PropertyList>

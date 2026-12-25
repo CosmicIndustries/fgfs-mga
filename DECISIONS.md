@@ -1,5 +1,10 @@
 # Decisions
 
+## 2026-12-24: the East Beach UFO is a variant of the stock `ufo` flight model, not a new FDM
+- The user's own point: "notice theres already in ingame ufo for camera work make a variant." FlightGear already ships a frictionless, inertia-less, no-engine FDM built exactly for camera/observation work; reusing it (`flight-model = ufo`) with our hull swapped in is both less code and a better fit for "camera work" than scripting a position loop by hand. This also means the craft is pilot-flown and free, not an autonomous replay of the sighting's recorded flight path.
+- Hull proportions and real-world scale are carried over from the `CosmicIndustries/Patents` repo's Three.js reconstruction rather than re-derived from the witness account a second time: that model's own witness-figure calibration (`CRAFT_SCALE = 2.4`) is the single source of truth for size, so the two reconstructions can't quietly drift apart.
+- Built with `fleet-round/src/fleetlib.py`'s existing primitives (unchanged) rather than a new geometry library, reusing a pipeline already proven elsewhere in this repo.
+- Follow-up the same day: this entry first named the private project that pipeline was proven on; reworded once the history scrub below enacted "that name stays out of this repo, quoted or not."
 ## 2026-12-25: sea life only where NOAA counts place it; no sharks, fish or rays
 The pack has seven animals. Dolphins and whales are drawn because NOAA stock assessments count them in the places asked for (the Georgia coast, the Western Atlantic carrier area, Hawaii), and because from an aircraft you do see their backs and blows. Sharks, fish and manta rays are left out: they are seldom seen from the air and no counts exist to place them by, so drawing them would be a guess. Counts are turned into densities over areas the reports don't give; each such step is marked as an estimate in the code. Carrier areas without counts get nothing rather than borrowed numbers. The approach-rule tips quote the federal limits because a pilot flying low over a right whale or a Hawaii humpback is really breaking them.
 
@@ -38,6 +43,7 @@ FlightGear loads its moon texture once and can't swap it while flying, so the co
 
 ## 2026-12-24: the Warrior's stock wind and avionics fan are tidied, not removed
 - Both are real sounds: airflow grows with airspeed, and a panel fan is heard in a quiet cabin. What was wrong was the stock levels: airflow noise at 0 kt and outside the plane, and a fan near engine loudness outside too. The fix keeps both and puts them where and how loud they are heard ("fix anti-realistic behaviour but don't make it Disney World"). The fan's level comes from a comparable 24 V blower's datasheet (Delta BFB0524HH, 45 dB(A)), since no measurement of the Piper part was found; a measurement in a real Warrior would replace it.
+
 
 ## 2026-12-24: history rewritten to take the user's IP out
 - The user chose to scrub history ("Scrub history", "All three"), reversing the earlier "move, don't rewrite" choice for the two private aircraft folders. All branches were rewritten so no public commit holds them; commit hashes from Nov 26 on changed and the docs were updated to match. The pre-push IP Ledger check now runs before every push so a rewrite isn't needed again.

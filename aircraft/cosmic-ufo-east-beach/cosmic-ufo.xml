@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Cosmic UFO (East Beach) hull wrapper.
+     Geometry: cosmic-ufo.ac from generate_ufo_model.py - do not hand-edit the
+     mesh here; regenerate it from the script instead. -->
+<PropertyList>
+  <path>cosmic-ufo.ac</path>
+</PropertyList>
