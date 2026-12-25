@@ -354,6 +354,32 @@ def install(repo, dry):
         sh("bash", "aircraft/next-gen/f22/board/install-f22.sh", "aircraft/next-gen/f22")
         return "F-22: installed %d changed files (install-f22.sh keeps a backup in ~/cosmic-fleet/f22)" % len(todo)
 
+    def cosmic_ufo():
+        # A whole, self-contained aircraft (no FGAddon stand-in to install first): copy it into ~/.fgfs/Aircraft
+        # outright the first time, refresh_tree after that like the overlay steps above.
+        src = os.path.join(repo, "aircraft/cosmic-ufo-east-beach")
+        dst = os.path.join(AIRCRAFT, "cosmic-ufo-east-beach")
+        first = not os.path.isdir(dst)
+        if first:
+            todo = []
+            for root, _, files in os.walk(src):
+                todo += [os.path.relpath(os.path.join(root, f), src) for f in files]
+        else:
+            todo = changed_files(src, dst)
+        if not todo:
+            return "Cosmic UFO files already up to date"
+        if dry:
+            return "[dry-run] would %s %d files into %s" % ("install" if first else "refresh", len(todo), dst)
+        if first:
+            os.makedirs(dst, exist_ok=True)
+            for rel in todo:
+                b = os.path.join(dst, rel)
+                os.makedirs(os.path.dirname(b), exist_ok=True)
+                shutil.copy2(os.path.join(src, rel), b)
+            return "installed %d files into %s (new aircraft, no backup needed)" % (len(todo), dst)
+        n, bk = refresh_tree(src, dst)
+        return "refreshed %d changed Cosmic UFO files (backup: %s)" % (n, bk)
+
     def ambient():
         # Real recordings for mga-ambient: downloaded here (Freesound, CC0 / CC BY only, checked on each
         # sound's page) and cut into the installed add-on's Sounds folder. Done again only when the list changes.
@@ -375,6 +401,7 @@ def install(repo, dry):
     step("4. PA28 glass panel files", glass)
     step("4b. Cosmic jets (F/A-XX, Vectis, YFQ-42, Fury, F-47, SR-72, X-59, B-21, RQ-180, X-57, X-66A)", carrier_jets)
     step("4c. F-22 flight model (FGAddon Raptor)", f22)
+    step("4d. Cosmic UFO (East Beach): new self-contained aircraft", cosmic_ufo)
     if not dry:
         step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
         step("5b. ambient sound recordings (rain, wind, birds, insects, frogs, traffic)", ambient)

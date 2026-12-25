@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before Board Update installed the Cosmic UFO (East Beach) | `db7be2a` | `main` where the UFO's files exist in the repo but Board Update never copies them anywhere; undo with `git revert <commit>` |
 | Before the Cosmic UFO (East Beach) camera craft | `5006634` | `main` with no `aircraft/cosmic-ufo-east-beach/`; undo with `git revert <commit>`, or just delete that directory - nothing else references it |
 | Before dolphins and whales at sea (mga-wildlife 1.6.0) | `ba7f867` | `main`; undo with `git revert <commit>` (or `/sim/mga-wildlife/sea-density` at 0) |
 | Before launch hooks (fgfs-mga 1.13.4) | `7c298b5` | `main`; undo with `git revert <commit>` |
