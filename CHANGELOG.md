@@ -2,6 +2,11 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (mga-airstart 1.0.1: its lines show in the terminal)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `036b53d` (`main`).
+- **Why:** the board run of `osm3d-eastman` at 1.13.3 (19:37 ET) showed no "mga-airstart:" line in the terminal. On the bench the lines went only to `~/.fgfs/fgfs.log`: `logprint(LOG_INFO, ...)` doesn't reach the terminal, `print()` does (mga-seasons uses it).
+- **Change:** the three log lines use `print()`. Bench: both lines appear in the terminal, engine 2,259 rpm at 38 s, level flight.
+- **Rollback:** `git revert <commit>`.
 ## 2026-12-25 (dolphins and whales off the Georgia coast and around the carrier starts; mga-wildlife 1.6.0)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `ba7f867` (`main`).
 - **Why:** the user asked where the Quaternius sea-life pack goes: "Coast and carrier". The coordinator's note: only where real data supports it, numbers from real sources or marked as estimates, fish and sharks only if they would be seen from the air.
