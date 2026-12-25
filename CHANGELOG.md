@@ -2,6 +2,16 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (mga-ambient 0.3.7: Listen to as a scrolling list)
+- **Report:** on the board the user couldn't drag the Ambient sound "picker".
+- **Tests (cloud bench, FlightGear 2024.1.7 on Xvfb, every fgfs-mga add-on, real mouse via xdotool):** the window itself drags with sound off and on, after a flood of PUI warnings, after reopening, and at 4 fps (screenshots before and after each drag). The Listen to drop-down was the fault: plib opened it upward and, at the window's normal place, its top half (all layers, rain, rain-heavy, rain-cabin, wind, birds-song) sat above the top of the screen, where nothing can reach or scroll it.
+- **Change:** `launcher/addons/mga-ambient/gui/dialogs/mga-ambient.xml`: Listen to is a five-row `<list>` with a scroll bar inside the window, plus a live "playing: ..." line. `addon-metadata.xml` 0.3.7. README updated.
+- **The PUI warnings ("Too many live puInterfaces open at once!", Dec 24 17:41 board run, from about 150 s):** reproduced on the bench by rebuilding the menu bar 8 times in one frame (3 times gives none, 8 gives 108): FlightGear deletes the old menus only at the next mouse or key event, so each rebuild adds about 20 menus to plib's 100-slot list. They don't stop the window from dragging. Not this add-on; what rebuilt the board's menu bar at 150 s is not known yet (none of the fgfs-mga add-ons does it more than once at start).
+- **Bench script:** `tests/bench-ambient.sh` sets Ambient sound on, since 0.3.4 keeps that switch between flights and an earlier test run had left it off (amb-w7 failed for that reason only).
+- **Tests:** bench amb-w8 26/26 checks; list picks wind, voices and all layers by mouse, scroll bar and arrows work; test_build_sounds OK; Nasal model and player tests pass; board tests 58 pass.
+- **Board check:** `ambient-sound` rev 6 (Listen to list, drag the window).
+- **Rollback:** revert this commit (back to f159174).
+
 ## 2026-12-25 (buildings, lidar trees and the campus no longer sit 1,000 m down where FlightGear's height lookup misses)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `f2d18bd` (`main`).
 - **Why:** the coordinator asked whether `launcher/src/fgfs-mga-buildings` has the same gap as the fence tool (fixed in `36bb66c`). It does: it took fgelev's `-1000` (no terrain found) as a real height. A test with a stand-in fgelev that misses every third point put buildings 1,025 m under the ground with the old code.

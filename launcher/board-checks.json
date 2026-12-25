@@ -618,9 +618,9 @@
     },
     {
       "id": "ambient-sound",
-      "rev": 5,
+      "rev": 6,
       "title": "Ambient sound: rain, wind, birds, insects, distant dogs and voices from real recordings",
-      "from": "ambient sound (mga-ambient 0.3.2)",
+      "from": "ambient sound (mga-ambient 0.3.7)",
       "covers": [
         "launcher/addons/mga-ambient",
         "aircraft/real-sounds"
@@ -639,7 +639,8 @@
         "Switch the weather (Environment > Weather, e.g. a stormy scenario then Fair weather): the wind line should follow within a few seconds",
         "Tick and untick Cabin open in the cockpit, move the Level slider, untick Ambient sound on: each is heard at once",
         "Wind should sound like air moving, not like a microphone being buffeted; rain on the cabin is a little under rain outside",
-        "Use Listen to in the window to play one layer at a time: tell me which one carries any steady hiss",
+        "Use Listen to in the window to play one layer at a time: it is now a short list with a scroll bar, so drag the bar or click its arrows to reach every layer; tell me which one carries any steady hiss",
+        "Drag the window by any empty spot or its title: it moves with the mouse",
         "Engine off on the ground, outside view: no steady hiss now (the Warrior's own wind and fan sounds were the white noise); in the cockpit with the radios on you hear the avionics fan faintly",
         "Tell me if anything clicks, gaps, repeats in an obvious way, or sounds wrong for the weather, time or place"
       ]

@@ -34,15 +34,24 @@
     <text><row>0</row><col>2</col><label>-00</label><format>%+.0f</format><live>true</live>
       <property>/sim/mga-ambient/trim-db</property></text>
   </group>
+  <!-- Listen to: a short list with a scroll bar, inside the window. A drop-down here opened upward and its top
+       half (all layers, rain, ..., birds-song) ran off the top of the screen with no way to scroll to it. -->
   <group>
     <layout>hbox</layout>
-    <text><label>Listen to</label></text>
-    <combo><pref-width>200</pref-width><property>/sim/mga-ambient/solo</property><live>true</live>
+    <valign>top</valign>
+    <text><valign>top</valign><label>Listen to</label></text>
+    <list><pref-width>200</pref-width><pref-height>104</pref-height><property>/sim/mga-ambient/solo</property>
       <value>all layers</value><value>rain</value><value>rain-heavy</value><value>rain-cabin</value><value>wind</value>
       <value>birds-song</value><value>birds-calls</value><value>insects-night</value><value>cicadas</value>
       <value>frogs</value><value>traffic</value><value>dogs</value><value>voices</value>
-      <binding><command>dialog-apply</command></binding></combo>
-    <text><label>(one layer alone, to hear what each one is)</label></text>
+      <binding><command>dialog-apply</command></binding></list>
+    <group>
+      <layout>vbox</layout>
+      <valign>top</valign>
+      <text><halign>left</halign><label>XXXXXXXXXXXXXXXXXXXXXXXX</label><format>playing: %s</format><live>true</live>
+        <property>/sim/mga-ambient/solo</property></text>
+      <text><halign>left</halign><label>(click one layer to hear it alone, all layers for everything)</label></text>
+    </group>
   </group>
   <text><halign>left</halign><label>At 0 each sound is at its real level next to the engine; your speakers set how loud that is. Raise it to taste (kept for your next flight).</label></text>
   <hrule/>

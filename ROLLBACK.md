@@ -96,6 +96,9 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the 2026-12-13 PR merges | `1739d38` | 2026-12-12 merge |
 | 2026-12-10 checkpoint | `16e6178` | Carrier respawn fix |
 
+## Undo mga-ambient 0.3.7 (Listen to list)
+`git revert <this commit>`: Listen to goes back to the drop-down (0.3.6), which opens off the top of the screen at the window's normal place.
+
 ## Undo the wildlife add-on
 - In the repo: `git revert <commit>` (the commit "Wildlife in the sim: mga-wildlife add-on ..."), then `bash launcher/build.sh`.
 - On the board without a revert: Wildlife > Wildlife settings > untick Wildlife on, or take `mga-wildlife` out of the `ADDONS=` line in `~/.config/fgfs-mga/config`. Remove the files with `rm -r ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-wildlife`. Nothing else on the board is changed by it.

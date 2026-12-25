@@ -7,6 +7,7 @@
 # takes the place of a sound card, and the ambient-probe add-on steps through outside view, cockpit view and
 # off, logging each layer's level. analyze_capture.py then checks the recording against the log.
 # The levels are raised 40 dB (TRIM_DB) so quiet layers stand above the aircraft's own sounds in the capture.
+# "Ambient sound on" is kept between flights (autosave), so the run sets it on.
 # Weather: a fixed METAR with moderate rain and 8 kt of wind, unless METAR= is set.
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,7 +38,7 @@ echo "playing $RUN (about 2 minutes): METAR $METAR"
 HOME="$BH" ALSOFT_CONF="$work/alsoft.conf" timeout 600 dbus-run-session -- xvfb-run -a -s "-screen 0 1024x768x24" \
   bash "$launcher" warrior fast --airport PHNL --runway 08L --addons "$work/mga-ambient $here/ambient-probe" "$@" -- \
   --timeofday=morning "--metar=$METAR" --disable-real-weather-fetch --geometry=320x240 --log-level=info \
-  "--prop:/sim/ambient-probe/marker-dir=$work/mga-ambient/Sounds" "--prop:/sim/mga-ambient/trim-db=${TRIM_DB:-40}" \
+  "--prop:/sim/ambient-probe/marker-dir=$work/mga-ambient/Sounds" "--prop:/sim/mga-ambient/trim-db=${TRIM_DB:-40}" --prop:/sim/mga-ambient/enabled=1 \
   --prop:/sim/rendering/draw-mask/terrain=false --prop:/sim/rendering/draw-mask/models=false \
   --prop:/sim/rendering/draw-mask/clouds=false --prop:/sim/rendering/draw-mask/aircraft=false \
   > "$out/$RUN.launcher.txt" 2>&1

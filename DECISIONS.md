@@ -1,5 +1,9 @@
 # Decisions
 
+
+## 2026-12-25: Listen to is a list, not a drop-down (mga-ambient 0.3.7)
+- A plib drop-down opens upward when it decides there is no room below, and can't scroll. At the window's normal place half of Listen to's 13 layers were above the screen. A five-row list with a scroll bar stays inside the window wherever it is dragged, and every layer can be reached. Found by a bench test with a real mouse, not by reasoning.
+
 ## 2026-12-25: buildings where FlightGear has no terrain are left out, not guessed
 The building tool now borrows the nearest found ground for a missed point, as the fence tool does. Where fgelev finds no terrain in a whole map square, those buildings are left out and counted: unlike a fence piece, mga-wildlife can't place them later, and a building at a made-up height floats or sinks.
 
