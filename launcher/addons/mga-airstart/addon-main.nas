@@ -124,14 +124,14 @@ var start = func {
     var cruise = func {
         var t = setThrottle();
         setTrim();
-        logprint(LOG_INFO, sprintf("mga-airstart: in-air start, engine started by %s; throttle %.2f (%s), elevator trim %s",
+        print(sprintf("mga-airstart: in-air start, engine started by %s; throttle %.2f (%s), elevator trim %s",
             how, t[0], t[1], getprop(N ~ "/trim")));
         # The panel state's own "engine running, set idle" step may still come after ours: set it again.
         later(4, func {
             var now = getprop("/controls/engines/engine[0]/throttle") or 0;
             if (math.abs(now - t[0]) > 0.01) {
                 setThrottle();
-                logprint(LOG_INFO, sprintf("mga-airstart: the aircraft set throttle %.2f after us; cruise %.2f again", now, t[0]));
+                print(sprintf("mga-airstart: the aircraft set throttle %.2f after us; cruise %.2f again", now, t[0]));
             }
         });
     };
@@ -157,7 +157,7 @@ var start = func {
         var r = runningCount();
         setprop(N ~ "/engines-running", r);
         setprop(N ~ "/state", r > 0 ? "engine running" : "engine not running");
-        logprint(LOG_INFO, sprintf("mga-airstart: %d of %d engines running, %d rpm, %.0f kt", r, engineCount(),
+        print(sprintf("mga-airstart: %d of %d engines running, %d rpm, %.0f kt", r, engineCount(),
             getprop("/engines/engine[0]/rpm") or 0, getprop("/velocities/airspeed-kt") or 0));
     });
 };
