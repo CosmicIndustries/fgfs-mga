@@ -14,6 +14,7 @@ Usage: gen_wub_bass.py OUTDIR
 """
 import math
 import os
+import re
 import struct
 import sys
 import wave
@@ -52,7 +53,13 @@ def main(argv):
     if len(argv) != 1:
         print(__doc__)
         return 2
-    outdir = argv[0]
+    raw_out = argv[0]
+    if not re.fullmatch(r"[\w.][\w./-]*", raw_out) or ".." in raw_out.split("/"):
+        raise ValueError("output directory argument contains disallowed characters or '..'")
+    base = os.path.realpath(os.getcwd())
+    outdir = os.path.realpath(raw_out)
+    if os.path.commonpath([base, outdir]) != base:
+        raise ValueError("output directory must be within the current working directory")
     os.makedirs(outdir, exist_ok=True)
     write(os.path.join(outdir, "wub-bass.wav"), synth())
     return 0

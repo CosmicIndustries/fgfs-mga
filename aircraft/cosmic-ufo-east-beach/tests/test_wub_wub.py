@@ -29,22 +29,31 @@ def check(cond, what):
 
 
 # --- the bass tone itself ---
-with tempfile.TemporaryDirectory() as t:
-    gen_wub_bass.main([t])
-    wav_path = os.path.join(t, "wub-bass.wav")
-    with wave.open(wav_path) as w:
-        check(w.getnchannels() == 1, "mono")
-        check(w.getsampwidth() == 2, "16-bit")
-        check(w.getframerate() == 44100, "44.1 kHz")
-        dur = w.getnframes() / w.getframerate()
-        check(1.5 < dur < 2.5, "about a 2 s loop (got %.2fs)" % dur)
-        frames = w.readframes(w.getnframes())
-    peak = max(abs(b) for b in __import__("struct").unpack("<%dh" % (len(frames) // 2), frames))
-    check(peak < 32768, "no clipping")
-    check(peak > 32768 * 0.5, "loud enough to be worth wobbling (peak %.0f%%)" % (100 * peak / 32768))
-    check(os.path.getsize(wav_path) >= 8192, "past FlightGear's AeonWave minimum file size")
-    check(filecmp.cmp(wav_path, os.path.join(AC_DIR, "Sounds", "wub-bass.wav"), shallow=False),
-          "committed Sounds/wub-bass.wav matches what the generator makes now")
+# gen_wub_bass.main() requires its output directory to resolve inside the
+# current working directory (the same path-injection guard generate_ufo_model.py
+# uses), so run it from AC_DIR with a relative subdirectory name, not an
+# arbitrary absolute tempdir elsewhere.
+old_cwd = os.getcwd()
+os.chdir(AC_DIR)
+try:
+    with tempfile.TemporaryDirectory(dir=AC_DIR) as t:
+        gen_wub_bass.main([os.path.relpath(t, AC_DIR)])
+        wav_path = os.path.join(t, "wub-bass.wav")
+        with wave.open(wav_path) as w:
+            check(w.getnchannels() == 1, "mono")
+            check(w.getsampwidth() == 2, "16-bit")
+            check(w.getframerate() == 44100, "44.1 kHz")
+            dur = w.getnframes() / w.getframerate()
+            check(1.5 < dur < 2.5, "about a 2 s loop (got %.2fs)" % dur)
+            frames = w.readframes(w.getnframes())
+        peak = max(abs(b) for b in __import__("struct").unpack("<%dh" % (len(frames) // 2), frames))
+        check(peak < 32768, "no clipping")
+        check(peak > 32768 * 0.5, "loud enough to be worth wobbling (peak %.0f%%)" % (100 * peak / 32768))
+        check(os.path.getsize(wav_path) >= 8192, "past FlightGear's AeonWave minimum file size")
+        check(filecmp.cmp(wav_path, os.path.join(AC_DIR, "Sounds", "wub-bass.wav"), shallow=False),
+              "committed Sounds/wub-bass.wav matches what the generator makes now")
+finally:
+    os.chdir(old_cwd)
 
 # --- every file agrees on the one property Nasal writes ---
 nasal = open(os.path.join(AC_DIR, "Nasal", "wub-wub.nas")).read()
