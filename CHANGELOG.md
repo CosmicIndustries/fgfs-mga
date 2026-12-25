@@ -2,6 +2,14 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (launch hooks; fgfs-mga 1.13.4)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `7c298b5` (`main`).
+- **Why:** an add-in for the board that is kept outside this repo needs a way into the launch. 
+- **Change:** `LAUNCH_HOOKS` (default `~/.config/fgfs-mga/launch.d`): every `*.sh` there is sourced just before FlightGear starts (not in raw mode); a hook may add options to `ARGS` and set `KEEP_CONSOLE=FILE` for a copy of the flight's console. A failing hook is reported and the launch goes on. `--no-launch-hooks` skips them for one launch. Nothing is installed there by this repo.
+- **Tests:** launcher tests 314 passed (new: a hook adds an option, --no-launch-hooks skips it, a failing hook is reported); board tests 58 passed. A hook was also run with FlightGear on the cloud bench: its options reached FlightGear and the console copy was written.
+- **IP check before push:** every changed file checked against `/mnt/project-files/ip-ledger/`: a plain hook folder, nothing from the ledger or the user's ideas.
+- **Rollback:** `git revert <commit>` (back to `7c298b5`); with an empty hook folder nothing changes anyway.
+
 ## 2026-12-24 (Cosmic UFO (East Beach), a `ufo`-flight-model camera craft)
 Rollback point before this: `5006634` (`main`).
 - **Why:** the user pointed at a proven `fleetlib.py`/body-of-revolution pipeline already used elsewhere in this repo, then "notice theres already in ingame ufo for camera work make a variant" - use FlightGear's stock `ufo` flight model (frictionless, inertia-less, no engine) rather than inventing a new FDM, with our own hull swapped in.

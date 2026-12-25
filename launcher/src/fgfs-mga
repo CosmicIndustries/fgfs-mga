@@ -119,7 +119,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.13.3"
+VERSION="1.13.4"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -195,6 +195,9 @@ CONTROLS_CHECK=1                    # before each flight: warn if a stick is unp
 COM_TUNE=1                          # tune COM1 to the start airport's tower (or CTAF/UNICOM) and COM2 to its
                                     #   approach (or departure, ATIS/AWOS), from apt.dat. Red Griffin ATC only
                                     #   finds a radio that is tuned to a station; the PA28 starts on 118.70/119.40
+LAUNCH_HOOKS="$HOME/.config/fgfs-mga/launch.d"  # your own add-ins: each *.sh here is sourced just before FlightGear
+                                    #   starts; it may add options to ARGS and set KEEP_CONSOLE=FILE to keep a copy
+                                    #   of the flight's console (--no-launch-hooks skips them for one launch)
 MEM_PROTECT="4G"                    # run fgfs in a user scope with MemoryLow= this much (0 = off), so the kernel
                                     #   swaps other programs first and FlightGear's sound keeps up. Only takes
                                     #   effect once user.slice has MemoryLow too (see README, needs root once)
@@ -1164,6 +1167,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
                      die "--real-trees=KM: KM is 0.2 to 15"
                    fi ;;
     --no-real-trees) REAL_TREES=0 ;;
+    --no-launch-hooks) LAUNCH_HOOKS="" ;;
     --no-fences)   FENCES=0 ;;
     --aa)          need "$@"; AA="$2"; [[ "$AA" =~ ^(0|2|4|8)$ ]] || die "--aa takes 0, 2, 4 or 8"; shift ;;
     --shadows)     SHADOWS=1 ;;
@@ -1196,6 +1200,10 @@ run_fgfs() {   # exec fgfs, inside a memory-protected user scope when we can (sa
   if [[ -s "$lg" ]]; then
     [[ -f "$lg.1" ]] && mv -f "$lg.1" "$lg.2" 2>/dev/null
     mv -f "$lg" "$lg.1" 2>/dev/null
+  fi
+  # A launch hook asked for a copy of this flight's console (KEEP_CONSOLE): tee it there.
+  if [[ -n "${KEEP_CONSOLE:-}" ]] && mkdir -p "$(dirname "$KEEP_CONSOLE")" 2>/dev/null; then
+    exec > >(tee "$KEEP_CONSOLE") 2>&1
   fi
   if [[ "$MEM_PROTECT" != 0 && -n "$MEM_PROTECT" ]] && command -v systemd-run >/dev/null 2>&1 \
      && [[ -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/systemd/private" ]]; then
@@ -1354,6 +1362,17 @@ if (( OSM_BUILDINGS )); then   # one --disable-random-buildings only: fgfs ignor
   # offices (fgdata Materials/base/urban-buildings.xml), 8 storeys among Eastman's real houses (board, Dec 23).
   keep=(); for a in "${ARGS[@]}"; do case "$a" in --enable-random-buildings|--disable-random-buildings|--enable-random-objects|--disable-random-objects) ;; *) keep+=("$a") ;; esac; done
   ARGS=("${keep[@]}" --disable-random-buildings --disable-random-objects); unset keep
+fi
+# Launch hooks: the user's own add-ins, kept outside this repo (for example a private package's installer puts
+# one here). Sourced, so a hook can read the launch (ARGS, DRY, MODE, SHARE, PRESET) and add options to ARGS.
+KEEP_CONSOLE=""
+if [[ -n "${LAUNCH_HOOKS:-}" && -d "$LAUNCH_HOOKS" && "$MODE" != raw ]]; then
+  for hook in "$LAUNCH_HOOKS"/*.sh; do
+    [[ -f "$hook" ]] || continue
+    # shellcheck disable=SC1090
+    source "$hook" || warn "launch hook ${hook##*/} failed; going on without it"
+  done
+  unset hook
 fi
 # MGA paint on the FGAddon stand-ins (aircraft/liveries) when it's installed and no livery was given.
 if [[ -n "$AC_DIR" && -f "$AC_DIR/Models/Liveries/MGA-N0MGA.xml" ]]; then
