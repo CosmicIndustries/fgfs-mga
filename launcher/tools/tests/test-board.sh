@@ -67,6 +67,10 @@ cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas" "$REPO/aircraft/
 cmp -s "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal/carrier-start.nas" "$REPO/aircraft/next-gen/built/Cosmic-YFQ44/Nasal/carrier-start.nas" \
   && [[ "$(cat "$HOME/.fgfs/Aircraft/Cosmic-YFQ44.bak-$DAY/Nasal/carrier-start.nas")" == old ]] && ok "Fury carrier files refreshed, old one kept" || bad "Fury carrier files"
 [[ ! -e "$HOME/.fgfs/Aircraft/Cosmic-FAXX" ]] && ok "carrier jet not installed is left alone" || bad "uninstalled carrier jet was created"
+[[ -f "$HOME/.fgfs/Aircraft/cosmic-ufo-east-beach/cosmic-ufo-east-beach-set.xml" ]] \
+  && ok "Cosmic UFO installed fresh, no stand-in needed" || bad "Cosmic UFO not installed"
+cmp -s "$HOME/.fgfs/Aircraft/cosmic-ufo-east-beach/cosmic-ufo.ac" "$REPO/aircraft/cosmic-ufo-east-beach/cosmic-ufo.ac" \
+  && ok "Cosmic UFO hull copied" || bad "Cosmic UFO hull not copied"
 [[ -f "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/GenericEISPublisher-PA28.nas" ]] \
   && ok "the publisher glass.nas needs came with it (Dec 17: dark Archer G1000)" || bad "GenericEISPublisher-PA28.nas missing"
 cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/CosmicNXi.nas" "$REPO/aircraft/fleet-round/built/PA28/Models/Cosmic-G500/CosmicNXi.nas" \
