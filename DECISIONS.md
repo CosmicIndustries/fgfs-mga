@@ -1,6 +1,11 @@
 # Decisions
 
 
+## 2026-12-25: stronger force feedback keeps the airspeed-squared law; the twist rudder gets a curve, not a lower limit
+- Control loading stays a spring that grows with airspeed squared (hinge moments follow dynamic pressure), so it isn't made the same at every speed. What changed is how much of the stick's strength it gets: the device gain no longer throws away 30 %, the slider default is higher, and the parked floor is a quarter of the slider (a real PA-28's controls are centred by bungees and friction, not left limp).
+- A file holding exactly the first defaults is treated as never tuned (the GUI saves every key), so the user gets the new strengths without being asked; any changed value means someone tuned it, and the file is left alone.
+- The twist rudder is softened with a dead zone and curve, not a lower end limit or less sensitivity, so full twist still gives full rudder for crosswinds and spin recovery. Only a twist gets this; pedals have the travel and stay straight. The PA-28's pedal-linked nosewheel steering is real and stays.
+
 ## 2026-12-25: songbird kinds by Georgia's breeding counts; the rest stay plain brown
 The colour swaps follow Partners in Flight's Georgia breeding estimates, the one source that counts every common songbird in the state on the same footing. Only the 15 with a million or more get their own colours; the long tail (63 species, a quarter of the birds) stays a plain brown "small songbird" rather than guessing at 63 colour schemes. The mix is used only inside Georgia, because it is Georgia's; elsewhere every flock is the plain songbird until that place's counts are loaded. Winter visitors wait for a winter count (PIF counts breeding birds only).
 

@@ -817,6 +817,25 @@
       "covers": [
         "aircraft/cosmic-ufo-east-beach"
       ]
+    },
+    {
+      "id": "ffb-rudder-feel",
+      "rev": 1,
+      "title": "Force feedback strength and the twist rudder",
+      "args": [
+        "arrow"
+      ],
+      "look": [
+        "The first line ends with \", force feedback\" (if a line says force feedback is off, run fgfs-mga ffb show)",
+        "Parked, the Evo pulls gently back to centre; it gets clearly firmer as you speed up through 60 to 110 kt",
+        "Half a twist gives a gentle rudder (about a quarter); a full twist still gives full rudder",
+        "A small wobble of the twist around centre does nothing"
+      ],
+      "from": "Force feedback and rudder tuning (Dec 25)",
+      "covers": [
+        "launcher/src/fgfs-mga-ffb",
+        "launcher/src/fgfs-mga-controls"
+      ]
     }
   ],
   "confirmed": [
