@@ -378,6 +378,25 @@
       ]
     },
     {
+      "id": "santa-plane",
+      "rev": 1,
+      "title": "Santa's plane pulled by Rudolph and the team",
+      "args": [
+        "warrior"
+      ],
+      "look": [
+        "Open World > Wildlife settings and press Test Santa's plane while parked (any day). A tip says the team is crossing from the right or left",
+        "Look that way: eight reindeer in four pairs with antlers and red collars, led by Rudolph with a glowing red nose, pull a small yellow high-wing plane with a blue stripe, Santa in the left seat. It crosses about 400 m ahead and 150 m up, legs galloping, then flies off (about 75 s)",
+        "On December 24 or 25 (the sim's date) a pass also comes by itself about half a minute after the start and then every 4 minutes; the log has 'mga-wildlife: Santa's plane pass' lines",
+        "Frame rate about the same as in the frame-rate check while it passes"
+      ],
+      "from": "wildlife add-on (Christmas)",
+      "covers": [
+        "launcher/addons/mga-wildlife/Nasal/santa.nas",
+        "launcher/addons/mga-wildlife/Models/santa-plane.ac"
+      ]
+    },
+    {
       "id": "easter-eggs",
       "rev": 1,
       "title": "Giant eggs beside the runway on Easter Sunday",

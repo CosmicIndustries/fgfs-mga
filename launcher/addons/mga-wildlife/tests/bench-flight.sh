@@ -18,7 +18,7 @@ RUN="${1:-wildlife-$(date -u +%H%M%S)}"; shift || true
 out="$BENCH/home/.fgfs/Export/bench"
 bash "$repo/tests/bench/fly-pattern.sh" "$RUN" --addons \
   "$repo/tests/bench/addons/bench-pattern $here/.. $here/wildlife-probe" \
-  --prop:/sim/mga-wildlife-probe/test-animals=1 "$@"
+  --prop:/sim/mga-wildlife-probe/test-animals=1 --prop:/sim/mga-wildlife-probe/test-santa-at=45 "$@"
 rc=$?
 log="$out/$RUN.fgfs.log"
 [[ -f "$log" ]] || { echo "FAIL no log"; exit 1; }
@@ -41,6 +41,10 @@ grep -aq "mga-wildlife: bird strike, turkey vulture" "$log" && ok "vulture strik
 (( $(val flushed) > 0 )) && ok "turkeys the takeoff roll flushed into the air: $(val flushed)" || bad "no turkey flushed"
 # Songbird colour swaps: the bench flies at Honolulu, outside Georgia, so every flock is the plain small songbird
 (( $(maxval bird_kinds) == 1 && $(maxval named_birds) == 0 )) && ok "outside Georgia every flock is the plain small songbird" || bad "Georgia songbirds drawn outside Georgia (kinds $(maxval bird_kinds), named $(maxval named_birds))"
+# Santa's plane: the probe presses Test Santa's plane at 45 s; on December 24 and 25 more passes come by themselves.
+sp=$(maxval santa_passes); sp=${sp:-0}
+if grep -qa "holiday christmas" "$log"; then want="at least 1"; (( sp >= 1 )) && okp=1 || okp=0; else want="1 (only the test)"; (( sp == 1 )) && okp=1 || okp=0; fi
+(( okp && $(maxval santa_vis) == 1 )) && ok "Santa's plane drawn ($sp passes; $want expected), nearest $(grep -a "wildlife-probe: t=" "$log" | sed -n 's/.* santa_d=\([0-9]*\).*/\1/p' | grep -v '^0$' | sort -g | head -1) m" || bad "Santa's plane: $sp passes (want $want), drawn $(maxval santa_vis)"
 (( $(maxval rabbit) > 0 )) && ok "eastern cottontails near the aircraft (most at once: $(maxval rabbit))" || bad "no cottontails drawn"
 # Sea life: the test humpbacks and dolphins come up to breathe; the whale blows; the low climb-out makes the
 # whales dive early and brings the 1,000 ft rule tip.

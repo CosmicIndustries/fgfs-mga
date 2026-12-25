@@ -110,7 +110,14 @@ swarms 300 m, dragonflies 200 m; a small bird is under a pixel past 400 m); the 
   with mga-seasons' Holiday moon set to Denominational (Easter is a holy day; the default,
   Non-denominational, and Holiday moon off show none), six giant painted eggs (0.9 m) sit in the grass 30 to 45 m out from the
   edge of the runway nearest you, with a cottontail by each where cottontails live.
-  `/sim/mga-wildlife/easter-eggs = 0` turns them off.
+  `/sim/mga-wildlife/easter-eggs = 0` turns them off. On Christmas Eve and Christmas Day (December 24 and
+  25) Rudolph, nose glowing, leads eight reindeer in four pairs pulling Santa's plane, a classic generic
+  two-seat high-wing taildragger (engine off, propeller parked) with Santa at the controls (`Nasal/santa.nas`,
+  model `tools/santa_models.py`). About every 4 minutes the team comes in from 1.5 km off to one side and
+  crosses 400 m ahead of where you will be and 60 m above you (150 m above the ground at least), then flies
+  on out of sight, at 78 kt (fast enough for the plane to fly); nothing about it hits the aircraft. The
+  Wildlife window's Test Santa's plane button sends one pass on any day; `/sim/mga-wildlife/santa = 0` turns
+  the passes off. Rudolph's nose follows Seasons > Red nose on / off. Plane nav lights glow at night.
 - **Fences**: the real ones only, from OpenStreetMap (`launcher/src/fgfs-mga-fences`, fetched live each
   launch within 5 km of the start; the saved copy when no server answers, and the window says so). A
   fence is drawn where OpenStreetMap maps one and nowhere else. Chain-link, metal, mesh, palisade and
@@ -163,6 +170,7 @@ window's wildlife check.
 | `/sim/mga-wildlife/marine/{surfacings,dived-early,too-close}`, `sea-density` | times sea animals came up, went down early under a low pass, and approach-rule tips; the sea setting (1 = the real numbers, 0 = none) |
 | `/sim/mga-wildlife/ground/{fled,flushed}` | ground animals that ran from you; turkeys that flew |
 | `/sim/mga-wildlife/holiday/{red-noses,thanksgiving,easter,eggs}` | true on December 24 (red noses on), on Thanksgiving and on Easter Sunday (Denominational); how many eggs are out |
+| `/sim/mga-wildlife/holiday/christmas`, `/sim/mga-wildlife/santa-plane/{passes,active,distance-m}` | true on December 24 and 25; Santa's plane passes so far, one flying now, its distance from you |
 | `/sim/mga-wildlife/activity/{sparrow,midge-swarm,dragonfly}` | 0..1 activity now, times the slider |
 | `/sim/mga-wildlife/habitat/{built,open,scrub,wet,forest,water,barren,unknown}` | sparrow sites within reach by habitat |
 | `/sim/mga-wildlife/update-ms` | Nasal time the add-on takes a frame (smoothed) |
@@ -184,6 +192,7 @@ A strike model listens to `strike/signal` and reads `strike/last/*`.
 | `Nasal/splats.nas` | windshield splats on a screen overlay |
 | `Nasal/ground.nas` | deer, coyotes, frogs, wild turkeys, feral hogs and cottontails on the ground; fences; ground strikes; the holidays and the Easter eggs |
 | `Nasal/soaring.nas` | turkey and black vultures: thermals, glides, wing rocking and flapping, escape dives, strikes |
+| `Nasal/santa.nas`, `tools/santa_models.py` | Santa's plane pulled by Rudolph and the team (December 24 and 25), and its model |
 | `tools/vulture_models.py`, `tools/eastman_models.py` | the vulture, wild turkey, feral hog, cottontail and Easter egg models (made in code) |
 | `Models/` | built by `tools/build_models.py` from `aircraft/wildlife/models` |
 

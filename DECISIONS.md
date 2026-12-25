@@ -1,6 +1,9 @@
 # Decisions
 
 
+## 2026-12-25: Santa's plane crosses clear of the aircraft and never strikes
+The user's Christmas Easter egg is drawn to be seen, not to be hit: it crosses 400 m ahead and 60 m above (150 m above the ground at least) and has no strike model, so it cannot end a flight or skew strike statistics. The towed plane's engine is off and its propeller parked, and the team flies at 78 kt, above that plane's engine-off stall, so the picture holds together. It picks its side in turn instead of drawing from the add-on's random numbers, so adding it leaves every animal's seeded behaviour as it was.
+
 ## 2026-12-25: stronger force feedback keeps the airspeed-squared law; the twist rudder gets a curve, not a lower limit
 - Control loading stays a spring that grows with airspeed squared (hinge moments follow dynamic pressure), so it isn't made the same at every speed. What changed is how much of the stick's strength it gets: the device gain no longer throws away 30 %, the slider default is higher, and the parked floor is a quarter of the slider (a real PA-28's controls are centred by bungees and friction, not left limp).
 - A file holding exactly the first defaults is treated as never tuned (the GUI saves every key), so the user gets the new strengths without being asked; any changed value means someone tuned it, and the file is left alone.

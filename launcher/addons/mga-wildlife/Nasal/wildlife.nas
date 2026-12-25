@@ -59,7 +59,7 @@ var SPECIES = {
     },
 };
 var BUDGET = kernel.Budget();
-var SLOT_COUNT = {"sparrow": 48, "dragonfly": 8, "swarm": 10, "deer": 16, "coyote": 4, "frog": 10, "tvulture": 20, "bvulture": 12, "hog": 16, "turkey": 20, "rabbit": 24, "egg": 6, "dolphin": 30, "whale": 8};   # = tools/build_models.py SLOTS
+var SLOT_COUNT = {"sparrow": 48, "dragonfly": 8, "swarm": 10, "deer": 16, "coyote": 4, "frog": 10, "tvulture": 20, "bvulture": 12, "hog": 16, "turkey": 20, "rabbit": 24, "egg": 6, "dolphin": 30, "whale": 8, "santa": 1};   # = tools/build_models.py SLOTS
 var SPAWN_ABOVE_AGL_M = 800;    # above this you can't see a 0.16 m bird; nothing is kept
 
 # ---- Real populations --------------------------------------------------------------------------------
@@ -111,8 +111,8 @@ var anchor = nil;        # geo.Coord of the local frame origin
 var agents = [];         # kernel agents
 var info = {};           # id -> {kind, slot, group, home, ground_m, ...}
 var groups = {};         # group id -> {kind, home, heading, ground_m, next_ground}
-var slot_used = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}, "tvulture": {}, "bvulture": {}, "hog": {}, "turkey": {}, "rabbit": {}, "egg": {}, "dolphin": {}, "whale": {}};
-var slot_loaded = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}, "tvulture": {}, "bvulture": {}, "hog": {}, "turkey": {}, "rabbit": {}, "egg": {}, "dolphin": {}, "whale": {}};
+var slot_used = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}, "tvulture": {}, "bvulture": {}, "hog": {}, "turkey": {}, "rabbit": {}, "egg": {}, "dolphin": {}, "whale": {}, "santa": {}};
+var slot_loaded = {"sparrow": {}, "dragonfly": {}, "swarm": {}, "deer": {}, "coyote": {}, "frog": {}, "tvulture": {}, "bvulture": {}, "hog": {}, "turkey": {}, "rabbit": {}, "egg": {}, "dolphin": {}, "whale": {}, "santa": {}};
 var next_id = 0;
 var t_spawn = 0;
 var timer = nil;
@@ -122,6 +122,7 @@ var last_ac = nil;
 var ground = nil;
 var soaring = nil;          # ground.nas (deer, coyotes, frogs), set by addon-main.nas
 var marine = nil;           # marine.nas (dolphins and whales), set by addon-main.nas
+var santa = nil;            # santa.nas (the Christmas plane pulled by reindeer), set by addon-main.nas
 
 var rand = func {
     # Deterministic LCG so a scenario seed reproduces (rand() would not).
@@ -181,6 +182,7 @@ var maybe_reanchor = func(ac) {
     if (ground != nil) ground.shift(shift);
     if (soaring != nil) soaring.shift(shift);
     if (marine != nil) marine.shift(shift);
+    if (santa != nil) santa.shift(shift);
     ac.pos = kernel.v_sub(ac.pos, shift);
     return ac;
 };
@@ -647,6 +649,7 @@ var clear_all = func {
     if (ground != nil) ground.clear_all();
     if (soaring != nil) soaring.clear_all();
     if (marine != nil) marine.clear_all();
+    if (santa != nil) santa.clear_all();
 };
 
 # ---- behaviour: goal steering added to the flock kernel --------------------------------------------
@@ -865,7 +868,7 @@ var update_frame = func {
     if (dt <= 0) return;                    # paused
     if (!p("enabled", 1)) {
         if (size(agents)) clear_all();
-        else { if (ground != nil) ground.clear_all(); if (soaring != nil) soaring.clear_all(); if (marine != nil) marine.clear_all(); }
+        else { if (ground != nil) ground.clear_all(); if (soaring != nil) soaring.clear_all(); if (marine != nil) marine.clear_all(); if (santa != nil) santa.clear_all(); }
         return;
     }
     t_now += dt;
@@ -886,6 +889,7 @@ var update_frame = func {
     if (ground != nil) ground.update(ac, e, dt);
     if (soaring != nil) soaring.update(ac, e, dt);
     if (marine != nil) marine.update(ac, e, dt);
+    if (santa != nil) santa.update(ac, dt);
 };
 
 # Where the aircraft was "back" seconds before this frame's sample. A slow frame holds several steps;
