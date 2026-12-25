@@ -17,6 +17,9 @@ Writes ~/.cache/fgfs-mga/fences/:
                      per drawn piece of fence (model path and where it stands)
   models/*.ac        the drawn pieces, about 60 m each: posts, a see-through chain-link panel, or wires
   status.txt         source and date, counts
+Ground: FlightGear's own terrain from fgelev. Where fgelev finds none (it prints -1000), a point takes the
+height of the nearest point of its piece that it did find; a piece with none found is placed by the add-on
+on the ground it finds in the sim.
 Heights: the height tag (m or ft); where none, the usual height for the type (ENGINEERING ESTIMATES):
 chain-link and metal 2.4 m (an 8 ft airport perimeter fence, the common FAA spec of 7 ft fabric plus
 barbed wire), wire and barbed wire 1.2 m, wood and rail 1.2 m, wall 2.0 m. Which animals a fence keeps
@@ -191,8 +194,12 @@ def find_fgelev():
     return None
 
 
+MISSED = -1000.0      # what fgelev prints where its ray finds no terrain (tile not there, or a hole)
+
+
 def elevations(points, fg_root, scenery):
-    """FlightGear terrain elevation at each (lat, lon), or None when fgelev can't answer."""
+    """FlightGear terrain elevation at each (lat, lon), or None when fgelev can't answer at all. A point
+    fgelev missed (it prints -1000) comes back as None in the list; fill_missed() then deals with it."""
     exe = find_fgelev()
     if not exe or not fg_root or not points:
         return None
@@ -210,7 +217,21 @@ def elevations(points, fg_root, scenery):
             got[int(m.group(1))] = float(m.group(2))
     if len(got) < len(points):
         return None
-    return [got[i] for i in range(len(points))]
+    out = [None if got[i] == MISSED else got[i] for i in range(len(points))]
+    return out if any(z is not None for z in out) else None
+
+
+def fill_missed(z):
+    """One piece's ground heights with fgelev's misses filled from the nearest point it did find, along the
+    piece (they are a few metres apart). None if it found none of them: the add-on finds the ground then."""
+    if z is None or all(v is None for v in z):
+        return None
+    out = list(z)
+    for i, v in enumerate(z):
+        if v is None:
+            best = min((abs(i - j), z[j]) for j in range(len(z)) if z[j] is not None)
+            out[i] = best[1]
+    return out
 
 
 # ---------------------------------------------------------------- models
@@ -336,23 +357,26 @@ def build(lat, lon, km, fg_root, scenery):
                                             " ".join("%.7f %.7f" % p for p in f["pts"])))
     k = 0
     faces = 0
+    missed = 0                # pieces where fgelev found no ground at all (placed by the add-on instead)
     for i, (f, pts) in enumerate(pieces):
-        z = elev[k:k + len(pts)] if elev else [0.0] * len(pts)
+        z = fill_missed(elev[k:k + len(pts)]) if elev else None
         k += len(pts)
-        z_rel = [zz - z[0] for zz in z]
+        if z is None and elev:
+            missed += 1
+        z_rel = [zz - z[0] for zz in z] if z else [0.0] * len(pts)
         text, nf = piece_ac(pts, z_rel, f["kind"], f["h"])
         faces += nf
         name = "piece-%04d.ac" % i
         with open(os.path.join(models, name), "w") as fh:
             fh.write(text)
-        lines.append("M %s %.7f %.7f %s" % (os.path.join(models, name), pts[0][0], pts[0][1], ("%.2f" % z[0]) if elev else "nan"))
+        lines.append("M %s %.7f %.7f %s" % (os.path.join(models, name), pts[0][0], pts[0][1], ("%.2f" % z[0]) if z else "nan"))
     with open(os.path.join(CACHE, "fences.txt.part"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
     os.replace(os.path.join(CACHE, "fences.txt.part"), os.path.join(CACHE, "fences.txt"))
     deer = sum(1 for f in fences if f["deer"])
     note = "%s %s" % ("live" if source == "live" else "saved copy", day)
     status = {"source": note, "fences": len(fences), "deer_proof": deer, "pieces": len(pieces), "faces": faces,
-              "ground": "fgelev" if elev else "the add-on finds it", "lat": lat, "lon": lon, "km": km}
+              "ground": "fgelev" if elev else "the add-on finds it", "ground_missed_pieces": missed, "lat": lat, "lon": lon, "km": km}
     json.dump(status, open(os.path.join(CACHE, "status.json"), "w"), indent=1)
     with open(os.path.join(CACHE, "source.txt"), "w") as fh:
         fh.write(note + "\n")
