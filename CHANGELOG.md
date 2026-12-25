@@ -2,6 +2,15 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (fence pieces no longer stand 1,000 m down where FlightGear's height lookup misses)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `d48c910` (`main`).
+- **Why:** found while checking the user's night shots at KEZM (the red lines in them were glide-path lines, not this): `fgelev` prints `-1000` for a point where it finds no terrain (tile not there, or a hole), and `launcher/src/fgfs-mga-fences` took that as a real height, so a fence piece could be drawn from 1,000 m under the ground or reach 1,000 m up. The coordinator asked for the fix.
+- **Fix:** `launcher/src/fgfs-mga-fences`: a `-1000` answer counts as no height; the point takes the height of the nearest point of its piece that fgelev found; a piece with none found gets `nan`, so mga-wildlife places it on the ground it finds in the sim (as when fgelev isn't there at all). `status.json` gains `ground_missed_pieces`.
+- **Tests:** new `launcher/tests/test_fences.py` (stand-in Overpass server and a stand-in fgelev that misses every third point and all of one fence): 7 checks pass; the old code fails 4 of them, with a model vertex 1,120 m from its base. Bench `fz4` at PHNL with that stand-in fgelev: 6 pieces built (5 on found ground, 1 left to the add-on), all 6 placed in FlightGear, no Nasal errors. Launcher tests (`test.sh`) include it.
+- **Not changed:** `fgfs-mga-buildings` reads fgelev the same way; it was not checked here.
+- **IP check before push:** the changed files hold nothing from the IP Ledger or the user's ideas.
+- **Rollback:** `git revert <commit>` (back to `d48c910`).
+
 ## 2026-12-25 (Board Update installs the Cosmic UFO (East Beach) aircraft)
 Rollback point before this: `db7be2a` (`main`).
 - **Why:** the user couldn't find the Cosmic UFO after Board Update ("i still dont see it on the board pull are you sure"). It had never gone in: every other fleet aircraft overlays MGA files onto a stand-in the user installs from the launcher's own Aircraft page, so `fgfs-mga-board`'s install steps only ever copy *onto* an aircraft folder that already exists. The UFO has no FGAddon stand-in - it is a whole, self-contained aircraft - so no step ever created its folder in `~/.fgfs/Aircraft`.

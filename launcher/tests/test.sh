@@ -369,6 +369,7 @@ cp "$T/config.osm" "$HOME/.config/fgfs-mga/config"; kill "$SRV" 2>/dev/null; wai
 rm -rf "$MS" "$TS_TOOL" "$BLD_TOOL"
 if o="$(python3 -I "$ROOT/tests/test_terrasync_ring.py" 2>&1)"; then ok "ring download of the 9 tiles around KEZM (tests/test_terrasync_ring.py)"; else bad "ring download: run python3 tests/test_terrasync_ring.py"; tail -15 <<<"$o"; fi
 if o="$(python3 -I "$ROOT/tests/test_buildings.py" 2>&1)"; then ok "building footprints, overlap and public-record heights (tests/test_buildings.py)"; else bad "buildings: run python3 tests/test_buildings.py"; tail -15 <<<"$o"; fi
+if o="$(python3 -I "$ROOT/tests/test_fences.py" 2>&1)"; then ok "fence ground where fgelev finds none: $(grep -c '^PASS' <<<"$o") checks (tests/test_fences.py)"; else bad "fences: run python3 tests/test_fences.py"; tail -15 <<<"$o"; fi
 if o="$(python3 -I "$ROOT/tests/test_lidar.py" 2>&1)"; then ok "lidar heights: $(grep -c '^PASS' <<<"$o") checks$(grep -q '^SKIP' <<<"$o" && echo ', skipped: no lidar reader here (CI installs one)') (tests/test_lidar.py)"; else bad "lidar: run python3 tests/test_lidar.py"; tail -15 <<<"$o"; fi
 out="$(fgfs-mga fast seminole --runway 20 --fps --prop:/foo=1 -n 2>&1)"
 has "$out" "--aircraft=SenecaII" "fleet name"; has "$out" "--fog-fastest" "preset fast"; has "$out" "--prop:/foo=1" "pass-through flag"

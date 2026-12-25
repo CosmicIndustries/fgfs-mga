@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-25: a missed fence height borrows its neighbour's, not a guess
+Where fgelev finds no terrain, the fence tool could retry (it would miss again: the tile isn't there), drop the piece (a real fence would vanish), or borrow the height of the nearest point fgelev did find on the same piece, a few metres away. It borrows; a piece with no found point is handed to the add-on, which finds the ground in the sim, as it already does when fgelev is missing.
+
 ## 2026-12-25: a wholly new aircraft needs its own board-install step, not just a repo folder
 - Every other fleet aircraft in `fgfs-mga-board`'s install steps overlays files onto a stand-in the user already installed from FlightGear's own launcher - the step only ever refreshes an existing folder. The Cosmic UFO has no such stand-in, so a plain `refresh_tree()` guarded by "stop if missing" would never install it at all. Its step instead copies the whole folder fresh the first time (no backup - nothing to back up), then behaves like the others once it exists.
 
