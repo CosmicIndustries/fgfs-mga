@@ -2,6 +2,15 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (buildings, lidar trees and the campus no longer sit 1,000 m down where FlightGear's height lookup misses)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `f2d18bd` (`main`).
+- **Why:** the coordinator asked whether `launcher/src/fgfs-mga-buildings` has the same gap as the fence tool (fixed in `36bb66c`). It does: it took fgelev's `-1000` (no terrain found) as a real height. A test with a stand-in fgelev that misses every third point put buildings 1,025 m under the ground with the old code.
+- **Fix:** a `-1000` answer counts as no height and takes the height of the nearest point fgelev did find (for buildings, in the same map square; for lidar trees and the campus model, on the same ground grid). Buildings in a map square where fgelev found no terrain at all are left out, counted in `fgfs-mga-buildings.json` (`skipped_no_ground`) and named in the launch output; trees or the campus with no terrain found at all stop with a clear message, as a missing answer already did.
+- **Tests:** `launcher/tests/test_buildings.py` gains two checks (every third point missed: all 44 houses on the found 25 m ground; none found: none placed, all 44 counted and reported); the old code fails both. `test_lidar.py --install` all pass. Bench `bg2` at Honolulu with the real fgelev: 14 buildings built at 5.4 to 6.3 m and drawn on the ground in FlightGear's screenshot.
+- **Seen, not changed:** the launcher adds `~/.fgfs/fgfs-mga-scenery` to FlightGear's scenery list only when it holds `Airports` or `Objects`; the board always has `Airports` (install.sh), the bench home didn't, so the first bench run (`bg1`) drew none until that folder existed.
+- **IP check before push:** the changed files hold nothing from the IP Ledger or the user's ideas.
+- **Rollback:** `git revert <commit>` (back to `f2d18bd`).
+
 ## 2026-12-25 (Cosmic UFO (East Beach) gets a 2-minute board check)
 Rollback point before this: `36bb66c` (`main`).
 - **Why:** the user ("stil dont see a testt in fgmga board") pointed out the UFO had no entry in the Board window's 2-minute checks, unlike every other aircraft and add-on landed this session.

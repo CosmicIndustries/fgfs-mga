@@ -148,6 +148,24 @@ def main():
         check(len(tall) == 1 and tall[0][4] == "2" and tall[0][8] == "0.0", "FAA building stands 36.6 m (120 ft), flat, large (11 storeys)")
         check(all(abs(float(r[2]) + m.horizon_drop(float(r[1]), -float(r[0])) - 25) < 0.02 for r in rows),
               "bases sit on FlightGear's ground (25 m) less the Earth's curve")
+        # fgelev prints -1000 where it finds no terrain: a miss takes the nearest found ground, never -1000
+        miss = os.path.join(t, "fgelev-miss")
+        open(miss, "w").write("#!/usr/bin/env python3\nimport sys\nfor l in sys.stdin:\n    i = int(l.split()[0])\n"
+                              "    print(str(i) + (': -1000' if i % 3 == 1 else ': 25.000 solid'))\n")
+        os.chmod(miss, 0o755)
+        p = subprocess.run(cmd, env=dict(env, FGELEV=miss), capture_output=True, text=True)
+        rows = [l.split() for l in open(os.path.join(d, "mga-footprints-%d.txt" % b.index)) if not l.startswith("#")]
+        worst = max(abs(float(r[2]) + m.horizon_drop(float(r[1]), -float(r[0])) - 25) for r in rows)
+        check(p.returncode == 0 and len(rows) == 44 and worst < 0.02,
+              "fgelev misses every third point: all 44 still on the found ground (25 m), worst %.2f m off" % worst)
+        none = os.path.join(t, "fgelev-none")
+        open(none, "w").write("#!/usr/bin/env python3\nimport sys\nfor l in sys.stdin:\n    print(l.split()[0] + ': -1000')\n")
+        os.chmod(none, 0o755)
+        p = subprocess.run(cmd, env=dict(env, FGELEV=none), capture_output=True, text=True)
+        st = json.load(open(os.path.join(out, "Buildings", "fgfs-mga-buildings.json")))
+        check(p.returncode == 0 and st["buildings"] == 0 and st["skipped_no_ground"] == 44 and "terrain isn't there" in p.stdout,
+              "fgelev finds no terrain at all: none placed, all 44 counted and reported (%s, %s)" % (st["buildings"], st.get("skipped_no_ground")))
+        p = subprocess.run(cmd, env=env, capture_output=True, text=True)      # back to the normal build for what follows
         open(os.path.join(d, "keep-me.stg"), "w").write("OBJECT_SHARED Models/x.xml 0 0 0 0\n")
         p = subprocess.run(cmd, env=env, capture_output=True, text=True)
         check(p.returncode == 0 and os.path.exists(os.path.join(d, "keep-me.stg")), "second build keeps files that aren't its own")

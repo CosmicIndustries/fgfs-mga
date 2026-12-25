@@ -559,8 +559,12 @@ def find_fgelev():
     return None
 
 
+FGELEV_MISSED = -1000.0     # what fgelev prints where its ray finds no terrain (tile not there, or a hole)
+
+
 def ground(points, fg_root, scenery):
-    """Elevation (m) of FlightGear's terrain at each (lon, lat), with fgelev as osm2city does."""
+    """Elevation (m) of FlightGear's terrain at each (lon, lat), with fgelev as osm2city does. A point where
+    fgelev finds no terrain (it prints -1000) is None; fill_nearest() deals with those."""
     exe = find_fgelev()
     if not exe:
         raise SystemExit("fgelev not found (set FGELEV=/path/to/fgelev; it is built with FlightGear in utils/fgelev)")
@@ -576,7 +580,24 @@ def ground(points, fg_root, scenery):
     if len(out) < len(points):
         raise SystemExit("fgelev answered %d of %d points; is the terrain for these tiles downloaded? (%s)"
                          % (len(out), len(points), (p.stderr or "")[-300:]))
-    return [out[i] for i in range(len(points))]
+    return [None if out[i] == FGELEV_MISSED else out[i] for i in range(len(points))]
+
+
+def fill_nearest(points, hs):
+    """The heights with each miss taken from the nearest (lon, lat) point that fgelev did find; None if it
+    found none of them (then nothing here can be placed on the ground)."""
+    found = [(p, h) for p, h in zip(points, hs) if h is not None]
+    if not found:
+        return None
+    if len(found) == len(points):
+        return list(hs)
+    out = []
+    for p, h in zip(points, hs):
+        if h is None:
+            c = math.cos(math.radians(p[1]))
+            h = min(found, key=lambda f: ((f[0][0] - p[0]) * c) ** 2 + (f[0][1] - p[1]) ** 2)[1]
+        out.append(h)
+    return out
 
 
 # ---------------------------------------------------------------- the build
@@ -591,7 +612,7 @@ def tiles_around(lat, lon, ring):
 
 def build(lat, lon, ring, footprints_path, dof_path, heights_paths, fg_root, scenery, km=BUILD_KM):
     hulls = model_hulls()
-    made = {"buildings": 0, "skipped_osm": 0, "skipped_small": 0, "skipped_model": 0, "osm_seen": 0,
+    made = {"buildings": 0, "skipped_osm": 0, "skipped_small": 0, "skipped_model": 0, "skipped_no_ground": 0, "osm_seen": 0,
             "height_sources": {}, "tiles": []}
     tiles = tiles_around(lat, lon, ring)
     centre = Local(lon, lat)
@@ -655,7 +676,10 @@ def build(lat, lon, ring, footprints_path, dof_path, heights_paths, fg_root, sce
             bk = Bucket(*c)
             alon, alat = bk.center
             local = Local(alon, alat)
-            elevs = ground([it[2] for it in items], fg_root, scenery)
+            elevs = fill_nearest([it[2] for it in items], ground([it[2] for it in items], fg_root, scenery))
+            if elevs is None:                           # fgelev found no terrain for any of them
+                made["skipped_no_ground"] += len(items)
+                continue
             rows = []
             for (ring_pts, area, (cx, cy), est), elev in zip(items, elevs):
                 en = [local.en(*p) for p in ring_pts]
@@ -1529,7 +1553,9 @@ def _ground_sampler(points, fg_root, scenery, step):
     E, N = L.en(e, n)
     nx = int(E / step) + 2; ny = int(N / step) + 2
     grid = [L.lonlat(i * step, j * step) for j in range(ny) for i in range(nx)]
-    hs = ground(grid, fg_root, scenery)
+    hs = fill_nearest(grid, ground(grid, fg_root, scenery))
+    if hs is None:
+        raise SystemExit("fgelev found no terrain around %.4f %.4f; is the scenery for this tile downloaded?" % (s, w))
 
     def at(lon, lat):
         ee, nn = L.en(lon, lat)
@@ -2203,6 +2229,8 @@ def main(argv):
     say("added %d buildings in %s; left out %d that OpenStreetMap already has (%d OSM buildings seen), %d too small%s"
         % (made["buildings"], ", ".join(made["tiles"]) or "no tile", made["skipped_osm"], made["osm_seen"], made["skipped_small"],
            ", %d drawn by a site model" % made["skipped_model"] if made.get("skipped_model") else ""))
+    if made.get("skipped_no_ground"):
+        say("left out %d where FlightGear's terrain isn't there (fgelev found no ground in their map square)" % made["skipped_no_ground"])
     say("heights: " + ", ".join("%s %d" % kv for kv in sorted(made["height_sources"].items())))
     tall = sorted(made.get("tall", []), reverse=True)
     say("ours over 15 m: %d%s" % (len(tall), "; tallest " + "; ".join("%.0f m at %.4f %.4f (%s)" % (t[0], t[2], t[1], t[3]) for t in tall[:3]) if tall else ""))

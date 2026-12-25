@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-25: buildings where FlightGear has no terrain are left out, not guessed
+The building tool now borrows the nearest found ground for a missed point, as the fence tool does. Where fgelev finds no terrain in a whole map square, those buildings are left out and counted: unlike a fence piece, mga-wildlife can't place them later, and a building at a made-up height floats or sinks.
+
 ## 2026-12-25: a missed fence height borrows its neighbour's, not a guess
 Where fgelev finds no terrain, the fence tool could retry (it would miss again: the tile isn't there), drop the piece (a real fence would vanish), or borrow the height of the nearest point fgelev did find on the same piece, a few metres away. It borrows; a piece with no found point is handed to the add-on, which finds the ground in the sim, as it already does when fgelev is missing.
 
