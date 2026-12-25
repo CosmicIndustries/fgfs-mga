@@ -2,6 +2,14 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (Board Update installs the Cosmic UFO (East Beach) aircraft)
+Rollback point before this: `db7be2a` (`main`).
+- **Why:** the user couldn't find the Cosmic UFO after Board Update ("i still dont see it on the board pull are you sure"). It had never gone in: every other fleet aircraft overlays MGA files onto a stand-in the user installs from the launcher's own Aircraft page, so `fgfs-mga-board`'s install steps only ever copy *onto* an aircraft folder that already exists. The UFO has no FGAddon stand-in - it is a whole, self-contained aircraft - so no step ever created its folder in `~/.fgfs/Aircraft`.
+- **Change:** `launcher/tools/fgfs-mga-board`: new step `cosmic_ufo()` (step "4d"). The first time, it copies every file in `aircraft/cosmic-ufo-east-beach/` straight into `~/.fgfs/Aircraft/cosmic-ufo-east-beach/` (no backup needed - there's nothing there yet); after that it's `refresh_tree()` like the overlay steps, copying and backing up only what changed.
+- **Tests:** `test-board.sh` 60 pass (new: fresh install with no prior folder, hull file copied byte-for-byte, a second run says "already up to date").
+- **Not tested here:** not flown in a real sim (same open item as the aircraft itself).
+- **Rollback:** revert this commit; delete `~/.fgfs/Aircraft/cosmic-ufo-east-beach` on any board that already ran the new step.
+
 ## 2026-12-25 (launch hooks; fgfs-mga 1.13.4)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `7c298b5` (`main`).
 - **Why:** an add-in for the board that is kept outside this repo needs a way into the launch. 
