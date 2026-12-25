@@ -2,6 +2,14 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (Cosmic UFO (East Beach): the wub-wub easter egg)
+Rollback point before this: `8d9fa6a` (`main`).
+- **Why:** the user, after the UFO was fully wired up (board install, board check), asked for it to "go 5th dimensional and bend space time to make a wub wub sound you can feel in you mind."
+- **Change:** one envelope (a cubed sine, a lazy 2.6 Hz half-time wobble), driven by a new `Nasal/wub-wub.nas` and toggled with the B key, feeds three things in sync: a synthesized bass loop's volume (`gen_wub_bass.py` -> `Sounds/wub-bass.wav`, looped via `Sounds/wub-sound.xml`), a small scale pulse plus a brighter glow on the hull's glass band (`cosmic-ufo.xml`, two new animations), and - the "feel it" part - a new "bass" force-feedback effect in `launcher/src/fgfs-mga-ffb`/`fgfs-mga-ffb.xml`, read from `/sim/model/wub-wub/level` (0 for every other aircraft, since only this one drives it) and scaled by the existing rumble slider rather than adding a new one.
+- **Tests:** `aircraft/cosmic-ufo-east-beach/tests/test_wub_wub.py` (new: the generated bass tone's format/loudness/loop length, the committed `.wav` matches the generator, every file's property path agrees with what Nasal writes), wired into `launcher/tests/test.sh` (315 checks); `launcher/tests/ffb_test.py` extended for the new "bass" effect (no cue at level 0, scales with the rumble slider, silenced when the sim is paused); `test-board.sh` 60 pass unchanged (the install step already copies the whole aircraft folder, so the new files ride along for free); `.github/workflows/avionics-checks.yml` now parses `Nasal/wub-wub.nas` with SimGear's own parser.
+- **Not tested here:** none of it has been heard, felt, or seen in a real FlightGear session - same open item as the rest of this aircraft.
+- **Rollback:** revert this commit.
+
 ## 2026-12-25 (history scrub: one changelog sentence about the user's own idea taken out of every commit since Dec 24)
 Mandatory Change Documentation Protocol record. Done on the user's yes in the wildlife task (Dec 25).
 - **Why:** a sentence in the Dec 24 wildlife entry of this file described an idea of the user's that belongs only in their private IP records. It was taken out of the file on Dec 25 but stayed in older commits.

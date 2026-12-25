@@ -21,7 +21,7 @@ def check(cond, what):
 
 
 def line(**kw):
-    s = dict(ias=0, gs=0, alpha=0, stall=0, wow0=0, wow1=0, wow2=0, trim=0, frozen=0)
+    s = dict(ias=0, gs=0, alpha=0, stall=0, wow0=0, wow1=0, wow2=0, trim=0, frozen=0, bass=0)
     s.update(kw)
     return ",".join(str(s[f]) for f in m.FIELDS)
 
@@ -46,6 +46,11 @@ r2 = m.targets(m.parse(line(gs=60, wow1=1)), c)["rumble"][0]
 check(r0 == 0 and 0 < r1 < r2 <= c["rumble"] / 100, "ground rumble grows with ground speed")
 check(m.targets(m.parse(line(gs=60, wow1=1)), dict(c, rumble=0))["rumble"][0] == 0, "slider at 0 turns an effect off")
 check(m.targets(m.parse(line(gs=30, wow0=1, frozen=1)), c)["rumble"][0] == 0, "paused sim: no shaking")
+
+check(m.targets(m.parse(line(bass=0)), c)["bass"][0] == 0, "no bass cue with the property at 0")
+bass_half = m.targets(m.parse(line(bass=0.5)), c)["bass"][0]
+check(abs(bass_half - c["rumble"] / 200) < 1e-3, "bass cue scales with the rumble slider, not its own")
+check(m.targets(m.parse(line(bass=1, frozen=1)), c)["bass"][0] == 0, "paused sim: no bass cue either")
 
 
 class FakeStick:

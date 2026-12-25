@@ -16,6 +16,8 @@
    <chunk><name>wow2</name><type>bool</type><format>%d</format><node>/gear/gear[2]/wow</node></chunk>
    <chunk><name>trim</name><type>float</type><format>%.3f</format><node>/controls/flight/elevator-trim</node></chunk>
    <chunk><name>frozen</name><type>bool</type><format>%d</format><node>/sim/freeze/master</node></chunk>
+   <!-- 0 for every aircraft except one driving it (e.g. the Cosmic UFO's wub-wub, Nasal/wub-wub.nas): the node doesn't exist elsewhere, so this reads as 0. -->
+   <chunk><name>bass</name><type>float</type><format>%.3f</format><node>/sim/model/wub-wub/level</node></chunk>
   </output>
  </generic>
 </PropertyList>

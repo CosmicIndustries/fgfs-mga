@@ -1,6 +1,9 @@
 # Decisions
 
 
+## 2026-12-25: the wub-wub easter egg's visual, audio, and force-feedback cue all read one Nasal-written envelope
+Three different FlightGear subsystems (sound volume, a model animation, and an external force-feedback bridge reading a UDP property stream) each need their own number to react to. Computing the wobble three times, once per consumer, would drift out of sync the first time one of them changed. Nasal/wub-wub.nas computes it once (a cubed sine) and writes it to a single property; everything else only reads.
+
 ## 2026-12-25: Listen to is a list, not a drop-down (mga-ambient 0.3.7)
 - A plib drop-down opens upward when it decides there is no room below, and can't scroll. At the window's normal place half of Listen to's 13 layers were above the screen. A five-row list with a scroll bar stays inside the window wherever it is dragged, and every layer can be reached. Found by a bench test with a real mouse, not by reasoning.
 
