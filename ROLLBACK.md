@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the FFB driver build override (FFB_KERNEL_BUILD) | `a69b498` | `main`; undo with `git revert <commit>` |
 | Before stronger force feedback and the softer twist rudder (fgfs-mga 1.13.5) | `cc9bff1` | `main`; undo with `git revert <commit>`, or `fgfs-mga ffb set master=70 spring=45 buffet=50 rumble=35` and `fgfs-mga controls shape rudder deadzone=0.04 expo=0 smooth=0` |
 | Before Georgia songbird colour swaps (mga-wildlife 1.7.0) | `8d9fa6a` | `main`; undo with `git revert <commit>` |
 | Before the Dec 25 history scrub (one changelog sentence) | private bundle `fg-career/backups/fgfs-mga-before-scrub-2026-12-25.bundle`, old `main` `26706ab` | restoring it republishes the sentence; only with the user's word |

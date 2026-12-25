@@ -2,6 +2,15 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (FFB driver build: headers from another disk, clearer missing-headers message)
+Mandatory Change Documentation Protocol record. Rollback point before this: `a69b498` (`main`).
+- **Why:** on the board, `build-evo-ffb.sh` stopped with "matching kernel headers are missing: /lib/modules/6.1.84-9-rk2410/build". That path is a link to `/usr/src/linux-headers-6.1.84-9-rk2410`, which isn't on the NVMe root filesystem (the 6.1.84-9 kernel and its files were set up on the SD card's root filesystem, which the board mounts separately).
+- **Change:** `ffb-driver/build-evo-ffb.sh` and `ffb-driver/build-evo-cyborg-v2.sh` take `FFB_KERNEL_BUILD=/path/to/linux-headers-<kernel>` to build against headers somewhere else, without writing anything under `/lib/modules` or `/usr/src`; with no override they behave as before. When the default path is a broken link they say where it points and name the override. The vermagic check after the build is unchanged, so a module that doesn't match the running kernel is still refused.
+- **Board, Dec 25:** the user's `sudo bash install-evo-ffb-boot.sh` stopped at its first check ("missing regular module"), before any backup or write, so nothing on the board changed.
+- **Tests (cloud):** both scripts with a broken-link override print the new lines and exit 1; with an existing override folder they pass the headers check; with no override, the old message. `test-source-bootstrap.sh`, `test-try-evo-ffb.sh`, `test-install-evo-ffb-boot.sh`, `test-preserve-generated-dir.sh` and `test_ff_strength_test.py` pass. A real build needs the board.
+- **IP check before push:** nothing from the IP Ledger or the user's ideas.
+- **Rollback:** `git revert <commit>` (back to `a69b498`).
+
 ## 2026-12-25 (force feedback stronger, twist rudder softer; fgfs-mga 1.13.5)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `cc9bff1` (`main`).
 - **Why:** the user: force feedback "too weak", and the rudder on the other stick (the twist) "too touchy". Their Dec 25 launch also had no ", force feedback" in its first line and the controls check said the Evo Force sent no movement, so the bridge never ran that flight.
