@@ -6,6 +6,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 |---|---|---|
 | Before the Cosmic UFO (East Beach) camera craft | `5006634` | `main` with no `aircraft/cosmic-ufo-east-beach/`; undo with `git revert <commit>`, or just delete that directory - nothing else references it |
 | Before dolphins and whales at sea (mga-wildlife 1.6.0) | `ba7f867` | `main`; undo with `git revert <commit>` (or `/sim/mga-wildlife/sea-density` at 0) |
+| Before launch hooks (fgfs-mga 1.13.4) | `7c298b5` | `main`; undo with `git revert <commit>` |
 | Before in-air starts with the engine running (fgfs-mga 1.13.3, mga-airstart) | `ef54b47` | `main`; undo with `git revert <commit>` (or `--prop:/sim/mga-airstart/enabled=0`) |
 | Before the fence-file read fix (fgfs-mga 1.13.2) | `acc8a15` | `main` where FlightGear refused mga-wildlife's fence file; undo with `git revert <commit>` |
 | Before lidar trees drawn and old-model pruning (fgfs-mga 1.13.1) | `d2c02f4` | `main`; undo with `git revert <commit>` |
