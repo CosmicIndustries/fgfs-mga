@@ -2,6 +2,14 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-25 (Cosmic UFO (East Beach) gets a 2-minute board check)
+Rollback point before this: `36bb66c` (`main`).
+- **Why:** the user ("stil dont see a testt in fgmga board") pointed out the UFO had no entry in the Board window's 2-minute checks, unlike every other aircraft and add-on landed this session.
+- **Change:** `launcher/board-checks.json`: new check `cosmic-ufo` - flies `fgfs-mga cosmic-ufo-east-beach` (resolves as a plain aircraft id, not through `fleet_map`, since the UFO has no FGAddon stand-in) and looks for the hull shape, the `ufo` flight model's lack of engine/instruments, the Gould's Inlet start, and the easter egg.
+- **Tests:** `test-board.sh` 60 pass; `board-checks.json` well-formed check confirms the new entry's shape (unique id, required fields); confirmed by hand that `fgfs-mga cosmic-ufo-east-beach` resolves to the installed aircraft folder through the launcher's own `resolve_aircraft()`.
+- **Not tested here:** the check itself has never been flown in a real sim - same open item as the aircraft.
+- **Rollback:** revert this commit.
+
 ## 2026-12-25 (fence pieces no longer stand 1,000 m down where FlightGear's height lookup misses)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `d48c910` (`main`).
 - **Why:** found while checking the user's night shots at KEZM (the red lines in them were glide-path lines, not this): `fgelev` prints `-1000` for a point where it finds no terrain (tile not there, or a hole), and `launcher/src/fgfs-mga-fences` took that as a real height, so a fence piece could be drawn from 1,000 m under the ground or reach 1,000 m up. The coordinator asked for the fix.
