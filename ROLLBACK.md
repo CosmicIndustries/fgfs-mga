@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the Cosmic UFO (East Beach) camera craft | `5006634` | `main` with no `aircraft/cosmic-ufo-east-beach/`; undo with `git revert <commit>`, or just delete that directory - nothing else references it |
 | Before dolphins and whales at sea (mga-wildlife 1.6.0) | `ba7f867` | `main`; undo with `git revert <commit>` (or `/sim/mga-wildlife/sea-density` at 0) |
 | Before in-air starts with the engine running (fgfs-mga 1.13.3, mga-airstart) | `ef54b47` | `main`; undo with `git revert <commit>` (or `--prop:/sim/mga-airstart/enabled=0`) |
 | Before the fence-file read fix (fgfs-mga 1.13.2) | `acc8a15` | `main` where FlightGear refused mga-wildlife's fence file; undo with `git revert <commit>` |
@@ -17,6 +18,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before real trees and the MGA campus from the lidar (fgfs-mga 1.12.0) | `6370927` | `main` without lidar trees or site models; on the board also remove `~/.fgfs/fgfs-mga-scenery/Trees` and the campus model and its marked STG lines in `Objects` |
 | Before the military jets round (modulated burner, SR-72 scramjet, F-22 turbulence) | `5006634` | `main`; undo with `git revert <commit>`, then Board window > Update puts the old jets back |
 | Before holiday moons (mga-seasons 1.2.0) | `e92339d` | `main`; undo with `git revert <commit>`, or switch off with Seasons > Holiday moon on / off |
+
 | Before the Quaternius deer and coyote (mga-wildlife 1.3.1) | `0e9c10f` | `main`; undo with `git revert <commit>` (brings back 1.3.0's home-made deer and coyote) |
 | Before deer, coyotes, frogs and real fences (mga-wildlife 1.3.0, fgfs-mga 1.11.1) | `ae3e61a` | `main`; undo with `git revert 8171fd4`, or fly with `--no-fences` and the ground-animal slider at 0 |
 | Before the history scrub (all branches) | private bundle `fg-career/backups/fgfs-mga-before-history-scrub-2026-12-24.bundle`, old `main` `e795c0f` | restoring it republishes the IP; only with the user's word |
