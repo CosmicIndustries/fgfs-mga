@@ -66,6 +66,14 @@ out="$(st --profile mine fly lesson -n)"; has "$out" "--prop:string:/sim/mga-car
 note="$(python3 -I -c 'import sys,datetime; g={"__file__": sys.argv[1]}; exec(open(sys.argv[1]).read().replace("if __name__ == \"__main__\":","if False:"), g); m=[x for x in g["MISSIONS"] if x["id"]=="ag"][0]; print(g["season_note"](m, datetime.date(2027,1,10))+"|"+g["season_note"](m, datetime.date(2027,7,1)))' "$TOOL")"
 has "$note" "out of season now: farmers book it from March" "ag out of season in January, open from March"
 [[ "${note#*|}" == "" ]] && ok "no season note in July" || bad "season note in July: ${note#*|}"
+# list --json, for FlightGear's launcher Career page (Career.qml reads these keys)
+js="$(st list --json)"
+jc="$(python3 -I -c 'import json,sys; d=json.loads(sys.stdin.read()); m=d["missions"]; print(d["balance"], d["hobbs"], d["home"], ",".join(d["owned"]), d["next"], d["done_count"], " ".join(x["id"]+":"+x["status"] for x in m), all(k in m[0] for k in ("n","title","where","aircraft","brief","in_sim","season")))' <<<"$js" 2>&1)"
+has "$jc" "\$1,234.56 3.2 KEZM T-hangar release 3 lesson:done bigfoot:done fishway:done release:next ag:locked True" "list --json gives the page its balance, missions and statuses"
+jt="$(st --profile test list --json | python3 -I -c 'import json,sys; print(" ".join(x["status"] for x in json.load(sys.stdin)["missions"]))' 2>&1)"
+[[ "$jt" == "next open open open open" ]] && ok "list --json: the test career opens every mission" || bad "test career json statuses: $jt"
+grep -q 'requestMgaCareer' "$HERE/../../../flightgear-2024.1.7/flightgear-launcher-career-page.patch" && grep -q '"career"), QStringLiteral("list"), QStringLiteral("--json")' "$HERE/../../../flightgear-2024.1.7/flightgear-launcher-career-page.patch" \
+  && ok "the launcher Career page asks for career list --json" || bad "launcher patch doesn't run career list --json"
 # fgfs-mga knows the subcommand
 grep -q 'career)        echo fgfs-mga-career' "$HERE/../../src/fgfs-mga" && ok "fgfs-mga career runs this tool" || bad "fgfs-mga has no career subcommand"
 # the window, offscreen

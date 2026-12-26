@@ -2,7 +2,7 @@
 """fgfs-mga career: the career launcher. Your career at a glance and the missions in order, each with a Fly button.
 
   fgfs-mga career                    the career window (a text menu without a screen or Qt)
-  fgfs-mga career list               the missions, done / next / locked
+  fgfs-mga career list [--json]      the missions, done / next / locked (--json: for FlightGear's launcher Career page)
   fgfs-mga career fly ID [-n]        fly one mission through fgfs-mga (-n: print the command only)
   fgfs-mga career --profile NAME ... a separate career (NAME=test is the test career, where every mission is open)
 
@@ -225,6 +225,24 @@ def cmd_list(profile):
                                        ("  " + season_note(m)) if stat[m["id"]] in ("next", "open") and season_note(m) else ""))
     if nxt is None:
         print("Every mission is done. Fly any of them again, or take jobs in the sim.")
+    return 0
+
+
+def cmd_list_json(profile):
+    """The same as list, as one JSON object: FlightGear's launcher Career page (Career.qml) draws it."""
+    d = export_dir(profile)
+    st, done = progress(d)
+    stat, nxt = status_of(done, profile)
+    own = [{"hangar": "T-hangar", "house": "House"}.get(o, o) for o in st["owned"]]
+    out = {"exists": st["exists"], "enabled": st["enabled"], "profile": profile,
+           "balance": money(st["balance_cents"]), "balance_cents": st["balance_cents"],
+           "hobbs": round(st["hobbs"], 1), "home": st["home"] or "KEZM", "owned": own,
+           "summary": summary(st), "next": nxt or "", "done_count": sum(1 for i in IDS if done[i]),
+           "missions": [dict(n=n, id=m["id"], title=m["title"], where=m["where"], aircraft=m["aircraft"],
+                             brief=m["brief"], in_sim=m["in_sim"], status=stat[m["id"]],
+                             season=season_note(m) if stat[m["id"]] in ("next", "open") else "")
+                        for n, m in enumerate(MISSIONS, 1)]}
+    print(json.dumps(out))
     return 0
 
 
@@ -462,7 +480,7 @@ def main(argv):
     dry = "-n" in argv
     argv = [a for a in argv if a != "-n"]
     if argv[:1] == ["list"]:
-        return cmd_list(profile)
+        return cmd_list_json(profile) if "--json" in argv else cmd_list(profile)
     if argv[:1] == ["fly"]:
         if len(argv) < 2:
             print("usage: fgfs-mga career fly ID [-n]", file=sys.stderr)

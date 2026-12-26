@@ -4,6 +4,8 @@
 #   flightgear-launcher-demos-sound-test.patch   Demos page and Test sound (Dec 17, needed first: the menu lists Demos)
 #   flightgear-launcher-menu-tidy.patch          sidebar in groups (Fly, Activities, Setup), Career page, own icons,
 #                                                MGA tools in the ... menu, Settings in "This flight" / "Sim and window"
+#   flightgear-launcher-career-page.patch        the Career page itself: missions in order as cards (Done, Next,
+#                                                Locked), a briefing and Fly (career task, on top of the tidy-up)
 #   flightgear-static-lod-live.patch             /sim/rendering/static-lod/* changes apply in flight (ring and new tiles)
 # Then rebuild FlightGear only (SimGear is untouched): bash build.sh fg-openal fg-aw
 # Usage: apply-launcher-menu.sh [--check]     FG may point at another tree.
@@ -30,5 +32,6 @@ if (( CHECK )) && [[ ! -f "$FG/src/GUI/qml/Demos.qml" ]]; then
 fi
 step flightgear-launcher-demos-sound-test.patch "Demos page and Test sound" src/GUI/qml/Demos.qml
 step flightgear-launcher-menu-tidy.patch "Launcher menu tidy-up" src/GUI/qml/Career.qml
+step flightgear-launcher-career-page.patch "Career page" src/GUI/qml/Career.qml:requestMgaCareer
 step flightgear-static-lod-live.patch "Static-lod in flight" src/Scenery/tilemgr.cxx:applyLodRanges
 (( CHECK )) || echo "Now rebuild: cd $HERE && bash build.sh fg-openal fg-aw"

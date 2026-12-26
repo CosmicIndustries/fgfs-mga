@@ -154,7 +154,7 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
 glance (balance, Hobbs hours, home field, what you own) and the career missions in order, each marked Done, Next or
 Locked, with its airport, aircraft and briefing and a **Fly** button that starts FlightGear with that mission. Missions
 open in order: a paid lesson, the Bigfoot photo hunt, the fish passage survey at Juliette Dam, a sterile fly release,
-then ag spraying (March to November). `fgfs-mga career list` and `fgfs-mga career fly ID [-n]` work without a screen;
+then ag spraying (March to November). `fgfs-mga career list` (`--json` for the launcher window's Career page) and `fgfs-mga career fly ID [-n]` work without a screen;
 `--profile test` shows the test career, where every mission is open. See `addons/mga-career/README.md`.
 
 ## 1.6.0 (Dec 17): the Board window

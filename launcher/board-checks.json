@@ -921,7 +921,7 @@
         "Only after the rebuild in flightgear-2024.1.7/apply-launcher-menu.sh (it prints the two commands); before that this window is the old one",
         "The terminal no longer says 'Failed to load the built-in launcher fallback translation (English)'",
         "The left bar reads Summary, Aircraft, Location, then ACTIVITIES (Career with a trophy, Training with a cap, Demos), then SETUP (Environment, Controls with a stick, Settings, Add-ons), then Fly!, all without scrolling",
-        "Career: Open the career launcher opens the Career window (fgfs-mga career)",
+        "Career: the Career page lists your missions (see the career-page check)",
         "The ... menu at the top left has Board update and 2-minute checks, Controls window, Panel Trainer and Help and support (F1)",
         "Settings starts with This flight (Assists & start state, Fuel & payload, Radios & instruments, Failures, Takeoff & landing numbers, Instructor panel, Traffic) and then Sim and window",
         "Pick KEZM on Location: the terminal's [MGA Weather] line shows KEZM's real latitude and longitude (about 32.2 and -83.1), not 999"
@@ -931,6 +931,26 @@
         "flightgear-2024.1.7/flightgear-launcher-menu-tidy.patch",
         "flightgear-2024.1.7/flightgear-static-lod-live.patch",
         "flightgear-2024.1.7/build.sh"
+      ]
+    },
+    {
+      "id": "career-page",
+      "rev": 1,
+      "title": "Launcher Career page: missions in order with a briefing and Fly",
+      "args": [
+        "gui"
+      ],
+      "look": [
+        "Only after the rebuild that flightgear-2024.1.7/apply-launcher-menu.sh prints (it now also applies the Career page); before that the page has just an Open the career launcher button",
+        "Click Career under ACTIVITIES: four tiles across the top (Balance, Hobbs, Home field, Missions done) from your own career, and Owned underneath",
+        "Five mission cards in order: First paid lesson, Bigfoot photo hunt, Fish passage survey at Juliette Dam, Sterile fly release, Ag spraying job. Done ones have a green Done, the next a gold Next, later ones a grey Locked and look faded",
+        "The Next mission's briefing is on the right (below the cards in a narrow window): where, aircraft, what to do in the sim, and a gold Fly button. Click a Locked card: it says which mission comes first and Fly is greyed out",
+        "Optional: press Fly on the Next mission: the page says Starting the mission, the launcher closes and FlightGear starts with that mission"
+      ],
+      "from": "career",
+      "covers": [
+        "flightgear-2024.1.7/flightgear-launcher-career-page.patch",
+        "launcher/tools/fgfs-mga-career"
       ]
     }
   ],
