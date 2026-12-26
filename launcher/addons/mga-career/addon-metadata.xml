@@ -8,14 +8,14 @@
     <addon>
         <identifier type="string">org.cosmicindustries.mga-career</identifier>
         <name type="string">MGA career mode</name>
-        <version type="string">0.6.0</version>
+        <version type="string">0.7.0</version>
         <authors>
             <author>
                 <name type="string">Cosmic Industries LLC</name>
             </author>
         </authors>
-        <short-description type="string">Career mode: pay for graded lessons, rental by the Hobbs, savings for a hangar and a house, and the Bigfoot photo hunt.</short-description>
-        <long-description type="string">Turn the career on from the Career menu. Every graded lesson (mga-lessons) pays by its score, the airplane's rental is billed by the Hobbs meter in tenths, and what you save buys a T-hangar and a house that then stand at your home field. Missions pay too: find Bigfoot from the air and bring back a clear photo from the cockpit. The money is game money; the flying is the same sim.</long-description>
+        <short-description type="string">Career mode: pay for graded lessons, rental by the Hobbs, savings for a hangar and a house, the Bigfoot photo hunt and the fish passage survey.</short-description>
+        <long-description type="string">Turn the career on from the Career menu. Every graded lesson (mga-lessons) pays by its score, the airplane's rental is billed by the Hobbs meter in tenths, and what you save buys a T-hangar and a house that then stand at your home field. Missions pay too: find Bigfoot from the air and bring back a clear photo from the cockpit, or survey a fish bypass at Juliette Dam (no pay). The money is game money; the flying is the same sim.</long-description>
         <license>
             <designation type="string">GPL-2.0-or-later</designation>
         </license>

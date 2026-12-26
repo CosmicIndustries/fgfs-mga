@@ -1,6 +1,9 @@
 # Decisions
 
 
+## 2026-12-26: the fish passage survey pays nothing and draws a route, not a design
+It's a volunteer-style survey: no pay figure is invented for it, and there is no timer or score, so it stays calm. The bypass route comes from the federal dam inventory, USGS's river map and OpenStreetMap's shorelines, and its slope is checked against the published 1:30 limit for American shad; the README says plainly that no ground survey, flow study or landowner check went into it. The user cleared the fish bypass for this public repo; nothing else from their ideas goes with it.
+
 ## 2026-12-25: the wub-wub easter egg's visual, audio, and force-feedback cue all read one Nasal-written envelope
 Three different FlightGear subsystems (sound volume, a model animation, and an external force-feedback bridge reading a UDP property stream) each need their own number to react to. Computing the wobble three times, once per consumer, would drift out of sync the first time one of them changed. Nasal/wub-wub.nas computes it once (a cubed sine) and writes it to a single property; everything else only reads.
 

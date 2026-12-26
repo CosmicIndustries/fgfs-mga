@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by tools/make_fishway.py; do not edit by hand. Sources are in that tool. -->
+<PropertyList>
+  <site>
+    <name>Juliette Dam, Ocmulgee River, Georgia</name>
+    <lat type="double">33.10613</lat><lon type="double">-83.79490</lon>
+    <height-ft type="double">20</height-ft><year type="int">1921</year>
+    <nid>GA04979, GA03019</nid>
+  </site>
+  <length-m type="double">802</length-m>
+  <drop-m type="double">6.10</drop-m>
+  <slope-limit type="double">0.0333</slope-limit>
+  <width-m type="double">6</width-m><pool-width-m type="double">20</pool-width-m>
+  <trail-offset-m type="double">12</trail-offset-m><trail-width-m type="double">2.4</trail-width-m>
+  <photo-range-m type="double">1200</photo-range-m><photo-size-m type="double">40</photo-size-m>
+  <photo-agl-ft type="double">2000</photo-agl-ft>
+  <stop><name>the pool below the dam, where fish gather</name><lat type="double">33.105461</lat><lon type="double">-83.794035</lon></stop>
+  <stop><name>the bypass entrance on the east bank</name><lat type="double">33.102082</lat><lon type="double">-83.791790</lon></stop>
+  <stop><name>the bend through the floodplain</name><lat type="double">33.104978</lat><lon type="double">-83.791817</lon></stop>
+  <stop><name>the bypass exit above the dam</name><lat type="double">33.107473</lat><lon type="double">-83.793393</lon></stop>
+  <stop><name>the dam face (1921)</name><lat type="double">33.106000</lat><lon type="double">-83.795000</lon></stop>
+  <pool type="int">26</pool>
+  <pool type="int">52</pool>
+  <pool type="int">78</pool>
+  <pool type="int">104</pool>
+  <p><lat type="double">33.1019576</lat><lon type="double">-83.7919973</lon></p>
+  <p><lat type="double">33.1019806</lat><lon type="double">-83.7919391</lon></p>
+  <p><lat type="double">33.1020103</lat><lon type="double">-83.7918856</lon></p>
+  <p><lat type="double">33.1020463</lat><lon type="double">-83.7918378</lon></p>
+  <p><lat type="double">33.1020822</lat><lon type="double">-83.7917897</lon></p>
+  <p><lat type="double">33.1021161</lat><lon type="double">-83.7917397</lon></p>
+  <p><lat type="double">33.1021502</lat><lon type="double">-83.7916899</lon></p>
+  <p><lat type="double">33.1021854</lat><lon type="double">-83.7916412</lon></p>
+  <p><lat type="double">33.1022226</lat><lon type="double">-83.7915946</lon></p>
+  <p><lat type="double">33.1022625</lat><lon type="double">-83.7915514</lon></p>
+  <p><lat type="double">33.1023058</lat><lon type="double">-83.7915132</lon></p>
+  <p><lat type="double">33.1023530</lat><lon type="double">-83.7914823</lon></p>
+  <p><lat type="double">33.1024040</lat><lon type="double">-83.7914619</lon></p>
+  <p><lat type="double">33.1024576</lat><lon type="double">-83.7914566</lon></p>
+  <p><lat type="double">33.1025111</lat><lon type="double">-83.7914636</lon></p>
+  <p><lat type="double">33.1025636</lat><lon type="double">-83.7914778</lon></p>
+  <p><lat type="double">33.1026153</lat><lon type="double">-83.7914959</lon></p>
+  <p><lat type="double">33.1026666</lat><lon type="double">-83.7915160</lon></p>
+  <p><lat type="double">33.1027176</lat><lon type="double">-83.7915365</lon></p>
+  <p><lat type="double">33.1027689</lat><lon type="double">-83.7915564</lon></p>
+  <p><lat type="double">33.1028206</lat><lon type="double">-83.7915744</lon></p>
+  <p><lat type="double">33.1028731</lat><lon type="double">-83.7915890</lon></p>
+  <p><lat type="double">33.1029264</lat><lon type="double">-83.7915983</lon></p>
+  <p><lat type="double">33.1029803</lat><lon type="double">-83.7915998</lon></p>
+  <p><lat type="double">33.1030335</lat><lon type="double">-83.7915903</lon></p>
+  <p><lat type="double">33.1030837</lat><lon type="double">-83.7915672</lon></p>
+  <p><lat type="double">33.1031295</lat><lon type="double">-83.7915335</lon></p>
+  <p><lat type="double">33.1031715</lat><lon type="double">-83.7914932</lon></p>
+  <p><lat type="double">33.1032108</lat><lon type="double">-83.7914491</lon></p>
+  <p><lat type="double">33.1032483</lat><lon type="double">-83.7914029</lon></p>
+  <p><lat type="double">33.1032848</lat><lon type="double">-83.7913556</lon></p>
+  <p><lat type="double">33.1033211</lat><lon type="double">-83.7913080</lon></p>
+  <p><lat type="double">33.1033578</lat><lon type="double">-83.7912609</lon></p>
+  <p><lat type="double">33.1033958</lat><lon type="double">-83.7912152</lon></p>
+  <p><lat type="double">33.1034358</lat><lon type="double">-83.7911721</lon></p>
+  <p><lat type="double">33.1034790</lat><lon type="double">-83.7911337</lon></p>
+  <p><lat type="double">33.1035263</lat><lon type="double">-83.7911030</lon></p>
+  <p><lat type="double">33.1035779</lat><lon type="double">-83.7910852</lon></p>
+  <p><lat type="double">33.1036316</lat><lon type="double">-83.7910804</lon></p>
+  <p><lat type="double">33.1036853</lat><lon type="double">-83.7910845</lon></p>
+  <p><lat type="double">33.1037384</lat><lon type="double">-83.7910957</lon></p>
+  <p><lat type="double">33.1037904</lat><lon type="double">-83.7911124</lon></p>
+  <p><lat type="double">33.1038414</lat><lon type="double">-83.7911333</lon></p>
+  <p><lat type="double">33.1038914</lat><lon type="double">-83.7911574</lon></p>
+  <p><lat type="double">33.1039404</lat><lon type="double">-83.7911840</lon></p>
+  <p><lat type="double">33.1039887</lat><lon type="double">-83.7912125</lon></p>
+  <p><lat type="double">33.1040364</lat><lon type="double">-83.7912424</lon></p>
+  <p><lat type="double">33.1040837</lat><lon type="double">-83.7912733</lon></p>
+  <p><lat type="double">33.1041307</lat><lon type="double">-83.7913048</lon></p>
+  <p><lat type="double">33.1041776</lat><lon type="double">-83.7913365</lon></p>
+  <p><lat type="double">33.1042242</lat><lon type="double">-83.7913688</lon></p>
+  <p><lat type="double">33.1042683</lat><lon type="double">-83.7914058</lon></p>
+  <p><lat type="double">33.1043098</lat><lon type="double">-83.7914468</lon></p>
+  <p><lat type="double">33.1043494</lat><lon type="double">-83.7914905</lon></p>
+  <p><lat type="double">33.1043877</lat><lon type="double">-83.7915358</lon></p>
+  <p><lat type="double">33.1044252</lat><lon type="double">-83.7915820</lon></p>
+  <p><lat type="double">33.1044625</lat><lon type="double">-83.7916285</lon></p>
+  <p><lat type="double">33.1045001</lat><lon type="double">-83.7916745</lon></p>
+  <p><lat type="double">33.1045388</lat><lon type="double">-83.7917194</lon></p>
+  <p><lat type="double">33.1045791</lat><lon type="double">-83.7917621</lon></p>
+  <p><lat type="double">33.1046218</lat><lon type="double">-83.7918013</lon></p>
+  <p><lat type="double">33.1046676</lat><lon type="double">-83.7918350</lon></p>
+  <p><lat type="double">33.1047171</lat><lon type="double">-83.7918604</lon></p>
+  <p><lat type="double">33.1047698</lat><lon type="double">-83.7918733</lon></p>
+  <p><lat type="double">33.1048235</lat><lon type="double">-83.7918720</lon></p>
+  <p><lat type="double">33.1048764</lat><lon type="double">-83.7918599</lon></p>
+  <p><lat type="double">33.1049278</lat><lon type="double">-83.7918406</lon></p>
+  <p><lat type="double">33.1049779</lat><lon type="double">-83.7918168</lon></p>
+  <p><lat type="double">33.1050270</lat><lon type="double">-83.7917903</lon></p>
+  <p><lat type="double">33.1050756</lat><lon type="double">-83.7917626</lon></p>
+  <p><lat type="double">33.1051243</lat><lon type="double">-83.7917349</lon></p>
+  <p><lat type="double">33.1051735</lat><lon type="double">-83.7917086</lon></p>
+  <p><lat type="double">33.1052236</lat><lon type="double">-83.7916849</lon></p>
+  <p><lat type="double">33.1052751</lat><lon type="double">-83.7916660</lon></p>
+  <p><lat type="double">33.1053281</lat><lon type="double">-83.7916550</lon></p>
+  <p><lat type="double">33.1053819</lat><lon type="double">-83.7916557</lon></p>
+  <p><lat type="double">33.1054345</lat><lon type="double">-83.7916693</lon></p>
+  <p><lat type="double">33.1054846</lat><lon type="double">-83.7916928</lon></p>
+  <p><lat type="double">33.1055321</lat><lon type="double">-83.7917232</lon></p>
+  <p><lat type="double">33.1055775</lat><lon type="double">-83.7917578</lon></p>
+  <p><lat type="double">33.1056216</lat><lon type="double">-83.7917947</lon></p>
+  <p><lat type="double">33.1056652</lat><lon type="double">-83.7918325</lon></p>
+  <p><lat type="double">33.1057092</lat><lon type="double">-83.7918697</lon></p>
+  <p><lat type="double">33.1057543</lat><lon type="double">-83.7919049</lon></p>
+  <p><lat type="double">33.1058015</lat><lon type="double">-83.7919360</lon></p>
+  <p><lat type="double">33.1058513</lat><lon type="double">-83.7919604</lon></p>
+  <p><lat type="double">33.1059037</lat><lon type="double">-83.7919747</lon></p>
+  <p><lat type="double">33.1059575</lat><lon type="double">-83.7919759</lon></p>
+  <p><lat type="double">33.1060106</lat><lon type="double">-83.7919652</lon></p>
+  <p><lat type="double">33.1060623</lat><lon type="double">-83.7919471</lon></p>
+  <p><lat type="double">33.1061127</lat><lon type="double">-83.7919243</lon></p>
+  <p><lat type="double">33.1061622</lat><lon type="double">-83.7918987</lon></p>
+  <p><lat type="double">33.1062112</lat><lon type="double">-83.7918720</lon></p>
+  <p><lat type="double">33.1062603</lat><lon type="double">-83.7918455</lon></p>
+  <p><lat type="double">33.1063100</lat><lon type="double">-83.7918207</lon></p>
+  <p><lat type="double">33.1063609</lat><lon type="double">-83.7917994</lon></p>
+  <p><lat type="double">33.1064132</lat><lon type="double">-83.7917844</lon></p>
+  <p><lat type="double">33.1064669</lat><lon type="double">-83.7917797</lon></p>
+  <p><lat type="double">33.1065199</lat><lon type="double">-83.7917899</lon></p>
+  <p><lat type="double">33.1065704</lat><lon type="double">-83.7918122</lon></p>
+  <p><lat type="double">33.1066179</lat><lon type="double">-83.7918427</lon></p>
+  <p><lat type="double">33.1066623</lat><lon type="double">-83.7918790</lon></p>
+  <p><lat type="double">33.1067044</lat><lon type="double">-83.7919191</lon></p>
+  <p><lat type="double">33.1067447</lat><lon type="double">-83.7919619</lon></p>
+  <p><lat type="double">33.1067837</lat><lon type="double">-83.7920063</lon></p>
+  <p><lat type="double">33.1068220</lat><lon type="double">-83.7920516</lon></p>
+  <p><lat type="double">33.1068601</lat><lon type="double">-83.7920971</lon></p>
+  <p><lat type="double">33.1068986</lat><lon type="double">-83.7921420</lon></p>
+  <p><lat type="double">33.1069385</lat><lon type="double">-83.7921854</lon></p>
+  <p><lat type="double">33.1069797</lat><lon type="double">-83.7922268</lon></p>
+  <p><lat type="double">33.1070212</lat><lon type="double">-83.7922679</lon></p>
+  <p><lat type="double">33.1070626</lat><lon type="double">-83.7923091</lon></p>
+  <p><lat type="double">33.1071034</lat><lon type="double">-83.7923512</lon></p>
+  <p><lat type="double">33.1071431</lat><lon type="double">-83.7923947</lon></p>
+  <p><lat type="double">33.1071811</lat><lon type="double">-83.7924403</lon></p>
+  <p><lat type="double">33.1072166</lat><lon type="double">-83.7924887</lon></p>
+  <p><lat type="double">33.1072491</lat><lon type="double">-83.7925400</lon></p>
+  <p><lat type="double">33.1072779</lat><lon type="double">-83.7925944</lon></p>
+  <p><lat type="double">33.1073029</lat><lon type="double">-83.7926513</lon></p>
+  <p><lat type="double">33.1073249</lat><lon type="double">-83.7927101</lon></p>
+  <p><lat type="double">33.1073447</lat><lon type="double">-83.7927699</lon></p>
+  <p><lat type="double">33.1073627</lat><lon type="double">-83.7928305</lon></p>
+  <p><lat type="double">33.1073795</lat><lon type="double">-83.7928917</lon></p>
+  <p><lat type="double">33.1073953</lat><lon type="double">-83.7929532</lon></p>
+  <p><lat type="double">33.1074108</lat><lon type="double">-83.7930148</lon></p>
+  <p><lat type="double">33.1074263</lat><lon type="double">-83.7930765</lon></p>
+  <p><lat type="double">33.1074396</lat><lon type="double">-83.7931388</lon></p>
+  <p><lat type="double">33.1074504</lat><lon type="double">-83.7932018</lon></p>
+  <p><lat type="double">33.1074590</lat><lon type="double">-83.7932654</lon></p>
+  <p><lat type="double">33.1074662</lat><lon type="double">-83.7933291</lon></p>
+  <p><lat type="double">33.1074734</lat><lon type="double">-83.7933929</lon></p>
+  <p><lat type="double">33.1074801</lat><lon type="double">-83.7934567</lon></p>
+  <p><lat type="double">33.1074849</lat><lon type="double">-83.7935208</lon></p>
+  <p><lat type="double">33.1074887</lat><lon type="double">-83.7935850</lon></p>
+  <p><lat type="double">33.1074912</lat><lon type="double">-83.7936273</lon></p>
+</PropertyList>

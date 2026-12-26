@@ -2,7 +2,8 @@
 
 Career mode for the fgfs-mga sim. Turn it on and every graded lesson pays by its score, the
 airplane you fly is billed by the Hobbs meter, and what you save buys a T-hangar and a house that
-then stand at your home field. Missions pay too; the first is the **Bigfoot photo hunt**.
+then stand at your home field. Missions pay too; the first is the **Bigfoot photo hunt**. The
+**fish passage survey** at Juliette Dam is a calm one with no pay.
 
 The money is game money and the rates are game numbers (`data/career-rates.xml`). The flying is
 the same sim: nothing here changes an aircraft or the world.
@@ -62,6 +63,40 @@ For a quick look without flying (the board check), add
 grass 5 m (16 ft) past the left edge, about 16 deg left of the nose (clear of the Warrior's windshield
 post and compass), and a photo zoomed in a little with x is clear. Off a runway he stands on open
 ground close-m ahead, close-deg right. `close-side-deg` changes the runway angle.
+
+## The fish passage survey (Juliette Dam)
+
+*Career > Fish passage survey (Juliette Dam)*. A calm one: no timer, no score and no pay. Fly the
+Ocmulgee River at Juliette, Georgia (the dam is about 18 nm north-northwest of Macon, 33.106 N 83.795 W) low
+and slow, and photograph five spots from the cockpit with Ctrl-O for a nature-like fish bypass on
+the east bank:
+
+1. the pool below the dam, where fish gather;
+2. the bypass entrance on the east bank;
+3. the bend through the floodplain;
+4. the bypass exit above the dam;
+5. the dam face (1921), which the bypass leaves standing.
+
+A photo counts when the spot is in the picture, within 0.6 nm, not behind the ground, and you are
+below 2,000 ft above the ground. Each spot counts once; with several in the picture, the one nearest
+the middle counts. *Where's the next survey spot?* gives the nearest one left. When all five are in,
+the bypass is drawn on the ground: a winding channel with four wider, deeper resting pools and a
+trail beside it, draped on FlightGear's terrain. It stays drawn whenever you fly within 15 km of the
+dam on later flights. The photos go to `photos.jsonl` and the logbook like any mission photo, and
+the mission to `missions.jsonl` (paid 0).
+
+Where the numbers come from (`tools/make_fishway.py` writes `data/fishway.xml`; run it with
+`--osm FILE` to check the route against OpenStreetMap's water):
+- the dam: National Inventory of Dams, Juliette Power Dam (GA04979) and East Juliette Project Dam
+  (GA03019), 20 ft high, built 1921; the dam line from OpenStreetMap;
+- the river, its islands and the pond east of it: USGS's National Hydrography Dataset and
+  OpenStreetMap (the route stays on land, more than 12 m from the water, except where it meets it);
+- the slope: about 800 m of channel for the dam's 20 ft is 1:131. The Federal Interagency
+  Nature-like Fishway Passage Design Guidelines (NOAA, 2016) and USFWS's Fish Passage Engineering
+  Design Criteria (2019) give 1:30 as the steepest slope for American shad.
+
+The route is laid out for the sim, not an engineering design: no survey of the ground, the flows or
+the land's owners went into it.
 
 ## The Bigfoot model
 
@@ -189,6 +224,7 @@ In `~/.fgfs/Export/mga-career/`:
   `tax-penalty`, `tax-state`), `amount_cents`, `balance_cents`, `memo`,
   and for rentals `hobbs_tenths` and `rate_per_hour`.
 - `missions.jsonl`: one line per finished mission (schema `mga-career-mission/1`).
+- `fishway-bypass.ac`: the drawn fish bypass, written when it's drawn.
 - `career-rates.xml` (optional): copy `data/career-rates.xml` here and change any number; the
   add-on reads your copy first.
 
@@ -208,6 +244,13 @@ unit tests in SimGear's own interpreter (`career-core-test.nas`: pay, the Hobbs 
 lookup, where a target lands in the picture with heading, view offsets, pitch and bank, and the
 photo grades), checks the XML and the ledger tool, and checks the models match
 `tools/make_models.py`.
+
+`../tests/fishway-bench-test.sh` checks `data/fishway.xml` against its generator and flies the
+Warrior in the air over PHNL on the cloud bench with the test-only `fishway-driver` add-on (the
+bench has no Georgia scenery, so the survey site is moved ahead of the aircraft): photos looking
+backwards and above the height limit count nothing, each of the five spots counts once, then the
+mission line, the photo lines, the career state and the bypass model (drawn, taken away 60 km off,
+drawn again) are checked, and a picture of the drawn bypass is saved.
 
 `../tests/career-bench-test.sh flight` flies one real Warrior pattern on the cloud test bench
 (`tests/bench/`) with the pattern lesson, career mode on and the test-only `career-driver`

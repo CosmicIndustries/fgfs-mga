@@ -22,6 +22,12 @@
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.showHint);</script></binding></item>
             <item><label>Call off the hunt</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.abort);</script></binding></item>
+            <item><label>Fish passage survey (Juliette Dam)</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.fwStart);</script></binding></item>
+            <item><label>Where's the next survey spot?</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.fwShowHint);</script></binding></item>
+            <item><label>Call off the survey</label>
+                <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.fwAbort);</script></binding></item>
             <item><label>Ag jobs on offer this week</label>
                 <binding><command>nasal</command><script>mgaCareer.act(mgaCareer.showOffers);</script></binding></item>
             <item><label>Take an ag job</label>

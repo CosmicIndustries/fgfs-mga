@@ -856,6 +856,39 @@
         "launcher/src/fgfs-mga-ffb",
         "launcher/src/fgfs-mga-controls"
       ]
+    },
+    {
+      "id": "career-fishway",
+      "rev": 1,
+      "title": "Fish passage survey at Juliette Dam (career, calm mission, test career)",
+      "args": [
+        "warrior",
+        "--career-test",
+        "--lat",
+        "33.085",
+        "--lon",
+        "-83.787",
+        "--",
+        "--altitude=1400",
+        "--heading=340",
+        "--vc=90",
+        "--in-air",
+        "--timeofday=noon",
+        "--prop:/sim/mga-career/fishway/test-draw=1"
+      ],
+      "look": [
+        "The Warrior starts in the air about 1.3 nm south of Juliette Dam on the Ocmulgee River, heading north at about 1,000 ft above the ground, with the test career on (your own career is not touched). The first time, TerraSync may take a minute to load the ground there",
+        "Within about 10 s the fish bypass is drawn on the east (right-hand) bank: a thin blue winding channel with four wider, darker pools and a tan trail beside it, lying on the ground from the river below the dam up to the water above it, east of the dam's east end. Nothing floats in the air or sinks out of sight (it is shown here for the check only, before any survey)",
+        "Career > Fish passage survey (Juliette Dam): a tip says to photograph five spots from the cockpit within 0.6 nm and below 2,000 ft above the ground, with no timer, and gives the dam's distance and bearing",
+        "Look at the dam with the cockpit view and press Ctrl-O: a tip says \"Got the dam face (1921) (1 of 5)\" and names the nearest spot left; Career > Where's the next survey spot? says the same",
+        "Optional, if there's time: photograph the other four (the pool below the dam, the bypass entrance, the bend, the exit above the dam); after the fifth a tip says the survey is done and the bypass is drawn. Otherwise Career > Call off the survey: a tip says it was called off and nothing is lost",
+        "No error popups"
+      ],
+      "from": "career",
+      "covers": [
+        "launcher/addons/mga-career/Nasal/fishway.nas",
+        "launcher/addons/mga-career/data/fishway.xml"
+      ]
     }
   ],
   "confirmed": [

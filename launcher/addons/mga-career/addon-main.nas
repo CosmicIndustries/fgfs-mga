@@ -1,7 +1,7 @@
 # mga-career: career mode for fgfs-mga. Pay for graded lessons, rental by the Hobbs, savings toward
-# a hangar and a house at your home field, and missions (the Bigfoot photo hunt). GPL-2.0-or-later.
+# a hangar and a house at your home field, and missions (the Bigfoot photo hunt, the fish passage survey). GPL-2.0-or-later.
 #
-# Loads Nasal/core.nas, career.nas, irs.nas, bigfoot.nas, ag.nas, release.nas and window.nas into the mgaCareer namespace.
+# Loads Nasal/core.nas, career.nas, irs.nas, bigfoot.nas, fishway.nas, ag.nas, release.nas and window.nas into the mgaCareer namespace.
 # Career menu; Ctrl-Q shows the career window; Ctrl-O takes a photo on a photo mission.
 # Start a career at launch with --prop:/sim/mga-career/autostart=1 (fgfs-mga --career).
 # The add-on only reads the aircraft's properties; it places its own models (Bigfoot, the
@@ -9,7 +9,7 @@
 
 var main = func(addon) {
     var ns = "mgaCareer";
-    foreach (var f; ["core.nas", "career.nas", "irs.nas", "bigfoot.nas", "ag.nas", "release.nas", "window.nas"]) {
+    foreach (var f; ["core.nas", "career.nas", "irs.nas", "bigfoot.nas", "fishway.nas", "ag.nas", "release.nas", "window.nas"]) {
         var err = [];
         call(io.load_nasal, [addon.basePath ~ "/Nasal/" ~ f, ns], nil, nil, err);
         if (size(err)) {

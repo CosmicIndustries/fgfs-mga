@@ -335,7 +335,8 @@ var fileStamp = func(t) {          # "2026-12-24 09:48:20" -> "2026-12-24_094820
         out ~= t[i] == 32 ? "_" : (t[i] == 58 ? "" : chr(t[i]));
     return out;
 };
-var keepPhoto = func(rec, before) {
+# meta (optional) names another mission's photo: {mission, subject, tag}
+var keepPhoto = func(rec, before, meta = nil) {
     var apt = airportinfo();
     var line = {schema: "mga-career-photo/1", real_local: realLocalStamp(), sim_utc: getprop("/sim/time/gmt-string") or "",
                 mission: "bigfoot-photo-hunt", subject: (hunt != nil and hunt.creepy) ? "Bigfoot (the creepy one)" : "Bigfoot",
@@ -343,6 +344,8 @@ var keepPhoto = func(rec, before) {
                 lat: getprop("/position/latitude-deg"), lon: getprop("/position/longitude-deg"),
                 airport: apt == nil ? "" : apt.id, aircraft: getprop("/sim/aircraft") or "",
                 pilot: getprop("/sim/multiplay/callsign") or "", file: nil};
+    if (meta != nil) { line.mission = meta.mission; line.subject = meta.subject; }
+    var tag = meta == nil ? "bigfoot" : meta.tag;
     var write = func {
         var err = [];
         call(func {
@@ -373,7 +376,7 @@ var keepPhoto = func(rec, before) {
                 return;
             }
             t.stop();
-            var name = sprintf("%s-bigfoot-%s%s", fileStamp(line.real_local),
+            var name = sprintf("%s-%s-%s%s", fileStamp(line.real_local), tag,
                                rec.grade, substr(now, size(now) - 4) == ".jpg" ? ".jpg" : ".png");
             var err = [];
             call(func {
