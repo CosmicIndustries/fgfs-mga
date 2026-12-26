@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- Cosmic UFO (East Beach) wub-wub easter egg: a synthesized bass loop
+     (gen_wub_bass.py), amplitude-modulated live by Nasal/wub-wub.nas into
+     the wobble. Press B to toggle. -->
+<PropertyList>
+ <fx>
+  <bass>
+   <name>wub-wub-bass</name>
+   <mode>looped</mode>
+   <path>Sounds/wub-bass.wav</path>
+   <condition>
+    <property>/sim/model/wub-wub/on</property>
+   </condition>
+   <volume>
+    <property>/sim/model/wub-wub/level</property>
+    <factor>1.0</factor>
+    <min>0</min>
+    <max>1</max>
+   </volume>
+  </bass>
+ </fx>
+</PropertyList>

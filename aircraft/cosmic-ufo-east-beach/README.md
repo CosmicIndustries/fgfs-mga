@@ -40,10 +40,16 @@ python3 generate_ufo_model.py .
 
 - `generate_ufo_model.py` - builds `cosmic-ufo.ac`.
 - `cosmic-ufo.ac` - the hull mesh (generated; do not hand-edit).
-- `cosmic-ufo.xml` - model wrapper (just the `.ac` path; no animations yet).
+- `cosmic-ufo.xml` - model wrapper: the `.ac` path, plus the wub-wub easter
+  egg's two visual animations (see below).
 - `cosmic-ufo-east-beach-set.xml` - aircraft definition: `flight-model =
-  ufo`, this hull, and an approximate start position near Gould's Inlet at
-  the north end of East Beach.
+  ufo`, this hull, the wub-wub sound and Nasal, and an approximate start
+  position near Gould's Inlet at the north end of East Beach.
+- `gen_wub_bass.py` - builds `Sounds/wub-bass.wav`.
+- `Sounds/wub-bass.wav`, `Sounds/wub-sound.xml` - the wub-wub bass loop.
+- `Nasal/wub-wub.nas` - the wub-wub envelope and the B-key toggle.
+- `tests/test_wub_wub.py` - checks the bass tone and that every file agrees
+  on the property Nasal drives.
 
 ## Status
 
@@ -53,7 +59,16 @@ and the `ufo` flight model behaves as expected, and nudge the start
 position in `cosmic-ufo-east-beach-set.xml` against the real scenery if it's
 off (the lat/lon here is an approximate placement, not a surveyed one).
 
-## A small easter egg
+## Easter eggs
 
 There's a tiny, low-poly, orange shape tucked just inside the hull's base
 rim, purely cosmetic and visible only from almost directly underneath.
+
+**Press B** for the wub-wub: a synthesized dubstep-style bass wobble
+(`gen_wub_bass.py`'s drone, amplitude-modulated live by `Nasal/wub-wub.nas`),
+timed with a small scale pulse and a brighter glow on the hull's glass band -
+the closest a flight sim gets to "5th dimensional, bending space-time." If
+you've got a Saitek Cyborg Evo Force plugged in with `fgfs-mga --ffb`
+running, you'll feel it too: it rides the same "rumble" strength slider as
+the ground-rumble effect in `fgfs-mga controls gui`'s Force feedback tab.
+Press B again to stop.

@@ -1,6 +1,9 @@
 # Decisions
 
 
+## 2026-12-25: the wub-wub easter egg's visual, audio, and force-feedback cue all read one Nasal-written envelope
+Three different FlightGear subsystems (sound volume, a model animation, and an external force-feedback bridge reading a UDP property stream) each need their own number to react to. Computing the wobble three times, once per consumer, would drift out of sync the first time one of them changed. Nasal/wub-wub.nas computes it once (a cubed sine) and writes it to a single property; everything else only reads.
+
 ## 2026-12-25: Santa's plane crosses clear of the aircraft and never strikes
 The user's Christmas Easter egg is drawn to be seen, not to be hit: it crosses 400 m ahead and 60 m above (150 m above the ground at least) and has no strike model, so it cannot end a flight or skew strike statistics. The towed plane's engine is off and its propeller parked, and the team flies at 78 kt, above that plane's engine-off stall, so the picture holds together. It picks its side in turn instead of drawing from the add-on's random numbers, so adding it leaves every animal's seeded behaviour as it was.
 

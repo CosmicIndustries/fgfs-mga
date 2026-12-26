@@ -1,7 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Cosmic UFO (East Beach) hull wrapper.
      Geometry: cosmic-ufo.ac from generate_ufo_model.py - do not hand-edit the
-     mesh here; regenerate it from the script instead. -->
+     mesh here; regenerate it from the script instead.
+
+     The two animations below are the wub-wub easter egg's visual half (press
+     B; Nasal/wub-wub.nas drives both from the same envelope as the bass
+     sound and the force-feedback cue): a small scale pulse on the glass
+     band ("5th dimensional" bend) and a brighter glow timed with it. -->
 <PropertyList>
   <path>cosmic-ufo.ac</path>
+
+  <animation>
+    <type>scale</type>
+    <object-name>midsection_windows</object-name>
+    <property>/sim/model/wub-wub/level</property>
+    <x-factor>0.035</x-factor> <x-offset>1.0</x-offset>
+    <y-factor>0.035</y-factor> <y-offset>1.0</y-offset>
+    <z-factor>0.035</z-factor> <z-offset>1.0</z-offset>
+    <center> <x-m>0</x-m> <y-m>0</y-m> <z-m>1.5</z-m> </center>
+  </animation>
+  <animation>
+    <type>material</type>
+    <object-name>midsection_windows</object-name>
+    <emission>
+      <red-prop>/sim/model/wub-wub/em-r</red-prop>
+      <green-prop>/sim/model/wub-wub/em-g</green-prop>
+      <blue-prop>/sim/model/wub-wub/em-b</blue-prop>
+    </emission>
+  </animation>
 </PropertyList>

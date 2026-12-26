@@ -4,6 +4,8 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the PR #41 CI fixes (path-injection guard, FIFO hang) | `606c37b` | `claude/cosmic-ufo-wub-wub`; undo with `git revert <commit>` |
+| Before the Cosmic UFO's wub-wub easter egg (sound, hull pulse, force feedback) | `8d9fa6a` | `main`; undo with `git revert <commit>` |
 | Before Santa's plane pulled by reindeer (mga-wildlife 1.8.0) | `30d04e4` | `main`; undo with `git revert <commit>` |
 | Before the FFB driver build override (FFB_KERNEL_BUILD) | `a69b498` | `main`; undo with `git revert <commit>` |
 | Before stronger force feedback and the softer twist rudder (fgfs-mga 1.13.5) | `cc9bff1` | `main`; undo with `git revert <commit>`, or `fgfs-mga ffb set master=70 spring=45 buffet=50 rumble=35` and `fgfs-mga controls shape rudder deadzone=0.04 expo=0 smooth=0` |

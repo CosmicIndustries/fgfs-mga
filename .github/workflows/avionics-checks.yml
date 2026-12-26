@@ -41,7 +41,8 @@ jobs:
             launcher/addons/tests/wxradar-xcheck/addon-main.nas launcher/addons/tests/efb-check/addon-main.nas \
             aircraft/fleet-round/tools/round5/nxi/CosmicNXi.nas \
             launcher/addons/mga-gtn/addon-main.nas launcher/addons/mga-lightbar/addon-main.nas \
-            launcher/addons/tests/avionics2-check/addon-main.nas
+            launcher/addons/tests/avionics2-check/addon-main.nas \
+            aircraft/cosmic-ufo-east-beach/Nasal/wub-wub.nas
 
       - name: NXi copies match their source
         run: |

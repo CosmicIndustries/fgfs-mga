@@ -821,7 +821,7 @@
     },
     {
       "id": "cosmic-ufo",
-      "rev": 1,
+      "rev": 2,
       "title": "Cosmic UFO (East Beach): hull renders, ufo flight model, Gould's Inlet start",
       "args": [
         "cosmic-ufo-east-beach"
@@ -830,9 +830,10 @@
         "Loads over the real coastline near Gould's Inlet, the north end of East Beach, St. Simons Island GA (not surveyed - check it against the real scenery)",
         "The hull is a rounded bowl base, a blue-glass midsection band and a small deck with a rail on top - not the stock flying-saucer shape",
         "No engine sound and nothing much on the panel: it's the stock `ufo` flight model (frictionless, no stall, no inertia), so the controls move it like a camera, not a real aircraft",
-        "A tiny low-poly orange shape tucked just inside the hull's base rim, visible only from almost directly underneath"
+        "A tiny low-poly orange shape tucked just inside the hull's base rim, visible only from almost directly underneath",
+        "Press B: a bass wobble starts (feel it too, through your stick, if you've got a Saitek Evo Force and fgfs-mga --ffb running), synced with a small pulse and glow on the glass band. Press B again to stop"
       ],
-      "from": "PRs #38, #39",
+      "from": "PRs #38, #39, and the wub-wub easter egg after it",
       "covers": [
         "aircraft/cosmic-ufo-east-beach"
       ]

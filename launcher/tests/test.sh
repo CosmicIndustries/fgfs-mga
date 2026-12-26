@@ -483,6 +483,7 @@ o3="$(fgfs-mga --ffb -n 2>&1)"; has "$o3" "5630\,udp\,fgfs-mga-ffb" "--ffb sends
 [[ -x "$HOME/.local/share/fgfs-mga/tools/fgfs-mga-ffb" && -f "$HOME/.local/share/fgfs-mga/tools/fgfs-mga-ffb.xml" ]] && ok "force feedback bridge installed" || bad "ffb tool install"
 o3="$(fgfs-mga ffb show 2>&1)"; has "$o3" "master" "fgfs-mga ffb show prints the settings"
 python3 "$ROOT/tests/ffb_test.py" >/dev/null 2>&1 && ok "force feedback bridge (tests/ffb_test.py)" || bad "ffb bridge: run python3 tests/ffb_test.py"
+python3 "$ROOT/../aircraft/cosmic-ufo-east-beach/tests/test_wub_wub.py" >/dev/null 2>&1 && ok "Cosmic UFO wub-wub easter egg (aircraft/cosmic-ufo-east-beach/tests/test_wub_wub.py)" || bad "wub-wub: run python3 aircraft/cosmic-ufo-east-beach/tests/test_wub_wub.py"
  has "$out" "aeonwave  yes" "list shows builds"
 out="$(fgfs-mga legacy aeonwave x 2>&1)"; has "$out" "ORIGINAL AEONWAVE x" "legacy aeonwave"
 out="$(fgfs-mga legacy 2>&1)"; has "$out" "ORIGINAL TRAINING" "legacy training"

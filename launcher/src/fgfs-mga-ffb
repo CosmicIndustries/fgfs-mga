@@ -6,6 +6,8 @@ FFB=1 or --ffb); this turns them into stick effects:
   control loading  a centring spring that stiffens with airspeed, centred on the elevator trim
   stall buffet     a shake that grows past the stall warning / high angle of attack
   ground rumble    a rumble on the ground that grows with ground speed
+  bass             a craft's own "feel this" cue, e.g. the Cosmic UFO's wub-wub (B key); scales
+                   with the rumble slider since it's the same kind of felt vibration
 Strengths come from ~/.config/fgfs-mga/ffb.json (the Force feedback tab in `fgfs-mga controls gui`),
 re-read once a second, so changes apply in flight.
 
@@ -25,7 +27,7 @@ HOME = os.path.expanduser("~")
 CONF = os.path.join(HOME, ".config", "fgfs-mga", "ffb.json")
 NODE = "/dev/input/by-id/usb-Saitek_Cyborg_Evo_Force-event-joystick"
 PORT = 5630
-FIELDS = ["ias", "gs", "alpha", "stall", "wow0", "wow1", "wow2", "trim", "frozen"]
+FIELDS = ["ias", "gs", "alpha", "stall", "wow0", "wow1", "wow2", "trim", "frozen", "bass"]
 
 DEFAULTS = {          # percent
     "enabled": True,
@@ -115,10 +117,11 @@ def targets(s, c):
     gs = max(s["gs"], 0.0)
     rumble = (c["rumble"] / 100.0) * clamp(gs / 40.0) if on_ground and gs > 2.0 else 0.0
     rumble_ms = int(max(25, min(70, 70 - gs)))
+    bass = (c["rumble"] / 100.0) * clamp(s["bass"])    # a craft's own "feel this" cue (e.g. the Cosmic UFO's wub-wub); shares the rumble slider rather than adding a new one
     if s["frozen"] > 0.5:
-        buffet = rumble = 0.0
+        buffet = rumble = bass = 0.0
     return {"spring": (round(spring, 3), round(centre, 3)), "buffet": (round(buffet, 3), 70),
-            "rumble": (round(rumble, 3), rumble_ms)}
+            "rumble": (round(rumble, 3), rumble_ms), "bass": (round(bass, 3), 45)}
 
 
 class Stick:
@@ -253,7 +256,7 @@ def run(args, stick_factory=Stick, sock=None, clock=time.monotonic, max_loops=No
                         gain_set = conf["master"]
                     t = targets(s, conf)
                     if changed(sent, t):
-                        for kind in ("spring", "buffet", "rumble"):
+                        for kind in ("spring", "buffet", "rumble", "bass"):
                             stick.set(kind, t[kind])
                         sent = t
                 elif last_rx is not None and now - last_rx > 2.0:   # sim paused, reset or gone
@@ -272,15 +275,16 @@ def run(args, stick_factory=Stick, sock=None, clock=time.monotonic, max_loops=No
 
 def cmd_test(args):
     c = load_conf()
-    which = [a for a in args if a in ("spring", "buffet", "rumble")] or ["spring", "buffet", "rumble"]
+    which = [a for a in args if a in ("spring", "buffet", "rumble", "bass")] or ["spring", "buffet", "rumble", "bass"]
     try:
         st = Stick()
     except OSError as e:
         print("Can't open the Evo Force (%s). Is it plugged in, with its force feedback driver loaded?" % e)
         return 1
-    demo = {"spring": {"ias": c["vref_kt"], "gs": c["vref_kt"], "alpha": 3, "stall": 0, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0},
-            "buffet": {"ias": 50, "gs": 50, "alpha": c["buffet_alpha"] + 4, "stall": 1, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0},
-            "rumble": {"ias": 30, "gs": 30, "alpha": 0, "stall": 0, "wow0": 1, "wow1": 1, "wow2": 1, "trim": 0, "frozen": 0}}
+    demo = {"spring": {"ias": c["vref_kt"], "gs": c["vref_kt"], "alpha": 3, "stall": 0, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0, "bass": 0},
+            "buffet": {"ias": 50, "gs": 50, "alpha": c["buffet_alpha"] + 4, "stall": 1, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0, "bass": 0},
+            "rumble": {"ias": 30, "gs": 30, "alpha": 0, "stall": 0, "wow0": 1, "wow1": 1, "wow2": 1, "trim": 0, "frozen": 0, "bass": 0},
+            "bass": {"ias": 0, "gs": 0, "alpha": 0, "stall": 0, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0, "bass": 1}}
     try:
         st.gain(c["master"])
         for kind in which:

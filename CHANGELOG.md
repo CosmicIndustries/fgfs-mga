@@ -2,6 +2,21 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-26 (PR #41 CI fixes: a path-injection finding and a FIFO hang)
+Rollback point before this: `606c37b` (merge of `main` into the wub-wub branch).
+- **Why:** driving PR #41 ("the wub-wub easter egg") to green surfaced two unrelated problems: SonarCloud flagged `gen_wub_bass.py`'s raw `argv[0]` reaching `os.makedirs`/`open` as a path-injection sink (`pythonsecurity:S8707`), and the "Python, XML, and shell syntax sweep" CI job hung for its full 10-minute timeout and was cancelled.
+- **Change:** `aircraft/cosmic-ufo-east-beach/gen_wub_bass.py` now validates its output-directory argument the same way `generate_ufo_model.py` already does in this aircraft's own folder (no `..`, the resolved path must stay inside the current working directory) before calling `os.makedirs`. `launcher/tools/fgfs-mga-photo-snow`'s `load_old()` called `ET.parse(out)` unconditionally, before `main()` ever checked whether `out` was a regular file; opening a FIFO for reading blocks until a writer connects, so `test_fifo_output_is_refused_and_preserved` hung forever. Confirmed this second one reproduces identically on `origin/main` (not caused by the wub-wub branch) before fixing it; ported the fix into this PR rather than leaving CI red on an unrelated job.
+- **Tests:** `aircraft/cosmic-ufo-east-beach/tests/test_wub_wub.py` updated to call the generator from inside its own directory with a relative subdirectory name, matching the new validation; `launcher/tools/tests/test-photo-snow-cache.py` now completes in milliseconds instead of hanging; full `launcher/tests/test.sh` 317 pass.
+- **Rollback:** `git revert <commit>` for either fix independently.
+
+## 2026-12-25 (Cosmic UFO (East Beach): the wub-wub easter egg)
+Rollback point before this: `8d9fa6a` (`main`).
+- **Why:** the user, after the UFO was fully wired up (board install, board check), asked for it to "go 5th dimensional and bend space time to make a wub wub sound you can feel in you mind."
+- **Change:** one envelope (a cubed sine, a lazy 2.6 Hz half-time wobble), driven by a new `Nasal/wub-wub.nas` and toggled with the B key, feeds three things in sync: a synthesized bass loop's volume (`gen_wub_bass.py` -> `Sounds/wub-bass.wav`, looped via `Sounds/wub-sound.xml`), a small scale pulse plus a brighter glow on the hull's glass band (`cosmic-ufo.xml`, two new animations), and - the "feel it" part - a new "bass" force-feedback effect in `launcher/src/fgfs-mga-ffb`/`fgfs-mga-ffb.xml`, read from `/sim/model/wub-wub/level` (0 for every other aircraft, since only this one drives it) and scaled by the existing rumble slider rather than adding a new one.
+- **Tests:** `aircraft/cosmic-ufo-east-beach/tests/test_wub_wub.py` (new: the generated bass tone's format/loudness/loop length, the committed `.wav` matches the generator, every file's property path agrees with what Nasal writes), wired into `launcher/tests/test.sh` (315 checks); `launcher/tests/ffb_test.py` extended for the new "bass" effect (no cue at level 0, scales with the rumble slider, silenced when the sim is paused); `test-board.sh` 60 pass unchanged (the install step already copies the whole aircraft folder, so the new files ride along for free); `.github/workflows/avionics-checks.yml` now parses `Nasal/wub-wub.nas` with SimGear's own parser.
+- **Not tested here:** none of it has been heard, felt, or seen in a real FlightGear session - same open item as the rest of this aircraft.
+- **Rollback:** revert this commit.
+
 ## 2026-12-25 (Santa's plane pulled by Rudolph and the team on December 24 and 25; mga-wildlife 1.8.0)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `30d04e4` (`main`).
 - **Why:** the user: "since we already have rudolf make a santa sleigh model with a traditional plane being pulled", then picked "a classic small plane in place of the sleigh" ("lmao no i meant 2").
