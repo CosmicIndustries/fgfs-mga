@@ -77,8 +77,10 @@ def entries():
 def test_xml_crossfade():
     fx, eng = entries()
     names = [e.findtext("name") for e in fx]
-    assert "idle-0" not in names and "cruise-0" not in names, "recording loops still in"
-    assert "start-0" in names and "wind" in names and "roll" in names, "kept entries lost"
+    for gone in ("idle-0", "cruise-0"):
+        assert gone not in names, "recording loop %s still in" % gone
+    for kept in ("start-0", "wind", "roll"):
+        assert kept in names, "kept entry %s lost" % kept
     for f in fx.iter("factor"):
         assert float(f.text) >= 0, "a negative factor rises in SimGear instead of fading"
     worst, most = 0.0, 0

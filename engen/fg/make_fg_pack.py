@@ -22,6 +22,7 @@ import copy
 import os
 import re
 import sys
+import tempfile
 import wave
 import xml.etree.ElementTree as ET
 
@@ -133,23 +134,31 @@ def loop_fx(idx, loop, step, pack, position, first=False, last=False):
     return e
 
 
-def make_xml(base, out_xml, pack, loopdir, engines, drop=("piston-idle", "piston-cruise")):
-    loops = read_loops(loopdir)
-    step = loops[1]["rpm"] - loops[0]["rpm"]
-    root = ET.parse(base).getroot()
-    fxroot = root.find("fx")
-    positions, dropped = {}, []
-    for fx in list(fxroot):
+def _engine_fx_to_drop(fxroot, engines, drop):
+    """the base file's recording loops for these engines: [(element, path, engine index)]"""
+    out = []
+    for fx in fxroot:
         path = (fx.findtext("path") or "").strip()
         if not any(d in path for d in drop):
             continue
         m = re.search(r"/engines/engine(?:\[(\d+)\])?/", ET.tostring(fx, encoding="unicode"))
         i = int(m.group(1) or 0) if m else None
         if i in engines:
-            if i not in positions and fx.find("position") is not None:
-                positions[i] = fx.find("position")
-            fxroot.remove(fx)
-            dropped.append(path)
+            out.append((fx, path, i))
+    return out
+
+
+def make_xml(base, out_xml, pack, loopdir, engines, drop=("piston-idle", "piston-cruise")):
+    loops = read_loops(loopdir)
+    step = loops[1]["rpm"] - loops[0]["rpm"]
+    root = ET.parse(base).getroot()
+    fxroot = root.find("fx")
+    positions, dropped = {}, []
+    for fx, path, i in _engine_fx_to_drop(fxroot, engines, drop):
+        if i not in positions and fx.find("position") is not None:
+            positions[i] = fx.find("position")
+        fxroot.remove(fx)
+        dropped.append(path)
     for i in engines:
         for k, lp in enumerate(loops):
             fxroot.append(loop_fx(i, lp, step, pack, positions.get(i), k == 0, k == len(loops) - 1))
@@ -160,6 +169,17 @@ def make_xml(base, out_xml, pack, loopdir, engines, drop=("piston-idle", "piston
     with open(out_xml, "w") as fh:
         fh.write(txt)
     return dropped
+
+
+def _allowed(path):
+    """A path from the command line, resolved, and refused unless it is inside the home folder, the current
+    folder or the temp folder (the aircraft folders, a checkout and test output all are)."""
+    p = os.path.realpath(os.path.expanduser(path))
+    for root in (os.path.expanduser("~"), os.getcwd(), tempfile.gettempdir()):
+        r = os.path.realpath(root)
+        if os.path.commonpath([r, p]) == r:
+            return p
+    raise SystemExit("make_fg_pack.py: %s is outside the home, current and temp folders; not touching it" % path)
 
 
 def main():
@@ -179,11 +199,12 @@ def main():
     a2.add_argument("--engine", type=int, action="append")
     a = ap.parse_args()
     if a.cmd == "loops":
-        for o in make_loops(a.genome_json, a.outdir, a.rpm_min, a.rpm_max, a.step):
+        for o in make_loops(_allowed(a.genome_json), _allowed(a.outdir), a.rpm_min, a.rpm_max, a.step):
             print("%s  %.1f rpm  %d samples" % (o["file"], o["rpm_exact"], o["samples"]))
     else:
-        d = make_xml(a.base, a.out_xml, a.pack, a.loopdir, a.engine or [0])
-        print("wrote %s, replaced %d recording entries: %s" % (a.out_xml, len(d), ", ".join(d)))
+        out_xml = _allowed(a.out_xml)
+        d = make_xml(_allowed(a.base), out_xml, a.pack, _allowed(a.loopdir), a.engine or [0])
+        print("wrote %s, replaced %d recording entries: %s" % (out_xml, len(d), ", ".join(d)))
 
 
 if __name__ == "__main__":
