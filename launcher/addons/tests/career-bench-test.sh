@@ -32,7 +32,7 @@ unit() {
   fi
   if gcc "${inc[@]}" -c "$HERE/nasal-run.c" -o "$work/nr.o" 2>"$work/cc.err" &&
      g++ "$work/nr.o" -o "$work/nasal-run" "${libs[@]}" -lz -lpthread 2>>"$work/cc.err"; then
-    if "$work/nasal-run" --check "$CAR"/addon-main.nas "$CAR"/Nasal/*.nas "$HERE"/career-driver/addon-main.nas; then
+    if "$work/nasal-run" --check "$CAR"/addon-main.nas "$CAR"/Nasal/*.nas "$HERE"/career-driver/addon-main.nas "$HERE"/fishway-driver/addon-main.nas; then
       ok "Nasal syntax"; else bad "Nasal syntax"; fi
     if "$work/nasal-run" "$HERE/nasal-fg-prelude.nas" "$CAR/Nasal/core.nas" "$HERE/career-core-test.nas"; then
       ok "career core unit tests"; else bad "career core unit tests"; fi
@@ -40,7 +40,7 @@ unit() {
     bad "could not build nasal-run: $(head -3 "$work/cc.err")"
   fi
   local x=0
-  for f in "$CAR"/*.xml "$CAR"/data/*.xml "$HERE"/career-driver/*.xml; do xmllint --noout "$f" || x=1; done
+  for f in "$CAR"/*.xml "$CAR"/data/*.xml "$HERE"/career-driver/*.xml "$HERE"/fishway-driver/*.xml; do xmllint --noout "$f" || x=1; done
   (( x )) && bad "XML well-formed" || ok "XML well-formed"
   if (cd "$CAR/tools" && python3 -m unittest -q test_career_report 2>"$work/py.err"); then ok "ledger tool tests"
   else bad "ledger tool tests: $(tail -3 "$work/py.err")"; fi

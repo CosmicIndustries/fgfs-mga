@@ -13,6 +13,9 @@
                                (--gui: small window with Open controls / Fly anyway)
   fgfs-mga controls bind JOB   set one job again, keep the rest (e.g. bind brakes, bind brake_left_axis)
   fgfs-mga controls unbind JOB clear one job (e.g. unbind propeller)
+  fgfs-mga controls shape JOB  show one axis's response; with key=value (deadzone, sensitivity, expo, limit,
+                               offset, smooth) set it and rewrite the configs, e.g. shape rudder expo=0.5
+                               (--aircraft ID for one plane, --reset back to the default)
   Run "fgfs-mga controls bind" with no job for the full list.
 
 Options: --all (any joystick, not only Saitek), --dry-run (print the XML, write nothing),
@@ -274,9 +277,25 @@ def shape_default(job):
             "offset": 0.0, "smooth": 0.0, "split": False}
 
 
+# A twist rudder (the stick's Z rotation) has a few degrees of wrist travel where pedals have inches,
+# and it springs back loosely, so a straight line makes the rudder twitchy. Its starting shape is softer
+# in the middle and ignores the slop around centre; full twist still gives full rudder.
+TWIST_RUDDER = {"deadzone": 0.08, "expo": 0.5, "smooth": 0.2}
+TWIST_CODES = (0x05, 0x07)      # ABS_RZ (Cyborg 3D twist), ABS_RUDDER (Evo Force twist)
+
+
+def rudder_is_twist(mapping):
+    """True when the rudder is bound to a joystick's twist rather than to pedals (judged by the device name)."""
+    a = ((mapping or {}).get("axes") or {}).get("rudder") or {}
+    dev = str(a.get("dev", "")).lower()
+    return a.get("code") in TWIST_CODES and not any(w in dev for w in ("pedal", "rudder", "tpr"))
+
+
 def get_shape(mapping, job, aircraft=None):
     shapes = (mapping or {}).get("shapes") or {}
     s = shape_default(job)
+    if job == "rudder" and rudder_is_twist(mapping):
+        s.update(TWIST_RUDDER)
     s.update((shapes.get("default") or {}).get(job) or {})
     if aircraft:
         s.update((shapes.get(aircraft) or {}).get(job) or {})
@@ -1765,6 +1784,61 @@ def cmd_bind(args, unbind=False):
     return write_all(devs, m, "--dry-run" in args)
 
 
+def cmd_shape(args):
+    """controls shape JOB [key=value ...] [--aircraft ID] [--reset] [--dry-run]
+    Show one job's response, or set it and rewrite the FlightGear configs (same as the GUI's Response tab).
+    No values: prints what FlightGear gets now. --reset drops this scope's saved curve (back to the default)."""
+    jobs = [a for a in args if not a.startswith("-") and "=" not in a]
+    vals = [a for a in args if "=" in a and not a.startswith("-")]
+    ac = args[args.index("--aircraft") + 1] if "--aircraft" in args and args.index("--aircraft") + 1 < len(args) else None
+    if ac in jobs:
+        jobs.remove(ac)
+    if len(jobs) != 1 or jobs[0] not in AXIS_JOBS:
+        print("Which axis? One of: " + " ".join(AXIS_JOBS))
+        print("Keys: " + ", ".join("%s %g..%g" % (k, lo, hi) for k, (lo, hi) in SHAPE_RANGE.items()) + ", split on/off")
+        return 2
+    job = jobs[0]
+    m = load_map()
+    if not m:
+        print("No mapping yet. Run: fgfs-mga controls gui  (or: fgfs-mga controls wizard)")
+        return 1
+    scope = ac or "default"
+    tab = m.setdefault("shapes", {}).setdefault(scope, {})
+    if "--reset" in args:
+        tab.pop(job, None)
+    for kv in vals:
+        k, v = kv.split("=", 1)
+        if k == "split":
+            if job != "rudder":
+                print("split only applies to the rudder")
+                return 2
+            tab.setdefault(job, {})["split"] = v.lower() in ("1", "on", "yes", "true")
+            continue
+        if k not in SHAPE_RANGE:
+            print("Unknown key %r. Keys: %s, split" % (k, ", ".join(SHAPE_RANGE)))
+            return 2
+        try:
+            x = float(v)
+        except ValueError:
+            print("%s needs a number, not %r" % (k, v))
+            return 2
+        lo, hi = SHAPE_RANGE[k]
+        tab.setdefault(job, {})[k] = round(max(lo, min(hi, x)), 3)
+    if not tab:
+        m["shapes"].pop(scope, None)
+    s = get_shape(m, job, ac)
+    print("%s (%s): %s" % (job_title(job), "aircraft " + ac if ac else "all aircraft",
+                           ", ".join("%s %s" % (k, s[k]) for k in SHAPE_KEYS if k != "split" or job == "rudder")))
+    print("  stick at 10%% 25%% 50%% 75%% 100%% -> %s" % "  ".join("%.2f" % apply_shape(job, x, s) for x in (0.1, 0.25, 0.5, 0.75, 1.0)))
+    if not vals and "--reset" not in args:
+        return 0
+    devs = find_devices("--all" in args)
+    if not devs:
+        print("No Saitek controller found, so the configs weren't rewritten. Plug them in and run this again.")
+        return 1
+    return write_all(devs, m, "--dry-run" in args)
+
+
 def stick_health(devs):
     """Warnings for sticks that are plugged in but can't work: X and Y both parked at their minimum, which a
     centred stick never reports (the stick isn't sending movement). Dead copies left by a driver reload are
@@ -1854,7 +1928,7 @@ def main(argv):
     cmd = argv[0] if argv and not argv[0].startswith("-") else "wizard"
     rest = argv[1:] if argv and not argv[0].startswith("-") else argv
     fn = {"scan": cmd_scan, "wizard": cmd_wizard, "defaults": cmd_defaults, "test": cmd_test,
-          "show": cmd_show, "gui": cmd_gui, "gui-tk": cmd_gui_tk, "bind": cmd_bind, "unbind": lambda a: cmd_bind(a, unbind=True),
+          "show": cmd_show, "gui": cmd_gui, "gui-tk": cmd_gui_tk, "bind": cmd_bind, "shape": cmd_shape, "unbind": lambda a: cmd_bind(a, unbind=True),
           "check": cmd_check}.get(cmd)
     if fn is None or "-h" in rest or "--help" in rest:
         print(__doc__)

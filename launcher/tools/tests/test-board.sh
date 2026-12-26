@@ -31,6 +31,8 @@ mkdir -p "$HOME/.fgfs/Aircraft/SenecaII" "$HOME/.fgfs/Aircraft/PA28/Models/Cosmi
 echo old > "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-set.xml"
 echo old > "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas"
 mkdir -p "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal"; echo old > "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal/carrier-start.nas"
+# Dec 26: an earlier update left a backup copy of the UFO in the aircraft folder, and FlightGear loaded it
+mkdir -p "$HOME/.fgfs/Aircraft/cosmic-ufo-east-beach.bak-20261225"; echo old > "$HOME/.fgfs/Aircraft/cosmic-ufo-east-beach.bak-20261225/cosmic-ufo-east-beach-set.xml"
 printf '# mine\nADDONS="Logbook mga-checklist"   # my list\nPILOT=Test\n' > "$HOME/.config/fgfs-mga/config"
 mkdir -p "$HOME/.local/share/applications"
 printf '[Desktop Entry]\nType=Application\nName=FlightGear MGA\nExec=fgfs-mga --launcher\nActions=controls;\n\n[Desktop Action controls]\nName=Controls\nExec=fgfs-mga controls gui\n' \
@@ -59,13 +61,16 @@ has "$out" "undo point: ${OLD:0:7}" "names the undo point"
 has "$out" "== 2. launcher, tools and add-ons" "install.sh ran"
 [[ -f "$HOME/.local/share/fgfs-mga/tools/fgfs-mga-board" ]] && ok "board tool installed" || bad "board tool not installed"
 [[ -f "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-lessons/addon-main.nas" ]] && ok "add-ons installed" || bad "add-ons not installed"
-[[ -f "$HOME/.fgfs/Aircraft/SenecaII.bak-$DAY/PA44-180-set.xml" && "$(cat "$HOME/.fgfs/Aircraft/SenecaII.bak-$DAY/PA44-180-set.xml")" == old ]] \
+[[ -f "$HOME/cosmic-fleet/backups/SenecaII.bak-$DAY/PA44-180-set.xml" && "$(cat "$HOME/cosmic-fleet/backups/SenecaII.bak-$DAY/PA44-180-set.xml")" == old ]] \
   && ok "SenecaII backed up first" || bad "no SenecaII backup"
 [[ -f "$HOME/.fgfs/Aircraft/SenecaII/PA44-180-nxi-set.xml" ]] && ok "Seminole NXi copied" || bad "Seminole NXi missing"
 cmp -s "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500/glass.nas" "$REPO/aircraft/fleet-round/built/PA28/Models/Cosmic-G500/glass.nas" \
-  && [[ "$(cat "$HOME/.fgfs/Aircraft/PA28/Models/Cosmic-G500.bak-$DAY/glass.nas")" == old ]] && ok "glass.nas replaced, old one kept" || bad "glass.nas"
+  && [[ "$(cat "$HOME/cosmic-fleet/backups/PA28__Models__Cosmic-G500.bak-$DAY/glass.nas")" == old ]] && ok "glass.nas replaced, old one kept" || bad "glass.nas"
 cmp -s "$HOME/.fgfs/Aircraft/Cosmic-YFQ44/Nasal/carrier-start.nas" "$REPO/aircraft/next-gen/built/Cosmic-YFQ44/Nasal/carrier-start.nas" \
-  && [[ "$(cat "$HOME/.fgfs/Aircraft/Cosmic-YFQ44.bak-$DAY/Nasal/carrier-start.nas")" == old ]] && ok "Fury carrier files refreshed, old one kept" || bad "Fury carrier files"
+  && [[ "$(cat "$HOME/cosmic-fleet/backups/Cosmic-YFQ44.bak-$DAY/Nasal/carrier-start.nas")" == old ]] && ok "Fury carrier files refreshed, old one kept" || bad "Fury carrier files"
+[[ ! -e "$HOME/.fgfs/Aircraft/cosmic-ufo-east-beach.bak-20261225" && -f "$HOME/cosmic-fleet/backups/cosmic-ufo-east-beach.bak-20261225/cosmic-ufo-east-beach-set.xml" ]] \
+  && ok "old UFO backup copy moved out of the aircraft folder (Dec 26: it loaded in place of the UFO)" || bad "old UFO backup still in ~/.fgfs/Aircraft"
+[[ -z "$(find "$HOME/.fgfs/Aircraft" -maxdepth 3 -name '*.bak-*' -type d)" ]] && ok "no backup folders left in ~/.fgfs/Aircraft" || bad "backup folders in ~/.fgfs/Aircraft: $(find "$HOME/.fgfs/Aircraft" -maxdepth 3 -name '*.bak-*' -type d)"
 [[ ! -e "$HOME/.fgfs/Aircraft/Cosmic-FAXX" ]] && ok "carrier jet not installed is left alone" || bad "uninstalled carrier jet was created"
 [[ -f "$HOME/.fgfs/Aircraft/cosmic-ufo-east-beach/cosmic-ufo-east-beach-set.xml" ]] \
   && ok "Cosmic UFO installed fresh, no stand-in needed" || bad "Cosmic UFO not installed"

@@ -20,6 +20,26 @@
     <model>
       <path>Aircraft/cosmic-ufo-east-beach/cosmic-ufo.xml</path>
     </model>
+    <sound>
+      <path>Aircraft/cosmic-ufo-east-beach/Sounds/wub-sound.xml</path>
+    </sound>
+    <nasal>
+      <wub_wub>
+        <file>Aircraft/cosmic-ufo-east-beach/Nasal/wub-wub.nas</file>
+      </wub_wub>
+    </nasal>
+    <input>
+      <keyboard>
+        <key n="98">
+          <name>b</name>
+          <desc>Toggle the wub-wub easter egg (bass, hull pulse, and a force-feedback cue if you've got a Saitek Evo Force)</desc>
+          <binding>
+            <command>nasal</command>
+            <script>wub_wub.toggle();</script>
+          </binding>
+        </key>
+      </keyboard>
+    </input>
     <presets>
       <latitude-deg type="double">31.1988</latitude-deg>
       <longitude-deg type="double">-81.3797</longitude-deg>

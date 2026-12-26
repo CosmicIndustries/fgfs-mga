@@ -428,6 +428,9 @@ var init = func(path) {
     var ae = [];
     call(agInit, [], nil, nil, ae);       # ag jobs (ag.nas): rules, crop prices
     if (size(ae)) logprint(LOG_ALERT, "mga-career: ag jobs: ", ae[0]);
+    var fe = [];
+    call(fwInit, [], nil, nil, fe);       # fish passage survey (fishway.nas)
+    if (size(fe)) logprint(LOG_ALERT, "mga-career: fish passage survey: ", fe[0]);
     setlistener("/sim/mga-lessons/last-result/file", func {
         var err = [];
         call(onLesson, [], nil, nil, err);

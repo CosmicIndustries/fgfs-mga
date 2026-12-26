@@ -136,6 +136,12 @@
         # A whale (the zone's species) 800 m ahead and dolphins beside it, coming up to breathe; open water only.
         mgaWildlife.marine.test_ahead();
       ]]></script></binding></button>
+    <button><legend>Test Santa's plane</legend>
+      <binding><command>nasal</command><script><![CDATA[
+        # Rudolph and the team pull Santa's plane across 400 m ahead of you and 60 m up, as they do on
+        # December 24 and 25 (the user's Christmas Easter egg).
+        mgaWildlife.santa.test_ahead();
+      ]]></script></binding></button>
     <button><legend>Test hogs, turkeys, rabbits</legend>
       <binding><command>nasal</command><script><![CDATA[
         # A check that hogs and turkeys draw: a sounder of five 150 m ahead and a flock of eight 120 m

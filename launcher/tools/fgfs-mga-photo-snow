@@ -47,6 +47,8 @@ def snow_share(path):
 
 def load_old(out):
     old = {}
+    if not os.path.isfile(out):
+        return old
     try:
         root = ET.parse(out).getroot()
         for t in root.iter("tile"):

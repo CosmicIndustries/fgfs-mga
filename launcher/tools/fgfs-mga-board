@@ -196,9 +196,49 @@ def run(cmd, dry, cwd=None):
     return subprocess.run(cmd, cwd=cwd).returncode
 
 
+BACKUPS = os.path.join(HOME, "cosmic-fleet/backups")
+
+
+def backup_name(path):
+    """Where backup_once keeps path's copy. A folder under ~/.fgfs/Aircraft is kept out of it, in
+    ~/cosmic-fleet/backups (PA28/Models/Cosmic-G500 -> PA28__Models__Cosmic-G500.bak-YYYYMMDD): a copy left in
+    the aircraft folder is a second aircraft with the same -set.xml, and FlightGear may load the copy, which
+    can't find its own Aircraft/<folder>/ files (Dec 26: the Cosmic UFO loaded as a glider with no wub-wub)."""
+    a = os.path.abspath(path)
+    if os.path.isdir(a) and a.startswith(AIRCRAFT + os.sep):
+        return os.path.join(BACKUPS, os.path.relpath(a, AIRCRAFT).replace(os.sep, "__") + ".bak-" + DAY)
+    return "%s.bak-%s" % (path, DAY)
+
+
+def move_old_backups():
+    """Move backup folders that earlier runs left in ~/.fgfs/Aircraft (name.bak-YYYYMMDD, up to three levels
+    down) to ~/cosmic-fleet/backups. Moved, not deleted. Returns the names moved."""
+    import re
+    moved = []
+    if not os.path.isdir(AIRCRAFT):
+        return moved
+    for root, dirs, _ in os.walk(AIRCRAFT):
+        depth = os.path.relpath(root, AIRCRAFT).count(os.sep) + (0 if root == AIRCRAFT else 1)
+        keep = []
+        for d in dirs:
+            p = os.path.join(root, d)
+            if re.search(r"\.bak-\d{8}$", d) and not os.path.islink(p):
+                to = os.path.join(BACKUPS, os.path.relpath(p, AIRCRAFT).replace(os.sep, "__"))
+                if os.path.exists(to):
+                    to += "-moved-" + STAMP
+                os.makedirs(BACKUPS, exist_ok=True)
+                shutil.move(p, to)
+                moved.append(os.path.relpath(p, AIRCRAFT))
+            elif depth < 3:
+                keep.append(d)
+        dirs[:] = keep
+    return moved
+
+
 def backup_once(path):
-    """Copy path to path.bak-YYYYMMDD once a day; return the backup's name."""
-    bk = "%s.bak-%s" % (path, DAY)
+    """Copy path to its backup (backup_name) once a day; return the backup's name."""
+    bk = backup_name(path)
+    os.makedirs(os.path.dirname(bk), exist_ok=True)
     if not os.path.exists(bk):
         if os.path.isdir(path):
             shutil.copytree(path, bk, symlinks=True)
@@ -397,6 +437,13 @@ def install(repo, dry):
         return "recordings made; who recorded each one: %s" % os.path.join(out, "CREDITS.md")
 
     step("2. launcher, tools and add-ons (install.sh)", lambda: sh("bash", "install.sh", *(["--dry-run"] if dry else [])))
+    def old_backups():
+        if dry:
+            return "[dry-run] would move backup folders left in ~/.fgfs/Aircraft to %s" % BACKUPS
+        moved = move_old_backups()
+        return ("moved %d backup folder(s) out of ~/.fgfs/Aircraft to %s: %s" % (len(moved), BACKUPS, ", ".join(moved))
+                if moved else "no backup folders in ~/.fgfs/Aircraft")
+    step("2b. backup copies out of the aircraft folder (a copy there can load in place of the real aircraft)", old_backups)
     step("3. Seminole: MGA files and the two-engine strip", seneca)
     step("4. PA28 glass panel files", glass)
     step("4b. Cosmic jets (F/A-XX, Vectis, YFQ-42, Fury, F-47, SR-72, X-59, B-21, RQ-180, X-57, X-66A)", carrier_jets)
@@ -417,7 +464,7 @@ def install(repo, dry):
     say("\n== Done." if not problems else "\n== Done, with %d note(s):\n  - %s" % (len(problems), "\n  - ".join(problems)))
     say("Next: the 2-minute checks (the Board window's list, or: fgfs-mga board checks).")
     say("To undo: bash install.sh --undo in the board copy, each aircraft installer with --undo, "
-        "and the .bak-%s copies next to the files they replaced." % DAY)
+        "and the .bak-%s copies (files: next to them; aircraft folders: in %s)." % (DAY, BACKUPS))
     return 0 if not problems else 1
 
 

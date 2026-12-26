@@ -176,7 +176,7 @@ else
 #                                   the Garmin avionics trainer); finds Panel Studio in PANEL_STUDIO,
 #                                   ~/builds/fgfs-mga-repo/panel-studio, next to this launcher, or ~/Downloads
 #   fgfs-mga controls [gui|wizard|check|scan|test|show|defaults|bind JOB]  stick setup, sensitivity, curves
-#   fgfs-mga ffb [test|show]        force feedback bridge for the Evo Force (strengths: controls gui)
+#   fgfs-mga ffb [test|show|set]    force feedback bridge for the Evo Force (strengths: controls gui, or set spring=80)
 #
 # Words can come in any order:  fgfs-mga seminole fast   =   fgfs-mga fast seminole
 #
@@ -250,7 +250,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.13.4"
+VERSION="1.13.5"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -445,9 +445,12 @@ resolve_aircraft() {
     done < <(aircraft_roots)
     return 1
   fi
-  # Not a short name: treat it as an aircraft id (the part before -set.xml).
+  # Not a short name: treat it as an aircraft id (the part before -set.xml). A folder named for the id comes
+  # first; backup copies (folder.bak-YYYYMMDD, from fgfs-mga board) are never picked: FlightGear can't find an
+  # aircraft's own Aircraft/<folder>/ files from a renamed copy (Dec 26: the Cosmic UFO loaded as a glider).
   while IFS= read -r root; do
-    f="$(find -L "$root" -maxdepth 2 -name "$want-set.xml" -print -quit 2>/dev/null)"
+    if [[ -f "$root/$want/$want-set.xml" ]]; then AC_DIR="$root/$want"; AC_ID="$want"; return 0; fi
+    f="$(find -L "$root" -maxdepth 2 -name "$want-set.xml" -not -path '*.bak-*' -print -quit 2>/dev/null)"
     if [[ -n "$f" ]]; then AC_DIR="$(dirname "$f")"; AC_ID="$want"; return 0; fi
   done < <(aircraft_roots)
   # Or a folder name (e.g. R44): use its first -set.xml.
@@ -672,7 +675,7 @@ controls_check() {
 
 # Force feedback: FlightGear sends a few properties over UDP (Protocol/fgfs-mga-ffb.xml) and the
 # fgfs-mga-ffb bridge turns them into stick effects. It runs beside fgfs and stops when fgfs does.
-FFB_NODE=/dev/input/by-id/usb-Saitek_Cyborg_Evo_Force-event-joystick
+FFB_NODE="${FGFS_MGA_FFB_NODE:-/dev/input/by-id/usb-Saitek_Cyborg_Evo_Force-event-joystick}"   # env override for tests
 FFB_NOTE=""
 ffb_wanted() {
   case "$FFB_RUN" in
@@ -682,7 +685,14 @@ ffb_wanted() {
   esac
 }
 ffb_args() {
-  ffb_wanted || return 0
+  if ! ffb_wanted; then
+    # auto, and the Evo is plugged in but has no force feedback: its driver isn't loaded for this kernel
+    # (it's built per kernel, so a new or different kernel leaves it behind). Say so instead of flying quietly.
+    if [[ "$FFB_RUN" == auto && -e "$FFB_NODE" ]]; then
+      warn "force feedback is off: the Evo Force's driver isn't loaded on kernel $(uname -r). Check: fgfs-mga ffb show"
+    fi
+    return 0
+  fi
   local tool proto; tool="$(tool_path ffb)" || { warn "force feedback is on but fgfs-mga-ffb isn't installed"; return 0; }
   proto="$FG_ROOT_DIR/Protocol/fgfs-mga-ffb.xml"
   if [[ -f "$(dirname "$tool")/fgfs-mga-ffb.xml" ]] && ! cmp -s "$(dirname "$tool")/fgfs-mga-ffb.xml" "$proto"; then
@@ -1887,6 +1897,9 @@ else
                                (--gui: small window with Open controls / Fly anyway)
   fgfs-mga controls bind JOB   set one job again, keep the rest (e.g. bind brakes, bind brake_left_axis)
   fgfs-mga controls unbind JOB clear one job (e.g. unbind propeller)
+  fgfs-mga controls shape JOB  show one axis's response; with key=value (deadzone, sensitivity, expo, limit,
+                               offset, smooth) set it and rewrite the configs, e.g. shape rudder expo=0.5
+                               (--aircraft ID for one plane, --reset back to the default)
   Run "fgfs-mga controls bind" with no job for the full list.
 
 Options: --all (any joystick, not only Saitek), --dry-run (print the XML, write nothing),
@@ -2148,9 +2161,25 @@ def shape_default(job):
             "offset": 0.0, "smooth": 0.0, "split": False}
 
 
+# A twist rudder (the stick's Z rotation) has a few degrees of wrist travel where pedals have inches,
+# and it springs back loosely, so a straight line makes the rudder twitchy. Its starting shape is softer
+# in the middle and ignores the slop around centre; full twist still gives full rudder.
+TWIST_RUDDER = {"deadzone": 0.08, "expo": 0.5, "smooth": 0.2}
+TWIST_CODES = (0x05, 0x07)      # ABS_RZ (Cyborg 3D twist), ABS_RUDDER (Evo Force twist)
+
+
+def rudder_is_twist(mapping):
+    """True when the rudder is bound to a joystick's twist rather than to pedals (judged by the device name)."""
+    a = ((mapping or {}).get("axes") or {}).get("rudder") or {}
+    dev = str(a.get("dev", "")).lower()
+    return a.get("code") in TWIST_CODES and not any(w in dev for w in ("pedal", "rudder", "tpr"))
+
+
 def get_shape(mapping, job, aircraft=None):
     shapes = (mapping or {}).get("shapes") or {}
     s = shape_default(job)
+    if job == "rudder" and rudder_is_twist(mapping):
+        s.update(TWIST_RUDDER)
     s.update((shapes.get("default") or {}).get(job) or {})
     if aircraft:
         s.update((shapes.get(aircraft) or {}).get(job) or {})
@@ -3639,6 +3668,61 @@ def cmd_bind(args, unbind=False):
     return write_all(devs, m, "--dry-run" in args)
 
 
+def cmd_shape(args):
+    """controls shape JOB [key=value ...] [--aircraft ID] [--reset] [--dry-run]
+    Show one job's response, or set it and rewrite the FlightGear configs (same as the GUI's Response tab).
+    No values: prints what FlightGear gets now. --reset drops this scope's saved curve (back to the default)."""
+    jobs = [a for a in args if not a.startswith("-") and "=" not in a]
+    vals = [a for a in args if "=" in a and not a.startswith("-")]
+    ac = args[args.index("--aircraft") + 1] if "--aircraft" in args and args.index("--aircraft") + 1 < len(args) else None
+    if ac in jobs:
+        jobs.remove(ac)
+    if len(jobs) != 1 or jobs[0] not in AXIS_JOBS:
+        print("Which axis? One of: " + " ".join(AXIS_JOBS))
+        print("Keys: " + ", ".join("%s %g..%g" % (k, lo, hi) for k, (lo, hi) in SHAPE_RANGE.items()) + ", split on/off")
+        return 2
+    job = jobs[0]
+    m = load_map()
+    if not m:
+        print("No mapping yet. Run: fgfs-mga controls gui  (or: fgfs-mga controls wizard)")
+        return 1
+    scope = ac or "default"
+    tab = m.setdefault("shapes", {}).setdefault(scope, {})
+    if "--reset" in args:
+        tab.pop(job, None)
+    for kv in vals:
+        k, v = kv.split("=", 1)
+        if k == "split":
+            if job != "rudder":
+                print("split only applies to the rudder")
+                return 2
+            tab.setdefault(job, {})["split"] = v.lower() in ("1", "on", "yes", "true")
+            continue
+        if k not in SHAPE_RANGE:
+            print("Unknown key %r. Keys: %s, split" % (k, ", ".join(SHAPE_RANGE)))
+            return 2
+        try:
+            x = float(v)
+        except ValueError:
+            print("%s needs a number, not %r" % (k, v))
+            return 2
+        lo, hi = SHAPE_RANGE[k]
+        tab.setdefault(job, {})[k] = round(max(lo, min(hi, x)), 3)
+    if not tab:
+        m["shapes"].pop(scope, None)
+    s = get_shape(m, job, ac)
+    print("%s (%s): %s" % (job_title(job), "aircraft " + ac if ac else "all aircraft",
+                           ", ".join("%s %s" % (k, s[k]) for k in SHAPE_KEYS if k != "split" or job == "rudder")))
+    print("  stick at 10%% 25%% 50%% 75%% 100%% -> %s" % "  ".join("%.2f" % apply_shape(job, x, s) for x in (0.1, 0.25, 0.5, 0.75, 1.0)))
+    if not vals and "--reset" not in args:
+        return 0
+    devs = find_devices("--all" in args)
+    if not devs:
+        print("No Saitek controller found, so the configs weren't rewritten. Plug them in and run this again.")
+        return 1
+    return write_all(devs, m, "--dry-run" in args)
+
+
 def stick_health(devs):
     """Warnings for sticks that are plugged in but can't work: X and Y both parked at their minimum, which a
     centred stick never reports (the stick isn't sending movement). Dead copies left by a driver reload are
@@ -3728,7 +3812,7 @@ def main(argv):
     cmd = argv[0] if argv and not argv[0].startswith("-") else "wizard"
     rest = argv[1:] if argv and not argv[0].startswith("-") else argv
     fn = {"scan": cmd_scan, "wizard": cmd_wizard, "defaults": cmd_defaults, "test": cmd_test,
-          "show": cmd_show, "gui": cmd_gui, "gui-tk": cmd_gui_tk, "bind": cmd_bind, "unbind": lambda a: cmd_bind(a, unbind=True),
+          "show": cmd_show, "gui": cmd_gui, "gui-tk": cmd_gui_tk, "bind": cmd_bind, "shape": cmd_shape, "unbind": lambda a: cmd_bind(a, unbind=True),
           "check": cmd_check}.get(cmd)
     if fn is None or "-h" in rest or "--help" in rest:
         print(__doc__)
@@ -4976,12 +5060,15 @@ FFB=1 or --ffb); this turns them into stick effects:
   control loading  a centring spring that stiffens with airspeed, centred on the elevator trim
   stall buffet     a shake that grows past the stall warning / high angle of attack
   ground rumble    a rumble on the ground that grows with ground speed
+  bass             a craft's own "feel this" cue, e.g. the Cosmic UFO's wub-wub (B key); scales
+                   with the rumble slider since it's the same kind of felt vibration
 Strengths come from ~/.config/fgfs-mga/ffb.json (the Force feedback tab in `fgfs-mga controls gui`),
 re-read once a second, so changes apply in flight.
 
   fgfs-mga-ffb run [--port 5630] [--pid PID]   run the bridge (fgfs-mga starts it for you)
   fgfs-mga-ffb test [effect]                   play each effect for 2 s at the saved strengths
   fgfs-mga-ffb show                            print the settings and the stick found
+  fgfs-mga-ffb set key=value ...               change a strength, e.g. set spring=80 (0-100)
 """
 import json
 import os
@@ -4994,18 +5081,24 @@ HOME = os.path.expanduser("~")
 CONF = os.path.join(HOME, ".config", "fgfs-mga", "ffb.json")
 NODE = "/dev/input/by-id/usb-Saitek_Cyborg_Evo_Force-event-joystick"
 PORT = 5630
-FIELDS = ["ias", "gs", "alpha", "stall", "wow0", "wow1", "wow2", "trim", "frozen"]
+FIELDS = ["ias", "gs", "alpha", "stall", "wow0", "wow1", "wow2", "trim", "frozen", "bass"]
 
-DEFAULTS = {          # percent, moderate on purpose
+DEFAULTS = {          # percent
     "enabled": True,
-    "master": 70,
-    "spring": 45,      # control loading
-    "buffet": 50,
-    "rumble": 35,
+    "master": 100,     # the stick's own gain; the sliders below do the scaling (was 70, which cut every effect)
+    "spring": 70,      # control loading (was 45: too weak on the board, Dec 25)
+    "buffet": 65,
+    "rumble": 50,
     "vref_kt": 110,    # airspeed where the controls reach full stiffness
     "buffet_alpha": 14.0,   # angle of attack (deg) where the buffet starts without a stall warning
     "trim_follow": 50,      # how far the spring centre follows the elevator trim
 }
+# The first defaults. A settings file that still holds exactly these strengths was saved untouched from the
+# GUI, so it gets the new defaults; any value someone changed keeps the whole file as it is.
+OLD_DEFAULTS = {"master": 70, "spring": 45, "buffet": 50, "rumble": 35}
+# Centring with no airflow: the control circuit's own springs and friction (a PA-28's stabilator and rudder
+# bungees), before the air load that grows with airspeed squared. Fraction of the spring slider.
+SPRING_FLOOR = 0.25
 RANGE = {"master": (0, 100), "spring": (0, 100), "buffet": (0, 100), "rumble": (0, 100),
          "vref_kt": (40, 250), "buffet_alpha": (5.0, 25.0), "trim_follow": (0, 100)}
 HELP = {
@@ -5023,8 +5116,11 @@ def load_conf():
     c = dict(DEFAULTS)
     try:
         with open(CONF) as f:
-            c.update({k: v for k, v in json.load(f).items() if k in DEFAULTS})
-    except (OSError, ValueError):
+            saved = {k: v for k, v in json.load(f).items() if k in DEFAULTS}
+        if all(saved.get(k) == v for k, v in OLD_DEFAULTS.items()):
+            saved = {k: v for k, v in saved.items() if k not in OLD_DEFAULTS}
+        c.update(saved)
+    except (OSError, ValueError, AttributeError):
         pass
     for k, (lo, hi) in RANGE.items():
         try:
@@ -5063,7 +5159,7 @@ def targets(s, c):
     (amplitude 0..1, period ms). Strength sliders are applied here; master is the device gain."""
     on_ground = s["wow0"] > 0.5 or s["wow1"] > 0.5 or s["wow2"] > 0.5
     q = clamp((max(s["ias"], 0.0) / c["vref_kt"]) ** 2)
-    spring = (c["spring"] / 100.0) * (0.15 + 0.85 * q)
+    spring = (c["spring"] / 100.0) * (SPRING_FLOOR + (1.0 - SPRING_FLOOR) * q)
     centre = clamp(-s["trim"] * c["trim_follow"] / 100.0, -1.0, 1.0)
     start = c["buffet_alpha"]
     shake = clamp((s["alpha"] - start) / 6.0)
@@ -5075,10 +5171,11 @@ def targets(s, c):
     gs = max(s["gs"], 0.0)
     rumble = (c["rumble"] / 100.0) * clamp(gs / 40.0) if on_ground and gs > 2.0 else 0.0
     rumble_ms = int(max(25, min(70, 70 - gs)))
+    bass = (c["rumble"] / 100.0) * clamp(s["bass"])    # a craft's own "feel this" cue (e.g. the Cosmic UFO's wub-wub); shares the rumble slider rather than adding a new one
     if s["frozen"] > 0.5:
-        buffet = rumble = 0.0
+        buffet = rumble = bass = 0.0
     return {"spring": (round(spring, 3), round(centre, 3)), "buffet": (round(buffet, 3), 70),
-            "rumble": (round(rumble, 3), rumble_ms)}
+            "rumble": (round(rumble, 3), rumble_ms), "bass": (round(bass, 3), 45)}
 
 
 class Stick:
@@ -5213,7 +5310,7 @@ def run(args, stick_factory=Stick, sock=None, clock=time.monotonic, max_loops=No
                         gain_set = conf["master"]
                     t = targets(s, conf)
                     if changed(sent, t):
-                        for kind in ("spring", "buffet", "rumble"):
+                        for kind in ("spring", "buffet", "rumble", "bass"):
                             stick.set(kind, t[kind])
                         sent = t
                 elif last_rx is not None and now - last_rx > 2.0:   # sim paused, reset or gone
@@ -5232,15 +5329,16 @@ def run(args, stick_factory=Stick, sock=None, clock=time.monotonic, max_loops=No
 
 def cmd_test(args):
     c = load_conf()
-    which = [a for a in args if a in ("spring", "buffet", "rumble")] or ["spring", "buffet", "rumble"]
+    which = [a for a in args if a in ("spring", "buffet", "rumble", "bass")] or ["spring", "buffet", "rumble", "bass"]
     try:
         st = Stick()
     except OSError as e:
         print("Can't open the Evo Force (%s). Is it plugged in, with its force feedback driver loaded?" % e)
         return 1
-    demo = {"spring": {"ias": c["vref_kt"], "gs": c["vref_kt"], "alpha": 3, "stall": 0, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0},
-            "buffet": {"ias": 50, "gs": 50, "alpha": c["buffet_alpha"] + 4, "stall": 1, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0},
-            "rumble": {"ias": 30, "gs": 30, "alpha": 0, "stall": 0, "wow0": 1, "wow1": 1, "wow2": 1, "trim": 0, "frozen": 0}}
+    demo = {"spring": {"ias": c["vref_kt"], "gs": c["vref_kt"], "alpha": 3, "stall": 0, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0, "bass": 0},
+            "buffet": {"ias": 50, "gs": 50, "alpha": c["buffet_alpha"] + 4, "stall": 1, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0, "bass": 0},
+            "rumble": {"ias": 30, "gs": 30, "alpha": 0, "stall": 0, "wow0": 1, "wow1": 1, "wow2": 1, "trim": 0, "frozen": 0, "bass": 0},
+            "bass": {"ias": 0, "gs": 0, "alpha": 0, "stall": 0, "wow0": 0, "wow1": 0, "wow2": 0, "trim": 0, "frozen": 0, "bass": 1}}
     try:
         st.gain(c["master"])
         for kind in which:
@@ -5262,13 +5360,59 @@ def cmd_show(_args):
     c = load_conf()
     for k in DEFAULTS:
         print("  %-13s %s" % (k, c[k]))
-    print("  stick: %s" % (os.path.realpath(NODE) if os.path.exists(NODE) else "not found (" + NODE + ")"))
+    if not os.path.exists(NODE):
+        print("  stick: not found (" + NODE + ")")
+        return 0
+    real = os.path.realpath(NODE)
+    print("  stick: %s" % real)
+    try:
+        with open("/sys/class/input/%s/device/capabilities/ff" % os.path.basename(real)) as f:
+            has_ff = any(ch not in "0 \n" for ch in f.read())
+    except OSError:
+        has_ff = None
+    if has_ff is False:
+        rel = os.uname().release
+        print("  force feedback: OFF, the driver (hid_universal_pidff) isn't loaded on kernel %s." % rel)
+        if not os.path.exists("/lib/modules/%s/extra/hid_universal_pidff.ko" % rel):
+            print("    It was never built for this kernel. Build and install it (needs sudo for the install):")
+            print("      bash ~/builds/fgfs-mga-repo/ffb-driver/build-evo-ffb.sh")
+            print("      bash ~/builds/fgfs-mga-repo/ffb-driver/build-evo-cyborg-v2.sh")
+            print("      sudo bash ~/builds/fgfs-mga-repo/ffb-driver/install-evo-ffb-boot.sh")
+        else:
+            print("    It's installed but not loaded: sudo modprobe hid_universal_pidff, then unplug and replug the Evo.")
+    elif has_ff:
+        print("  force feedback: on")
     return 0
+
+
+def cmd_set(args):
+    """fgfs-mga-ffb set key=value ...: change saved strengths (same file as the GUI's Force feedback tab)."""
+    c = load_conf()
+    if not args:
+        print("Usage: fgfs-mga ffb set spring=80 buffet=70 ...   keys: " + ", ".join(k for k in DEFAULTS))
+        return 2
+    for kv in args:
+        k, _eq, v = kv.partition("=")
+        if k not in DEFAULTS or not _eq:
+            print("Unknown setting %r. Settings: %s" % (kv, ", ".join(DEFAULTS)))
+            return 2
+        if k == "enabled":
+            c[k] = v.lower() in ("1", "on", "yes", "true")
+            continue
+        try:
+            lo, hi = RANGE[k]
+            c[k] = max(lo, min(hi, float(v)))
+        except ValueError:
+            print("%s needs a number, not %r" % (k, v))
+            return 2
+    save_conf(c)
+    print("Saved %s (a running flight picks it up within a second)." % CONF)
+    return cmd_show([])
 
 
 def main(argv):
     cmd = argv[0] if argv else "show"
-    fn = {"run": run, "test": cmd_test, "show": cmd_show}.get(cmd)
+    fn = {"run": run, "test": cmd_test, "show": cmd_show, "set": cmd_set}.get(cmd)
     if fn is None or "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0 if fn else 2
@@ -5297,6 +5441,8 @@ __FGFS_MGA_FFB__
    <chunk><name>wow2</name><type>bool</type><format>%d</format><node>/gear/gear[2]/wow</node></chunk>
    <chunk><name>trim</name><type>float</type><format>%.3f</format><node>/controls/flight/elevator-trim</node></chunk>
    <chunk><name>frozen</name><type>bool</type><format>%d</format><node>/sim/freeze/master</node></chunk>
+   <!-- 0 for every aircraft except one driving it (e.g. the Cosmic UFO's wub-wub, Nasal/wub-wub.nas): the node doesn't exist elsewhere, so this reads as 0. -->
+   <chunk><name>bass</name><type>float</type><format>%.3f</format><node>/sim/model/wub-wub/level</node></chunk>
   </output>
  </generic>
 </PropertyList>

@@ -37,10 +37,30 @@ class Contract(unittest.TestCase):
     def test_slot_counts_match(self):
         row = re.search(r'SLOT_COUNT = \{([^}]*)\}', nasal("wildlife.nas"))[1]
         want = {k: int(v) for k, v in re.findall(r'"(\w+)": (\d+)', row)}
-        kinds = ("sparrow", "dragonfly", "swarm", "deer", "coyote", "frog", "tvulture", "bvulture", "hog", "turkey", "rabbit", "egg", "dolphin", "whale")
+        kinds = ("sparrow", "dragonfly", "swarm", "deer", "coyote", "frog", "tvulture", "bvulture", "hog", "turkey", "rabbit", "egg", "dolphin", "whale", "santa")
         self.assertEqual(sorted(want), sorted(kinds))
         built = {k: len(list((ADDON / "Models" / "slots").glob(k + "-*.xml"))) for k in kinds}
         self.assertEqual(want, built)
+
+    def test_santa_plane(self):
+        # The user's Christmas Easter egg: Rudolph leads eight reindeer pulling Santa's plane (no sleigh), on
+        # December 24 and 25 only unless the Test button sends it, clear of the aircraft.
+        n = nasal("santa.nas")
+        for marker in ['ymd[1] == 12 and (ymd[2] == 24 or ymd[2] == 25)', 'var SPEED = 40.0;', 'var ABOVE_M = 60.0;',
+                       'var MIN_AGL_M = 150.0;', 'var test_ahead = func', '/sim/mga-seasons/red-nose/enabled']:
+            self.assertIn(marker, n)
+        ac = (ADDON / "Models" / "santa-plane.ac").read_text()
+        names = re.findall(r'name "([^"]+)"', ac)
+        self.assertEqual(sum(1 for x in names if x.endswith("Body")), 9)
+        for part in ("RudolphNose", "RudolphGlow", "Santa", "Plane", "Harness"):
+            self.assertIn(part, names)
+        self.assertFalse([x for x in names if "Sleigh" in x or "Rope" in x])
+        nose = [l for l in ac.splitlines() if l.startswith('MATERIAL "nose_red"')][0]
+        self.assertNotIn("emis 0 0 0", nose)
+        slot = (ADDON / "Models" / "slots" / "santa-00.xml").read_text()
+        self.assertIn("santa[0]/red-nose", slot)
+        self.assertEqual(slot.count("gallop-"), 36)
+        self.assertIn("mgaWildlife.santa.test_ahead()", (ADDON / "gui" / "dialogs" / "mga-wildlife.xml").read_text())
 
     def test_ground_animals_real_numbers(self):
         g = nasal("ground.nas")
@@ -65,6 +85,15 @@ class Contract(unittest.TestCase):
         pop = g[:g.index("# ---- Easter Sunday")] + g[g.index("# ---- per frame"):]
         self.assertNotIn("aircraft_position", pop)
         self.assertNotIn("apply_course_distance", pop)
+
+    def test_songbird_colour_swaps(self):
+        w = nasal("wildlife.nas")
+        for text in ("Partners in Flight Population Estimates Database", "EltonTraits", "pif: 14000000", "pif: 15733230",
+                     "var GEORGIA = "):
+            self.assertIn(text, w)
+        slot = (ADDON / "Models" / "slots" / "sparrow-00.xml").read_text()
+        for role in ("back", "head", "belly", "bib", "wing"):
+            self.assertIn("sparrow[0]/%s-r" % role, slot)
 
     def test_sea_life_real_numbers(self):
         m = nasal("marine.nas")

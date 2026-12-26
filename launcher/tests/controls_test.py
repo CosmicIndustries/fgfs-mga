@@ -231,6 +231,22 @@ g2 = m.get_shape(mp2, "aileron", "c172p")
 check(g2["expo"] == 0.7 and g2["deadzone"] == 0.05, "aircraft preset wins for that aircraft")
 check(m.get_shape(mp2, "elevator", "c172p") == m.shape_default("elevator"), "untouched job keeps the defaults")
 
+# ---- Dec 25: a twist rudder starts softer than pedals; saved settings still win ----
+tw = {"axes": {"rudder": {"dev": "06a3:0006 SAITEK CYBORG 3D USB", "code": 5, "dir": 1}}}
+pd = {"axes": {"rudder": {"dev": "06a3:0763 Saitek Pro Flight Rudder Pedals", "code": 5, "dir": 1}}}
+rt = m.get_shape(tw, "rudder")
+check(rt["expo"] == 0.5 and rt["deadzone"] == 0.08, "twist rudder gets the soft-centre default")
+check(m.get_shape(pd, "rudder") == m.shape_default("rudder"), "rudder pedals stay straight")
+check(abs(m.apply_shape("rudder", 1.0, rt) - 1.0) < 1e-9, "full twist still gives full rudder")
+check(0.15 < m.apply_shape("rudder", 0.5, rt) < 0.35, "half twist gives about a quarter rudder, not half")
+check(m.apply_shape("rudder", 0.06, rt) == 0.0, "twist slop around centre is ignored")
+check(m.get_shape(tw, "aileron") == m.shape_default("aileron"), "only the rudder changes")
+ev = {"axes": {"rudder": {"dev": "06a3:ffb5 Saitek Cyborg Evo Force", "code": 7, "dir": 1}}}
+check(m.get_shape(ev, "rudder")["expo"] == 0.5, "Evo Force twist (ABS_RUDDER) counts as a twist too")
+tw2 = dict(tw, shapes={"default": {"rudder": {"expo": 0.2}}})
+check(m.get_shape(tw2, "rudder")["expo"] == 0.2 and m.get_shape(tw2, "rudder")["deadzone"] == 0.08,
+      "a saved rudder curve beats the twist default, key by key")
+
 # ---- GUI session: binding any job, response edits, problems ----
 centre_all()
 ses = m.Session(DEVS, json.loads(json.dumps(mp)))
@@ -298,6 +314,30 @@ stuck = Dev("/dev/input/event17", "Saitek Cyborg Evo Force", 0xFFB5,
 w = m.stick_health([stuck])
 check(any("isn't sending any movement" in x for x in w), "check spots a plugged-in stick whose X and Y never moved")
 check(m.stick_health([gold]) == [], "the other stick alone is fine")
+
+
+# ---- Dec 25: `controls shape` sets one axis from the command line and rewrites the configs ----
+m.find_devices = lambda all_sticks=False: [evo, gold]
+gm = json.load(open(m.MAP_FILE))
+gm["axes"]["rudder"] = {"dev": m.dev_key(gold), "code": 5, "dir": 1}
+gm.setdefault("shapes", {}).setdefault("default", {})["rudder"] = {"deadzone": 0.02}
+json.dump(gm, open(m.MAP_FILE, "w"))
+with contextlib.redirect_stdout(io.StringIO()) as out:
+    rc = m.cmd_shape(["rudder"])
+check(rc == 0 and "deadzone 0.02" in out.getvalue() and "expo 0.5" in out.getvalue(), "shape with no values prints the rudder curve")
+with contextlib.redirect_stdout(io.StringIO()):
+    rc = m.cmd_shape(["rudder", "--reset"])
+gm = json.load(open(m.MAP_FILE))
+check(rc == 0 and "rudder" not in (gm.get("shapes", {}).get("default") or {}), "shape --reset drops the saved rudder curve")
+gx = open(os.path.join(m.OUT_DIR, "fgfs-mga-SAITEK-CYBORG-3D-USB.xml")).read()
+check('"rudder": [0.08, 1, 0.5, 1, 0, 0.2, 1, 0]' in gx, "rewritten config carries the twist-rudder curve into the Nasal")
+with contextlib.redirect_stdout(io.StringIO()):
+    rc = m.cmd_shape(["rudder", "expo=0.7", "deadzone=0.9", "--aircraft", "PA28R-201"])
+gm = json.load(open(m.MAP_FILE))
+check(rc == 0 and gm["shapes"]["PA28R-201"]["rudder"] == {"expo": 0.7, "deadzone": 0.3}, "shape sets one plane's rudder, clamped")
+with contextlib.redirect_stdout(io.StringIO()):
+    check(m.cmd_shape(["rudder", "wobble=1"]) == 2 and m.cmd_shape(["nosuch"]) == 2, "shape refuses unknown keys and axes")
+m.find_devices = real_find
 
 print("\n%d failed" % len(FAILS))
 sys.exit(1 if FAILS else 0)
