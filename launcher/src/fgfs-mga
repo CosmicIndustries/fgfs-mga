@@ -45,7 +45,7 @@
 #                                   the Garmin avionics trainer); finds Panel Studio in PANEL_STUDIO,
 #                                   ~/builds/fgfs-mga-repo/panel-studio, next to this launcher, or ~/Downloads
 #   fgfs-mga controls [gui|wizard|check|scan|test|show|defaults|bind JOB]  stick setup, sensitivity, curves
-#   fgfs-mga ffb [test|show]        force feedback bridge for the Evo Force (strengths: controls gui)
+#   fgfs-mga ffb [test|show|set]    force feedback bridge for the Evo Force (strengths: controls gui, or set spring=80)
 #
 # Words can come in any order:  fgfs-mga seminole fast   =   fgfs-mga fast seminole
 #
@@ -119,7 +119,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.13.4"
+VERSION="1.13.5"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -541,7 +541,7 @@ controls_check() {
 
 # Force feedback: FlightGear sends a few properties over UDP (Protocol/fgfs-mga-ffb.xml) and the
 # fgfs-mga-ffb bridge turns them into stick effects. It runs beside fgfs and stops when fgfs does.
-FFB_NODE=/dev/input/by-id/usb-Saitek_Cyborg_Evo_Force-event-joystick
+FFB_NODE="${FGFS_MGA_FFB_NODE:-/dev/input/by-id/usb-Saitek_Cyborg_Evo_Force-event-joystick}"   # env override for tests
 FFB_NOTE=""
 ffb_wanted() {
   case "$FFB_RUN" in
@@ -551,7 +551,14 @@ ffb_wanted() {
   esac
 }
 ffb_args() {
-  ffb_wanted || return 0
+  if ! ffb_wanted; then
+    # auto, and the Evo is plugged in but has no force feedback: its driver isn't loaded for this kernel
+    # (it's built per kernel, so a new or different kernel leaves it behind). Say so instead of flying quietly.
+    if [[ "$FFB_RUN" == auto && -e "$FFB_NODE" ]]; then
+      warn "force feedback is off: the Evo Force's driver isn't loaded on kernel $(uname -r). Check: fgfs-mga ffb show"
+    fi
+    return 0
+  fi
   local tool proto; tool="$(tool_path ffb)" || { warn "force feedback is on but fgfs-mga-ffb isn't installed"; return 0; }
   proto="$FG_ROOT_DIR/Protocol/fgfs-mga-ffb.xml"
   if [[ -f "$(dirname "$tool")/fgfs-mga-ffb.xml" ]] && ! cmp -s "$(dirname "$tool")/fgfs-mga-ffb.xml" "$proto"; then

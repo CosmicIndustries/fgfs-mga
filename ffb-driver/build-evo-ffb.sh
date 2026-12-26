@@ -11,7 +11,9 @@ LOG="$SCRIPT_DIR/build-evo-ffb.log"
 exec > >(tee "$LOG") 2>&1
 
 KERNEL_RELEASE="$(uname -r)"
-KERNEL_BUILD="/lib/modules/$KERNEL_RELEASE/build"
+# FFB_KERNEL_BUILD: build against headers somewhere else (e.g. a second rootfs) without touching /lib/modules;
+# the vermagic check below still refuses a module that does not match the running kernel.
+KERNEL_BUILD="${FFB_KERNEL_BUILD:-/lib/modules/$KERNEL_RELEASE/build}"
 
 for command in git make modinfo python3 tar tee; do
   command -v "$command" >/dev/null 2>&1 || {
@@ -21,6 +23,10 @@ for command in git make modinfo python3 tar tee; do
 done
 [[ -d "$KERNEL_BUILD" ]] || {
   echo "ERROR: matching kernel headers are missing: $KERNEL_BUILD" >&2
+  if [[ -L "$KERNEL_BUILD" ]]; then
+    echo "  It is a link to $(readlink -- "$KERNEL_BUILD"), which doesn't exist on this root filesystem." >&2
+    echo "  If the headers are on another disk, rerun with FFB_KERNEL_BUILD=/path/to/linux-headers-$KERNEL_RELEASE" >&2
+  fi
   echo "Install the headers for the running kernel ($KERNEL_RELEASE), then rerun." >&2
   exit 1
 }

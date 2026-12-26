@@ -27,7 +27,8 @@ def line(**kw):
 
 
 c = m.load_conf()
-check(c["master"] < 100 and c["spring"] < 100, "defaults are moderate, not 100%")
+check(c["spring"] < 100 and c["buffet"] < 100 and c["rumble"] < 100, "effect defaults leave headroom below 100%")
+check(c["master"] == 100, "stick gain defaults to full, so the sliders alone set the strength")
 check(m.parse("1,2,3") is None and m.parse(line(ias=90))["ias"] == 90.0, "parses FlightGear's line, rejects junk")
 
 t_slow = m.targets(m.parse(line(ias=20)), c)
@@ -106,5 +107,27 @@ def no_stick():
 check(m.run([], stick_factory=no_stick, sock=rx, max_loops=2) == 0, "keeps running (waiting) without the stick")
 saved = json.load(open(m.CONF))
 check(set(saved) == set(m.DEFAULTS), "settings file holds every setting")
+
+# ---- Dec 25: stronger defaults; a file saved untouched with the first defaults moves to the new ones ----
+first = dict(m.DEFAULTS, master=70, spring=45, buffet=50, rumble=35)
+json.dump(first, open(m.CONF, "w"))
+c2 = m.load_conf()
+check(c2["master"] == 100 and c2["spring"] == m.DEFAULTS["spring"], "untouched first-default file gets the new strengths")
+json.dump(dict(first, spring=55), open(m.CONF, "w"))
+c3 = m.load_conf()
+check(c3["spring"] == 55 and c3["master"] == 70, "a file someone tuned keeps every value")
+json.dump(["not", "a", "dict"], open(m.CONF, "w"))
+check(m.load_conf()["spring"] == m.DEFAULTS["spring"], "a broken settings file falls back to the defaults")
+os.remove(m.CONF)
+cd = m.load_conf()
+t0 = m.targets(m.parse(line(ias=0, wow0=1)), cd)["spring"][0]
+check(abs(t0 - cd["spring"] / 100 * m.SPRING_FLOOR) < 1e-3 and t0 >= 0.17, "parked: bungee/friction floor, about a quarter of the slider")
+t60 = m.targets(m.parse(line(ias=60)), cd)["spring"][0]
+check(t60 > 0.45 * 0.40, "60 kt approach spring is stronger than the old defaults gave (0.18)")
+check(m.cmd_set(["spring=80", "master=120"]) == 0, "set command saves")
+c4 = m.load_conf()
+check(c4["spring"] == 80 and c4["master"] == 100, "set clamps to the slider range")
+check(m.cmd_set(["nope=1"]) == 2 and m.cmd_set(["spring=abc"]) == 2, "set refuses unknown keys and non-numbers")
+check(m.cmd_show([]) == 0, "show runs without a stick")
 print("\n%d failed" % len(FAILS))
 sys.exit(1 if FAILS else 0)

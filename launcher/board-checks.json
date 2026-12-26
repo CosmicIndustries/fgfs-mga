@@ -298,7 +298,7 @@
     },
     {
       "id": "wildlife",
-      "rev": 5,
+      "rev": 6,
       "title": "Birds where they live",
       "args": [
         "warrior",
@@ -307,7 +307,7 @@
       ],
       "look": [
         "World > Wildlife settings (under the Wildlife heading) opens the window: Small birds flying near you, Nearest small bird (distance and which way), and the temperature, wind and weather the animals go by",
-        "Press Test flock 50 m ahead while parked: 8 small brown birds fly across in front of the plane, a few metres up, and the window's Test flock, as drawn line reads about 7 to 11 m/s with a climb near 0 (a sparrow's real speed); if they look much faster than that line says, note how far you were zoomed in (x and X keys)",
+        "Press Test flock 50 m ahead while parked: 8 birds of one Georgia songbird (for example red cardinals, blue jays with white bellies, black-and-rufous towhees, or plain brown small songbirds; in December no indigo buntings or gnatcatchers) fly across in front of the plane, and Nearest small bird names the kind, a few metres up, and the window's Test flock, as drawn line reads about 7 to 11 m/s with a climb near 0 (a sparrow's real speed); if they look much faster than that line says, note how far you were zoomed in (x and X keys)",
         "After about 20 s the flock is roughly 180 m away; the log has one 'mga-wildlife: test flock' line a second, so paste those lines with the result",
         "Then look where Nearest small bird points: at 300 m or more a bird is a small dark dot at most, easy to miss, as in real life",
         "Midge swarms: none below about 6 C or in a breeze over about 3 m/s; on a mild, calm December noon one now and then is real (winter midges)",
@@ -375,6 +375,25 @@
         "launcher/addons/mga-wildlife/Models/wild-turkey.ac",
         "launcher/src/fgfs-mga-fences",
         "launcher/addons/mga-wildlife/Models/eastern-cottontail.ac"
+      ]
+    },
+    {
+      "id": "santa-plane",
+      "rev": 1,
+      "title": "Santa's plane pulled by Rudolph and the team",
+      "args": [
+        "warrior"
+      ],
+      "look": [
+        "Open World > Wildlife settings and press Test Santa's plane while parked (any day). A tip says the team is crossing from the right or left",
+        "Look that way: eight reindeer in four pairs with antlers and red collars, led by Rudolph with a glowing red nose, pull a small yellow high-wing plane with a blue stripe, Santa in the left seat. It crosses about 400 m ahead and 150 m up, legs galloping, then flies off (about 75 s)",
+        "On December 24 or 25 (the sim's date) a pass also comes by itself about half a minute after the start and then every 4 minutes; the log has 'mga-wildlife: Santa's plane pass' lines",
+        "Frame rate about the same as in the frame-rate check while it passes"
+      ],
+      "from": "wildlife add-on (Christmas)",
+      "covers": [
+        "launcher/addons/mga-wildlife/Nasal/santa.nas",
+        "launcher/addons/mga-wildlife/Models/santa-plane.ac"
       ]
     },
     {
@@ -817,6 +836,25 @@
       "from": "PRs #38, #39, and the wub-wub easter egg after it",
       "covers": [
         "aircraft/cosmic-ufo-east-beach"
+      ]
+    },
+    {
+      "id": "ffb-rudder-feel",
+      "rev": 1,
+      "title": "Force feedback strength and the twist rudder",
+      "args": [
+        "arrow"
+      ],
+      "look": [
+        "The first line ends with \", force feedback\" (if a line says force feedback is off, run fgfs-mga ffb show)",
+        "Parked, the Evo pulls gently back to centre; it gets clearly firmer as you speed up through 60 to 110 kt",
+        "Half a twist gives a gentle rudder (about a quarter); a full twist still gives full rudder",
+        "A small wobble of the twist around centre does nothing"
+      ],
+      "from": "Force feedback and rudder tuning (Dec 25)",
+      "covers": [
+        "launcher/src/fgfs-mga-ffb",
+        "launcher/src/fgfs-mga-controls"
       ]
     }
   ],

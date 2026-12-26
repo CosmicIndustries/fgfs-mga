@@ -4,6 +4,17 @@
 ## 2026-12-25: the wub-wub easter egg's visual, audio, and force-feedback cue all read one Nasal-written envelope
 Three different FlightGear subsystems (sound volume, a model animation, and an external force-feedback bridge reading a UDP property stream) each need their own number to react to. Computing the wobble three times, once per consumer, would drift out of sync the first time one of them changed. Nasal/wub-wub.nas computes it once (a cubed sine) and writes it to a single property; everything else only reads.
 
+## 2026-12-25: Santa's plane crosses clear of the aircraft and never strikes
+The user's Christmas Easter egg is drawn to be seen, not to be hit: it crosses 400 m ahead and 60 m above (150 m above the ground at least) and has no strike model, so it cannot end a flight or skew strike statistics. The towed plane's engine is off and its propeller parked, and the team flies at 78 kt, above that plane's engine-off stall, so the picture holds together. It picks its side in turn instead of drawing from the add-on's random numbers, so adding it leaves every animal's seeded behaviour as it was.
+
+## 2026-12-25: stronger force feedback keeps the airspeed-squared law; the twist rudder gets a curve, not a lower limit
+- Control loading stays a spring that grows with airspeed squared (hinge moments follow dynamic pressure), so it isn't made the same at every speed. What changed is how much of the stick's strength it gets: the device gain no longer throws away 30 %, the slider default is higher, and the parked floor is a quarter of the slider (a real PA-28's controls are centred by bungees and friction, not left limp).
+- A file holding exactly the first defaults is treated as never tuned (the GUI saves every key), so the user gets the new strengths without being asked; any changed value means someone tuned it, and the file is left alone.
+- The twist rudder is softened with a dead zone and curve, not a lower end limit or less sensitivity, so full twist still gives full rudder for crosswinds and spin recovery. Only a twist gets this; pedals have the travel and stay straight. The PA-28's pedal-linked nosewheel steering is real and stays.
+
+## 2026-12-25: songbird kinds by Georgia's breeding counts; the rest stay plain brown
+The colour swaps follow Partners in Flight's Georgia breeding estimates, the one source that counts every common songbird in the state on the same footing. Only the 15 with a million or more get their own colours; the long tail (63 species, a quarter of the birds) stays a plain brown "small songbird" rather than guessing at 63 colour schemes. The mix is used only inside Georgia, because it is Georgia's; elsewhere every flock is the plain songbird until that place's counts are loaded. Winter visitors wait for a winter count (PIF counts breeding birds only).
+
 ## 2026-12-25: Listen to is a list, not a drop-down (mga-ambient 0.3.7)
 - A plib drop-down opens upward when it decides there is no room below, and can't scroll. At the window's normal place half of Listen to's 13 layers were above the screen. A five-row list with a scroll bar stays inside the window wherever it is dragged, and every layer can be reached. Found by a bench test with a real mouse, not by reasoning.
 

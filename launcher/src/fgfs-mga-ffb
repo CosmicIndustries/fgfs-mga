@@ -14,6 +14,7 @@ re-read once a second, so changes apply in flight.
   fgfs-mga-ffb run [--port 5630] [--pid PID]   run the bridge (fgfs-mga starts it for you)
   fgfs-mga-ffb test [effect]                   play each effect for 2 s at the saved strengths
   fgfs-mga-ffb show                            print the settings and the stick found
+  fgfs-mga-ffb set key=value ...               change a strength, e.g. set spring=80 (0-100)
 """
 import json
 import os
@@ -28,16 +29,22 @@ NODE = "/dev/input/by-id/usb-Saitek_Cyborg_Evo_Force-event-joystick"
 PORT = 5630
 FIELDS = ["ias", "gs", "alpha", "stall", "wow0", "wow1", "wow2", "trim", "frozen", "bass"]
 
-DEFAULTS = {          # percent, moderate on purpose
+DEFAULTS = {          # percent
     "enabled": True,
-    "master": 70,
-    "spring": 45,      # control loading
-    "buffet": 50,
-    "rumble": 35,
+    "master": 100,     # the stick's own gain; the sliders below do the scaling (was 70, which cut every effect)
+    "spring": 70,      # control loading (was 45: too weak on the board, Dec 25)
+    "buffet": 65,
+    "rumble": 50,
     "vref_kt": 110,    # airspeed where the controls reach full stiffness
     "buffet_alpha": 14.0,   # angle of attack (deg) where the buffet starts without a stall warning
     "trim_follow": 50,      # how far the spring centre follows the elevator trim
 }
+# The first defaults. A settings file that still holds exactly these strengths was saved untouched from the
+# GUI, so it gets the new defaults; any value someone changed keeps the whole file as it is.
+OLD_DEFAULTS = {"master": 70, "spring": 45, "buffet": 50, "rumble": 35}
+# Centring with no airflow: the control circuit's own springs and friction (a PA-28's stabilator and rudder
+# bungees), before the air load that grows with airspeed squared. Fraction of the spring slider.
+SPRING_FLOOR = 0.25
 RANGE = {"master": (0, 100), "spring": (0, 100), "buffet": (0, 100), "rumble": (0, 100),
          "vref_kt": (40, 250), "buffet_alpha": (5.0, 25.0), "trim_follow": (0, 100)}
 HELP = {
@@ -55,8 +62,11 @@ def load_conf():
     c = dict(DEFAULTS)
     try:
         with open(CONF) as f:
-            c.update({k: v for k, v in json.load(f).items() if k in DEFAULTS})
-    except (OSError, ValueError):
+            saved = {k: v for k, v in json.load(f).items() if k in DEFAULTS}
+        if all(saved.get(k) == v for k, v in OLD_DEFAULTS.items()):
+            saved = {k: v for k, v in saved.items() if k not in OLD_DEFAULTS}
+        c.update(saved)
+    except (OSError, ValueError, AttributeError):
         pass
     for k, (lo, hi) in RANGE.items():
         try:
@@ -95,7 +105,7 @@ def targets(s, c):
     (amplitude 0..1, period ms). Strength sliders are applied here; master is the device gain."""
     on_ground = s["wow0"] > 0.5 or s["wow1"] > 0.5 or s["wow2"] > 0.5
     q = clamp((max(s["ias"], 0.0) / c["vref_kt"]) ** 2)
-    spring = (c["spring"] / 100.0) * (0.15 + 0.85 * q)
+    spring = (c["spring"] / 100.0) * (SPRING_FLOOR + (1.0 - SPRING_FLOOR) * q)
     centre = clamp(-s["trim"] * c["trim_follow"] / 100.0, -1.0, 1.0)
     start = c["buffet_alpha"]
     shake = clamp((s["alpha"] - start) / 6.0)
@@ -296,13 +306,59 @@ def cmd_show(_args):
     c = load_conf()
     for k in DEFAULTS:
         print("  %-13s %s" % (k, c[k]))
-    print("  stick: %s" % (os.path.realpath(NODE) if os.path.exists(NODE) else "not found (" + NODE + ")"))
+    if not os.path.exists(NODE):
+        print("  stick: not found (" + NODE + ")")
+        return 0
+    real = os.path.realpath(NODE)
+    print("  stick: %s" % real)
+    try:
+        with open("/sys/class/input/%s/device/capabilities/ff" % os.path.basename(real)) as f:
+            has_ff = any(ch not in "0 \n" for ch in f.read())
+    except OSError:
+        has_ff = None
+    if has_ff is False:
+        rel = os.uname().release
+        print("  force feedback: OFF, the driver (hid_universal_pidff) isn't loaded on kernel %s." % rel)
+        if not os.path.exists("/lib/modules/%s/extra/hid_universal_pidff.ko" % rel):
+            print("    It was never built for this kernel. Build and install it (needs sudo for the install):")
+            print("      bash ~/builds/fgfs-mga-repo/ffb-driver/build-evo-ffb.sh")
+            print("      bash ~/builds/fgfs-mga-repo/ffb-driver/build-evo-cyborg-v2.sh")
+            print("      sudo bash ~/builds/fgfs-mga-repo/ffb-driver/install-evo-ffb-boot.sh")
+        else:
+            print("    It's installed but not loaded: sudo modprobe hid_universal_pidff, then unplug and replug the Evo.")
+    elif has_ff:
+        print("  force feedback: on")
     return 0
+
+
+def cmd_set(args):
+    """fgfs-mga-ffb set key=value ...: change saved strengths (same file as the GUI's Force feedback tab)."""
+    c = load_conf()
+    if not args:
+        print("Usage: fgfs-mga ffb set spring=80 buffet=70 ...   keys: " + ", ".join(k for k in DEFAULTS))
+        return 2
+    for kv in args:
+        k, _eq, v = kv.partition("=")
+        if k not in DEFAULTS or not _eq:
+            print("Unknown setting %r. Settings: %s" % (kv, ", ".join(DEFAULTS)))
+            return 2
+        if k == "enabled":
+            c[k] = v.lower() in ("1", "on", "yes", "true")
+            continue
+        try:
+            lo, hi = RANGE[k]
+            c[k] = max(lo, min(hi, float(v)))
+        except ValueError:
+            print("%s needs a number, not %r" % (k, v))
+            return 2
+    save_conf(c)
+    print("Saved %s (a running flight picks it up within a second)." % CONF)
+    return cmd_show([])
 
 
 def main(argv):
     cmd = argv[0] if argv else "show"
-    fn = {"run": run, "test": cmd_test, "show": cmd_show}.get(cmd)
+    fn = {"run": run, "test": cmd_test, "show": cmd_show, "set": cmd_set}.get(cmd)
     if fn is None or "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0 if fn else 2

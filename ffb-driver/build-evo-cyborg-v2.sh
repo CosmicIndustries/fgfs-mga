@@ -9,13 +9,19 @@ LOG="$SCRIPT_DIR/build-evo-cyborg-v2.log"
 exec > >(tee "$LOG") 2>&1
 
 KERNEL_RELEASE="$(uname -r)"
-KERNEL_BUILD="/lib/modules/$KERNEL_RELEASE/build"
+# FFB_KERNEL_BUILD: build against headers somewhere else (e.g. a second rootfs) without touching /lib/modules;
+# the vermagic check below still refuses a module that does not match the running kernel.
+KERNEL_BUILD="${FFB_KERNEL_BUILD:-/lib/modules/$KERNEL_RELEASE/build}"
 
 command -v make >/dev/null 2>&1 || { echo "ERROR: make is required" >&2; exit 1; }
 command -v modinfo >/dev/null 2>&1 || { echo "ERROR: modinfo is required (install kmod)" >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "ERROR: python3 is required" >&2; exit 1; }
 [[ -d "$KERNEL_BUILD" ]] || {
   echo "ERROR: matching kernel headers are missing: $KERNEL_BUILD" >&2
+  if [[ -L "$KERNEL_BUILD" ]]; then
+    echo "  It is a link to $(readlink -- "$KERNEL_BUILD"), which doesn't exist on this root filesystem." >&2
+    echo "  If the headers are on another disk, rerun with FFB_KERNEL_BUILD=/path/to/linux-headers-$KERNEL_RELEASE" >&2
+  fi
   exit 1
 }
 [[ -f evo-cyborg/hid-universal-pidff.c ]] || {

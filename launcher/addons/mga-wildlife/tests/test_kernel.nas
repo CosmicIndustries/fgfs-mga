@@ -89,5 +89,26 @@ check(ld[1] == 12 and ld[2] == 24, "01:00 UTC on Dec 25 is Dec 24 in Eastman");
 ld = H.local_date(2026, 12, 31, 82800, 3 * 3600);
 check(ld[0] == 2027 and ld[1] == 1 and ld[2] == 1, "late Dec 31 UTC is New Year's Day east of Greenwich");
 
+# Songbird colour swaps: flocks are picked by Georgia's PIF breeding estimates; summer visitors gone in winter
+var B = mgaWildlife_birds;
+var share = func(month) {
+    var n = {}; var N = 20000;
+    for (var k = 0; k < N; k += 1) { var b = B.pick_bird((k + 0.5) / N, month); n[b.name] = (contains(n, b.name) ? n[b.name] : 0) + 1; }
+    foreach (var k; keys(n)) n[k] /= N;
+    return n;
+};
+var june = share(6); var jan = share(1);
+var tot = 0; foreach (var b; B.BIRDS) tot += b.pif;
+foreach (var b; B.BIRDS)
+    check(math.abs((contains(june, b.name) ? june[b.name] : 0) - b.pif / tot) < 0.002, "June share of " ~ b.name ~ " is its PIF share");
+foreach (var nm; ["blue-gray gnatcatcher", "indigo bunting", "blue grosbeak", "white-eyed vireo", "northern parula"])
+    check(!contains(jan, nm), "no " ~ nm ~ " in January");
+check(math.abs(jan["northern cardinal"] - 7800000 / (tot - 14000000 - 3200000 - 1800000 - 1600000 - 1100000)) < 0.002,
+      "in January the birds that stay share the flocks");
+check(B.bird_for(21.3, -157.9, 0.1, 6).name == "small songbird", "outside Georgia a flock is the plain small songbird");
+check(B.bird_for(32.21, -83.0, 0.01, 6).name == "blue-gray gnatcatcher", "at Eastman in June the first pick is the commonest");
+foreach (var bs; [["blue-gray gnatcatcher", 0.60], ["blue jay", 1.49], ["small songbird", 1.0]])
+    foreach (var b; B.BIRDS) if (b.name == bs[0]) check(math.abs(B.bird_size(b) - bs[1]) < 0.01, b.name ~ " drawn at " ~ bs[1] ~ " of the model");
+
 if (fails) { print(fails, " failed"); die("tests failed"); }
 print("all passed");
