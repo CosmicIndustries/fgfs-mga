@@ -21,7 +21,10 @@ import os
 import wave
 
 import numpy as np
-from scipy import signal
+try:
+    from scipy import signal
+except ImportError:  # e.g. a numpy 2 / old scipy mix: reading/writing wavs and EnGen still work,
+    signal = None     # only the analysis itself needs scipy
 
 
 # ---------------------------------------------------------------- io

@@ -1,6 +1,9 @@
 # Decisions
 
 
+## 2026-12-26: sound ramps are written as tables, not factor/offset
+- SimGear 2024.1.7 adds a `<volume>`/`<pitch>` offset outside the min/max clamp and turns a negative factor into a rise. A ramp written with factor/offset/min/max only looks right; to get clamp(a x p + b, lo, hi) in the sim, the two generators now write a two-point (or, for EnGen's triangles, three-point) `<table>`. Chosen over rewriting the factor/offset numbers because a table is read the same way by everyone (and by SimGear `next`), and the end values hold outside it. Fixed in the aircraft's generated files, not in SimGear ("fly the plane not the ship").
+- Checked line by line against `xmlsound.cxx` and `interpolater.cxx` at `c903a7b`.
 ## 2026-12-26: aircraft backups live outside the aircraft folder
 A backup copy of an aircraft folder inside `~/.fgfs/Aircraft` is a second aircraft with the same id, and both the launcher's search and FlightGear's own can load it; a renamed folder then cannot find its own `Aircraft/<folder>/` files. So `fgfs-mga board` keeps folder backups in `~/cosmic-fleet/backups` (where the F-22 installer already keeps its), moves the old ones there (no delete), and the launcher picks the folder named for the id and never a `.bak-` path, in case a copy is ever made by hand.
 ## 2026-12-26: the fish passage survey pays nothing and draws a route, not a design

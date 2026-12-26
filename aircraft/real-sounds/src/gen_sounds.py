@@ -39,9 +39,25 @@ def _el(tag, text=None, **children):
 
 
 def _scaled(tag, prop, factor, offset, lo, hi):
+    """A <volume> or <pitch> that is clamp(factor * prop + offset, lo, hi), written as a <table>.
+
+    SimGear 2024.1 does not read factor/offset/min/max that way: it clamps factor * prop first, ADDS the
+    offset outside the clamp, and for a negative factor drops the sign (xmlsound.cxx, "Hack!"). Written
+    with plain factor/offset, the idle loop's fade-out went UP with rpm and stayed at full volume, and
+    every ramp with an offset (turboprop, wind, roll) played too loud or too high. A table holds its end
+    values outside its entries, so two entries give exactly the clamped straight line."""
     e = ET.Element(tag)
-    for k, v in (("property", prop), ("factor", factor), ("offset", offset), ("min", lo), ("max", hi)):
-        s = ET.SubElement(e, k); s.text = str(v)
+    ex = ET.SubElement(e, "expression")
+    t = ET.SubElement(ex, "table")
+    ET.SubElement(t, "property").text = prop
+    if factor == 0:
+        pts = [(0.0, min(max(offset, lo), hi))]
+    else:
+        pts = sorted([((lo - offset) / factor, lo), ((hi - offset) / factor, hi)])
+    for x, y in pts:
+        en = ET.SubElement(t, "entry")
+        ET.SubElement(en, "ind").text = "%.10g" % x
+        ET.SubElement(en, "dep").text = "%.10g" % y
     return e
 
 
