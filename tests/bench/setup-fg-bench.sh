@@ -127,8 +127,10 @@ step_simgear() {
 step_flightgear() {
   log "build FlightGear ($JOBS jobs; about 6 minutes on 4 cores)"
   local fg="$BENCH/flightgear-$TAG" pfx="$BENCH/prefix-openal"
+  # the launcher's English text comes from FGData's Translations, like the board's build.sh (when fgdata is already here)
+  local tr=(); [[ -f "$BENCH/fgdata_2024_1/Translations/en_US/FlightGear-Qt.xlf" ]] && tr=("-DTRANSLATIONS_SRC_DIR=$BENCH/fgdata_2024_1/Translations")
   cmake -C "$P/fg-openal-init.cmake" -S "$fg" -B "$fg/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX="$pfx" "-DCMAKE_PREFIX_PATH=$pfx" -DSimGear_DIR="$pfx/lib/cmake/SimGear" > "$BENCH/fg-cmake.log"
+    -DCMAKE_INSTALL_PREFIX="$pfx" "-DCMAKE_PREFIX_PATH=$pfx" -DSimGear_DIR="$pfx/lib/cmake/SimGear" ${tr[@]+"${tr[@]}"} > "$BENCH/fg-cmake.log"
   ninja -C "$fg/build" -j "$JOBS" > "$BENCH/fg-build.log" || { tail -30 "$BENCH/fg-build.log"; die "FlightGear build failed"; }
   [[ -x "$fg/build/src/Main/fgfs" ]] || die "no fgfs after the build"
 }

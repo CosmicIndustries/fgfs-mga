@@ -11,6 +11,15 @@ case "$MGA_ENABLE_TESTS" in
   *) echo "MGA_ENABLE_TESTS must be 0 or 1" >&2; exit 64 ;;
 esac
 FG_ROOT=${FG_ROOT:-"$HOME/.fgfs/fgdata_2024_1"}
+# The launcher's built-in English text is made from FGData's Translations at build time; FlightGear's CMake only
+# finds them next to the source or when told, so the board's launcher printed "Failed to load the built-in launcher
+# fallback translation (English)" (Dec 26 2026). Tell it where FGData's Translations are (needs Qt's lrelease).
+TRANSLATIONS=()
+if [[ -f "$FG_ROOT/Translations/en_US/FlightGear-Qt.xlf" ]]; then
+  TRANSLATIONS=("-DTRANSLATIONS_SRC_DIR=$FG_ROOT/Translations")
+else
+  echo "note: no $FG_ROOT/Translations/en_US/FlightGear-Qt.xlf, so the launcher is built without its English text (set FG_ROOT)" >&2
+fi
 W=~/builds/fg-2024.1.7
 SG=~/builds/simgear-2024.1.7; FG=~/builds/flightgear-2024.1.7
 P1=$W/prefix-openal; P2=$W/prefix-aeonwave; AAX=~/builds/aeonwave-prefix
@@ -64,7 +73,7 @@ stage() {
     initcache ~/builds/flightgear/build/CMakeCache.txt $W/fg-openal-init.cmake
     cmake -C $W/fg-openal-init.cmake -S $FG -B $FG/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX=$P1 "-DCMAKE_PREFIX_PATH=$P1;/usr/local" -DSimGear_DIR=$P1/lib/cmake/SimGear \
-      "-DCMAKE_C_FLAGS=$FLAGS" "-DCMAKE_CXX_FLAGS=$FLAGS" || { st "FAILED cmake fg-openal"; exit 1; }
+      "-DCMAKE_C_FLAGS=$FLAGS" "-DCMAKE_CXX_FLAGS=$FLAGS" ${TRANSLATIONS[@]+"${TRANSLATIONS[@]}"} || { st "FAILED cmake fg-openal"; exit 1; }
     run_ninja $FG/build
     run_flightgear_tests "$FG/build"
     st "done fg-openal" ;;
@@ -84,7 +93,7 @@ stage() {
     cmake -C $W/fg-aw-init.cmake -S $FG -B $FG/build-aeonwave -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX=$P2 "-DCMAKE_PREFIX_PATH=$P2;$AAX" -DSimGear_DIR=$P2/lib/cmake/SimGear \
       -DAAX_INCLUDE_DIR=$AAX/include -DAAX_LIBRARY=$AAX/lib/aarch64-linux-gnu/libaax.so \
-      -DCMAKE_BUILD_RPATH=$AAX/lib/aarch64-linux-gnu "-DCMAKE_C_FLAGS=$FLAGS" "-DCMAKE_CXX_FLAGS=$FLAGS" || { st "FAILED cmake fg-aw"; exit 1; }
+      -DCMAKE_BUILD_RPATH=$AAX/lib/aarch64-linux-gnu "-DCMAKE_C_FLAGS=$FLAGS" "-DCMAKE_CXX_FLAGS=$FLAGS" ${TRANSLATIONS[@]+"${TRANSLATIONS[@]}"} || { st "FAILED cmake fg-aw"; exit 1; }
     run_ninja $FG/build-aeonwave
     run_flightgear_tests "$FG/build-aeonwave"
     st "done fg-aw" ;;

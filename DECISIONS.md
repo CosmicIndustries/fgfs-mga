@@ -1,6 +1,13 @@
 # Decisions
 
 
+## 2026-12-26: the launcher's sidebar is grouped like a game's main menu, and Help leaves it
+- Fly / Activities / Setup follows what a pilot does: pick the plane and place, choose an activity (career, a lesson, a demo), then adjust the sim. Career sits first under Activities, the way MSFS puts its career on the main menu. Summary, Aircraft and Location stay the first three pages because the Summary page links to them by position.
+- Help went to the ... menu (F1) and icons went to 36 px so the ten pages fit the board's screen without scrolling; scrolling hid Add-ons and Help before.
+- Settings stays one page (its sections must exist all the time to collect their options) but is ordered this flight first, sim second, with group headings, instead of being split into two pages.
+- The launcher runs fgfs-mga's own windows only by name (board, trainer, career), so a page can never start a path or arguments.
+- The static-lod fix is a FlightGear patch, not an add-on workaround: FlightGear already listens to those properties and only forgot to pass them on, so the patch is two calls in the tile manager.
+
 ## 2026-12-26: the next-gen jets' cockpit muffling is a table too
 - Same SimGear rule as the Arrow fix: a negative factor rises. 45 % in the cockpit keeps the old intent (1 - 0.55). The F-22 keeps separate inside and outside sounds, which already work.
 ## 2026-12-26: EnGen in the Arrow is opt-in (`--engen`) until it has been heard

@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parent
 PATCHES = (
     ROOT / "flightgear-mga-on-2024.1.7.patch",
     ROOT / "simgear-mga-on-2024.1.7.patch",
+    ROOT / "flightgear-launcher-menu-tidy.patch",
+    ROOT / "flightgear-static-lod-live.patch",
 )
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 checked = 0

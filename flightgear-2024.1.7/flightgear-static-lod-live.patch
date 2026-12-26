@@ -1,0 +1,66 @@
+diff --git a/src/Scenery/tilemgr.cxx b/src/Scenery/tilemgr.cxx
+index 2e2628f..9c619a3 100644
+--- a/src/Scenery/tilemgr.cxx
++++ b/src/Scenery/tilemgr.cxx
+@@ -104,6 +104,7 @@ public:
+             // the scenery but in a more efficient way.
+             _lodRough->setDoubleValue(_lodDetailed->getDoubleValue() + _lodRoughDelta->getDoubleValue());
+             _lodBare->setDoubleValue(_lodRough->getDoubleValue() + _lodBareDelta->getDoubleValue());
++            _manager->applyLodRanges();   // MGA: a change in flight applies now
+         }
+ 
+         flightgear::addSentryBreadcrumb("Property:" + prop->getNameString() + " is now " +
+@@ -150,6 +151,22 @@ FGTileMgr::FGTileMgr():
+ 
+ FGTileMgr::~FGTileMgr() = default;
+ 
++void FGTileMgr::applyLodRanges()
++{
++    // the same values reinit() always gave the tile reader (SimGear's ReaderWriterSTG reads them per tile)
++    if (!_options)
++        return;
++    double detailed = fgGetDouble("/sim/rendering/static-lod/detailed", SG_OBJECT_RANGE_DETAILED);
++    double rough    = fgGetDouble("/sim/rendering/static-lod/rough-delta", SG_OBJECT_RANGE_ROUGH) + detailed;
++    double bare     = fgGetDouble("/sim/rendering/static-lod/bare", SG_OBJECT_RANGE_BARE) + rough;
++    _options->setPluginStringData("SimGear::LOD_RANGE_BARE", std::to_string(bare));
++    _options->setPluginStringData("SimGear::LOD_RANGE_ROUGH", std::to_string(rough));
++    _options->setPluginStringData("SimGear::LOD_RANGE_DETAILED", std::to_string(detailed));
++    // the ring is worked out in schedule_needed(), which runs when the viewer's tile changes: ask for it now
++    previous_bucket.make_bad();
++    fgSetBool("/sim/rendering/static-lod/live-apply", true);
++}
++
+ // Initialize the Tile Manager subsystem
+ void FGTileMgr::init()
+ {
+@@ -197,17 +214,12 @@ void FGTileMgr::reinit()
+     if (!_disableNasalHooks->getBoolValue())
+       _options->setModelData(new FGNasalModelDataProxy);
+ 
+-    double detailed = fgGetDouble("/sim/rendering/static-lod/detailed", SG_OBJECT_RANGE_DETAILED);
+-    double rough    = fgGetDouble("/sim/rendering/static-lod/rough-delta", SG_OBJECT_RANGE_ROUGH) + detailed;
+-    double bare     = fgGetDouble("/sim/rendering/static-lod/bare", SG_OBJECT_RANGE_BARE) + rough;
+     double tile_min_expiry = fgGetDouble("/sim/rendering/plod-minimum-expiry-time-secs", SG_TILE_MIN_EXPIRY);
+     flightgear::addSentryBreadcrumb("PLod-minimum-expiry time=" + std::to_string(tile_min_expiry), "info");
+ 
+     _use_vpb = fgGetBool("/scenery/use-vpb");
+ 
+-    _options->setPluginStringData("SimGear::LOD_RANGE_BARE", std::to_string(bare));
+-    _options->setPluginStringData("SimGear::LOD_RANGE_ROUGH", std::to_string(rough));
+-    _options->setPluginStringData("SimGear::LOD_RANGE_DETAILED", std::to_string(detailed));
++    applyLodRanges();   // MGA: the same three ranges as before, now from one place
+     _options->setPluginStringData("SimGear::PAGED_LOD_EXPIRY", std::to_string(tile_min_expiry));
+ 
+     string_list scenerySuffixes;
+diff --git a/src/Scenery/tilemgr.hxx b/src/Scenery/tilemgr.hxx
+index 9073e0f..41b074b 100644
+--- a/src/Scenery/tilemgr.hxx
++++ b/src/Scenery/tilemgr.hxx
+@@ -102,4 +102,7 @@ public:
+     // notify the tile manahger the material library was reloaded,
+     // so it can pass this through to its options object
+     void materialLibChanged();
++    // MGA: put /sim/rendering/static-lod/* into the tile reader options and schedule the tile ring again, so a
++    // change in flight applies to the next tiles loaded and to the ring at the next frame (not only at reinit)
++    void applyLodRanges();
+ };

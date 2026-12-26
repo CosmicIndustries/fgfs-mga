@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the launcher menu tidy-up, launcher translations and the static-lod live patch | `a6ee377` | `main`; undo with `git revert <commit>`; after a board rebuild, `git -C ~/builds/flightgear-2024.1.7 apply -R` the static-lod, menu-tidy and Demos patches (in that order) and run `build.sh fg-openal fg-aw` |
 | Before the next-gen jets' cockpit muffling fix | `16e3d25` | `main`; undo with `git revert <commit>`, then Board window > Update |
 | Before the Arrow EnGen installer and `fgfs-mga --engen` (1.13.6) | `b8828ce` | `main`; undo with `git revert <commit>`; on the board `bash ~/builds/fgfs-mga-repo/engen/fg/install-engen-arrow.sh --undo` removes the added files |
 | Before the sound-fade fix and EnGen's FlightGear pack | `8d9fa6a` | `main`; undo with `git revert <commit>`, then Board window > Update writes the old sound files back |

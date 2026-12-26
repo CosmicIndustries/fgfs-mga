@@ -909,6 +909,29 @@
         "launcher/tools/fgfs-mga-career",
         "launcher/addons/mga-career/Nasal/progress.nas"
       ]
+    },
+    {
+      "id": "launcher-menus",
+      "rev": 1,
+      "title": "Launcher window: menus in groups, Career page, no startup warnings",
+      "args": [
+        "gui"
+      ],
+      "look": [
+        "Only after the rebuild in flightgear-2024.1.7/apply-launcher-menu.sh (it prints the two commands); before that this window is the old one",
+        "The terminal no longer says 'Failed to load the built-in launcher fallback translation (English)'",
+        "The left bar reads Summary, Aircraft, Location, then ACTIVITIES (Career with a trophy, Training with a cap, Demos), then SETUP (Environment, Controls with a stick, Settings, Add-ons), then Fly!, all without scrolling",
+        "Career: Open the career launcher opens the Career window (fgfs-mga career)",
+        "The ... menu at the top left has Board update and 2-minute checks, Controls window, Panel Trainer and Help and support (F1)",
+        "Settings starts with This flight (Assists & start state, Fuel & payload, Radios & instruments, Failures, Takeoff & landing numbers, Instructor panel, Traffic) and then Sim and window",
+        "Pick KEZM on Location: the terminal's [MGA Weather] line shows KEZM's real latitude and longitude (about 32.2 and -83.1), not 999"
+      ],
+      "from": "launcher menu tidy-up (Dec 26)",
+      "covers": [
+        "flightgear-2024.1.7/flightgear-launcher-menu-tidy.patch",
+        "flightgear-2024.1.7/flightgear-static-lod-live.patch",
+        "flightgear-2024.1.7/build.sh"
+      ]
     }
   ],
   "confirmed": [
