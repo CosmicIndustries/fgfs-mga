@@ -474,6 +474,11 @@ rg="$(env -u DISPLAY fgfs-mga seneca 2>&1)"; has "$rg" "Red Griffin ATC aircraft
 rg="$(env -u DISPLAY fgfs-mga warrior --no-addons 2>&1)"; hasnt "$rg" "Red Griffin ATC aircraft type" "Red Griffin: left alone without add-ons"
 twins="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(sorted(f for a in d["aircraft"] if a.get("engines",1)>=2 for f in a["fleet"])))' "$ROOT/fleet-specs/fleet-specs.json")"
 [[ "$twins" == "c337 seminole seminole-nxi seneca" ]] && ok "Red Griffin: the launcher's twins match the fleet specs" || bad "fleet specs twins are: $twins"
+# Dec 26: a backup copy beside an aircraft (fgfs-mga board's old folder.bak-YYYYMMDD) must never load in its place
+for d in bakpick.bak-20261225 bakpick; do mkdir -p "$HOME/.fgfs/Aircraft/$d"; printf '<?xml version="1.0"?>\n<PropertyList><sim><description>bak test</description></sim></PropertyList>\n' > "$HOME/.fgfs/Aircraft/$d/bakpick-set.xml"; done
+ob="$(fgfs-mga -n bakpick 2>&1)"; has "$ob" "Aircraft/bakpick" "an aircraft id picks its own folder"; hasnt "$ob" "bakpick.bak-" "and never a backup copy beside it"
+rm -rf "$HOME/.fgfs/Aircraft/bakpick"; ob="$(fgfs-mga -n bakpick 2>&1)"; hasnt "$ob" "aircraft-dir=$HOME/.fgfs/Aircraft/bakpick.bak-" "a backup copy alone is not used"
+rm -rf "$HOME/.fgfs/Aircraft/bakpick.bak-20261225"
 o2="$(fgfs-mga -n warrior 2>&1)"; [[ "$o2" != *"Controls check"* ]] && ok "dry run skips the controls check" || bad "dry run ran the check"
 o3="$(fgfs-mga -n 2>&1)"; hasnt "$o3" "fgfs-mga-ffb" "no force feedback when the Evo has no FF driver (FFB=auto)"
 mkdir -p "$T/fakedev"; ln -sf "$T/fakedev/event999" "$T/fakedev/evo"; : > "$T/fakedev/event999"

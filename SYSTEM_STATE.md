@@ -67,3 +67,4 @@ _Last updated 2026-12-26 (mga-career 0.7.0: fish passage survey at Juliette Dam;
 ## Board notes
 - The board clone at `~/builds/fgfs-mga-repo` may carry local commits that are not on `main`; push other work from a worktree based on `origin/main`.
 - Red nose (2026-12-24, mga-seasons 1.1.0): on sim date Dec 24 a red lens on the nose (set on the Warrior) and a red tint on the landing light beam; Seasons > Red nose on / off. Board check `red-nose` rev 1 (Update first).
+- 2026-12-26: `fgfs-mga board` keeps aircraft folder backups in `~/cosmic-fleet/backups` (step 2b moves old ones out of `~/.fgfs/Aircraft`); the launcher never loads a `.bak-` copy.

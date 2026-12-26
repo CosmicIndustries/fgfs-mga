@@ -314,9 +314,12 @@ resolve_aircraft() {
     done < <(aircraft_roots)
     return 1
   fi
-  # Not a short name: treat it as an aircraft id (the part before -set.xml).
+  # Not a short name: treat it as an aircraft id (the part before -set.xml). A folder named for the id comes
+  # first; backup copies (folder.bak-YYYYMMDD, from fgfs-mga board) are never picked: FlightGear can't find an
+  # aircraft's own Aircraft/<folder>/ files from a renamed copy (Dec 26: the Cosmic UFO loaded as a glider).
   while IFS= read -r root; do
-    f="$(find -L "$root" -maxdepth 2 -name "$want-set.xml" -print -quit 2>/dev/null)"
+    if [[ -f "$root/$want/$want-set.xml" ]]; then AC_DIR="$root/$want"; AC_ID="$want"; return 0; fi
+    f="$(find -L "$root" -maxdepth 2 -name "$want-set.xml" -not -path '*.bak-*' -print -quit 2>/dev/null)"
     if [[ -n "$f" ]]; then AC_DIR="$(dirname "$f")"; AC_ID="$want"; return 0; fi
   done < <(aircraft_roots)
   # Or a folder name (e.g. R44): use its first -set.xml.

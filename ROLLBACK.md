@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before moving aircraft backups out of ~/.fgfs/Aircraft | `915604c` | `main`; undo with `git revert <commit>`; moved backups are in `~/cosmic-fleet/backups` |
 | Before the fish passage survey (mga-career 0.7.0) | `7f8cce3` | `main`; undo with `git revert <commit>` |
 | Before the PR #41 CI fixes (path-injection guard, FIFO hang) | `606c37b` | `claude/cosmic-ufo-wub-wub`; undo with `git revert <commit>` |
 | Before the Cosmic UFO's wub-wub easter egg (sound, hull pulse, force feedback) | `8d9fa6a` | `main`; undo with `git revert <commit>` |
