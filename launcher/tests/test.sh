@@ -468,6 +468,7 @@ out="$(fgfs-mga list 2>&1)"; has "$out" "fgfs-mga update" "list shows tools"; ha
 python3 -m py_compile "$HOME/.local/share/fgfs-mga/tools/fgfs-mga-controls" && ok "controls tool installed" || bad "controls tool"
 grep -q 'Exec=.*fgfs-mga --launcher' "$AP/fgfs-mga.desktop" && ok "menu entry opens the launcher window" || bad "menu entry Exec";
 grep -q '^Exec=.*fgfs-mga controls gui$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=controls;' "$AP/fgfs-mga.desktop" && ok "menu entry has a Controls action" || bad "Controls action"
+grep -q '^Exec=.*fgfs-mga career$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=.*career;' "$AP/fgfs-mga.desktop" && ok "menu entry has a Career action" || bad "Career action"
 o2="$(env -u DISPLAY fgfs-mga warrior 2>&1)"; has "$o2" "Controls check:" "start warns when the sticks aren't set up"; has "$o2" "FGFS(" "and still starts FlightGear"
 # Red Griffin ATC's aircraft type follows the fleet plane flown (board Dec 23: the Warrior showed "Small multi engine")
 mkdir -p "$HOME/.fgfs/Export"
@@ -504,7 +505,8 @@ sed -i '/^Actions=/d; /^\[Desktop Action controls\]/,$d' "$AP/fgfs-mga.desktop" 
 out="$(bash install-fgfs-mga.sh 2>&1)"; has "$out" "Already a shim: fgfs-mga-training" "re-run safe"; has "$out" "Kept your existing config" "config kept"
 has "$out" "added a 'Controls (sticks, sensitivity, curves)' action" "re-run adds Controls to an older menu entry"
 has "$out" "added a 'Board update and 2-minute checks' action" "re-run adds Board to an older menu entry"
-grep -q '^Exec=.*fgfs-mga --launcher$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=controls;' "$AP/fgfs-mga.desktop" && [[ $(grep -c 'Desktop Action controls' "$AP/fgfs-mga.desktop") == 1 && $(grep -c 'Desktop Action board' "$AP/fgfs-mga.desktop") == 1 ]] && grep -q '^Actions=controls;board;$' "$AP/fgfs-mga.desktop" && ok "older entry keeps --launcher, gets one action" || bad "older entry upgrade"
+has "$out" "added a 'Career (missions in order)' action" "re-run adds Career to an older menu entry"
+grep -q '^Exec=.*fgfs-mga --launcher$' "$AP/fgfs-mga.desktop" && grep -q '^Actions=controls;' "$AP/fgfs-mga.desktop" && [[ $(grep -c 'Desktop Action controls' "$AP/fgfs-mga.desktop") == 1 && $(grep -c 'Desktop Action board' "$AP/fgfs-mga.desktop") == 1 && $(grep -c 'Desktop Action career' "$AP/fgfs-mga.desktop") == 1 ]] && grep -q '^Actions=controls;board;career;$' "$AP/fgfs-mga.desktop" && ok "older entry keeps --launcher, gets one action" || bad "older entry upgrade"
 
 out="$(bash install-fgfs-mga.sh --tidy 2>&1)"
 has "$out" "now runs: fgfs-mga openal" "tidy points .desktop at fgfs-mga"

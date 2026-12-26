@@ -889,6 +889,26 @@
         "launcher/addons/mga-career/Nasal/fishway.nas",
         "launcher/addons/mga-career/data/fishway.xml"
       ]
+    },
+    {
+      "id": "career-launcher",
+      "rev": 1,
+      "title": "Career launcher: missions in order with a Fly button",
+      "args": [
+        "career"
+      ],
+      "look": [
+        "A dark Career window opens (not the sim): your balance, Hobbs hours, home field and what you own across the top, from your own career",
+        "Five missions down the left in order: First paid lesson, Bigfoot photo hunt, Fish passage survey at Juliette Dam, Sterile fly release, Ag spraying job. Ones you've done say Done (an existing career's past lessons and photos count), the next says Next, later ones say Locked",
+        "The Next mission is selected: its airport, aircraft and briefing on the right, and a blue Fly button. Clicking a Locked one says which comes first and the button reads Locked",
+        "Optional: press Fly on the Next mission: FlightGear starts with that mission (for the fish survey, at KMAC with the survey already on). When you close the sim, the window says you're back and refreshes",
+        "The menu entry's right-click list has Career (missions in order), next to Board update and 2-minute checks"
+      ],
+      "from": "career",
+      "covers": [
+        "launcher/tools/fgfs-mga-career",
+        "launcher/addons/mga-career/Nasal/progress.nas"
+      ]
     }
   ],
   "confirmed": [

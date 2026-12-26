@@ -8,6 +8,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | Before the Arrow EnGen installer and `fgfs-mga --engen` (1.13.6) | `b8828ce` | `main`; undo with `git revert <commit>`; on the board `bash ~/builds/fgfs-mga-repo/engen/fg/install-engen-arrow.sh --undo` removes the added files |
 | Before the sound-fade fix and EnGen's FlightGear pack | `8d9fa6a` | `main`; undo with `git revert <commit>`, then Board window > Update writes the old sound files back |
 | Before moving aircraft backups out of ~/.fgfs/Aircraft | `915604c` | `main`; undo with `git revert <commit>`; moved backups are in `~/cosmic-fleet/backups` |
+| Before career missions in order and the career launcher (fgfs-mga 1.14.0, mga-career 0.8.0) | `564949d` | `main`; undo with `git revert <commit>`, or `--prop:/sim/mga-career/all-open=true` to open every mission |
 | Before the fish passage survey (mga-career 0.7.0) | `7f8cce3` | `main`; undo with `git revert <commit>` |
 | Before the PR #41 CI fixes (path-injection guard, FIFO hang) | `606c37b` | `claude/cosmic-ufo-wub-wub`; undo with `git revert <commit>` |
 | Before the Cosmic UFO's wub-wub easter egg (sound, hull pulse, force feedback) | `8d9fa6a` | `main`; undo with `git revert <commit>` |

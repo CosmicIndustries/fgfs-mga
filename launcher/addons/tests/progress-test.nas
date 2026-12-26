@@ -1,0 +1,37 @@
+# Unit tests for mga-career/Nasal/progress.nas (missions in order). Run with nasal-run:
+#   nasal-run nasal-fg-prelude.nas ../mga-career/Nasal/core.nas progress-stubs.nas ../mga-career/Nasal/progress.nas progress-test.nas
+var checks = 0;
+var ok = func(name, c) { checks += 1; if (!c) die("FAIL " ~ name); };
+ok("first step is the lesson", nextStep().id == "lesson");
+ok("lesson is open", gate("lesson"));
+TOLD = [];
+ok("bigfoot closed before the lesson", !gate("bigfoot"));
+ok("says what is next", size(TOLD) == 1 and find("a paid lesson", TOLD[0]) >= 0);
+ok("ag closed", !gate("ag"));
+ok("a lesson line finishes the lesson", stepOfLine("lesson", {lesson: "x"}) == "lesson");
+ok("a blurry Bigfoot doesn't", stepOfLine("mission", {mission: "bigfoot-photo-hunt", grade: "blurry"}) == nil);
+ok("a clear Bigfoot does", stepOfLine("mission", {mission: "bigfoot-photo-hunt", grade: "clear"}) == "bigfoot");
+ok("a part-billed ag job doesn't", stepOfLine("job", {acres_billed: 100, field_acres: 320}) == nil);
+ok("a full ag job does", stepOfLine("job", {acres_billed: 320, field_acres: 320}) == "ag");
+ok("a full release block does", stepOfLine("job", {flies_released: 750000, sq_mi_billed: 25, block_sq_mi: 25}) == "release");
+ok("a part release block doesn't", stepOfLine("job", {flies_released: 1, sq_mi_billed: 5, block_sq_mi: 25}) == nil);
+ok("tax lines finish nothing", stepOfLine("tax-federal", {}) == nil);
+TOLD = [];
+markStep("lesson");
+ok("marked and saved", stepDone("lesson") and SAVES > 0);
+ok("tells the next step", size(TOLD) == 1 and find("Bigfoot", TOLD[0]) >= 0);
+ok("bigfoot open after the lesson", gate("bigfoot"));
+ok("fishway still closed", !gate("fishway"));
+markStep("bigfoot"); markStep("fishway");
+ok("release open after the survey", gate("release") and !gate("ag"));
+markStep("release");
+ok("ag open last", gate("ag"));
+markStep("ag");
+ok("all done", nextStep() == nil);
+progN.v = {};
+ok("back to the start", !gate("fishway"));
+ON = 0; ok("free flight: all open", gate("ag")); ON = 1;
+PROFILE = "test"; ok("test career: all open", gate("ag")); PROFILE = "";
+OPEN = 1; ok("all-open: all open", gate("ag")); OPEN = 0;
+ok("order", ORDER[0].id == "lesson" and ORDER[1].id == "bigfoot" and ORDER[2].id == "fishway" and ORDER[3].id == "release" and ORDER[4].id == "ag");
+print("mission order: ", checks, " checks passed\n");

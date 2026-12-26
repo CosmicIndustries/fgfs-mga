@@ -64,6 +64,27 @@ grass 5 m (16 ft) past the left edge, about 16 deg left of the nose (clear of th
 post and compass), and a photo zoomed in a little with x is clear. Off a runway he stands on open
 ground close-m ahead, close-deg right. `close-side-deg` changes the runway angle.
 
+## Missions in order
+
+With the career on, each mission opens when the one before it is done (`Nasal/progress.nas`):
+
+1. a paid lesson (any graded mga-lessons lesson);
+2. the Bigfoot photo hunt (a clear photo);
+3. the fish passage survey at Juliette Dam (all five spots);
+4. a sterile fly release job billed in full;
+5. an ag spraying job billed in full. Ag work runs March to November (`data/ag-jobs.xml`), so in winter this
+   step waits for the season, as it does for real ag operators.
+
+Starting a mission out of turn gives a tip with the next one instead. Taxes, rental, the hangar and the house run
+alongside and are not steps. Progress is kept in `career.xml` under `progress/`; the first time, an existing
+career's ledger and mission lines fill it in, so nothing already done has to be done again. With the career off,
+in the test career (`--career-test`) or with `--prop:/sim/mga-career/all-open=true`, every mission is open.
+
+`fgfs-mga career` is the career launcher: a window with your balance, Hobbs hours and what you own, the missions
+in order (Done, Next, Locked), each mission's airport, aircraft and briefing, and a Fly button that starts
+FlightGear with that mission (`fgfs-mga career list`, `fgfs-mga career fly ID` without a screen). It is also on
+the menu entry's right-click list. `--prop:/sim/mga-career/fishway/autostart=true` starts the survey at launch.
+
 ## The fish passage survey (Juliette Dam)
 
 *Career > Fish passage survey (Juliette Dam)*. A calm one: no timer, no score and no pay. Fly the
@@ -244,6 +265,11 @@ unit tests in SimGear's own interpreter (`career-core-test.nas`: pay, the Hobbs 
 lookup, where a target lands in the picture with heading, view offsets, pitch and bank, and the
 photo grades), checks the XML and the ledger tool, and checks the models match
 `tools/make_models.py`.
+
+`../tests/career-bench-test.sh unit` also runs the mission order unit tests (`progress-test.nas`), and
+`../tests/career-order-bench-test.sh` flies the bench in a separate career whose files already hold a paid lesson
+and a finished survey: progress fills from them, the survey and the release wait for Bigfoot, a clear Bigfoot photo
+opens them. `../../tools/tests/test-career.sh` tests the career launcher.
 
 `../tests/fishway-bench-test.sh` checks `data/fishway.xml` against its generator and flies the
 Warrior in the air over PHNL on the cloud bench with the test-only `fishway-driver` add-on (the

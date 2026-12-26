@@ -53,6 +53,7 @@ var main = func(addon) {
         if (t0 == nil) t0 = t;
         if (step == 0 and t - t0 > 6) {
             setprop("/sim/current-view/view-number", 0);
+            setprop("/sim/mga-career/all-open", 1);      # missions in order is tested elsewhere
             C.stateN.setBoolValue("fishway-surveyed", 0);
             C.removeBypass();
             var p = C.moveLatLon(getprop("/position/latitude-deg"), getprop("/position/longitude-deg"), getprop("/orientation/heading-deg"), 700);

@@ -36,6 +36,8 @@ unit() {
       ok "Nasal syntax"; else bad "Nasal syntax"; fi
     if "$work/nasal-run" "$HERE/nasal-fg-prelude.nas" "$CAR/Nasal/core.nas" "$HERE/career-core-test.nas"; then
       ok "career core unit tests"; else bad "career core unit tests"; fi
+    if "$work/nasal-run" "$HERE/nasal-fg-prelude.nas" "$CAR/Nasal/core.nas" "$HERE/progress-stubs.nas" "$CAR/Nasal/progress.nas" "$HERE/progress-test.nas"; then
+      ok "mission order unit tests"; else bad "mission order unit tests"; fi
   else
     bad "could not build nasal-run: $(head -3 "$work/cc.err")"
   fi
@@ -73,7 +75,7 @@ flight() {
       "$CAR/data/career-rates.xml" > "$EX/mga-career/career-rates.xml"
   BENCH="$BENCH" RUNWAY=04L bash "$REPO/tests/bench/fly-pattern.sh" "$run" -- \
     --addons "$REPO/tests/bench/addons/bench-pattern $ADD/mga-lessons $CAR $HERE/career-driver" \
-    --lesson warrior-pattern --career --prop:/sim/mga-career/screenshots=false
+    --lesson warrior-pattern --career --prop:/sim/mga-career/screenshots=false --prop:/sim/mga-career/all-open=true
   local rc=$? log="$EX/bench/$run.fgfs.log"
   (( rc == 0 )) && ok "bench pattern flown" || bad "bench pattern (fly-pattern.sh exit $rc)"
   grep -a "career-driver: " "$log" | sed 's/.*career-driver: /  driver: /'

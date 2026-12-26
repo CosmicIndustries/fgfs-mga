@@ -167,6 +167,8 @@ else
 #   fgfs-mga board [update|checks|fly N|report]  the Board window: update this board from GitHub (pull and
 #                                   install everything, backups first), then fly the 2-minute checks as a
 #                                   list you tick off (also in the menu entry's right-click actions)
+#   fgfs-mga career [list|fly ID]   the career launcher: your career and the missions in order (a lesson, Bigfoot,
+#                                   the fish survey, a fly release, ag spraying), each with a Fly button
 #   fgfs-mga memcheck [--only RUNS] fly a few short flights, each with one part left out (photo scenery,
 #                                   OSM, add-ons, ...), and say how much memory each part takes
 #   fgfs-mga scenery-audit          (was fgfs-mga-scenery-fleet-audit)
@@ -251,7 +253,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.13.6"
+VERSION="1.14.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -543,7 +545,7 @@ pick_binary() {
 }
 
 # Your own FlightGear tools: subcommand -> original file name.
-TOOL_NAMES="gui openal controller controls ffb joystick-test event-input update scenery-audit aeonwave-test board"
+TOOL_NAMES="gui openal controller controls ffb joystick-test event-input update scenery-audit aeonwave-test board career"
 tool_file() {
   case "$1" in
     gui)           echo fg-rock5b ;;
@@ -558,6 +560,7 @@ tool_file() {
     aeonwave-test) echo aeonwave-output-test ;;
     board)         echo fgfs-mga-board ;;
     memcheck)      echo fgfs-mga-memcheck ;;
+    career)        echo fgfs-mga-career ;;
     *) return 1 ;;
   esac
 }
@@ -1216,7 +1219,7 @@ case "${1:-}" in
   trainer|panel-trainer) shift; do_trainer "$@"; exit 0 ;;
   carrier) shift; do_carrier "$@" ;;
   logbook) shift; do_logbook "$@"; exit $? ;;
-  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test|board|memcheck)
+  gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test|board|memcheck|career)
            DRY=0; t="$1"; shift
            [[ "${1:-}" == -n || "${1:-}" == --dry-run ]] && { DRY=1; shift; }
            # the launcher window's Location page lists USS Nimitz: move it to the latest reported area first
@@ -5535,7 +5538,8 @@ if [[ -f "$APPS/fgfs-mga.desktop" ]]; then
   say "Kept your menu entry: $APPS/fgfs-mga.desktop ($(grep -m1 '^Exec=' "$APPS/fgfs-mga.desktop"))"
   # right-click actions added by later versions: id|name|fgfs-mga words
   for act_line in "controls|Controls (sticks, sensitivity, curves)|controls gui" \
-                  "board|Board update and 2-minute checks|board"; do
+                  "board|Board update and 2-minute checks|board" \
+                  "career|Career (missions in order)|career"; do
     IFS='|' read -r aid aname awords <<< "$act_line"
     grep -q "^\[Desktop Action $aid\]" "$APPS/fgfs-mga.desktop" && continue
     if (( DRY )); then say "  [dry-run] would add a '$aname' action to it"; continue; fi
@@ -5563,7 +5567,7 @@ Comment=FlightGear at KEZM with the MGA fleet (fgfs-mga)
 Exec=$NEW --launcher
 Terminal=false
 Categories=Game;Simulation;
-Actions=controls;board;
+Actions=controls;board;career;
 
 [Desktop Action controls]
 Name=Controls (sticks, sensitivity, curves)
@@ -5572,6 +5576,10 @@ Exec=$NEW controls gui
 [Desktop Action board]
 Name=Board update and 2-minute checks
 Exec=$NEW board
+
+[Desktop Action career]
+Name=Career (missions in order)
+Exec=$NEW career
 EOF
   say "Menu entry: $APPS/fgfs-mga.desktop"
 fi

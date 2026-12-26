@@ -149,6 +149,14 @@ FG_ROOT): `launcher/sky/make-sky-overlay.py` copies two of FlightGear's own shad
   ratio 0.52 : 1 : 2.01. Pure Rayleigh scattering at 680/550/440 nm is 0.43 : 1 : 2.44, so FlightGear's sky is
   a little less blue than the physics (blue 18 % weak, red 21 % strong).
 
+## 1.14.0 (Dec 26): the career launcher
+`fgfs-mga career` (or right-click the FlightGear MGA menu entry, **Career (missions in order)**): your career at a
+glance (balance, Hobbs hours, home field, what you own) and the career missions in order, each marked Done, Next or
+Locked, with its airport, aircraft and briefing and a **Fly** button that starts FlightGear with that mission. Missions
+open in order: a paid lesson, the Bigfoot photo hunt, the fish passage survey at Juliette Dam, a sterile fly release,
+then ag spraying (March to November). `fgfs-mga career list` and `fgfs-mga career fly ID [-n]` work without a screen;
+`--profile test` shows the test career, where every mission is open. See `addons/mga-career/README.md`.
+
 ## 1.6.0 (Dec 17): the Board window
 `fgfs-mga board` (or right-click the FlightGear MGA menu entry, **Board update and 2-minute checks**):
 - **Update from GitHub** pulls fgfs-mga `main` into `~/builds/fgfs-mga-repo` and installs everything in it: the launcher and add-ons, the Seminole files, the PA28 glass script, real sounds, the Cabri G2 and the MGA liveries, and adds new default add-ons to your own `ADDONS=` line. It stops without changing anything if the board copy has changes or commits of its own, and backs up what it replaces (`.bak-YYYYMMDD`).

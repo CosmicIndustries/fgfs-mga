@@ -1,0 +1,486 @@
+#!/usr/bin/env python3
+"""fgfs-mga career: the career launcher. Your career at a glance and the missions in order, each with a Fly button.
+
+  fgfs-mga career                    the career window (a text menu without a screen or Qt)
+  fgfs-mga career list               the missions, done / next / locked
+  fgfs-mga career fly ID [-n]        fly one mission through fgfs-mga (-n: print the command only)
+  fgfs-mga career --profile NAME ... a separate career (NAME=test is the test career, where every mission is open)
+
+The user, Dec 26 2026: "career mode should be sepequential and have a menu in launcher ... make a launcher like msfs
+for career mode stuff". The order matches mga-career's Nasal/progress.nas (checked by tools/tests/test-career.sh).
+The career itself is mga-career's: ~/.fgfs/Export/mga-career/career.xml (progress/, balance, Hobbs, what you own),
+ledger.jsonl and missions.jsonl. This window only reads them.
+"""
+import datetime
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+HOME = os.path.expanduser("~")
+FG_HOME = os.environ.get("FG_HOME", os.path.join(HOME, ".fgfs"))
+ADDONS = os.path.join(FG_HOME, "FlightGear-2024.1-Addons-MGA")
+
+# In order. args go to fgfs-mga. Keep the ids and order the same as mga-career's Nasal/progress.nas ORDER.
+MISSIONS = [
+    {"id": "lesson", "title": "First paid lesson: the traffic pattern",
+     "where": "KEZM, Heart of Georgia Regional, Eastman", "aircraft": "Piper PA-28-161 Warrior",
+     "brief": "Fly the Warrior's traffic pattern lesson. It grades you against the ACS-style standard and pays by "
+              "the score (game money).",
+     "in_sim": "The lesson starts by itself; its window shows each leg.",
+     "args": ["warrior", "--career", "--lesson", "pattern"]},
+    {"id": "bigfoot", "title": "Bigfoot photo hunt",
+     "where": "KEZM, Heart of Georgia Regional, Eastman", "aircraft": "Piper PA-28-161 Warrior",
+     "brief": "He's been seen causing a ruckus 4 to 12 nm out. Find him from the air and bring back a clear photo "
+              "from the cockpit with Ctrl-O.",
+     "in_sim": "The hunt starts by itself. Career > Where's the sighting? gives a hint.",
+     "args": ["warrior", "--career", "--bigfoot"]},
+    {"id": "fishway", "title": "Fish passage survey at Juliette Dam",
+     "where": "KMAC, Macon Downtown; the dam is 20 nm north-west", "aircraft": "Piper PA-28-161 Warrior",
+     "brief": "Fly up the Ocmulgee to Juliette Dam and photograph five spots for a fish bypass on the east bank. "
+              "No timer and no pay; the bypass is drawn on the ground when you're done.",
+     "in_sim": "The survey starts by itself. Career > Where's the next survey spot? points the way.",
+     "args": ["warrior", "--career", "--airport", "KMAC", "--", "--prop:/sim/mga-career/fishway/autostart=true"]},
+    {"id": "release", "title": "Sterile fly release",
+     "where": "KSRQ, Sarasota-Bradenton (the release facility)", "aircraft": "Piper PA-28-161 Warrior",
+     "brief": "Fly evenly spaced lines over a release block and drop chilled boxes of sterile Medflies, as the "
+              "USDA programs do. Billed by the square mile.",
+     "in_sim": "Career > Take the nearest bug drop job, then Load a release box.",
+     "args": ["warrior", "--career", "--airport", "KSRQ"]},
+    {"id": "ag", "title": "Ag spraying job",
+     "where": "KEZM, Heart of Georgia Regional, Eastman", "aircraft": "Air Tractor AT-502B",
+     "brief": "Spray a farmer's field in the AT-502B, one swath apart at 20 ft or lower, billed by the acre at "
+              "the crop's going rate.",
+     "in_sim": "Career > Ag jobs on offer this week, then Take an ag job.",
+     "args": ["at502b", "--career"], "season": True},
+]
+IDS = [m["id"] for m in MISSIONS]
+
+
+def export_dir(profile):
+    p = re.sub(r"[^A-Za-z0-9_-]", "", profile or "")
+    return os.path.join(FG_HOME, "Export", "mga-career" + ("-" + p if p else ""))
+
+
+def lines(path):
+    out = []
+    try:
+        for l in open(path, encoding="utf-8"):
+            l = l.strip()
+            if l:
+                try:
+                    out.append(json.loads(l))
+                except ValueError:
+                    pass
+    except OSError:
+        pass
+    return out
+
+
+def read_state(d):
+    """career.xml as a small dict: enabled, balance, hobbs, home, owned, progress {id: bool}, surveyed."""
+    st = {"exists": False, "enabled": False, "balance_cents": 0, "hobbs": 0.0, "home": "", "owned": [], "progress": {}}
+    try:
+        root = ET.parse(os.path.join(d, "career.xml")).getroot()
+    except (OSError, ET.ParseError):
+        return st
+    st["exists"] = True
+    t = lambda tag: (root.findtext(tag) or "").strip()
+    st["enabled"] = t("enabled") == "true"
+    try:
+        st["balance_cents"] = int(float(t("balance-cents") or 0))
+        st["hobbs"] = float(t("hobbs-hours") or 0)
+    except ValueError:
+        pass
+    st["home"] = t("home-field")
+    own = root.find("owned")
+    if own is not None:
+        st["owned"] = [c.tag for c in own if (c.findtext("bought") or "") == "true"]
+    prog = root.find("progress")
+    if prog is not None:
+        for c in prog:
+            st["progress"][c.tag] = (c.text or "").strip() == "true"
+    if t("fishway-surveyed") == "true":
+        st["progress"]["fishway"] = True
+    return st
+
+
+def progress(d):
+    """Which missions are done: career.xml's progress/, filled from the ledger and mission lines as progress.nas does."""
+    st = read_state(d)
+    done = {i: bool(st["progress"].get(i)) for i in IDS}
+    for r in lines(os.path.join(d, "ledger.jsonl")):
+        k = r.get("kind")
+        if k == "lesson":
+            done["lesson"] = True
+        elif k == "mission" and r.get("mission") == "bigfoot-photo-hunt" and r.get("grade") == "clear":
+            done["bigfoot"] = True
+        elif k == "job" and "flies_released" in r:
+            if (r.get("sq_mi_billed") or 0) >= (r.get("block_sq_mi") or 1e9):
+                done["release"] = True
+        elif k == "job" and (r.get("acres_billed") or 0) >= (r.get("field_acres") or 1e9):
+            done["ag"] = True
+    for r in lines(os.path.join(d, "missions.jsonl")):
+        if r.get("mission") == "fish-passage-survey" and r.get("outcome") == "all five photographed":
+            done["fishway"] = True
+    return st, done
+
+
+def ag_months():
+    """The months ag work runs, from the installed mga-career's data/ag-jobs.xml (from/to of every job)."""
+    f = os.path.join(ADDONS, "mga-career", "data", "ag-jobs.xml")
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "addons", "mga-career", "data", "ag-jobs.xml")
+    for p in (f, here):
+        try:
+            root = ET.parse(p).getroot()
+        except (OSError, ET.ParseError):
+            continue
+        months = set()
+        for j in root.iter("job"):
+            try:
+                a, b = int(j.findtext("from")), int(j.findtext("to"))
+            except (TypeError, ValueError):
+                continue
+            months.update(range(a, b + 1))
+        if months:
+            return months
+    return set(range(1, 13))
+
+
+MONTHS = "January February March April May June July August September October November December".split()
+
+
+def season_note(m, today=None):
+    if not m.get("season"):
+        return ""
+    today = today or datetime.date.today()
+    months = ag_months()
+    if today.month in months:
+        return ""
+    later = sorted(x for x in months if x > today.month) or sorted(months)
+    return "Ag work is out of season now: farmers book it from %s (sim date is your computer's date)." % MONTHS[later[0] - 1]
+
+
+def status_of(done, profile):
+    """id -> done / next / open / locked. The test career opens everything, as in progress.nas."""
+    out = {}
+    nxt = next((i for i in IDS if not done[i]), None)
+    for i in IDS:
+        if done[i]:
+            out[i] = "done"
+        elif i == nxt:
+            out[i] = "next"
+        elif profile == "test":
+            out[i] = "open"
+        else:
+            out[i] = "locked"
+    return out, nxt
+
+
+def launcher():
+    for p in (shutil.which("fgfs-mga"), os.path.join(HOME, ".local/bin/fgfs-mga"),
+              os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "fgfs-mga")):
+        if p and os.path.isfile(p):
+            return p
+    return "fgfs-mga"
+
+
+def fly_cmd(m, profile):
+    args = list(m["args"])
+    if profile:
+        # a profile career: --career-test for the test career, else the profile property
+        if profile == "test":
+            args = ["--career-test" if a == "--career" else a for a in args]
+        else:
+            prop = "--prop:string:/sim/mga-career/profile=" + re.sub(r"[^A-Za-z0-9_-]", "", profile)
+            args = args + ([prop] if "--" in args else ["--", prop])
+    return [launcher()] + args
+
+
+def money(c):
+    s = "-" if c < 0 else ""
+    c = abs(int(c))
+    return "%s$%s.%02d" % (s, "{:,}".format(c // 100), c % 100)
+
+
+def summary(st):
+    if not st["exists"]:
+        return "No career yet: the first mission starts one."
+    own = ", ".join({"hangar": "T-hangar", "house": "house"}.get(o, o) for o in st["owned"]) or "nothing yet"
+    return "Balance %s, %.1f Hobbs hours, home field %s, owned: %s%s" % (
+        money(st["balance_cents"]), st["hobbs"], st["home"] or "KEZM", own, "" if st["enabled"] else " (career paused)")
+
+
+def cmd_list(profile):
+    d = export_dir(profile)
+    st, done = progress(d)
+    stat, nxt = status_of(done, profile)
+    print(summary(st))
+    for n, m in enumerate(MISSIONS, 1):
+        print("%d. %-7s %s  [%s]%s" % (n, m["id"], m["title"], stat[m["id"]],
+                                       ("  " + season_note(m)) if stat[m["id"]] in ("next", "open") and season_note(m) else ""))
+    if nxt is None:
+        print("Every mission is done. Fly any of them again, or take jobs in the sim.")
+    return 0
+
+
+def cmd_fly(key, profile, dry):
+    m = next((x for x in MISSIONS if x["id"] == key), None)
+    if m is None and key.isdigit() and 1 <= int(key) <= len(MISSIONS):
+        m = MISSIONS[int(key) - 1]
+    if m is None:
+        print("No mission %r. Missions: %s" % (key, ", ".join(IDS)), file=sys.stderr)
+        return 2
+    st, done = progress(export_dir(profile))
+    stat, nxt = status_of(done, profile)
+    if stat[m["id"]] == "locked":
+        first = next(x for x in MISSIONS if x["id"] == nxt)
+        print("Missions open in order: %s comes first." % first["title"], file=sys.stderr)
+        return 3
+    cmd = fly_cmd(m, profile)
+    print("Flying: %s (%s)" % (m["title"], m["where"]))
+    print(" ".join(shlex.quote(a) for a in cmd))
+    n = season_note(m)
+    if n:
+        print(n)
+    if dry:
+        return 0
+    return subprocess.call(cmd)
+
+
+def text_menu(profile):
+    while True:
+        cmd_list(profile)
+        a = input("\nNumber or id to fly, q to quit: ").strip()
+        if a in ("q", ""):
+            return 0
+        cmd_fly(a, profile, False)
+
+
+def window(profile):
+    QT = None
+    for name in ("PySide6", "PyQt5", "PySide2"):
+        try:
+            if name == "PySide6":
+                from PySide6 import QtCore, QtGui, QtWidgets
+            elif name == "PyQt5":
+                from PyQt5 import QtCore, QtGui, QtWidgets
+            else:
+                from PySide2 import QtCore, QtGui, QtWidgets
+            QT = name
+            break
+        except ImportError:
+            continue
+    if QT is None:
+        raise ImportError("no Qt for Python")
+
+    class Career(QtWidgets.QWidget):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("FlightGear MGA: career")
+            self.resize(1040, 640)
+            self.setStyleSheet(
+                "QWidget{background:#0e1116;color:#e6e9ee;font-size:14px}QLabel{background:transparent}"
+                "QLabel#title{font-size:26px;font-weight:600}QLabel#sub{color:#9aa4b2}"
+                "QLabel#mtitle{font-size:22px;font-weight:600}QLabel#chip{border-radius:9px;padding:2px 10px;font-size:12px}"
+                "QFrame#card{background:#161b22;border:1px solid #2a313c;border-radius:10px}"
+                "QFrame#card[sel=\"true\"]{border:2px solid #4aa3ff}"
+                "QFrame#panel{background:#161b22;border:1px solid #2a313c;border-radius:12px}"
+                "QPushButton{background:#2a313c;border:1px solid #343c48;padding:8px 14px;border-radius:6px}"
+                "QPushButton:hover{background:#343c48}QPushButton:disabled{color:#6b7380}"
+                "QPushButton#fly{background:#1f6feb;border:none;font-size:18px;font-weight:600;padding:12px 28px}"
+                "QPushButton#fly:hover{background:#388bfd}QPushButton#fly:disabled{background:#2a313c}")
+            outer = QtWidgets.QVBoxLayout(self)
+            top = QtWidgets.QHBoxLayout()
+            t = QtWidgets.QLabel("Career" + (" (%s career)" % profile if profile else ""))
+            t.setObjectName("title")
+            top.addWidget(t)
+            top.addStretch(1)
+            self.stats = QtWidgets.QLabel()
+            self.stats.setObjectName("sub")
+            top.addWidget(self.stats)
+            outer.addLayout(top)
+            body = QtWidgets.QHBoxLayout()
+            outer.addLayout(body, 1)
+            left = QtWidgets.QVBoxLayout()
+            body.addLayout(left, 2)
+            self.cards = []
+            for n, m in enumerate(MISSIONS):
+                f = QtWidgets.QFrame()
+                f.setObjectName("card")
+                f.setCursor(QtCore.Qt.PointingHandCursor)
+                h = QtWidgets.QHBoxLayout(f)
+                num = QtWidgets.QLabel("%d" % (n + 1))
+                num.setFixedWidth(26)
+                num.setStyleSheet("font-size:20px;color:#9aa4b2")
+                h.addWidget(num)
+                lab = QtWidgets.QLabel(m["title"])
+                h.addWidget(lab, 1)
+                chip = QtWidgets.QLabel()
+                chip.setObjectName("chip")
+                h.addWidget(chip)
+                f.mousePressEvent = (lambda ev, i=n: self.select(i))
+                left.addWidget(f)
+                self.cards.append((f, chip))
+            left.addStretch(1)
+            panel = QtWidgets.QFrame()
+            panel.setObjectName("panel")
+            body.addWidget(panel, 3)
+            pv = QtWidgets.QVBoxLayout(panel)
+            pv.setContentsMargins(22, 20, 22, 20)
+            self.mtitle = QtWidgets.QLabel()
+            self.mtitle.setObjectName("mtitle")
+            self.mtitle.setWordWrap(True)
+            pv.addWidget(self.mtitle)
+            self.facts = QtWidgets.QLabel()
+            self.facts.setObjectName("sub")
+            self.facts.setWordWrap(True)
+            pv.addWidget(self.facts)
+            self.brief = QtWidgets.QLabel()
+            self.brief.setWordWrap(True)
+            self.brief.setStyleSheet("font-size:15px;margin-top:10px")
+            pv.addWidget(self.brief)
+            self.note = QtWidgets.QLabel()
+            self.note.setWordWrap(True)
+            self.note.setStyleSheet("color:#e3b341;margin-top:8px")
+            pv.addWidget(self.note)
+            pv.addStretch(1)
+            row = QtWidgets.QHBoxLayout()
+            self.lock = QtWidgets.QLabel()
+            self.lock.setObjectName("sub")
+            self.lock.setWordWrap(True)
+            row.addWidget(self.lock, 1)
+            self.fly = QtWidgets.QPushButton("Fly")
+            self.fly.setObjectName("fly")
+            self.fly.clicked.connect(self.go)
+            row.addWidget(self.fly)
+            pv.addLayout(row)
+            foot = QtWidgets.QHBoxLayout()
+            rf = QtWidgets.QPushButton("Refresh")
+            rf.clicked.connect(self.refresh)
+            foot.addWidget(rf)
+            lb = QtWidgets.QPushButton("Logbook and photos")
+            lb.clicked.connect(self.logbook)
+            foot.addWidget(lb)
+            foot.addStretch(1)
+            self.msg = QtWidgets.QLabel()
+            self.msg.setObjectName("sub")
+            foot.addWidget(self.msg)
+            outer.addLayout(foot)
+            self.sel = None          # the next mission, once the career is read
+            self.proc = None
+            self.refresh()
+
+        def refresh(self):
+            self.st, self.done = progress(export_dir(profile))
+            self.stat, self.nxt = status_of(self.done, profile)
+            self.stats.setText(summary(self.st))
+            colors = {"done": ("#1f3b26", "#56d364", "Done"), "next": ("#10325a", "#58a6ff", "Next"),
+                      "open": ("#2a313c", "#c9d1d9", "Open"), "locked": ("#21262d", "#6e7681", "Locked")}
+            for (f, chip), m in zip(self.cards, MISSIONS):
+                bg, fg, word = colors[self.stat[m["id"]]]
+                chip.setText(word)
+                chip.setStyleSheet("background:%s;color:%s" % (bg, fg))
+            if self.sel is None or self.stat[IDS[self.sel]] == "locked":
+                self.sel = IDS.index(self.nxt) if self.nxt else 0
+            self.select(self.sel)
+
+        def select(self, i):
+            self.sel = i
+            m = MISSIONS[i]
+            for n, (f, _) in enumerate(self.cards):
+                f.setProperty("sel", "true" if n == i else "false")
+                f.style().unpolish(f)
+                f.style().polish(f)
+            self.mtitle.setText(m["title"])
+            self.facts.setText("%s  |  %s" % (m["where"], m["aircraft"]))
+            self.brief.setText(m["brief"] + "\n\nIn the sim: " + m["in_sim"])
+            s = self.stat[m["id"]]
+            self.note.setText(season_note(m) if s != "locked" else "")
+            if s == "locked":
+                first = next(x for x in MISSIONS if x["id"] == self.nxt)
+                self.lock.setText("Missions open in order. First: %s." % first["title"])
+                self.fly.setEnabled(False)
+                self.fly.setText("Locked")
+            else:
+                self.lock.setText("Done. Fly it again any time." if s == "done" else "")
+                self.fly.setEnabled(self.proc is None or self.proc.poll() is not None)
+                self.fly.setText("Fly again" if s == "done" else "Fly")
+
+        def go(self):
+            m = MISSIONS[self.sel]
+            cmd = fly_cmd(m, profile)
+            self.msg.setText("Starting FlightGear: " + m["title"])
+            try:
+                self.proc = subprocess.Popen(cmd)
+            except OSError as e:
+                self.msg.setText("Could not start fgfs-mga: %s" % e)
+                return
+            self.fly.setEnabled(False)
+            self.timer = QtCore.QTimer(self)
+            self.timer.timeout.connect(self.check)
+            self.timer.start(2000)
+
+        def check(self):
+            if self.proc is not None and self.proc.poll() is not None:
+                self.timer.stop()
+                self.msg.setText("Back from the flight.")
+                self.refresh()
+
+        def logbook(self):
+            out = subprocess.run([launcher(), "logbook", "--photos"], capture_output=True, text=True).stdout
+            dlg = QtWidgets.QDialog(self)
+            dlg.setWindowTitle("Logbook and photos")
+            dlg.resize(820, 560)
+            v = QtWidgets.QVBoxLayout(dlg)
+            te = QtWidgets.QPlainTextEdit(out or "No logbook yet.")
+            te.setReadOnly(True)
+            te.setStyleSheet("font-family:monospace;font-size:12px")
+            v.addWidget(te)
+            dlg.exec() if hasattr(dlg, "exec") else dlg.exec_()
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
+    w = Career()
+    if os.environ.get("FGFS_MGA_CAREER_SHOT"):      # tests: save a picture of the window and quit
+        QtCore.QTimer.singleShot(600, lambda: (w.grab().save(os.environ["FGFS_MGA_CAREER_SHOT"]), app.quit()))
+    w.show()
+    return app.exec() if hasattr(app, "exec") else app.exec_()
+
+
+def main(argv):
+    if "--" in argv:          # the Board window adds FlightGear options after --; the career window has no use for them
+        argv = argv[:argv.index("--")]
+    profile = ""
+    if "--profile" in argv:
+        i = argv.index("--profile")
+        profile = argv[i + 1] if i + 1 < len(argv) else ""
+        argv = argv[:i] + argv[i + 2:]
+    dry = "-n" in argv
+    argv = [a for a in argv if a != "-n"]
+    if argv[:1] == ["list"]:
+        return cmd_list(profile)
+    if argv[:1] == ["fly"]:
+        if len(argv) < 2:
+            print("usage: fgfs-mga career fly ID [-n]", file=sys.stderr)
+            return 64
+        return cmd_fly(argv[1], profile, dry)
+    if argv[:1] in (["-h"], ["--help"]):
+        print(__doc__)
+        return 0
+    if argv:
+        print(__doc__, file=sys.stderr)
+        return 64
+    if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+        try:
+            return window(profile)
+        except ImportError:
+            pass
+    return text_menu(profile)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

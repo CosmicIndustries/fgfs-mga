@@ -250,7 +250,8 @@ if [[ -f "$APPS/fgfs-mga.desktop" ]]; then
   say "Kept your menu entry: $APPS/fgfs-mga.desktop ($(grep -m1 '^Exec=' "$APPS/fgfs-mga.desktop"))"
   # right-click actions added by later versions: id|name|fgfs-mga words
   for act_line in "controls|Controls (sticks, sensitivity, curves)|controls gui" \
-                  "board|Board update and 2-minute checks|board"; do
+                  "board|Board update and 2-minute checks|board" \
+                  "career|Career (missions in order)|career"; do
     IFS='|' read -r aid aname awords <<< "$act_line"
     grep -q "^\[Desktop Action $aid\]" "$APPS/fgfs-mga.desktop" && continue
     if (( DRY )); then say "  [dry-run] would add a '$aname' action to it"; continue; fi
@@ -278,7 +279,7 @@ Comment=FlightGear at KEZM with the MGA fleet (fgfs-mga)
 Exec=$NEW --launcher
 Terminal=false
 Categories=Game;Simulation;
-Actions=controls;board;
+Actions=controls;board;career;
 
 [Desktop Action controls]
 Name=Controls (sticks, sensitivity, curves)
@@ -287,6 +288,10 @@ Exec=$NEW controls gui
 [Desktop Action board]
 Name=Board update and 2-minute checks
 Exec=$NEW board
+
+[Desktop Action career]
+Name=Career (missions in order)
+Exec=$NEW career
 EOF
   say "Menu entry: $APPS/fgfs-mga.desktop"
 fi

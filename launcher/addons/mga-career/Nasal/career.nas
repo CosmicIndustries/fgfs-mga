@@ -431,6 +431,9 @@ var init = func(path) {
     var fe = [];
     call(fwInit, [], nil, nil, fe);       # fish passage survey (fishway.nas)
     if (size(fe)) logprint(LOG_ALERT, "mga-career: fish passage survey: ", fe[0]);
+    var pe = [];
+    call(progressInit, [], nil, nil, pe);  # missions in order (progress.nas)
+    if (size(pe)) logprint(LOG_ALERT, "mga-career: mission order: ", pe[0]);
     setlistener("/sim/mga-lessons/last-result/file", func {
         var err = [];
         call(onLesson, [], nil, nil, err);
