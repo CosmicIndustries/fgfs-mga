@@ -34,6 +34,8 @@ import engine_analyze as ea  # noqa: E402
 import engine_gen as eg  # noqa: E402
 
 SR = 44100
+# Folders this tool may read and write: the home folder (aircraft, checkouts), the temp folder (tests).
+SAFE_ROOTS = tuple(os.path.realpath(r) for r in (os.path.expanduser("~"), tempfile.gettempdir()))
 LOOP_SECS = 1.0
 TARGET_RMS = 10 ** (-18 / 20)     # -18 dBFS, same level as the real-recording pack
 
@@ -49,7 +51,18 @@ def rpm_steps(lo, hi, step):
     return [float(r) for r in np.arange(lo, hi + step / 2, step)]
 
 
+def _in_safe_root(path):
+    for root in SAFE_ROOTS:
+        if os.path.commonpath([root, path]) == root:
+            return True
+    return False
+
+
 def make_loops(genome_json, outdir, lo, hi, step):
+    outdir = os.path.realpath(outdir)
+    genome_json = os.path.realpath(genome_json)
+    if not (_in_safe_root(outdir) and _in_safe_root(genome_json)):
+        raise ValueError("make_loops: paths must be inside the home or temp folder")
     gn = eg.load_genome(genome_json)
     os.makedirs(outdir, exist_ok=True)
     raw = []
@@ -76,8 +89,11 @@ def make_loops(genome_json, outdir, lo, hi, step):
 
 
 def read_loops(loopdir):
+    listing = os.path.realpath(os.path.join(loopdir, "loops.txt"))
+    if not _in_safe_root(listing):
+        raise ValueError("read_loops: %s is outside the home and temp folders" % loopdir)
     out = []
-    for line in open(os.path.join(loopdir, "loops.txt")):
+    for line in open(listing):
         if line.startswith("#") or not line.strip():
             continue
         f, r, rx, n = line.split()
@@ -149,6 +165,9 @@ def _engine_fx_to_drop(fxroot, engines, drop):
 
 
 def make_xml(base, out_xml, pack, loopdir, engines, drop=("piston-idle", "piston-cruise")):
+    base, out_xml = os.path.realpath(base), os.path.realpath(out_xml)
+    if not (_in_safe_root(base) and _in_safe_root(out_xml)):
+        raise ValueError("make_xml: files must be inside the home or temp folder")
     loops = read_loops(loopdir)
     step = loops[1]["rpm"] - loops[0]["rpm"]
     root = ET.parse(base).getroot()
@@ -172,14 +191,11 @@ def make_xml(base, out_xml, pack, loopdir, engines, drop=("piston-idle", "piston
 
 
 def _allowed(path):
-    """A path from the command line, resolved, and refused unless it is inside the home folder, the current
-    folder or the temp folder (the aircraft folders, a checkout and test output all are)."""
+    """A path from the command line, resolved, and refused unless it is inside the home or temp folder."""
     p = os.path.realpath(os.path.expanduser(path))
-    for root in (os.path.expanduser("~"), os.getcwd(), tempfile.gettempdir()):
-        r = os.path.realpath(root)
-        if os.path.commonpath([r, p]) == r:
-            return p
-    raise SystemExit("make_fg_pack.py: %s is outside the home, current and temp folders; not touching it" % path)
+    if not _in_safe_root(p):
+        raise SystemExit("make_fg_pack.py: %s is outside the home and temp folders; not touching it" % path)
+    return p
 
 
 def main():
