@@ -31,10 +31,16 @@ AEONWAVE_DEVICE="${AEONWAVE_DEVICE:-PulseAudio on default}"
 AEONWAVE_LATENCY="${AEONWAVE_LATENCY:-1024/48000}"
 AEONWAVE_NO_SIMD="${AEONWAVE_NO_SIMD:-0}"
 AEONWAVE_LIBS="${AEONWAVE_LIBS:-$HOME/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu $HOME/builds/aeonwave-prefix/lib/aarch64-linux-gnu $HOME/builds/flightgear-aeonwave-prefix/lib $HOME/builds/aeonwave-prefix/lib $HOME/builds/aeonwave-3.12.4-prefix/lib}"
-LAUNCHER_BIN="${FGFS_BIN_SYSTEM:-}"
-if [[ -z "$LAUNCHER_BIN" || ! -x "$LAUNCHER_BIN" ]]; then
-  LAUNCHER_BIN="$(command -v fgfs || true)"
-fi
+# Which FlightGear opens the launcher window: the same 2024.1.7 build that fgfs-mga flies (AeonWave first, then
+# OpenAL), so a rebuild with the launcher patches shows up here too. Before Dec 26 2026 this used FGFS_BIN_SYSTEM
+# only, so `fgfs-mga gui` kept opening an older FlightGear after a rebuild (no Career page, board check career-page).
+# FGFS_GUI_BIN in the config picks one by hand; NEW_BUILD=0 keeps the older order.
+LAUNCHER_BIN=""
+for b in "${FGFS_GUI_BIN:-}" \
+         $([[ "${NEW_BUILD:-1}" != 0 ]] && echo "${FGFS_BIN_AEONWAVE_NEW:-$HOME/builds/flightgear-2024.1.7/build-aeonwave/src/Main/fgfs}" "${FGFS_BIN_NEW:-$HOME/builds/flightgear-2024.1.7/build/src/Main/fgfs}") \
+         "${FGFS_BIN_SYSTEM:-}" "$(command -v fgfs || true)"; do
+  if [[ -n "$b" && -x "$b" ]]; then LAUNCHER_BIN="$b"; break; fi
+done
 if [[ -z "$LAUNCHER_BIN" || ! -x "$LAUNCHER_BIN" ]]; then
   echo "ERROR: no executable FlightGear binary found. Set FGFS_BIN_SYSTEM in $FGFS_MGA_CONF." >&2
   exit 127
@@ -49,9 +55,24 @@ done
 [[ -n "${AEONWAVE_LATENCY:-}" ]] && export PIPEWIRE_LATENCY="$AEONWAVE_LATENCY"
 [[ "${AEONWAVE_NO_SIMD:-0}" == 1 ]] && export AAX_NO_SIMD_SUPPORT=1
 
+# A lone -- (the Board window puts one before FlightGear options) would make FlightGear read what follows as config
+# file names ("config file not found: Path --prop:..."); the launcher takes FlightGear options directly.
+ARGS=()
+for a in "$@"; do [[ "$a" == "--" ]] || ARGS+=("$a"); done
+
+# Say which FlightGear this is, and whether it has the MGA launcher pages (their method names are in the binary).
+echo "fgfs-mga gui: $LAUNCHER_BIN" >&2
+if ! grep -aq startMgaTool "$LAUNCHER_BIN" 2>/dev/null; then
+  echo "fgfs-mga gui: this FlightGear was built before the launcher menus and the Career page. To get them:" >&2
+  echo "  bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh && (cd ~/builds/fgfs-mga-repo/flightgear-2024.1.7 && bash build.sh fg-openal fg-aw)" >&2
+elif ! grep -aq requestMgaCareer "$LAUNCHER_BIN" 2>/dev/null; then
+  echo "fgfs-mga gui: this FlightGear has the launcher menus but not the full Career page. To get it:" >&2
+  echo "  bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh && (cd ~/builds/fgfs-mga-repo/flightgear-2024.1.7 && bash build.sh fg-openal fg-aw)" >&2
+fi
+
 LAUNCH_ARGS=(--launcher "--config=$CONF")
 if [[ "${LAUNCHER_BIN,,}" == *"aeonwave"* || "${LAUNCHER_BIN,,}" == *"build-aeonwave"* ]]; then
   LAUNCH_ARGS+=(--prop:/sim/sound/backend=aeonwave)
   [[ -n "${AEONWAVE_DEVICE:-}" ]] && LAUNCH_ARGS+=("--sound-device=$AEONWAVE_DEVICE")
 fi
-exec "$LAUNCHER_BIN" "${LAUNCH_ARGS[@]}" "$@"
+exec "$LAUNCHER_BIN" "${LAUNCH_ARGS[@]}" ${ARGS[@]+"${ARGS[@]}"}

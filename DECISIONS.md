@@ -1,6 +1,10 @@
 # Decisions
 
 
+## 2026-12-26: fgfs-mga gui opens the same FlightGear as the flights
+- One FlightGear for the launcher window and for flights, so a rebuild shows up in both; the old FGFS_BIN_SYSTEM choice stays reachable with FGFS_GUI_BIN or NEW_BUILD=0.
+- The Career page's pictures are the planes' own preview screenshots from their -set.xml (no new artwork to license); the mission emblems are drawn new for fgfs-mga.
+
 ## 2026-12-26: the launcher's Career page reads fgfs-mga's career launcher, and Fly hands over to fgfs-mga
 - One source of truth for the mission order and progress: the page asks `fgfs-mga career list --json` (the same code as the career window and the order check against progress.nas) instead of reading career.xml in QML.
 - Fly runs `fgfs-mga career fly ID` and closes the launcher rather than setting the launcher's own aircraft and airport, because each mission needs fgfs-mga's options (career, lesson, add-on properties) and the board should never run two FlightGears.

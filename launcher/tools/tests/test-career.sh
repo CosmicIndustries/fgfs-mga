@@ -68,7 +68,7 @@ has "$note" "out of season now: farmers book it from March" "ag out of season in
 [[ "${note#*|}" == "" ]] && ok "no season note in July" || bad "season note in July: ${note#*|}"
 # list --json, for FlightGear's launcher Career page (Career.qml reads these keys)
 js="$(st list --json)"
-jc="$(python3 -I -c 'import json,sys; d=json.loads(sys.stdin.read()); m=d["missions"]; print(d["balance"], d["hobbs"], d["home"], ",".join(d["owned"]), d["next"], d["done_count"], " ".join(x["id"]+":"+x["status"] for x in m), all(k in m[0] for k in ("n","title","where","aircraft","brief","in_sim","season")))' <<<"$js" 2>&1)"
+jc="$(python3 -I -c 'import json,sys; d=json.loads(sys.stdin.read()); m=d["missions"]; print(d["balance"], d["hobbs"], d["home"], ",".join(d["owned"]), d["next"], d["done_count"], " ".join(x["id"]+":"+x["status"] for x in m), all(k in m[0] for k in ("n","title","where","aircraft","brief","in_sim","season","picture")))' <<<"$js" 2>&1)"
 has "$jc" "\$1,234.56 3.2 KEZM T-hangar release 3 lesson:done bigfoot:done fishway:done release:next ag:locked True" "list --json gives the page its balance, missions and statuses"
 jt="$(st --profile test list --json | python3 -I -c 'import json,sys; print(" ".join(x["status"] for x in json.load(sys.stdin)["missions"]))' 2>&1)"
 [[ "$jt" == "next open open open open" ]] && ok "list --json: the test career opens every mission" || bad "test career json statuses: $jt"

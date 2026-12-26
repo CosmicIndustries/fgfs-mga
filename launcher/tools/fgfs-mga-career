@@ -228,6 +228,50 @@ def cmd_list(profile):
     return 0
 
 
+# The plane each mission flies, as fgfs-mga's fleet map has it (folder, -set.xml), for its picture on the page
+PLANE_FILES = {"warrior": ("PA28", "PA28-161-160-set.xml"), "at502b": ("Cosmic-AT502B", "at502b-set.xml")}
+
+
+def aircraft_roots():
+    roots = [os.path.join(FG_HOME, "Aircraft"), os.path.join(FG_HOME, "Aircraft", "Aircraft")]
+    try:
+        roots += [os.path.join(FG_HOME, "Aircraft", d, "Aircraft") for d in sorted(os.listdir(os.path.join(FG_HOME, "Aircraft")))]
+    except OSError:
+        pass
+    for r in (os.environ.get("FG_ROOT", ""), os.path.join(FG_HOME, "fgdata_2024_1"), os.path.join(FG_HOME, "TerraSync")):
+        if r:
+            roots.append(os.path.join(r, "Aircraft"))
+    return roots
+
+
+def plane_picture(m):
+    """file:// URL of the mission plane's own exterior preview (from its -set.xml), splash or thumbnail; "" if none."""
+    key = m["args"][0]
+    if key not in PLANE_FILES:
+        return ""
+    folder, setfile = PLANE_FILES[key]
+    for root in aircraft_roots():
+        d = os.path.join(root, folder)
+        if not os.path.isdir(d):
+            continue
+        found = []
+        try:
+            for pv in ET.parse(os.path.join(d, setfile)).getroot().iter("preview"):
+                path = (pv.findtext("path") or "").strip()
+                if path:
+                    found.append((0 if (pv.findtext("type") or "").strip() == "exterior" else 1, path))
+        except (OSError, ET.ParseError):
+            pass
+        for _, path in sorted(found):
+            f = os.path.normpath(os.path.join(d, path))
+            if f.startswith(d + os.sep) and os.path.isfile(f):
+                return "file://" + f
+        for name in ("splash.png", "splash.jpg", "thumbnail.jpg", "thumbnail.png"):
+            if os.path.isfile(os.path.join(d, name)):
+                return "file://" + os.path.join(d, name)
+    return ""
+
+
 def cmd_list_json(profile):
     """The same as list, as one JSON object: FlightGear's launcher Career page (Career.qml) draws it."""
     d = export_dir(profile)
@@ -239,7 +283,7 @@ def cmd_list_json(profile):
            "hobbs": round(st["hobbs"], 1), "home": st["home"] or "KEZM", "owned": own,
            "summary": summary(st), "next": nxt or "", "done_count": sum(1 for i in IDS if done[i]),
            "missions": [dict(n=n, id=m["id"], title=m["title"], where=m["where"], aircraft=m["aircraft"],
-                             brief=m["brief"], in_sim=m["in_sim"], status=stat[m["id"]],
+                             brief=m["brief"], in_sim=m["in_sim"], status=stat[m["id"]], picture=plane_picture(m),
                              season=season_note(m) if stat[m["id"]] in ("next", "open") else "")
                         for n, m in enumerate(MISSIONS, 1)]}
     print(json.dumps(out))

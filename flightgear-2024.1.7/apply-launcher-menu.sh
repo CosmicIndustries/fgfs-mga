@@ -5,7 +5,9 @@
 #   flightgear-launcher-menu-tidy.patch          sidebar in groups (Fly, Activities, Setup), Career page, own icons,
 #                                                MGA tools in the ... menu, Settings in "This flight" / "Sim and window"
 #   flightgear-launcher-career-page.patch        the Career page itself: missions in order as cards (Done, Next,
-#                                                Locked), a briefing and Fly (career task, on top of the tidy-up)
+#                                                Locked) with emblems, the plane's picture, a briefing and Fly, and
+#                                                Career missions in the ... menu (career task, on top of the tidy-up;
+#                                                replaces flightgear-launcher-career-page-v1.patch if that is in)
 #   flightgear-static-lod-live.patch             /sim/rendering/static-lod/* changes apply in flight (ring and new tiles)
 # Then rebuild FlightGear only (SimGear is untouched): bash build.sh fg-openal fg-aw
 # Usage: apply-launcher-menu.sh [--check]     FG may point at another tree.
@@ -32,6 +34,15 @@ if (( CHECK )) && [[ ! -f "$FG/src/GUI/qml/Demos.qml" ]]; then
 fi
 step flightgear-launcher-demos-sound-test.patch "Demos page and Test sound" src/GUI/qml/Demos.qml
 step flightgear-launcher-menu-tidy.patch "Launcher menu tidy-up" src/GUI/qml/Career.qml
-step flightgear-launcher-career-page.patch "Career page" src/GUI/qml/Career.qml:requestMgaCareer
+# The first Career page (Dec 26, kept as flightgear-launcher-career-page-v1.patch) comes out before the current one
+if grep -q requestMgaCareer "$FG/src/GUI/qml/Career.qml" 2>/dev/null && ! grep -q mga-mission- "$FG/src/GUI/qml/Career.qml"; then
+  if ! git -C "$FG" apply -R --check "$HERE/flightgear-launcher-career-page-v1.patch"; then
+    echo "Career page: the first version is in $FG but can't be taken out cleanly; stopped here, nothing more changed" >&2; exit 1
+  fi
+  if (( CHECK )); then echo "Career page: would replace the first version"
+  else git -C "$FG" apply -R "$HERE/flightgear-launcher-career-page-v1.patch" && echo "Career page: first version taken out"; fi
+fi
+(( CHECK )) && grep -q requestMgaCareer "$FG/src/GUI/qml/Career.qml" 2>/dev/null && ! grep -q mga-mission- "$FG/src/GUI/qml/Career.qml" \
+  || step flightgear-launcher-career-page.patch "Career page" src/GUI/qml/Career.qml:mga-mission-
 step flightgear-static-lod-live.patch "Static-lod in flight" src/Scenery/tilemgr.cxx:applyLodRanges
 (( CHECK )) || echo "Now rebuild: cd $HERE && bash build.sh fg-openal fg-aw"

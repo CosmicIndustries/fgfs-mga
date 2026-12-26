@@ -935,22 +935,26 @@
     },
     {
       "id": "career-page",
-      "rev": 1,
+      "rev": 2,
       "title": "Launcher Career page: missions in order with a briefing and Fly",
       "args": [
         "gui"
       ],
       "look": [
-        "Only after the rebuild that flightgear-2024.1.7/apply-launcher-menu.sh prints (it now also applies the Career page); before that the page has just an Open the career launcher button",
-        "Click Career under ACTIVITIES: four tiles across the top (Balance, Hobbs, Home field, Missions done) from your own career, and Owned underneath",
-        "Five mission cards in order: First paid lesson, Bigfoot photo hunt, Fish passage survey at Juliette Dam, Sterile fly release, Ag spraying job. Done ones have a green Done, the next a gold Next, later ones a grey Locked and look faded",
-        "The Next mission's briefing is on the right (below the cards in a narrow window): where, aircraft, what to do in the sim, and a gold Fly button. Click a Locked card: it says which mission comes first and Fly is greyed out",
-        "Optional: press Fly on the Next mission: the page says Starting the mission, the launcher closes and FlightGear starts with that mission"
+        "First the rebuild: Board window > Update, then bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh and the build.sh line it prints (about as long as the last FlightGear build)",
+        "The terminal's first line names the FlightGear it opens (~/builds/flightgear-2024.1.7/build-aeonwave/...). If it says this FlightGear was built before the launcher menus or the Career page, the rebuild hasn't happened yet; the line after it is the command",
+        "No 'config file not found: Path --prop:...' line any more",
+        "Left bar: Career with a trophy under ACTIVITIES. The ... menu at the top left also has Career missions, which opens the same page",
+        "The page: a big CAREER title over the Warrior's own picture, faded; four tiles (Balance, Hobbs, Home field, Missions done) and Owned underneath",
+        "Five mission cards in order, each with its own emblem (pattern, footprint, fish ladder, fly, sprayer): Done in green, Next in gold, Locked grey and faded",
+        "The picked mission's briefing on the right: the plane's picture as a banner with the emblem and status, then where, aircraft, what to do in the sim and a gold Fly button. A Locked card says which comes first and Fly is greyed out",
+        "Optional: Fly on the Next mission: the page says Starting the mission, the launcher closes and FlightGear starts with that mission"
       ],
       "from": "career",
       "covers": [
         "flightgear-2024.1.7/flightgear-launcher-career-page.patch",
-        "launcher/tools/fgfs-mga-career"
+        "launcher/tools/fgfs-mga-career",
+        "launcher/tools/fg-rock5b"
       ]
     }
   ],

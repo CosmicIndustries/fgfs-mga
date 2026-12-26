@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# fgfs-mga gui (fg-rock5b): which FlightGear opens the launcher, a lone -- dropped, and the note when that
+# FlightGear lacks the launcher menus or the Career page. Throwaway HOME with stand-in fgfs scripts. GPL-2.0-or-later.
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; TOOL="$HERE/../fg-rock5b"
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+export HOME="$T"; export FGFS_MGA_CONF="$T/conf"; : > "$FGFS_MGA_CONF"
+N=0; F=0; ok() { N=$((N+1)); echo "PASS  $*"; }; bad() { N=$((N+1)); F=$((F+1)); echo "FAIL  $*"; }
+fake() { mkdir -p "$(dirname "$1")"; printf '#!/bin/bash\n# %s\necho "RAN %s $*"\n' "$2" "$1" > "$1"; chmod +x "$1"; }
+AW="$T/builds/flightgear-2024.1.7/build-aeonwave/src/Main/fgfs"; OA="$T/builds/flightgear-2024.1.7/build/src/Main/fgfs"
+SYS="$T/sys/fgfs"; echo "FGFS_BIN_SYSTEM=$SYS" > "$FGFS_MGA_CONF"
+fake "$SYS" "old"
+out="$(bash "$TOOL" -- --prop:/a=1 2>&1)"
+grep -q "RAN $SYS" <<<"$out" && ok "no 2024.1.7 build: the system FlightGear" || bad "system fallback: $out"
+grep -q "built before the launcher menus" <<<"$out" && ok "says an old FlightGear lacks the menus, with the rebuild command" || bad "no old-build note"
+grep -q -- "--prop:/a=1" <<<"$out" && ! grep -q -- " -- " <<<"$out" && ok "lone -- dropped, the option kept" || bad "args: $out"
+fake "$OA" "startMgaTool"
+out="$(bash "$TOOL" 2>&1)"
+grep -q "RAN $OA" <<<"$out" && ok "the 2024.1.7 OpenAL build before the system one" || bad "openal pick: $out"
+grep -q "not the full Career page" <<<"$out" && ok "menus without the Career page are named" || bad "no career-page note"
+fake "$AW" "startMgaTool requestMgaCareer"
+out="$(bash "$TOOL" 2>&1)"
+grep -q "RAN $AW" <<<"$out" && grep -q "sound/backend=aeonwave" <<<"$out" && ok "the AeonWave build first, with its sound options" || bad "aeonwave pick: $out"
+! grep -q "built before\|not the full" <<<"$out" && ok "no note when the Career page is in" || bad "needless note"
+echo "NEW_BUILD=0" >> "$FGFS_MGA_CONF"
+out="$(bash "$TOOL" 2>&1)"; grep -q "RAN $SYS" <<<"$out" && ok "NEW_BUILD=0 keeps the system FlightGear" || bad "NEW_BUILD=0: $out"
+echo "FGFS_GUI_BIN=$OA" >> "$FGFS_MGA_CONF"
+out="$(bash "$TOOL" 2>&1)"; grep -q "RAN $OA" <<<"$out" && ok "FGFS_GUI_BIN picks one by hand" || bad "FGFS_GUI_BIN: $out"
+echo; echo "$N checks, $F failed"; (( F == 0 ))
