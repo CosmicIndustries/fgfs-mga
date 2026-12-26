@@ -1,6 +1,11 @@
 # Decisions
 
 
+## 2026-12-26: a menu bar with drop-downs; extra tools register themselves; the apply script merges
+- The launcher keeps the sidebar for pages and gets a menu bar for actions and shortcuts to pages, grouped the way you work (Flight, Career, Training, Sound, Setup, Help), because the user asked for "logical drop downs" and the "..." menu hid its items. Every old menu item and shortcut stayed.
+- Tools that aren't part of fgfs-mga add their own menu entry with a file in `~/.config/fgfs-mga/launcher-tools.d/`, so the public launcher names no other tool and runs only programs installed in your home or PATH from files you own.
+- The board's FlightGear tree has drifted from the repo's stack (hand edits), so patches that need exact context fail there. The apply script rebuilds the repo's stages from the tree's own 2024.1.7 history and merges per file, keeping hand edits where they don't overlap and backing everything up, instead of asking the board to match the bench exactly. New launcher patches still go in as their own files; `make-launcher-bundle.sh` then remakes the bundle.
+
 ## 2026-12-26: fgfs-mga gui opens the same FlightGear as the flights
 - One FlightGear for the launcher window and for flights, so a rebuild shows up in both; the old FGFS_BIN_SYSTEM choice stays reachable with FGFS_GUI_BIN or NEW_BUILD=0.
 - The Career page's pictures are the planes' own preview screenshots from their -set.xml (no new artwork to license); the mission emblems are drawn new for fgfs-mga.

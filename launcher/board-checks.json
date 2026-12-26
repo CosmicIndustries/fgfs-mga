@@ -912,24 +912,26 @@
     },
     {
       "id": "launcher-menus",
-      "rev": 1,
-      "title": "Launcher window: menus in groups, Career page, no startup warnings",
+      "rev": 2,
+      "title": "Launcher window: menu bar with drop-downs, artwork, Career and Sound",
       "args": [
         "gui"
       ],
       "look": [
-        "Only after the rebuild in flightgear-2024.1.7/apply-launcher-menu.sh (it prints the two commands); before that this window is the old one",
-        "The terminal no longer says 'Failed to load the built-in launcher fallback translation (English)'",
-        "The left bar reads Summary, Aircraft, Location, then ACTIVITIES (Career with a trophy, Training with a cap, Demos), then SETUP (Environment, Controls with a stick, Settings, Add-ons), then Fly!, all without scrolling",
-        "Career: the Career page lists your missions (see the career-page check)",
-        "The ... menu at the top left has Board update and 2-minute checks, Controls window, Panel Trainer and Help and support (F1)",
-        "Settings starts with This flight (Assists & start state, Fuel & payload, Radios & instruments, Failures, Takeoff & landing numbers, Instructor panel, Traffic) and then Sim and window",
+        "First the rebuild: Board window > Update, then bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh and the build.sh line it prints. The terminal's first line names the FlightGear it opens (.../flightgear-2024.1.7/build-aeonwave/...)",
+        "No 'Failed to load the built-in launcher fallback translation (English)' and no 'config file not found' in the terminal",
+        "A menu bar across the top: Flight, Career, Training, Sound, Setup, Help, each a drop-down (click a title, click an item; click away to close). The page you're on shows at the right end",
+        "Career > Career missions opens the Career page; Career > Career window... opens the career window. Sound > Test sound plays the test; Sound > Sound settings opens Settings",
+        "Setup has Environment, Controls, Controls window, Settings, Add-ons, Board update and 2-minute checks, data files location and restore defaults; Help has Help and support (F1) and Quit",
+        "Artwork: the left bar is a dusk sky over pines with runway lights at the bottom and MGA at the top; the menu bar and pages have faint gold chart lines. Text stays easy to read",
+        "The left bar still reads Summary, Aircraft, Location, ACTIVITIES (Career, Training, Demos), SETUP (Environment, Controls, Settings, Add-ons), Fly!, without scrolling",
         "Pick KEZM on Location: the terminal's [MGA Weather] line shows KEZM's real latitude and longitude (about 32.2 and -83.1), not 999"
       ],
-      "from": "launcher menu tidy-up (Dec 26)",
+      "from": "launcher menu bar and polish (Dec 26)",
       "covers": [
-        "flightgear-2024.1.7/flightgear-launcher-menu-tidy.patch",
-        "flightgear-2024.1.7/flightgear-static-lod-live.patch",
+        "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch",
+        "flightgear-2024.1.7/apply-launcher-menu.sh",
+        "launcher/tools/fg-rock5b",
         "flightgear-2024.1.7/build.sh"
       ]
     },
@@ -944,7 +946,7 @@
         "First the rebuild: Board window > Update, then bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh and the build.sh line it prints (about as long as the last FlightGear build)",
         "The terminal's first line names the FlightGear it opens (~/builds/flightgear-2024.1.7/build-aeonwave/...). If it says this FlightGear was built before the launcher menus or the Career page, the rebuild hasn't happened yet; the line after it is the command",
         "No 'config file not found: Path --prop:...' line any more",
-        "Left bar: Career with a trophy under ACTIVITIES. The ... menu at the top left also has Career missions, which opens the same page",
+        "Left bar: Career with a trophy under ACTIVITIES. The menu bar's Career drop-down has Career missions, which opens the same page",
         "The page: a big CAREER title over the Warrior's own picture, faded; four tiles (Balance, Hobbs, Home field, Missions done) and Owned underneath",
         "Five mission cards in order, each with its own emblem (pattern, footprint, fish ladder, fly, sprayer): Done in green, Next in gold, Locked grey and faded",
         "The picked mission's briefing on the right: the plane's picture as a banner with the emblem and status, then where, aircraft, what to do in the sim and a gold Fly button. A Locked card says which comes first and Fly is greyed out",
@@ -954,7 +956,8 @@
       "covers": [
         "flightgear-2024.1.7/flightgear-launcher-career-page.patch",
         "launcher/tools/fgfs-mga-career",
-        "launcher/tools/fg-rock5b"
+        "launcher/tools/fg-rock5b",
+        "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch"
       ]
     }
   ],
