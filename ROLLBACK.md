@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the sound-fade fix and EnGen's FlightGear pack | `8d9fa6a` | `main`; undo with `git revert <commit>`, then Board window > Update writes the old sound files back |
 | Before the Dec 25 history scrub (one changelog sentence) | private bundle `fg-career/backups/fgfs-mga-before-scrub-2026-12-25.bundle`, old `main` `26706ab` | restoring it republishes the sentence; only with the user's word |
 | Before the building ground fix (missed fgelev heights) | `71a056f` | `main`; undo with `git revert <commit>` |
 | Before the fence ground fix (missed fgelev heights) | `3b18090` | `main`; undo with `git revert <commit>` |

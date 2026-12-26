@@ -6,4 +6,5 @@ cd "$(dirname "$0")"
 python3 test_synthetic.py
 python3 test_cruise_clip.py
 python3 test_gen.py
+python3 test_fg_pack.py
 echo "all EnGen tests passed"

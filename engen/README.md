@@ -34,10 +34,28 @@ The cruise-clip test caught one analyzer fix: with the default 500 to 3000 rpm s
 picked 3000 rpm (an alias that holds only the firing harmonics). The analyzer now refines every close coarse
 candidate at full resolution and keeps the best, which gives 2248.5 rpm.
 
-## Getting EnGen into FlightGear (not done yet)
+## Getting EnGen into FlightGear
 
-FlightGear's sound system plays sample files, scaled by properties; it cannot run Python per frame. The
-simplest testable route is to pre-render EnGen loops at fixed RPM steps (every 100 to 200 rpm across the
-engine's range) and crossfade between them on `engines/engine/rpm` in the aircraft's sound XML, keeping
-pitch scaling small. That needs a sound check on the board, where FlightGear audio has to be working first.
+FlightGear's sound system plays sample files, scaled by properties; it cannot run Python per frame. So
+`fg/make_fg_pack.py` pre-renders EnGen loops at fixed RPM steps and writes a sound file that cross-fades
+them on `engines/engine[n]/rpm`:
+
+    python3 fg/make_fg_pack.py loops GENOME.json ~/.fgfs/Aircraft/PA28/Sounds/engen
+    python3 fg/make_fg_pack.py xml ~/.fgfs/Aircraft/PA28/PA28R-201-sound.xml \
+        ~/.fgfs/Aircraft/PA28/PA28R-201-engen-sound.xml Aircraft/PA28/Sounds/engen \
+        ~/.fgfs/Aircraft/PA28/Sounds/engen --engine 0
+    fgfs-mga arrow -- --prop:/sim/sound/path=Aircraft/PA28/PA28R-201-engen-sound.xml
+
+16 loops from 500 to 2750 rpm, 1 s each, a whole number of crank cycles so they wrap without a click.
+Each loop's volume is a triangle written as a `<table>`: at most two loops play, and they sum to 1. The
+pitch is rpm divided by the loop's own rpm. Everything else in the base file (start, wind, gear horn) is kept.
+Make the xml from the plane's current sound file, so it keeps what the fleet installer added since.
+
+Fades are written as tables on purpose. SimGear 2024.1.7 reads `<factor>`/`<offset>`/`<min>`/`<max>`
+differently from how they look: it clamps factor times the property first, adds the offset outside the
+clamp, and a negative factor makes the sound rise instead of fade (`xmlsound.cxx`, "Hack!"). The first
+version used two such entries per loop and played all 16 loops at full volume at once.
+`aircraft/real-sounds/tests/sg_xmlsound.py` copies SimGear's rules so the tests check what the sim does.
+
+Not heard on the board yet: the board's AeonWave build was silent on Dec 25 for every Arrow sound file.
 Driving the sound live from SimGine's cylinder pulses comes after SimGine level 1.

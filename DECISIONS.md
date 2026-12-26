@@ -1,6 +1,10 @@
 # Decisions
 
 
+## 2026-12-26: sound ramps are written as tables, not factor/offset
+- SimGear 2024.1.7 adds a `<volume>`/`<pitch>` offset outside the min/max clamp and turns a negative factor into a rise. A ramp written with factor/offset/min/max only looks right; to get clamp(a x p + b, lo, hi) in the sim, the two generators now write a two-point (or, for EnGen's triangles, three-point) `<table>`. Chosen over rewriting the factor/offset numbers because a table is read the same way by everyone (and by SimGear `next`), and the end values hold outside it. Fixed in the aircraft's generated files, not in SimGear ("fly the plane not the ship").
+- Checked line by line against `xmlsound.cxx` and `interpolater.cxx` at `c903a7b`.
+
 ## 2026-12-25: Listen to is a list, not a drop-down (mga-ambient 0.3.7)
 - A plib drop-down opens upward when it decides there is no room below, and can't scroll. At the window's normal place half of Listen to's 13 layers were above the screen. A five-row list with a scroll bar stays inside the window wherever it is dragged, and every layer can be reached. Found by a bench test with a real mouse, not by reasoning.
 

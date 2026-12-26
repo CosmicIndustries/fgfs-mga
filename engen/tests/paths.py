@@ -18,7 +18,9 @@ GENOME = os.path.join(OUT, "piston-cruise.json")
 
 def cruise_genome():
     """Run the analyzer on the repo's cruise clip once and return the genome JSON path."""
-    if not os.path.exists(GENOME) or os.path.getmtime(GENOME) < os.path.getmtime(CRUISE_WAV):
+    stale = os.path.exists(CRUISE_WAV) and (not os.path.exists(GENOME)
+                                            or os.path.getmtime(GENOME) < os.path.getmtime(CRUISE_WAV))
+    if stale:
         import engine_analyze as ea
         ea.analyze(CRUISE_WAV, 4, 500.0, 3000.0, (40.0, 2000.0), OUT)
     return GENOME

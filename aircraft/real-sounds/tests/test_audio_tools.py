@@ -157,5 +157,65 @@ class GearHornTests(unittest.TestCase):
         self.assertEqual(root2.findall("./fx/gear-horn"), [])
 
 
+class SimGearLevelTests(unittest.TestCase):
+    """What the generated sound files do under SimGear 2024.1.7's own volume/pitch rules (sg_xmlsound.py)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import xml.etree.ElementTree as ET
+        sys.path.insert(0, HERE)
+        import sg_xmlsound
+        cls.sg = sg_xmlsound
+        cls.piston = ET.fromstring(gen_sounds.sound_xml([(0, "piston")], None, None, (), "PA28"))
+        cls.turbo = ET.fromstring(gen_sounds.sound_xml([(0, "turboprop")], None, None, (), "Cosmic-AT802"))
+
+    def fx(self, root, name):
+        for e in root.find("fx"):
+            if (e.findtext("name") or "").strip() == name:
+                return e
+        self.fail("no sound named %s" % name)
+
+    def test_no_negative_factor_anywhere(self):
+        for root in (self.piston, self.turbo):
+            for f in root.iter("factor"):
+                self.assertGreaterEqual(float(f.text), 0.0)
+
+    def test_idle_loop_fades_out_as_rpm_rises(self):
+        idle = self.fx(self.piston, "idle-0")
+        at = lambda r: self.sg.volume(idle, {"/engines/engine[0]/rpm": r})
+        self.assertAlmostEqual(at(700), 0.85, 6)
+        self.assertAlmostEqual(at(950), 0.85, 6)
+        self.assertAlmostEqual(at(2250), 1.45 - 0.0006 * 2250, 6)
+        self.assertEqual(at(2700), 0.0)
+        self.assertGreater(at(1200), at(1800))
+
+    def test_cruise_loop_fades_in_as_rpm_rises(self):
+        cruise = self.fx(self.piston, "cruise-0")
+        at = lambda r: self.sg.volume(cruise, {"/engines/engine[0]/rpm": r})
+        self.assertEqual(at(600), 0.0)
+        self.assertAlmostEqual(at(2250), 0.0005 * 2250 - 0.35, 6)
+        self.assertAlmostEqual(at(2700), 1.0, 6)
+
+    def test_every_ramp_is_the_clamped_line_it_was_written_as(self):
+        # (sound, kind, property, factor, offset, lo, hi), as engine_fx() and extras() call _scaled()
+        piston = [("idle-0", "volume", "/engines/engine[0]/rpm", -0.0006, 1.45, 0.0, 0.85),
+                  ("idle-0", "pitch", "/engines/engine[0]/rpm", 1 / 950.0, 0, 0.55, 1.6),
+                  ("cruise-0", "volume", "/engines/engine[0]/rpm", 0.0005, -0.35, 0.0, 1.0),
+                  ("cruise-0", "pitch", "/engines/engine[0]/rpm", 1 / 2250.0, 0, 0.4, 1.35),
+                  ("wind", "volume", "/velocities/airspeed-kt", 0.004, 0, 0, 0.6),
+                  ("wind", "pitch", "/velocities/airspeed-kt", 0.002, 0.8, 0.8, 1.4),
+                  ("roll", "volume", "/velocities/groundspeed-kt", 0.015, 0, 0, 0.7),
+                  ("roll", "pitch", "/velocities/groundspeed-kt", 0.01, 0.6, 0.6, 1.3)]
+        turbo = [("turboprop-0", "volume", "/engines/engine[0]/rpm", 0.00035, 0.25, 0.25, 1.0),
+                 ("turboprop-0", "pitch", "/engines/engine[0]/rpm", 0.00018, 0.66, 0.75, 1.1)]
+        for root, rows in ((self.piston, piston), (self.turbo, turbo)):
+            for name, kind, prop, f, o, lo, hi in rows:
+                e = self.fx(root, name)
+                fn = self.sg.volume if kind == "volume" else self.sg.pitch
+                for x in (0, 30, 80, 150, 400, 700, 950, 1500, 2000, 2250, 2700, 3500):
+                    want = min(max(f * x + o, lo), hi)
+                    self.assertAlmostEqual(fn(e, {prop: x}), want, 4, "%s %s at %s" % (name, kind, x))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
