@@ -1,6 +1,9 @@
 # Decisions
 
 
+## 2026-12-26: EnGen in the Arrow is opt-in (`--engen`) until it has been heard
+- The user asked to make EnGen the default only once it works. Until a board listen passes, it is a separate sound file and a launcher option, so the Arrow's normal sound stays the tested real-recording one.
+- The genome is shipped as JSON because the board can't run the analyzer (its scipy does not load); the installer copies it to a temp file because `make_fg_pack.py` only touches the home and temp folders.
 ## 2026-12-26: sound ramps are written as tables, not factor/offset
 - SimGear 2024.1.7 adds a `<volume>`/`<pitch>` offset outside the min/max clamp and turns a negative factor into a rise. A ramp written with factor/offset/min/max only looks right; to get clamp(a x p + b, lo, hi) in the sim, the two generators now write a two-point (or, for EnGen's triangles, three-point) `<table>`. Chosen over rewriting the factor/offset numbers because a table is read the same way by everyone (and by SimGear `next`), and the end values hold outside it. Fixed in the aircraft's generated files, not in SimGear ("fly the plane not the ship").
 - Checked line by line against `xmlsound.cxx` and `interpolater.cxx` at `c903a7b`.

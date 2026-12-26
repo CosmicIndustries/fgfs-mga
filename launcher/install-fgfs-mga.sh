@@ -217,6 +217,7 @@ else
 #       --career            turn career mode on (pay for graded lessons, rental by the Hobbs,
 #                           savings for a hangar and a house; mga-career add-on, Ctrl-Q window)
 #       --bigfoot           start the Bigfoot photo hunt when the sim is ready (Ctrl-O takes a photo)
+#       --engen             fly with EnGen engine sound (Arrow: run engen/fg/install-engen-arrow.sh once)
 #       --telemetry         send telemetry out on UDP 5620 (fg_telemetry_out protocol)
 #       --weather-in        take weather in on UDP 5610 (fg_weather_in protocol)
 #       --fullscreen        start full screen
@@ -250,7 +251,7 @@ else
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.13.5"
+VERSION="1.13.6"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1226,7 +1227,7 @@ case "${1:-}" in
 esac
 [[ "$MODE" == list ]] && { do_list; exit 0; }
 
-AUDIO="$DEFAULT_BUILD"; USE_ADDONS=1; ADDON_LIST="$ADDONS"; PASS=()
+AUDIO="$DEFAULT_BUILD"; USE_ADDONS=1; ADDON_LIST="$ADDONS"; PASS=(); ENGEN=0
 
 if [[ "$MODE" == raw ]]; then
   # Only these options are read; everything else goes to fgfs untouched.
@@ -1279,6 +1280,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --career)      PASS+=("--prop:/sim/mga-career/autostart=true") ;;
     --career-test) PASS+=("--prop:/sim/mga-career/autostart=true" "--prop:string:/sim/mga-career/profile=test") ;;
     --bigfoot)     PASS+=("--prop:/sim/mga-career/bigfoot/autostart=true") ;;
+    --engen)       ENGEN=1 ;;
     --aeonwave)    AUDIO=aeonwave ;;
     --new|--fg2024) NEW_BUILD=1 ;;
     --old)         NEW_BUILD=0 ;;
@@ -1390,6 +1392,13 @@ if [[ -z "$CARRIER_START" && "$PLACE_GIVEN" == 0 && "$LAUNCHER" == 0 && "$AC_ID"
   CARRIER_START="cat"
   for a in "${PASS[@]}"; do case "$a" in --carrier=*|--lat=*|--lon=*|--vor=*|--ndb=*|--fix=*|--runway=*) CARRIER_START="" ;; esac; done
   [[ -n "$RUNWAY" ]] && CARRIER_START=""
+fi
+# --engen: use the <id>-engen-sound.xml that engen/fg/install-engen-arrow.sh writes next to the plane's
+# own sound file. The plane's -set.xml is not changed, so a run without --engen sounds as before.
+if (( ENGEN )); then
+  [[ -n "$AC_DIR" ]] || die "--engen needs a plane named on the command line, e.g. fgfs-mga arrow --engen"
+  [[ -f "$AC_DIR/$AC_ID-engen-sound.xml" ]] || die "no EnGen sound for $AC_ID yet: run bash ~/builds/fgfs-mga-repo/engen/fg/install-engen-arrow.sh"
+  PASS+=("--prop:/sim/sound/path=Aircraft/${AC_DIR##*/}/$AC_ID-engen-sound.xml")
 fi
 PRESET_ARGS=()
 preset_args "$PRESET"
