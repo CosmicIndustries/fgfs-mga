@@ -1,6 +1,8 @@
 # Decisions
 
 
+## 2026-12-26: the next-gen jets' cockpit muffling is a table too
+- Same SimGear rule as the Arrow fix: a negative factor rises. 45 % in the cockpit keeps the old intent (1 - 0.55). The F-22 keeps separate inside and outside sounds, which already work.
 ## 2026-12-26: EnGen in the Arrow is opt-in (`--engen`) until it has been heard
 - The user asked to make EnGen the default only once it works. Until a board listen passes, it is a separate sound file and a launcher option, so the Arrow's normal sound stays the tested real-recording one.
 - The genome is shipped as JSON because the board can't run the analyzer (its scipy does not load); the installer copies it to a temp file because `make_fg_pack.py` only touches the home and temp folders.
