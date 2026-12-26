@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-26 (PR #41 CI fixes: a path-injection finding and a FIFO hang)
+Rollback point before this: `606c37b` (merge of `main` into the wub-wub branch).
+- **Why:** driving PR #41 ("the wub-wub easter egg") to green surfaced two unrelated problems: SonarCloud flagged `gen_wub_bass.py`'s raw `argv[0]` reaching `os.makedirs`/`open` as a path-injection sink (`pythonsecurity:S8707`), and the "Python, XML, and shell syntax sweep" CI job hung for its full 10-minute timeout and was cancelled.
+- **Change:** `aircraft/cosmic-ufo-east-beach/gen_wub_bass.py` now validates its output-directory argument the same way `generate_ufo_model.py` already does in this aircraft's own folder (no `..`, the resolved path must stay inside the current working directory) before calling `os.makedirs`. `launcher/tools/fgfs-mga-photo-snow`'s `load_old()` called `ET.parse(out)` unconditionally, before `main()` ever checked whether `out` was a regular file; opening a FIFO for reading blocks until a writer connects, so `test_fifo_output_is_refused_and_preserved` hung forever. Confirmed this second one reproduces identically on `origin/main` (not caused by the wub-wub branch) before fixing it; ported the fix into this PR rather than leaving CI red on an unrelated job.
+- **Tests:** `aircraft/cosmic-ufo-east-beach/tests/test_wub_wub.py` updated to call the generator from inside its own directory with a relative subdirectory name, matching the new validation; `launcher/tools/tests/test-photo-snow-cache.py` now completes in milliseconds instead of hanging; full `launcher/tests/test.sh` 317 pass.
+- **Rollback:** `git revert <commit>` for either fix independently.
+
 ## 2026-12-25 (Cosmic UFO (East Beach): the wub-wub easter egg)
 Rollback point before this: `8d9fa6a` (`main`).
 - **Why:** the user, after the UFO was fully wired up (board install, board check), asked for it to "go 5th dimensional and bend space time to make a wub wub sound you can feel in you mind."
