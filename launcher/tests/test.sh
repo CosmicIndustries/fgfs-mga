@@ -458,6 +458,12 @@ out="$(fgfs-mga update build 2>&1)"; has "$out" "TOOL fgfs-mga-update build" "fg
 out="$(fgfs-mga-controller-setup 2>&1)"; has "$out" "TOOL fgfs-mga-controller-setup" "controller shim"
 out="$(fgfs-mga warrior quality --no-addons 2>&1)"; has "$out" "ARG --aircraft=PA28-161-160" "real run execs fgfs"; hasnt "$out" "--addon=" "--no-addons"
 out="$(fgfs-mga pa18 --no-addons 2>&1)"; has "$out" "ARG --aircraft-dir=$CAT/Aircraft/J3Cub" "pa18 found in the package catalog folder"
+touch "$A/PA28/PA28R-201-set.xml"
+out="$(fgfs-mga arrow --engen -n 2>&1)"; has "$out" "install-engen-arrow.sh" "--engen says how to add EnGen when it is missing"
+touch "$A/PA28/PA28R-201-engen-sound.xml"
+out="$(fgfs-mga arrow --engen --no-addons 2>&1)"; has "$out" "ARG --prop:/sim/sound/path=Aircraft/PA28/PA28R-201-engen-sound.xml" "--engen flies the Arrow with the EnGen sound file"
+out="$(fgfs-mga arrow --no-addons 2>&1)"; hasnt "$out" "engen-sound" "the Arrow without --engen keeps its own sound"
+rm -f "$A/PA28/PA28R-201-set.xml" "$A/PA28/PA28R-201-engen-sound.xml"
 out="$(fgfs-mga list 2>&1)"; has "$out" "fgfs-mga update" "list shows tools"; has "$out" "fgfs-mga controls" "controls tool listed"
 python3 -m py_compile "$HOME/.local/share/fgfs-mga/tools/fgfs-mga-controls" && ok "controls tool installed" || bad "controls tool"
 grep -q 'Exec=.*fgfs-mga --launcher' "$AP/fgfs-mga.desktop" && ok "menu entry opens the launcher window" || bad "menu entry Exec";

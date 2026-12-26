@@ -7,4 +7,5 @@ python3 test_synthetic.py
 python3 test_cruise_clip.py
 python3 test_gen.py
 python3 test_fg_pack.py
+python3 test_install_arrow.py
 echo "all EnGen tests passed"

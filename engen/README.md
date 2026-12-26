@@ -36,6 +36,19 @@ candidate at full resolution and keeps the best, which gives 2248.5 rpm.
 
 ## Getting EnGen into FlightGear
 
+For the Arrow, one command on the board does it (after Board window > Update has put the real-sound
+files in place), then fly with `--engen`:
+
+    bash ~/builds/fgfs-mga-repo/engen/fg/install-engen-arrow.sh
+    fgfs-mga arrow --engen
+
+It builds the loops from `fg/genomes/io360-cruise.json`, the genome of the IO-360 cruise recording in
+`aircraft/real-sounds`, so it needs numpy but not scipy. It only adds files next to the Arrow's own
+(`PA28R-201-engen-sound.xml`, `Sounds/engen/`); without `--engen` the Arrow sounds as before.
+`--undo` removes them. Re-run it after a Board Update so the EnGen file follows the fleet's sound file.
+
+By hand, for another plane or genome:
+
 FlightGear's sound system plays sample files, scaled by properties; it cannot run Python per frame. So
 `fg/make_fg_pack.py` pre-renders EnGen loops at fixed RPM steps and writes a sound file that cross-fades
 them on `engines/engine[n]/rpm`:
@@ -44,7 +57,7 @@ them on `engines/engine[n]/rpm`:
     python3 fg/make_fg_pack.py xml ~/.fgfs/Aircraft/PA28/PA28R-201-sound.xml \
         ~/.fgfs/Aircraft/PA28/PA28R-201-engen-sound.xml Aircraft/PA28/Sounds/engen \
         ~/.fgfs/Aircraft/PA28/Sounds/engen --engine 0
-    fgfs-mga arrow -- --prop:/sim/sound/path=Aircraft/PA28/PA28R-201-engen-sound.xml
+    fgfs-mga arrow --engen     # or -- --prop:/sim/sound/path=Aircraft/PA28/PA28R-201-engen-sound.xml
 
 16 loops from 500 to 2750 rpm, 1 s each, a whole number of crank cycles so they wrap without a click.
 Each loop's volume is a triangle written as a `<table>`: at most two loops play, and they sum to 1. The
@@ -57,5 +70,6 @@ clamp, and a negative factor makes the sound rise instead of fade (`xmlsound.cxx
 version used two such entries per loop and played all 16 loops at full volume at once.
 `aircraft/real-sounds/tests/sg_xmlsound.py` copies SimGear's rules so the tests check what the sim does.
 
-Not heard on the board yet: the board's AeonWave build was silent on Dec 25 for every Arrow sound file.
+Not heard on the board yet. The fixed real-sound Arrow plays on the default build (Dec 26); the board's
+AeonWave build was silent on Dec 25 for every Arrow sound file, so listen on the default build.
 Driving the sound live from SimGine's cylinder pulses comes after SimGine level 1.
