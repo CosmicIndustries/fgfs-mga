@@ -1383,7 +1383,14 @@ def sound_xml(spec):
         v = "".join("    <volume> %s </volume>\n" % x for x in vols)
         return ("   <engine>\n    <name>%s</name> <mode>%s</mode> <path>Sounds/%s</path>\n%s%s    <pitch> %s </pitch>\n   </engine>\n"
                 % (name, mode, wav, c, v, pitch))
-    inside = "<property>/sim/current-view/internal</property> <factor>-0.55</factor> <offset>1</offset>"
+    # Fades are written as <expression><table>: SimGear 2024.1.7 adds a <volume> offset outside the min/max
+    # clamp and turns a negative factor into a rise, so "factor -0.55 offset 1" made the roar and the burner
+    # LOUDER in the cockpit (0.82 inside vs 0.42 outside at N1 60), and "factor 0.012 offset -0.3" left the
+    # roar's zero at N1 0. Each table entry multiplies in (aircraft/real-sounds/tests/sg_xmlsound.py).
+    def ramp(prop, pts):
+        return "<expression> <table> <property>%s</property> %s </table> </expression>" % (
+            prop, " ".join("<entry> <ind>%g</ind> <dep>%g</dep> </entry>" % p for p in pts))
+    inside = ramp("/sim/current-view/internal", [(0, 1), (1, 0.45)])   # 45 % in the cockpit, full outside
     for i, e in enumerate(spec["engines"]):
         d = defs.get(e[0], {}); n1 = "/engines/engine[%d]/n1" % i; n2 = "/engines/engine[%d]/n2" % i
         if d.get("kind") == "eprop":   # electric motor: a high, clean whine with power, no roar
@@ -1393,7 +1400,7 @@ def sound_xml(spec):
             continue
         if d.get("kind") == "scram":   # no turbine: the scramjet only roars when it makes thrust
             fx.append(entry("scram-%d" % i, "rumble.wav", "<greater-than> <property>/engines/engine[%d]/thrust_lb</property> <value>100</value> </greater-than>" % i,
-                            ["<property>/engines/engine[%d]/thrust_lb</property> <factor>0.00004</factor> <max>1</max>" % i, inside],
+                            [ramp("/engines/engine[%d]/thrust_lb" % i, [(0, 0), (25000, 1)]), inside],
                             "<value>0.7</value>"))
             continue
         on = "<greater-than> <property>%s</property> <value>5</value> </greater-than>" % n2
@@ -1402,11 +1409,11 @@ def sound_xml(spec):
         fx.append(entry("fan-%d" % i, "turbojet_fan.wav", on, ["<property>%s</property> <factor>0.008</factor> <max>0.8</max>" % n1],
                         "<property>%s</property> <factor>0.006</factor> <offset>0.6</offset>" % n1))
         fx.append(entry("roar-%d" % i, "jet.wav", "<greater-than> <property>%s</property> <value>20</value> </greater-than>" % n1,
-                        ["<property>%s</property> <factor>0.012</factor> <offset>-0.3</offset> <min>0</min> <max>1</max>" % n1, inside],
+                        [ramp(n1, [(25, 0), (108.333, 1)]), inside],
                         "<property>%s</property> <factor>0.003</factor> <offset>0.8</offset>" % n1))
         if d.get("max"):
             fx.append(entry("burner-%d" % i, "rumble.wav", "<greater-than> <property>/fdm/jsbsim/fcs/burner-pos-%d</property> <value>0.02</value> </greater-than>" % i,
-                            ["<property>/fdm/jsbsim/fcs/burner-pos-%d</property> <factor>1.0</factor> <max>1</max>" % i, inside],
+                            [ramp("/fdm/jsbsim/fcs/burner-pos-%d" % i, [(0, 0), (1, 1)]), inside],
                             "<property>/fdm/jsbsim/fcs/burner-pos-%d</property> <factor>0.2</factor> <offset>0.8</offset>" % i))
     fx.append(entry("wind", "wind.wav", "<greater-than> <property>/velocities/airspeed-kt</property> <value>40</value> </greater-than>",
                     ["<property>/velocities/airspeed-kt</property> <factor>0.0015</factor> <max>0.5</max>"],

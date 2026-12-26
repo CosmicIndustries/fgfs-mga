@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the next-gen jets' cockpit muffling fix | `16e3d25` | `main`; undo with `git revert <commit>`, then Board window > Update |
 | Before the Arrow EnGen installer and `fgfs-mga --engen` (1.13.6) | `b8828ce` | `main`; undo with `git revert <commit>`; on the board `bash ~/builds/fgfs-mga-repo/engen/fg/install-engen-arrow.sh --undo` removes the added files |
 | Before the sound-fade fix and EnGen's FlightGear pack | `8d9fa6a` | `main`; undo with `git revert <commit>`, then Board window > Update writes the old sound files back |
 | Before moving aircraft backups out of ~/.fgfs/Aircraft | `915604c` | `main`; undo with `git revert <commit>`; moved backups are in `~/cosmic-fleet/backups` |

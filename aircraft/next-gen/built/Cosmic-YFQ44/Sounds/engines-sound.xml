@@ -17,8 +17,8 @@
    <engine>
     <name>roar-0</name> <mode>looped</mode> <path>Sounds/jet.wav</path>
     <condition> <greater-than> <property>/engines/engine[0]/n1</property> <value>20</value> </greater-than> </condition>
-    <volume> <property>/engines/engine[0]/n1</property> <factor>0.012</factor> <offset>-0.3</offset> <min>0</min> <max>1</max> </volume>
-    <volume> <property>/sim/current-view/internal</property> <factor>-0.55</factor> <offset>1</offset> </volume>
+    <volume> <expression> <table> <property>/engines/engine[0]/n1</property> <entry> <ind>25</ind> <dep>0</dep> </entry> <entry> <ind>108.333</ind> <dep>1</dep> </entry> </table> </expression> </volume>
+    <volume> <expression> <table> <property>/sim/current-view/internal</property> <entry> <ind>0</ind> <dep>1</dep> </entry> <entry> <ind>1</ind> <dep>0.45</dep> </entry> </table> </expression> </volume>
     <pitch> <property>/engines/engine[0]/n1</property> <factor>0.003</factor> <offset>0.8</offset> </pitch>
    </engine>
    <engine>

@@ -2,6 +2,13 @@
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-26 (next-gen jets: engine roar and afterburner quieter in the cockpit, not louder)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `16e3d25` (`main`). Found while checking the user's report "the jet shouldnt sound like a prop plane" (Dec 26); which jet they meant is not known yet.
+- **What was wrong:** `aircraft/next-gen/tools/build.py` `sound_xml()` muffled the roar, afterburner rumble and scramjet in the cockpit with `factor -0.55, offset 1`. Under SimGear 2024.1.7's rules (the same as the Arrow fix) that makes them louder inside: on the F/A-XX the roar was 0.82 inside against 0.42 outside at N1 60, and the burner was not muffled at all. The roar's `factor 0.012, offset -0.3, min 0` put its zero at N1 0 instead of N1 25.
+- **Change:** those fades are now `<expression><table>` entries: roar N1 25 to 108.3 for 0 to 1, burner position 0 to 1, scramjet thrust 0 to 25,000 lbf, and a cockpit factor of 1 outside and 0.45 inside. Sound files rebuilt for B-21, F-47, F/A-XX, RQ-180, SR-72, Vectis, X-59, X-66, YFQ-42 and YFQ-44 (only their volume lines change; X-57 has no such fade). The F-22 sound file was checked too: it uses separate inside and outside sounds and has no reversed fade, so it is unchanged.
+- **Tests:** new `aircraft/next-gen/tools/test_sounds.py` (no negative factor, roar and burner and scramjet inside = 0.45 x outside, roar 0 at N1 25 and 1 above 108); 4 of its 5 tests fail on the old files. Next-gen unit tests 37 pass; every rebuilt sound file parses.
+- **Board check:** Board window > Update, then fly any of these jets for 2 minutes and switch between the cockpit (V) and an outside view: the roar should drop inside.
+
 ## 2026-12-26 (EnGen in the Arrow with one command; fgfs-mga 1.13.6 `--engen`)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `b8828ce` (`main`, the sound-fade fix). Asked for by the user ("once it works bake it in so i dont need that long ass cmd", Dec 12); this step shortens the command for the first listen and does not make EnGen the default yet.
 - **Added:** `engen/fg/install-engen-arrow.sh` renders the 16 EnGen loops into `~/.fgfs/Aircraft/PA28/Sounds/engen/` and writes `PA28R-201-engen-sound.xml` from the Arrow's current sound file; `--undo` removes both. It adds files only; the Arrow's own sound file and -set.xml are not touched.
