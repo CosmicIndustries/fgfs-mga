@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-27 (MGA Studio 0.7.0: World Studio and community reuse)
+- Added `world/audio/world-acoustic-catalog.json` and `world/audio/README.md`: 16 sound domains, BED/CHORUS/EVENT/LOOP/STATE/IR classes, current ambient coverage, the 207-candidate acquisition summary and spatial-audio roadmap. World Studio now reads and displays this catalogue.
+- Expanded `world/community-sources.json` to 42 records and `world/COMMUNITY-INTEGRATIONS.md` with the 30-item mod/system reuse audit, OSM ODbL caveats, native sound interfaces, AI/ATC/wildlife references and external audio pools.
 
 - Added `panel-studio/backend/studios/world.py` and `WorldBridge`: local-only scenery inventory plus explicit, allowlisted calls to the existing DDS, snow-analysis and seasonal-shader tools.
 - Added **World** to the existing MGA Studio tab architecture. The new tab groups FlightGear OSM2City/TerraSync options, the existing Orthophotos directory and utilities, forest/world LOD modules, wildlife and ambient-audio subsystem status, and vetted community links.
