@@ -15,7 +15,7 @@ ApplicationWindow {
     minimumWidth: Math.min(1180, Math.round(Screen.width * 0.90))
     minimumHeight: Math.min(760, Math.round(Screen.height * 0.88))
     visible: true
-    title: "MGA Studio 0.6.0  ·  " + studioTabTitle(studioBridge.tab)
+    title: "MGA Studio 0.7.0  ·  " + studioTabTitle(studioBridge.tab)
     color: "#0a1118"
 
     property string activePage: (typeof startPage !== "undefined" && startPage) ? startPage : "Overview"
@@ -251,7 +251,7 @@ ApplicationWindow {
     readonly property var studioTabs: [
         {id: "panel", title: "Panel", glyph: "▦"}, {id: "weather", title: "Weather", glyph: "☁"},
         {id: "model", title: "Model", glyph: "◭"}, {id: "hangar", title: "Hangar", glyph: "✈"},
-        {id: "demo", title: "Demo", glyph: "▶"}, {id: "sound", title: "Sound", glyph: "♪"}
+        {id: "demo", title: "Demo", glyph: "▶"}, {id: "sound", title: "Sound", glyph: "♪"}, {id: "world", title: "World", glyph: "🌍"}
     ]
     function studioTabTitle(id) {
         for (var i = 0; i < studioTabs.length; ++i) if (studioTabs[i].id === id) return studioTabs[i].title + " Studio"
