@@ -13,7 +13,7 @@ FlightGear 2024.1.7 set up for flight-training practice on a ROCK 5B+ (RK3588, a
 | `engen/` | EnGen: reads an engine's RPM, firing evenness and harmonic "genome" from a real recording and rebuilds the sound from it, with known-answer tests; plus the SimGine powerplant design. See `engen/README.md`. |
 | `launcher/addons/mga-fdlas/` | The FDLAS recorder and landing monitor: records every flight as FDLAS telemetry in `~/.fgfs/Export/fdlas/` and shows live g, rates and your last takeoff and landing (Ctrl-L). The analysis is in [Open-FOQA](https://github.com/CosmicIndustries/Open-FOQA). See its README. |
 | `panel-studio/` | MGA Studio: Panel, Weather, Model, Hangar, Demo, Sound and World tabs. The World tab surfaces the existing OSM2City, orthophoto, forest LOD, wildlife and ambient-audio pipelines; see `panel-studio/README.md`. |
-| `world/` | KEZM airport data, forest and world LOD adapters, elevation fusion, tile streaming, visibility planning and the community reuse register. |
+| `world/` | KEZM airport data, forest/world LOD, elevation fusion, tile streaming, visibility planning, the world-acoustic catalogue (`world/audio/`) and community reuse register. |
 | `ffb-driver/` | Force feedback for the Saitek Cyborg Evo Force on a kernel without `CONFIG_HID_PID`. Pinned source bootstrap, local driver patches, build/install/test scripts and [the reproducible FFB build guide](ffb-driver/README.md). |
 
 ## Quick start: a fresh board
