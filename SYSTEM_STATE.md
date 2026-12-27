@@ -8,7 +8,7 @@ _Last updated 2026-12-27 (MGA Studio 0.7.0: World tab added; local read-only wor
 - OSM2City/TerraSync, photoscenery, forest LOD, wildlife and ambient audio were already in the tree; the new tab surfaces them instead of creating parallel subsystems.
 - Útil Paisagem remains optional/external. Its inspected v0.8.1 AppImage is x86_64, not a native ROCK 5B+ aarch64 binary. A separate x86_64 producer or native build can write into the existing Orthophotos directory.
 - The 207-record Freesound discovery list remains outside the active sound manifest until each item's licence is independently checked by the existing cutter.
-- Validation status on this branch: automated World Studio tests and QML/board checks are pending.
+- Validation status on this branch: focused World Studio CI passes (Python compile and eight local inventory/tool/compatibility tests); the offscreen UI smoke harness includes World. Final launcher/repository checks are running; actual QML/visual validation on the ROCK 5B+ board remains pending.
 
 ## Known-good reference
 - `main` after the 2026-12-17 merge of PRs #17 to #24 (draft PR #25, branch `integrate-2026-12-17`). Rollback point before it: `92886de` (cloud test bench). Earlier: `9327cac` (launcher round), `b63da16` (docs files), `2849ed5` (2026-12-13).
