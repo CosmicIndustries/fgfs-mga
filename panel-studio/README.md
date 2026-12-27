@@ -25,7 +25,7 @@ Open it with `fgfs-mga studio [panel|weather|model|hangar|demo|sound]` (or `mga-
 - **Demo:** make your own demos (aircraft, airport, runway, parking or in the air, time, view, weather) saved as `~/.config/fgfs-mga/studio/demos/NAME.json`; `fgfs-mga demo NAME` flies them beside the built-in catapult, trap and walker.
 - **Sound:** opens MGA Sound Studio inside the window when it is installed (`mga-sound-studio serve`), or says how to get it.
 
-Tests: `tests/test_studios.py` (decoding, sources and offline, winds blend, plan and launch words, demos, ground test, Hangar); `tools/studio_ui_check.py OUT_DIR` opens the whole window offscreen, clicks through each tab and saves a picture of each.
+Tests: `tests/test_studios.py` (Weather, Model, Demo, Hangar and existing studios); `tests/test_world_studio.py` (local world inventory, safe tool dispatch, offline guard, executable architecture and FG_ROOT routing); `tools/studio_ui_check.py OUT_DIR` opens the whole window offscreen, clicks through every tab including World and saves a picture of each.
 
 ## v0.5.23 (2026-12-17): every aircraft variant, cockpit profiles and display styles
 
