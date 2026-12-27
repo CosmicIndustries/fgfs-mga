@@ -7,7 +7,7 @@
 - Added `world/COMMUNITY-INTEGRATIONS.md` and `world/community-sources.json`. They distinguish already-integrated FlightGear capability, optional external tools, reference-only code/assets, architecture limitations and per-asset licence review.
 - Útil Paisagem is not bundled or installed. Upstream v0.8.1's published Linux AppImage is x86_64; its source instructions require Python 3.15+, so it is not a drop-in ROCK 5B+ ARM64 dependency. If a compatible executable is installed separately, World Studio can launch it explicitly.
 - The 207-record CC0-labelled Freesound discovery register is not promoted to `mga-ambient/sources.json`; each item must still pass its source-page licence check and the existing cutter gate.
-- Added pure-logic tests for local tile inventory, action allowlisting, missing tools and offline-mode blocking. Test execution and QML/board validation are pending.
+- Added eight pure-logic tests for local tile inventory, explicit action allowlisting, missing tools, offline-mode blocking, ELF architecture checks, Python 3.15 runtime gating and FG_ROOT routing; the focused World Studio GitHub Actions suite passes. The offscreen UI smoke harness now visits and screenshots World. QML/visual validation on the ROCK 5B+ board remains pending.
 - No third-party source trees, recordings, aircraft models or textures were copied into the repository.
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
