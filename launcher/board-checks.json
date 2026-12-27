@@ -925,7 +925,8 @@
         "Setup has Environment, Controls, Controls window, Settings, Add-ons, Board update and 2-minute checks, data files location and restore defaults; Help has Help and support (F1) and Quit",
         "Artwork: the left bar is a dusk sky over pines with runway lights at the bottom and MGA at the top; the menu bar and pages have faint gold chart lines. Text stays easy to read",
         "The left bar still reads Summary, Aircraft, Location, ACTIVITIES (Career, Training, Demos), SETUP (Environment, Controls, Settings, Add-ons), Fly!, without scrolling",
-        "Pick KEZM on Location: the terminal's [MGA Weather] line shows KEZM's real latitude and longitude (about 32.2 and -83.1), not 999"
+        "Pick KEZM on Location: the terminal's [MGA Weather] line shows KEZM's real latitude and longitude (about 32.2 and -83.1), not 999",
+        "Optional: press Fly! to start a flight from this GUI; in FlightGear, MGA > Back to menu and World > Wildlife settings, Ambient sound settings and Seasons are present (this confirms the GUI forwarded the configured add-ons)."
       ],
       "from": "launcher menu bar and polish (Dec 26)",
       "covers": [
