@@ -1,6 +1,18 @@
-# MGA Studio v0.6.0 (Panel Studio) — one window for every studio: Panel, Weather, Model, Hangar, Demo and Sound
+# MGA Studio v0.7.0 (Panel Studio) — one window for every studio: Panel, Weather, Model, Hangar, Demo, Sound and World
 
 Panel Studio is a universal FlightGear cockpit engineering environment. PSIR remains the canonical panel project representation; source aircraft files are read-only unless the user deliberately applies an exported livery texture.
+
+## v0.7.0 (2026-12-27): World Studio and community reuse integration
+
+Open it with `fgfs-mga studio world` or `fgfs-mga studio [panel|weather|model|hangar|demo|sound|world]`.
+
+- **World:** one view over the existing FlightGear/MGA world pipeline. It reports the local orthophoto tile inventory, available scenery tools, OSM2City launch options, forest/world LOD modules, wildlife and ambient-audio systems, plus the 16-domain world-acoustic catalogue and 207-record discovery summary.
+- **Photo-scenery controls:** explicit buttons invoke the existing `fgfs-mga-photo-dds`, `fgfs-mga-photo-snow`, and `fgfs-mga-photo-season-fix` tools. DDS staging, enable/disable and shader patch/undo retain those tools' existing safety and backup behavior. The inventory scan is read-only; no downloads or installs run when the tab opens.
+- **External photoscenery generator:** Útil Paisagem is detected only when a compatible executable is already on PATH. The inspected upstream v0.8.1 release publishes an x86_64 AppImage, not an aarch64 ROCK 5B+ binary; its source instructions require Python 3.15+. The tab reports this limitation and does not install the AppImage.
+- **Community reuse:** `world/COMMUNITY-INTEGRATIONS.md` and `world/community-sources.json` record existing FlightGear capabilities, upstream links, compatibility and licence-review status. OSM2City is already integrated through FlightGear/TerraSync; it is not duplicated.
+- **Sound discoveries:** the 207-record Freesound register remains a discovery-only candidate list. The current `mga-ambient` cutter and source-page licence gate remain authoritative; candidates are not silently added to the active sound manifest.
+
+The World Studio offline switch blocks launching the external imagery fetcher. Local inventory reads and explicit local conversion/analysis tools remain available.
 
 ## v0.6.0 (2026-12-27): MGA Studio, every studio as a tab
 
@@ -13,7 +25,7 @@ Open it with `fgfs-mga studio [panel|weather|model|hangar|demo|sound]` (or `mga-
 - **Demo:** make your own demos (aircraft, airport, runway, parking or in the air, time, view, weather) saved as `~/.config/fgfs-mga/studio/demos/NAME.json`; `fgfs-mga demo NAME` flies them beside the built-in catapult, trap and walker.
 - **Sound:** opens MGA Sound Studio inside the window when it is installed (`mga-sound-studio serve`), or says how to get it.
 
-Tests: `tests/test_studios.py` (decoding, sources and offline, winds blend, plan and launch words, demos, ground test, Hangar); `tools/studio_ui_check.py OUT_DIR` opens the whole window offscreen, clicks through each tab and saves a picture of each.
+Tests: `tests/test_studios.py` (Weather, Model, Demo, Hangar and existing studios); `tests/test_world_studio.py` (local world inventory, safe tool dispatch, offline guard, executable architecture and FG_ROOT routing); `tools/studio_ui_check.py OUT_DIR` opens the whole window offscreen, clicks through every tab including World and saves a picture of each.
 
 ## v0.5.23 (2026-12-17): every aircraft variant, cockpit profiles and display styles
 

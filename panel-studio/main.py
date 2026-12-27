@@ -61,7 +61,7 @@ def resolve_start_page(name: str) -> tuple[str, str]:
 
 
 # The studios in the one MGA Studio window (--studio). "panel" is Panel Studio itself, with its pages (--page).
-STUDIO_TABS = ("panel", "weather", "model", "hangar", "demo", "sound")
+STUDIO_TABS = ("panel", "weather", "model", "hangar", "demo", "sound", "world")
 
 
 def resolve_studio_tab(name: str | None) -> str:
@@ -75,8 +75,8 @@ def resolve_studio_tab(name: str | None) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="MGA Studio: Panel Studio with the Weather, Model, Hangar, Demo "
-                                                 "and Sound studios as tabs")
+    parser = argparse.ArgumentParser(description="MGA Studio: Panel Studio with tabs for Panel, Weather, Model, "
+                                                 "Hangar, Demo, Sound and World")
     parser.add_argument("--aircraft-root", default=default_aircraft_root(),
                         help="Directory containing FlightGear aircraft folders")
     parser.add_argument("--fg-root", default=default_fg_root(),
@@ -107,25 +107,26 @@ def main() -> int:
     except Exception:
         web_engine = False
     app = QGuiApplication(sys.argv)
-    app.setApplicationName("MGA Studio 0.6.0")
+    app.setApplicationName("MGA Studio 0.7.0")
     app.setOrganizationName("Cosmic Industries")
     app.setFont(QFont("Inter", 10))
 
     bridge = AppBridge(args.aircraft_root)
     from backend.studios.bridges import (StudioBridge, WeatherBridge, ModelBridge, HangarBridge, DemoBridge,
-                                         SoundBridge)
+                                         SoundBridge, WorldBridge)
     studio = StudioBridge(studio_tab, os.environ.get("FG_ROOT", ""), args.aircraft_root)
     weather = WeatherBridge(studio)
     model = ModelBridge(studio)
     hangar = HangarBridge(studio)
     demos = DemoBridge(studio)
     sound = SoundBridge(studio, web_engine)
+    world = WorldBridge(studio)
     app.aboutToQuit.connect(sound.stop)
     engine = QQmlApplicationEngine()
     root_context = engine.rootContext()
     root_context.setContextProperty("appBridge", bridge)
     for name, obj in (("studioBridge", studio), ("weatherBridge", weather), ("modelBridge", model),
-                      ("hangarBridge", hangar), ("demoBridge", demos), ("soundBridge", sound)):
+                      ("hangarBridge", hangar), ("demoBridge", demos), ("soundBridge", sound), ("worldBridge", world)):
         root_context.setContextProperty(name, obj)
     root_context.setContextProperty("startPage", start_page)
     root_context.setContextProperty("startTrainerMode", start_trainer_mode)

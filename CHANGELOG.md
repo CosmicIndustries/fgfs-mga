@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-27 (MGA Studio 0.7.0: World Studio and community reuse)
+- Added `world/audio/world-acoustic-catalog.json` and `world/audio/README.md`: 16 sound domains, BED/CHORUS/EVENT/LOOP/STATE/IR classes, current ambient coverage, the 207-candidate acquisition summary and spatial-audio roadmap. World Studio now reads and displays this catalogue.
+- Expanded `world/community-sources.json` to 42 records and `world/COMMUNITY-INTEGRATIONS.md` with the 30-item mod/system reuse audit, OSM ODbL caveats, native sound interfaces, AI/ATC/wildlife references and external audio pools.
+
+- Added `panel-studio/backend/studios/world.py` and `WorldBridge`: local-only scenery inventory plus explicit, allowlisted calls to the existing DDS, snow-analysis and seasonal-shader tools.
+- Added **World** to the existing MGA Studio tab architecture. The new tab groups FlightGear OSM2City/TerraSync options, the existing Orthophotos directory and utilities, forest/world LOD modules, wildlife and ambient-audio subsystem status, and vetted community links.
+- Added `world/COMMUNITY-INTEGRATIONS.md` and `world/community-sources.json`. They distinguish already-integrated FlightGear capability, optional external tools, reference-only code/assets, architecture limitations and per-asset licence review.
+- Útil Paisagem is not bundled or installed. Upstream v0.8.1's published Linux AppImage is x86_64; its source instructions require Python 3.15+, so it is not a drop-in ROCK 5B+ ARM64 dependency. If a compatible executable is installed separately, World Studio can launch it explicitly.
+- The 207-record CC0-labelled Freesound discovery register is not promoted to `mga-ambient/sources.json`; each item must still pass its source-page licence check and the existing cutter gate.
+- Added nine pure-logic tests for local tile inventory, installed add-on discovery, explicit action allowlisting, missing tools, offline-mode blocking, ELF architecture checks, Python 3.15 runtime gating, FG_ROOT routing and audio-catalog summary integration; the focused World Studio GitHub Actions suite passes. The offscreen Qt UI smoke test passes and captures all seven tabs including World; Qt Quick 3D is unavailable in the offscreen renderer, so 3D viewport verification on the ROCK 5B+ board remains pending.
+- No third-party source trees, recordings, aircraft models or textures were copied into the repository.
+
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
 ## 2026-12-27 (Engine sound: EnGen in the launcher's Settings > Sound)
