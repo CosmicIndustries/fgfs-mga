@@ -106,7 +106,7 @@ Rectangle {
                             text: "Open photoscenery generator"
                             enabled: !worldBridge.busy && !studioBridge.offline
                                      && worldBridge.snapshot.photoscenery_generator
-                                     && worldBridge.snapshot.photoscenery_generator.path !== ""
+                                     && worldBridge.snapshot.photoscenery_generator.launchable
                             onClicked: worldBridge.launchPhotoscenery()
                         }
                         Btn { text: "Photoscenery wiki"; onClicked: worldBridge.openReference("photoscenery") }
