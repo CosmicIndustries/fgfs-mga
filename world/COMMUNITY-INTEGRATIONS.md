@@ -54,6 +54,33 @@ Useful upstream references:
 | https://github.com/c172p-team/c172p | GA aircraft sounds and rain/wind/water effect examples | Reference only; inspect each asset's credits before reuse. |
 | https://sites.google.com/view/fgukhangar/flightgear-uk-home-page/hangar/rotary-wing/bell-412 | Rotor wash, visual effects and state-driven rotor sound references | Reference only; do not copy model or audio assets without file-level licence checks. |
 
+## Extended community reuse index
+
+The wider 30-entry research index is represented in `world/community-sources.json` (42 source records including walkthroughs and extended audio-library references). This section records the important reuse boundaries:
+
+| Area | Projects / references | Integration decision |
+|---|---|---|
+| Core terrain and scenery | [FlightGear World Scenery](https://www.flightgear.org/scenery/), [TerraSync](https://www.flightgear.org/scenery/), [SharedModels](https://www.flightgear.org/scenery/shared-models/) | Reuse the existing world and shared-model delivery; check the local cache and duplicate objects first. |
+| OSM / infrastructure | [OpenStreetMap](https://wiki.flightgear.org/OpenStreetMap), [OSM2City](https://gitlab.com/osm2city/osm2city/), [Americas Scenery](https://github.com/FGMEMBERS/Americas_Scenery), [Assorted Custom Scenery](https://github.com/IskenderWang/Assorted-fg-CustomScenery) | OSM-derived data carries ODbL attribution/share-alike obligations. Use mapped roads, buildings, rail and power corridors as acoustic context; do not rebuild the visual renderer. |
+| Airport / static models | [Scenery Database](https://scenery.flightgear.org/), [scenery DB frontend](https://github.com/t3r/smweb-vue), [Project3000](https://forum.flightgear.org/viewtopic.php?f=5&t=27688), [FGUK Hangar](https://sites.google.com/view/fgukhangar/flightgear-uk-home-page/hangar) | Search for existing objects before modelling. Legacy/third-party package rights and duplicate placement need review. |
+| Native audio | [Aircraft sound XML](https://wiki.flightgear.org/Howto:Aircraft_sound), [Nasal add-on API](https://wiki.flightgear.org/Addons), [sound-effects add-on discussion](https://forum.flightgear.org/viewtopic.php?f=89&t=41163) | Continue using FlightGear sound XML and Nasal queues. Test source-position/directivity behavior on the exact 2024.1.7 build. |
+| GA aircraft audio | [FGMEMBERS PA28 Warrior](https://github.com/FGMEMBERS/PA28-Warrior), [FGAddon PA28](https://sourceforge.net/p/flightgear/fgaddon/), [HHS81 C182S](https://github.com/HHS81/c182s), [C172P team](https://github.com/c172p-team/c172p), [PZL Koliber](https://github.com/SP-NTX/PZL-Koliber-family) | Compare sound XML and state/property patterns. GPL status of the project does not make every recording CC0; verify every file. |
+| ATC / event scheduling | [Spoken ATC](https://wiki.flightgear.org/Spoken_ATC), [Red Griffin ATC](https://wiki.flightgear.org/Red_Griffin_ATC), [Aerotow Everywhere](https://wiki.flightgear.org/Aerotow_Everywhere), [Mission Generator](https://wiki.flightgear.org/Mission_Generator) | Reuse speech and event-state patterns where compatible; they are not replacements for the world-audio runtime. |
+| AI and wildlife visuals | [AI Traffic](https://wiki.flightgear.org/AI_Traffic), [Bird Flocks](https://wiki.flightgear.org/Bird_flocks), [Sounds for AI aircraft](https://wiki.flightgear.org/Sounds_for_AI_aircraft) | Derive airport activity from the existing AI graph; bird flock visuals do not supply synchronized wildlife audio. |
+| Base audio inventory | [FlightGear fgdata](https://gitlab.com/flightgear/fgdata) | Audit the installed 2024.1.7 data tree before acquiring duplicates; earlier research snapshots may describe older fgdata releases. |
+| External audio pools | [SFXMint](https://sfxmint.com/), [Kaino](https://kaino.ai/), [Para SFX](https://parasfx.com/), [Music Hub](https://musichub.com/) | Potential separate source adapters. Verify item-level licence, download terms, format and whether the sound is field-recorded or designed. |
+| Aggregated mixed-rights pool | [Free SFX Library](https://github.com/) | Do not treat an aggregate as CC0: reported mix includes CC0, public domain and Unlicense sources. Per-file triage required. |
+
+### Compatibility cautions
+
+- A historical directional-sound-cone issue is indexed at [FlightGear issue 2733](https://code.google.com/archive/p/flightgear-bugs/issues/2733). Treat this as a test lead, not proof of current behavior. Test source directivity, reference/max distance and attenuation on the target FlightGear build.
+- The [Piper Warrior community texture add-on](https://github.com/ubuntuperonista/piper-warrior) is a visual comparison only. It is not FDM or audio content; review its GPL-3.0-reported repository licence and underlying aircraft compatibility.
+- The [FL2070 A340-600 / Trent 500 sound demo](https://www.youtube.com/watch?v=-znC4CAS2_c) is a mix-quality reference only. Its creator withheld the pack over licensing concerns. Do not extract, imitate by copying, or redistribute that audio.
+
+## World acoustic catalogue
+
+The expanded sound taxonomy now lives in `world/audio/world-acoustic-catalog.json` and is described in `world/audio/README.md`. It covers atmosphere/weather, water/marine, vegetation, birds, mammals, insects/amphibians/reptiles, human activity, road vehicles, rail, aviation/ramp, cockpit/cabin, industry, agriculture, interiors/IR, warnings, and geophysical environments.
+
 ## Video and community walkthroughs
 
 These are demonstrations, not licences or source packages:
@@ -65,7 +92,7 @@ These are demonstrations, not licences or source packages:
 
 ## Sound-source candidate handling
 
-The separately researched Freesound register currently contains 207 unique CC0-labelled discovery candidates. They are **not** promoted into `launcher/addons/mga-ambient/sources.json` by this integration:
+The separately researched Freesound queue contains 207 unique candidates (60 BED, 79 CHORUS and 68 EVENT suggestions) whose pages/search listings displayed CC0. The summary is registered in `world/audio/world-acoustic-catalog.json`; full per-record CSV/JSON are in the companion research bundle. They are **not** promoted into `launcher/addons/mga-ambient/sources.json` by this integration:
 - Discovery-page labels are not a substitute for rechecking each recording's item page and exact licence.
 - The current cutter remains the authority for accepting/rejecting sources and writing credits.
 - Keep bed, song and event classes distinct.
