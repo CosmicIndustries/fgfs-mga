@@ -7,7 +7,7 @@
 Fails (exit 1) on any QML warning or error from the window, on a tab that does not load, or on a studio
 that does not show its result. Uses the real bridges, offline (nothing is fetched): the Weather tab shows
 whatever is saved, the builder builds a preset, Model runs the ground test on --set-file, Hangar compares the
-first two fleet types, Demo previews a demo and Sound shows whether MGA Sound Studio is installed.
+first two fleet types, Demo previews a demo, Sound shows whether MGA Sound Studio is installed and World inventories local scenery.
 """
 import argparse
 import os
@@ -53,12 +53,12 @@ def main():
         pass
     app = QGuiApplication(sys.argv)
     from backend.bridge import AppBridge
-    from backend.studios.bridges import StudioBridge, WeatherBridge, ModelBridge, HangarBridge, DemoBridge, SoundBridge
+    from backend.studios.bridges import StudioBridge, WeatherBridge, ModelBridge, HangarBridge, DemoBridge, SoundBridge, WorldBridge
     bridge = AppBridge(a.aircraft_root)
     studio = StudioBridge("panel", a.fg_root, a.aircraft_root)
     studio.setOffline(True)
     br = {"appBridge": bridge, "studioBridge": studio, "weatherBridge": WeatherBridge(studio), "modelBridge": ModelBridge(studio),
-          "hangarBridge": HangarBridge(studio), "demoBridge": DemoBridge(studio), "soundBridge": SoundBridge(studio, web)}
+          "hangarBridge": HangarBridge(studio), "demoBridge": DemoBridge(studio), "soundBridge": SoundBridge(studio, web), "worldBridge": WorldBridge(studio)}
     eng = QQmlApplicationEngine()
     ctx = eng.rootContext()
     for k, v in br.items():
@@ -117,10 +117,10 @@ def main():
     else:
         steps += [tab("model"), lambda: None, lambda: shot("model")]
     steps += [tab("hangar"), lambda: None, lambda: shot("hangar"), tab("demo"), lambda: None, lambda: shot("demo"),
-              tab("sound"), lambda: None, lambda: shot("sound"), tab("panel"), lambda: shot("panel-again")]
+              tab("sound"), lambda: None, lambda: shot("sound"), tab("world"), lambda: None, lambda: shot("world"), tab("panel"), lambda: shot("panel-again")]
 
     def check():
-        for t in ("weather", "model", "hangar", "demo", "sound"):
+        for t in ("weather", "model", "hangar", "demo", "sound", "world"):
             ld = find("studio_" + t)
             if ld is None or ld.property("item") is None:          # a Loader that loaded has its item
                 problems.append("tab %s did not load" % t)
