@@ -16,9 +16,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
 
-from . import store, weather, model, hangar, demos
+from . import store, weather, model, hangar, demos, world
 
-TABS = ("panel", "weather", "model", "hangar", "demo", "sound")
+TABS = ("panel", "weather", "model", "hangar", "demo", "sound", "world")
 
 
 def fgfs_mga_command() -> str | None:
@@ -618,3 +618,96 @@ class SoundBridge(QObject):
     def stop(self):
         if self._proc and self._proc.poll() is None:
             self._proc.terminate()
+
+
+
+class WorldBridge(QObject):
+    """World inventory and explicit controls for the existing scenery pipeline."""
+
+    changed = Signal()
+
+    def __init__(self, studio: StudioBridge):
+        super().__init__()
+        self.studio = studio
+        self._w = _Worker()
+        self._w.done.connect(self._done)
+        self._snapshot = {}
+        self._busy = 0
+        self._status = "Reading local scenery inventory…"
+        self._output = ""
+        self.refresh()
+
+    @Property("QVariantMap", notify=changed)
+    def snapshot(self):
+        return self._snapshot
+
+    @Property(bool, notify=changed)
+    def busy(self):
+        return self._busy > 0
+
+    @Property(str, notify=changed)
+    def status(self):
+        return self._status
+
+    @Property(str, notify=changed)
+    def output(self):
+        return self._output
+
+    @Slot()
+    def refresh(self):
+        if self._busy:
+            self._status = "A World Studio task is still running."
+            self.changed.emit()
+            return
+        self._busy += 1
+        self._status = "Scanning local scenery and available tools…"
+        self.changed.emit()
+        self._w.run("inspect", world.inspect_world)
+
+    @Slot(str)
+    def runTool(self, action):
+        if action not in world.ACTIONS:
+            self._status = "That scenery action is not allowed."
+            self.changed.emit()
+            return
+        if self._busy:
+            self._status = "A World Studio task is already running."
+            self.changed.emit()
+            return
+        self._busy += 1
+        self._output = ""
+        self._status = "Running " + action + "…"
+        self.changed.emit()
+        self._w.run("tool:" + action, world.run_tool, action)
+
+    @Slot()
+    def launchPhotoscenery(self):
+        result = world.launch_photoscenery_generator(offline=self.studio.offline)
+        self._status = result.get("message", "Photoscenery launch did not report a result.")
+        self.changed.emit()
+
+    @Slot(str, result=bool)
+    def openReference(self, name):
+        url = world.COMMUNITY_REFERENCES.get(name)
+        if not url:
+            return False
+        from PySide6.QtGui import QDesktopServices
+        return QDesktopServices.openUrl(QUrl(url))
+
+    @Slot(str, object)
+    def _done(self, key, result):
+        self._busy = max(0, self._busy - 1)
+        if key == "inspect":
+            if isinstance(result, dict) and not result.get("error"):
+                self._snapshot = result
+                self._status = "Local world inventory updated. No network request was made."
+            else:
+                self._status = result.get("error", "World inventory failed.") if isinstance(result, dict) else "World inventory failed."
+        elif key.startswith("tool:"):
+            if isinstance(result, dict):
+                self._output = result.get("output", "")
+                self._status = ("%s completed." % result.get("action")) if result.get("ok") else (
+                    "%s exited with status %s." % (result.get("action"), result.get("exit_code")))
+            else:
+                self._status = result.get("error", "Scenery tool failed.") if isinstance(result, dict) else "Scenery tool failed."
+        self.changed.emit()
