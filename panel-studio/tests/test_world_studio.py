@@ -1,0 +1,81 @@
+"""World Studio's local inventory and safe tool dispatch."""
+import os
+from pathlib import Path
+
+import pytest
+
+from backend.studios import world
+
+
+def test_inventory_reads_existing_world_and_orthophoto_structure(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    for rel in (
+        "launcher/src/fgfs-mga",
+        "world/scenery/forest_lod.py",
+        "world/scenery/osm_forest_adapter.py",
+        "launcher/addons/mga-wildlife/README.md",
+        "launcher/addons/mga-ambient/README.md",
+        "launcher/addons/mga-ambient/tools/build_sounds.py",
+    ):
+        p = repo / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("# fixture
+")
+    ortho = tmp_path / "Orthophotos"
+    ortho.mkdir()
+    (ortho / "1001.png").write_bytes(b"png")
+    (ortho / "1002.PNG").write_bytes(b"png2")
+    (ortho / "1001.dds").write_bytes(b"dds")
+    (ortho / "ignored.txt").write_text("not a tile")
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(b"not followed")
+    try:
+        (ortho / "linked.png").symlink_to(outside)
+    except OSError:
+        pass
+
+    monkeypatch.setattr(world, "_repo_root", lambda: repo)
+    monkeypatch.setattr(world, "_fg_home", lambda: tmp_path / ".fgfs")
+    monkeypatch.setattr(world, "_orthophotos", lambda: ortho)
+    monkeypatch.setenv("PATH", "")
+
+    result = world.inspect_world()
+    assert result["repo"] == str(repo)
+    assert result["tiles"] == {"exists": True, "png": 2, "dds": 1, "bytes": 10}
+    assert "world/scenery/forest_lod.py" in result["world_components"]
+    assert result["wildlife"]["status"] == "present"
+    assert result["ambient"]["status"] == "present"
+    assert result["osm2city"]["status"] == "native FlightGear/TerraSync integration"
+
+
+def test_tool_dispatch_uses_an_explicit_allowlist(tmp_path, monkeypatch):
+    tool = tmp_path / "photo-tool"
+    tool.write_text("#!/bin/sh
+echo staged-photo-data
+")
+    tool.chmod(0o755)
+    monkeypatch.setattr(world, "_repo_root", lambda: tmp_path)
+    monkeypatch.setattr(world, "_tool_path", lambda _name, _root: tool)
+
+    result = world.run_tool("dds-stage")
+    assert result["ok"]
+    assert result["exit_code"] == 0
+    assert "staged-photo-data" in result["output"]
+    with pytest.raises(ValueError, match="unknown World Studio action"):
+        world.run_tool("rm-all")
+
+
+def test_missing_tool_does_not_fall_back_to_shell(tmp_path, monkeypatch):
+    monkeypatch.setattr(world, "_repo_root", lambda: tmp_path)
+    monkeypatch.setattr(world, "_tool_path", lambda _name, _root: None)
+    with pytest.raises(FileNotFoundError):
+        world.run_tool("dds-stage")
+
+
+def test_offline_mode_blocks_external_photoscenery_launcher(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("offline mode must not launch an external fetcher")
+    monkeypatch.setattr(world.subprocess, "Popen", forbidden)
+    result = world.launch_photoscenery_generator(offline=True)
+    assert result["ok"] is False
+    assert "Offline mode" in result["message"]
