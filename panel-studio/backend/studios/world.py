@@ -98,6 +98,52 @@ def _elf_machine(path: str, depth: int = 0) -> int | None:
     return _elf_machine(interpreter, depth + 1) if interpreter else None
 
 
+def _python_interpreter(path: str) -> str | None:
+    """Return a simple Python shebang interpreter; compiled AppImages return None."""
+    try:
+        with open(path, "rb") as stream:
+            header = stream.readline(512)
+    except OSError:
+        return None
+    if not header.startswith(b"#!"):
+        return None
+    words = header[2:].decode("utf-8", "replace").strip().split()
+    if not words:
+        return None
+    interpreter = words[0]
+    if Path(interpreter).name == "env":
+        args = [word for word in words[1:] if not word.startswith("-")]
+        if not args or not Path(args[0]).name.startswith("python"):
+            return None
+        return shutil.which(args[0])
+    if not Path(interpreter).name.startswith("python"):
+        return None
+    return interpreter if os.path.isabs(interpreter) else shutil.which(interpreter)
+
+
+def _python_version_at_least(interpreter: str, required: tuple[int, int]) -> bool:
+    """Query only the interpreter's version string; never import or run the target application."""
+    try:
+        result = subprocess.run(
+            [interpreter, "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, errors="replace", timeout=5, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    import re
+    match = re.search(r"Python\\s+(\\d+)\\.(\\d+)", result.stdout or "")
+    return bool(result.returncode == 0 and match and (int(match.group(1)), int(match.group(2))) >= required)
+
+
+def _photoscenery_compatible(path: str, machine: str) -> bool:
+    if not _native_executable(path, machine):
+        return False
+    interpreter = _python_interpreter(path)
+    # The upstream standalone AppImage is self-contained; its source/entry-point installation
+    # requires Python >=3.15 as documented by the upstream project.
+    return interpreter is None or _python_version_at_least(interpreter, (3, 15))
+
+
 def _native_executable(path: str, machine: str) -> bool:
     expected = 183 if machine in ("aarch64", "arm64") else 62 if machine in ("x86_64", "amd64") else None
     return expected is not None and _elf_machine(path) == expected
@@ -151,7 +197,7 @@ def inspect_world() -> dict:
                 world_paths.append(rel)
 
     util_path = shutil.which("util-paisagem") or shutil.which("utilpaisagem")
-    util_launchable = bool(util_path and _native_executable(util_path, machine))
+    util_launchable = bool(util_path and _photoscenery_compatible(util_path, machine))
     util_status = "installed" if util_path else "not detected"
     util_note = "No executable found on PATH."
     if machine in ("aarch64", "arm64"):
@@ -240,7 +286,7 @@ def launch_photoscenery_generator(offline: bool = False) -> dict:
     if not command:
         return {"ok": False, "message": "Útil Paisagem is not installed as a native executable on PATH."}
     machine = platform.machine().lower()
-    if not _native_executable(command, machine):
+    if not _photoscenery_compatible(command, machine):
         return {"ok": False, "message": "The photoscenery executable's architecture could not be verified as native; refusing to launch it."}
     # AppImages are not looked up here; a native PATH executable is still checked by the OS at launch.
     try:
