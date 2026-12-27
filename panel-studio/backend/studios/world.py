@@ -87,9 +87,14 @@ def _elf_machine(path: str, depth: int = 0) -> int | None:
     interpreter = words[0]
     if Path(interpreter).name == "env":
         args = [w for w in words[1:] if not w.startswith("-")]
-        interpreter = shutil.which(args[0]) if args else None
-    elif not os.path.isabs(interpreter):
-        interpreter = shutil.which(interpreter)
+        if not args or not Path(args[0]).name.startswith("python"):
+            return None
+        interpreter = shutil.which(args[0])
+    else:
+        if not Path(interpreter).name.startswith("python"):
+            return None
+        if not os.path.isabs(interpreter):
+            interpreter = shutil.which(interpreter)
     return _elf_machine(interpreter, depth + 1) if interpreter else None
 
 
