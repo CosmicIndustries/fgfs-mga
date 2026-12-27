@@ -131,7 +131,7 @@ def _python_version_at_least(interpreter: str, required: tuple[int, int]) -> boo
     except (OSError, subprocess.TimeoutExpired):
         return False
     import re
-    match = re.search(r"Python\\s+(\\d+)\\.(\\d+)", result.stdout or "")
+    match = re.search(r"Python\s+(\d+)\.(\d+)", result.stdout or "")
     return bool(result.returncode == 0 and match and (int(match.group(1)), int(match.group(2))) >= required)
 
 
