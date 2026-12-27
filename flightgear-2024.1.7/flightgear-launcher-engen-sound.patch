@@ -1,0 +1,76 @@
+diff --git a/src/GUI/LauncherController.cxx b/src/GUI/LauncherController.cxx
+index 578eb28..cc622d6 100644
+--- a/src/GUI/LauncherController.cxx
++++ b/src/GUI/LauncherController.cxx
+@@ -1645,6 +1645,24 @@ bool LauncherController::startMgaExtraTool(QString id)
+     return false;
+ }
+ 
++QString LauncherController::mgaEngenSoundPath() const
++{
++    // MGA: the EnGen sound file next to the picked plane's -set.xml (<id>-engen-sound.xml, written by
++    // engen/fg/install-engen-arrow.sh), as the same Aircraft/<folder>/<file> path `fgfs-mga --engen` passes.
++    // Empty when the plane has none, so other planes keep their own sound.
++    if (m_selectedAircraft.isEmpty() || !m_selectedAircraft.isLocalFile())
++        return {};
++    const QFileInfo setFile(m_selectedAircraft.toLocalFile());
++    QString id = setFile.fileName();
++    if (!id.endsWith(QStringLiteral("-set.xml")))
++        return {};
++    id.chop(8);
++    const QString name = id + QStringLiteral("-engen-sound.xml");
++    if (!QFileInfo::exists(setFile.dir().filePath(name)))
++        return {};
++    return QStringLiteral("Aircraft/") + setFile.dir().dirName() + QStringLiteral("/") + name;
++}
++
+ bool LauncherController::mgaCareerStarted() const
+ {
+     return QFileInfo::exists(QDir::homePath() + QStringLiteral("/.fgfs/Export/mga-career/career.xml"));
+diff --git a/src/GUI/LauncherController.hxx b/src/GUI/LauncherController.hxx
+index dd24c8f..cc53aa2 100644
+--- a/src/GUI/LauncherController.hxx
++++ b/src/GUI/LauncherController.hxx
+@@ -104,6 +104,7 @@ public:
+     Q_INVOKABLE bool startMgaTool(QString which);
+     // MGA: true once the mga-career add-on has saved a career (~/.fgfs/Export/mga-career/career.xml)
+     Q_INVOKABLE bool mgaCareerStarted() const;
++    Q_INVOKABLE QString mgaEngenSoundPath() const;
+     // MGA: extra window tools that installers list in ~/.config/fgfs-mga/launcher-tools.d/*.json, so the menu bar
+     // can open them (a menu name, a title, a program and its arguments); never a command from the page itself
+     Q_INVOKABLE QVariantList mgaExtraTools(QString menu) const;
+diff --git a/src/GUI/qml/Settings.qml b/src/GUI/qml/Settings.qml
+index 278edab..2e40b50 100644
+--- a/src/GUI/qml/Settings.qml
++++ b/src/GUI/qml/Settings.qml
+@@ -1077,6 +1077,15 @@ Item {
+                     SoundTest {
+                         id: mgaSoundTest
+                     },
++                    SettingsComboBox {
++                        id: mgaEngineSound
++                        label: qsTr("Engine sound")
++                        description: qsTr("EnGen uses the plane's EnGen sound file where it has one (the Arrow, after engen/fg/install-engen-arrow.sh), like fgfs-mga --engen. Other planes keep their own sound.")
++                        keywords: ["sound", "engine", "engen"]
++                        setting: "mga-engine-sound"
++                        choices: [qsTr("Preset"), qsTr("Plane's own"), qsTr("EnGen")]
++                        defaultIndex: 0
++                    },
+                     SettingsComboBox {
+                         id: mgaSoundOn
+                         label: qsTr("Sound")
+@@ -1152,6 +1161,14 @@ Item {
+                         _config.setEnableDisableOption("sound", mgaSoundOn.selectedIndex === 1)
+                     if (mgaVolume.selectedIndex > 0)
+                         _config.setProperty("/sim/sound/volume", mgaVolume.data[mgaVolume.selectedIndex])
++                    if (mgaEngineSound.selectedIndex === 2) {
++                        // same as fgfs-mga --engen: --prop:/sim/sound/path=Aircraft/<folder>/<id>-engen-sound.xml
++                        var engen = _launcher.mgaEngenSoundPath();
++                        if (engen !== "")
++                            _config.setProperty("/sim/sound/path", engen);
++                        else
++                            console.log("[MGA] Engine sound EnGen: this plane has no EnGen sound file, so it keeps its own");
++                    }
+                     var mixes = [mgaVolAtc, mgaVolAvionics, mgaVolAi, mgaVolEffects];
+                     for (var k = 0; k < mixes.length; k++) {
+                         if (mixes[k].selectedIndex > 0)

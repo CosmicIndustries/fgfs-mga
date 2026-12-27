@@ -10,6 +10,7 @@
 #   flightgear-launcher-career-page.patch           the Career page: missions in order, briefing and Fly, artwork
 #                                                   (its first version, -v1, is recognised and replaced)
 #   flightgear-launcher-menu-bar.patch              menu bar with drop-downs, launcher art, extra tools list
+#   flightgear-launcher-engen-sound.patch           Settings > Sound: Engine sound (Plane's own / EnGen, like --engen)
 #   flightgear-static-lod-live.patch                static-lod changes apply in flight
 # For each file it rebuilds every stage of that list from plain 2024.1.7 (read from the tree's own git history) and
 # compares your file with them. Already the newest: left alone. Exactly an earlier stage (a patch not put in yet):
@@ -64,7 +65,8 @@ stage s1 base flightgear-mga-on-2024.1.7.patch tgz:flightgear-new-files.tgz \
  && stage s4 s3 flightgear-launcher-menu-tidy.patch flightgear-static-lod-live.patch \
  && stage s5v1 s4 flightgear-launcher-career-page-v1.patch \
  && stage s5 s4 flightgear-launcher-career-page.patch \
- && stage new s5 flightgear-launcher-menu-bar.patch \
+ && stage s6 s5 flightgear-launcher-menu-bar.patch \
+ && stage new s6 flightgear-launcher-engen-sound.patch \
  || { echo "The repo's launcher patches don't stack on plain FlightGear 2024.1.7 (a repo problem, not your tree). Nothing changed." >&2; exit 1; }
 mkdir -p "$TMP/bundle"; cp -a "$TMP/base/." "$TMP/bundle/"
 (cd "$TMP/bundle" && git apply --whitespace=nowarn "$BUNDLE") && diff -r -q "$TMP/bundle" "$TMP/new" >/dev/null \

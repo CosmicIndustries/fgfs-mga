@@ -936,6 +936,24 @@
       ]
     },
     {
+      "id": "launcher-engen",
+      "rev": 1,
+      "title": "Launcher: Engine sound EnGen in Settings > Sound",
+      "args": [
+        "gui"
+      ],
+      "look": [
+        "Only after the rebuild in flightgear-2024.1.7/apply-launcher-menu.sh (the same rebuild as the menu bar)",
+        "Settings > Sound (or Sound > Sound settings in the menu bar) has Test sound, then an Engine sound drop-down: Preset, Plane's own, EnGen",
+        "Pick the Arrow on the Aircraft page, set Engine sound to EnGen and press Fly!: the engine is EnGen's sound, the same as fgfs-mga arrow --engen (needs engen/fg/install-engen-arrow.sh once)",
+        "Optional: another plane with EnGen picked keeps its own engine sound"
+      ],
+      "from": "sound studio task (Dec 27)",
+      "covers": [
+        "flightgear-2024.1.7/flightgear-launcher-engen-sound.patch"
+      ]
+    },
+    {
       "id": "career-page",
       "rev": 2,
       "title": "Launcher Career page: missions in order with a briefing and Fly",

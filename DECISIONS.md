@@ -1,6 +1,10 @@
 # Decisions
 
 
+## 2026-12-27: the launcher's EnGen choice copies fgfs-mga --engen
+- "Engine sound: EnGen" sets the same `/sim/sound/path=Aircraft/<folder>/<id>-engen-sound.xml` as `fgfs-mga --engen`, so the two can't disagree, and the plane's -set.xml is never changed. A plane with no EnGen file keeps its own sound instead of failing.
+- It lives in Settings > Sound as a drop-down (the owner asked for drop-downs), reached from the menu bar's Sound menu.
+
 ## 2026-12-27: every studio is a tab in one MGA Studio window
 - One window opened from fgfs-mga (and the launcher's Setup menu), sharing Panel Studio's look, Python and offline switch, instead of separate apps, because the user asked for a studio for each thing and the board should run one Qt app, not six.
 - The Weather Studio reuses the launcher's own live-METAR order and `winds-aloft.py`, and ports `mga-winds.nas`'s blend, so the studio shows the same numbers the sim flies; it does not keep a second weather source.

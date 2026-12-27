@@ -11,6 +11,7 @@ PATCHES = (
     ROOT / "flightgear-launcher-menu-tidy.patch",
     ROOT / "flightgear-launcher-career-page.patch",
     ROOT / "flightgear-launcher-menu-bar.patch",
+    ROOT / "flightgear-launcher-engen-sound.patch",
     ROOT / "flightgear-launcher-mga-gui.patch",
     ROOT / "flightgear-launcher-career-page-v1.patch",
     ROOT / "flightgear-static-lod-live.patch",

@@ -83,7 +83,7 @@ index a0a46e6f8c5be2b78c08203fc2033e1a2e7ac600..cb62614150f84bdaada8601cc414075d
  }
  
 diff --git a/src/GUI/LauncherController.cxx b/src/GUI/LauncherController.cxx
-index 3ad5fd298e23af7a7b42cd82fe7d2a2891e81d86..578eb2833f48a00416d96e9c4ee01aca91a10db2 100644
+index 3ad5fd298e23af7a7b42cd82fe7d2a2891e81d86..cc622d6914b2f9487f38d3099dab47a3d1921df2 100644
 --- a/src/GUI/LauncherController.cxx
 +++ b/src/GUI/LauncherController.cxx
 @@ -8,12 +8,36 @@
@@ -546,7 +546,7 @@ index 3ad5fd298e23af7a7b42cd82fe7d2a2891e81d86..578eb2833f48a00416d96e9c4ee01aca
  bool LauncherController::validateMetarString(QString metar)
  {
      if (metar.isEmpty()) {
-@@ -1060,3 +1486,878 @@ void LauncherController::onReachabilityChanged()
+@@ -1060,3 +1486,896 @@ void LauncherController::onReachabilityChanged()
      emit networkAvailableChanged();
  #endif
  }
@@ -707,6 +707,24 @@ index 3ad5fd298e23af7a7b42cd82fe7d2a2891e81d86..578eb2833f48a00416d96e9c4ee01aca
 +        return p.startDetached();
 +    }
 +    return false;
++}
++
++QString LauncherController::mgaEngenSoundPath() const
++{
++    // MGA: the EnGen sound file next to the picked plane's -set.xml (<id>-engen-sound.xml, written by
++    // engen/fg/install-engen-arrow.sh), as the same Aircraft/<folder>/<file> path `fgfs-mga --engen` passes.
++    // Empty when the plane has none, so other planes keep their own sound.
++    if (m_selectedAircraft.isEmpty() || !m_selectedAircraft.isLocalFile())
++        return {};
++    const QFileInfo setFile(m_selectedAircraft.toLocalFile());
++    QString id = setFile.fileName();
++    if (!id.endsWith(QStringLiteral("-set.xml")))
++        return {};
++    id.chop(8);
++    const QString name = id + QStringLiteral("-engen-sound.xml");
++    if (!QFileInfo::exists(setFile.dir().filePath(name)))
++        return {};
++    return QStringLiteral("Aircraft/") + setFile.dir().dirName() + QStringLiteral("/") + name;
 +}
 +
 +bool LauncherController::mgaCareerStarted() const
@@ -1426,7 +1444,7 @@ index 3ad5fd298e23af7a7b42cd82fe7d2a2891e81d86..578eb2833f48a00416d96e9c4ee01aca
 +    return QDesktopServices::openUrl(QUrl::fromLocalFile(clean));
 +}
 diff --git a/src/GUI/LauncherController.hxx b/src/GUI/LauncherController.hxx
-index a5ae99e0932a379cc2a7936a86a261700571d1a5..dd24c8f3bf76f9691563ae86e98f4ae1e76b3217 100644
+index a5ae99e0932a379cc2a7936a86a261700571d1a5..cc53aa26ece79708edaad4ea9551264daa2b81f8 100644
 --- a/src/GUI/LauncherController.hxx
 +++ b/src/GUI/LauncherController.hxx
 @@ -10,6 +10,7 @@
@@ -1453,7 +1471,7 @@ index a5ae99e0932a379cc2a7936a86a261700571d1a5..dd24c8f3bf76f9691563ae86e98f4ae1
  
      Q_PROPERTY(bool canFly READ canFly NOTIFY canFlyChanged)
  
-@@ -91,6 +94,56 @@ public:
+@@ -91,6 +94,57 @@ public:
      void initQML(int& styleTypeId);
  
      Q_INVOKABLE bool validateMetarString(QString metar);
@@ -1467,6 +1485,7 @@ index a5ae99e0932a379cc2a7936a86a261700571d1a5..dd24c8f3bf76f9691563ae86e98f4ae1
 +    Q_INVOKABLE bool startMgaTool(QString which);
 +    // MGA: true once the mga-career add-on has saved a career (~/.fgfs/Export/mga-career/career.xml)
 +    Q_INVOKABLE bool mgaCareerStarted() const;
++    Q_INVOKABLE QString mgaEngenSoundPath() const;
 +    // MGA: extra window tools that installers list in ~/.config/fgfs-mga/launcher-tools.d/*.json, so the menu bar
 +    // can open them (a menu name, a title, a program and its arguments); never a command from the page itself
 +    Q_INVOKABLE QVariantList mgaExtraTools(QString menu) const;
@@ -1510,7 +1529,7 @@ index a5ae99e0932a379cc2a7936a86a261700571d1a5..dd24c8f3bf76f9691563ae86e98f4ae1
  
      Q_INVOKABLE void requestInstallUpdate(QUrl aircraftUri);
  
-@@ -218,6 +271,16 @@ public:
+@@ -218,6 +272,16 @@ public:
  
      bool isNetworkAvailable() const;
  signals:
@@ -1527,7 +1546,7 @@ index a5ae99e0932a379cc2a7936a86a261700571d1a5..dd24c8f3bf76f9691563ae86e98f4ae1
  
      void selectedAircraftChanged(QUrl selectedAircraft);
      void selectedAircraftStateChanged();
-@@ -316,10 +379,15 @@ private:
+@@ -316,10 +380,15 @@ private:
      QStringList m_settingsSummary, m_environmentSummary;
      RecentAircraftModel* m_aircraftHistory = nullptr;
      RecentLocationsModel* m_locationHistory = nullptr;
@@ -5140,7 +5159,7 @@ index 1a32e89ac62a5004cb75d3b50f44d86596021cad..096ac95173201737ff67f890f7d728d3
                         "See <a href=\"%1\">documentation</a> " +
                         "for possible arguments. " +
 diff --git a/src/GUI/qml/Settings.qml b/src/GUI/qml/Settings.qml
-index 09cd0bc95b8319d675749738d8258c94fcbc200f..278edab6c5a55339afc0bbb901f13cf9a6ef6e2c 100644
+index 09cd0bc95b8319d675749738d8258c94fcbc200f..2e40b50767f3e50ecdd3adc3caaeb4842fb5308f 100644
 --- a/src/GUI/qml/Settings.qml
 +++ b/src/GUI/qml/Settings.qml
 @@ -6,10 +6,38 @@ import QtQuick.Controls 2.2
@@ -5700,7 +5719,7 @@ index 09cd0bc95b8319d675749738d8258c94fcbc200f..278edab6c5a55339afc0bbb901f13cf9
              Section {
                  id: generalSettings
                  title: qsTr("General")
-@@ -184,149 +714,451 @@ Item {
+@@ -184,149 +714,468 @@ Item {
              }
  
              Section {
@@ -6180,6 +6199,15 @@ index 09cd0bc95b8319d675749738d8258c94fcbc200f..278edab6c5a55339afc0bbb901f13cf9
 +                        id: mgaSoundTest
 +                    },
 +                    SettingsComboBox {
++                        id: mgaEngineSound
++                        label: qsTr("Engine sound")
++                        description: qsTr("EnGen uses the plane's EnGen sound file where it has one (the Arrow, after engen/fg/install-engen-arrow.sh), like fgfs-mga --engen. Other planes keep their own sound.")
++                        keywords: ["sound", "engine", "engen"]
++                        setting: "mga-engine-sound"
++                        choices: [qsTr("Preset"), qsTr("Plane's own"), qsTr("EnGen")]
++                        defaultIndex: 0
++                    },
++                    SettingsComboBox {
 +                        id: mgaSoundOn
 +                        label: qsTr("Sound")
 +                        description: qsTr("Turn all sound on or off. The output device is still picked by fgfs-mga.")
@@ -6254,17 +6282,25 @@ index 09cd0bc95b8319d675749738d8258c94fcbc200f..278edab6c5a55339afc0bbb901f13cf9
 +                        _config.setEnableDisableOption("sound", mgaSoundOn.selectedIndex === 1)
 +                    if (mgaVolume.selectedIndex > 0)
 +                        _config.setProperty("/sim/sound/volume", mgaVolume.data[mgaVolume.selectedIndex])
++                    if (mgaEngineSound.selectedIndex === 2) {
++                        // same as fgfs-mga --engen: --prop:/sim/sound/path=Aircraft/<folder>/<id>-engen-sound.xml
++                        var engen = _launcher.mgaEngenSoundPath();
++                        if (engen !== "")
++                            _config.setProperty("/sim/sound/path", engen);
++                        else
++                            console.log("[MGA] Engine sound EnGen: this plane has no EnGen sound file, so it keeps its own");
+                     }
 +                    var mixes = [mgaVolAtc, mgaVolAvionics, mgaVolAi, mgaVolEffects];
 +                    for (var k = 0; k < mixes.length; k++) {
 +                        if (mixes[k].selectedIndex > 0)
 +                            _config.setProperty(mixes[k].path, mixes[k].data[mixes[k].selectedIndex]);
-                     }
++                    }
 +                    if (mgaChatter.selectedIndex > 0)
 +                        _config.setProperty("/sim/sound/chatter/enabled", mgaChatter.selectedIndex === 1)
                  }
              }
  
-@@ -441,146 +1273,221 @@ Item {
+@@ -441,146 +1290,221 @@ Item {
              }
  
              Section {
@@ -6594,7 +6630,7 @@ index 09cd0bc95b8319d675749738d8258c94fcbc200f..278edab6c5a55339afc0bbb901f13cf9
              Section {
                  id: extraArgsSection
                  title: qsTr("Additional Settings")
-@@ -594,6 +1501,7 @@ Item {
+@@ -594,6 +1518,7 @@ Item {
                      }
                  ]
              }
