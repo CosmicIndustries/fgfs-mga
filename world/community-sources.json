@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-27",
+  "policy": "Discovery and reuse register. No third-party assets are bundled by this file.",
+  "sources": [
+    {
+      "id": "flightgear-osm2city",
+      "name": "FlightGear OSM2City",
+      "url": "https://osm2city.readthedocs.io/en/latest/",
+      "kind": "native-scenery-pipeline",
+      "status": "already-integrated",
+      "license": "Upstream components and OSM data retain their own licences",
+      "integration": "Use fgfs-mga --osm and --osm-download; do not add a parallel OSM renderer."
+    },
+    {
+      "id": "flightgear-photoscenery",
+      "name": "FlightGear Photoscenery",
+      "url": "https://wiki.flightgear.org/Photoscenery",
+      "kind": "orthophoto-workflow",
+      "status": "already-integrated",
+      "license": "Per-imagery-source review required",
+      "integration": "Export to ~/.fgfs/Scenery-Addons/Orthophotos and use existing DDS/snow/season tools."
+    },
+    {
+      "id": "util-paisagem",
+      "name": "Útil Paisagem",
+      "url": "https://github.com/leandroarndt/util-paisagem",
+      "kind": "external-photoscenery-producer",
+      "status": "optional-external-arm64-blocked-for-upstream-binary",
+      "license": "BSD-3-Clause",
+      "version": "v0.8.1",
+      "release_date": "2026-12-17",
+      "integration": "Do not install its x86_64 AppImage on aarch64. Use a compatible native build or a separate x86_64 producer; output to Orthophotos."
+    },
+    {
+      "id": "flightgear-scenery-database",
+      "name": "FlightGear Scenery Database",
+      "url": "https://scenery.flightgear.org/",
+      "kind": "scenery-model-catalogue",
+      "status": "reference-only",
+      "license": "Per-model review required",
+      "integration": "Search existing models before creating replacements."
+    },
+    {
+      "id": "flightgear-ai-aircraft-sounds",
+      "name": "Sounds for AI aircraft",
+      "url": "https://wiki.flightgear.org/Sounds_for_AI_aircraft",
+      "kind": "audio-implementation-reference",
+      "status": "reference-only",
+      "license": "Per-aircraft sound-file review required",
+      "integration": "Potential moving-aircraft emitter pattern; not a substitute for ambient-world audio."
+    },
+    {
+      "id": "fgmembers-pa28",
+      "name": "FGMEMBERS PA28 Warrior",
+      "url": "https://github.com/FGMEMBERS/PA28-Warrior",
+      "kind": "aircraft-and-sound-reference",
+      "status": "reference-only",
+      "license": "Inspect exact revision and asset credits",
+      "integration": "Compare current PA-28 assets before duplicating."
+    },
+    {
+      "id": "hhs81-c182s",
+      "name": "HHS81 C182S",
+      "url": "https://github.com/HHS81/c182s",
+      "kind": "aircraft-sound-reference",
+      "status": "reference-only",
+      "license": "Inspect exact revision and asset credits",
+      "integration": "Study property-driven sound positioning and attenuation."
+    },
+    {
+      "id": "c172p-team",
+      "name": "C172P Team",
+      "url": "https://github.com/c172p-team/c172p",
+      "kind": "aircraft-environment-audio-reference",
+      "status": "reference-only",
+      "license": "Inspect each sound file's credits",
+      "integration": "Review GA rain, wind and water sound structures."
+    },
+    {
+      "id": "fguk-bell412",
+      "name": "FGUK Bell 412",
+      "url": "https://sites.google.com/view/fgukhangar/flightgear-uk-home-page/hangar/rotary-wing/bell-412",
+      "kind": "helicopter-effects-reference",
+      "status": "reference-only",
+      "license": "Per-asset review required",
+      "integration": "Research rotor wash and state-driven rotor audio."
+    },
+    {
+      "id": "video-flightgear-customization",
+      "name": "FlightGear customization walkthrough",
+      "url": "https://www.youtube.com/watch?v=5TeJZF3XO0c",
+      "kind": "video",
+      "status": "reference-only",
+      "license": "Video is not a code or asset licence",
+      "integration": "Aircraft setup and customization demonstration."
+    },
+    {
+      "id": "video-custom-scenery",
+      "name": "Custom scenery installation",
+      "url": "https://www.youtube.com/watch?v=TNN_AZhaHPU",
+      "kind": "video",
+      "status": "reference-only",
+      "license": "Video is not a code or asset licence",
+      "integration": "Scenery installation walkthrough."
+    },
+    {
+      "id": "video-osm2city",
+      "name": "OSM2City Warsaw scenery",
+      "url": "https://www.youtube.com/watch?v=IlqbLg7FE_M",
+      "kind": "video",
+      "status": "reference-only",
+      "license": "Video is not a code or asset licence",
+      "integration": "OSM2City world-generation demonstration."
+    },
+    {
+      "id": "video-photoscenery-julia",
+      "name": "Julia Photoscenery demonstration",
+      "url": "https://www.youtube.com/watch?v=PbYAvxmAkIc",
+      "kind": "video",
+      "status": "reference-only",
+      "license": "Video is not a code or asset licence",
+      "integration": "Photoscenery workflow demonstration."
+    },
+    {
+      "id": "video-auditory-ultrarealism",
+      "name": "FlightGear auditory ultrarealism",
+      "url": "https://www.youtube.com/watch?v=-znC4CAS2_c",
+      "kind": "video",
+      "status": "reference-only-no-assets",
+      "license": "Audio pack not released due to licensing concerns",
+      "integration": "Listening-quality reference only."
+    }
+  ],
+  "sound_candidate_register": {
+    "count": 207,
+    "location": "Separately delivered research artifact; not an active ambient manifest",
+    "status": "discovery-only",
+    "required_next_step": "Recheck individual Freesound item licence and pass it through the existing build_sounds.py licence gate before activation."
+  }
+}
