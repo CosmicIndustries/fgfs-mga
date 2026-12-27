@@ -51,8 +51,10 @@ jobs:
       - name: Run local inventory and safe-action tests
         run: python -m pytest -q panel-studio/tests/test_world_studio.py
       - name: Install MGA Studio UI dependencies
-        run: python -m pip install -r panel-studio/requirements.txt
+        working-directory: panel-studio
+        run: python -m pip install -r requirements.txt
       - name: Exercise every MGA Studio tab offscreen
+        working-directory: panel-studio
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python panel-studio/tools/studio_ui_check.py "$RUNNER_TEMP/world-studio-ui"
+        run: python tools/studio_ui_check.py "$RUNNER_TEMP/world-studio-ui"
