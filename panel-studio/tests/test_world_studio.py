@@ -141,3 +141,19 @@ def test_python_version_parser_uses_interpreter_version_only(monkeypatch):
         returncode=0, stdout="Python 3.14.9\\n"
     ))
     assert not world._python_version_at_least("/usr/bin/python3", (3, 15))
+
+def test_inventory_detects_installed_addons_without_source_checkout(tmp_path, monkeypatch):
+    home = tmp_path / "home" / ".fgfs"
+    (home / "FlightGear-2024.1-Addons-MGA" / "mga-wildlife").mkdir(parents=True)
+    (home / "FlightGear-2024.1-Addons-MGA" / "mga-ambient").mkdir(parents=True)
+    monkeypatch.setattr(world, "_repo_root", lambda: None)
+    monkeypatch.setattr(world, "_fg_home", lambda: home)
+    monkeypatch.setattr(world, "_orthophotos", lambda: home / "Scenery-Addons" / "Orthophotos")
+    monkeypatch.setenv("PATH", "")
+
+    result = world.inspect_world()
+    assert result["repo"] == ""
+    assert result["wildlife"]["status"] == "present"
+    assert result["ambient"]["status"] == "present"
+    assert result["wildlife"]["location"].endswith("/mga-wildlife")
+    assert result["ambient"]["location"].endswith("/mga-ambient")
