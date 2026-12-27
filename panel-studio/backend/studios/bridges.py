@@ -635,7 +635,6 @@ class WorldBridge(QObject):
         self._busy = 0
         self._status = "Reading local scenery inventory…"
         self._output = ""
-        self.refresh()
 
     @Property("QVariantMap", notify=changed)
     def snapshot(self):
