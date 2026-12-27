@@ -9,6 +9,7 @@ on:
       - "panel-studio/qml/Main.qml"
       - "panel-studio/qml/studios/WorldStudio.qml"
       - "panel-studio/tests/test_world_studio.py"
+      - "panel-studio/tools/studio_ui_check.py"
       - "world/COMMUNITY-INTEGRATIONS.md"
       - "world/community-sources.json"
       - ".github/workflows/world-studio-checks.yml"
@@ -23,6 +24,7 @@ on:
       - "panel-studio/qml/Main.qml"
       - "panel-studio/qml/studios/WorldStudio.qml"
       - "panel-studio/tests/test_world_studio.py"
+      - "panel-studio/tools/studio_ui_check.py"
       - "world/COMMUNITY-INTEGRATIONS.md"
       - "world/community-sources.json"
       - ".github/workflows/world-studio-checks.yml"
@@ -43,6 +45,6 @@ jobs:
       - name: Install test runner
         run: python -m pip install pytest
       - name: Compile World Studio backend and bridge
-        run: python -m py_compile panel-studio/backend/studios/world.py panel-studio/backend/studios/bridges.py panel-studio/main.py
+        run: python -m py_compile panel-studio/backend/studios/world.py panel-studio/backend/studios/bridges.py panel-studio/main.py panel-studio/tools/studio_ui_check.py
       - name: Run local inventory and safe-action tests
         run: python -m pytest -q panel-studio/tests/test_world_studio.py
