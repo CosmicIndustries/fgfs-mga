@@ -286,6 +286,11 @@ while IFS= read -r f; do
   place_or_die "$f" "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/mga-ambient/$sub"
 done < <(find "$HERE/launcher/addons/mga-ambient" -type f ! -path '*/tools/*' ! -path '*/tests/*' ! -name '*.pyc' ! -path '*/__pycache__/*' | sort)
 
+say "== MGA Studio (Panel, Weather, Model, Hangar, Demo and Sound studios; launcher window > Setup > Studio)"
+place_or_die "$HERE/launcher/src/mga-studio" "$HOME/.local/bin/mga-studio" 755
+place_or_die "$HERE/launcher/config/mga-studio.launcher-tool.json" "$HOME/.config/fgfs-mga/launcher-tools.d/mga-studio.json" 644
+[[ -x "$HERE/panel-studio/.venv/bin/python" ]] || say "  MGA Studio needs Panel Studio's own Python once:  cd $HERE/panel-studio && ./install.sh"
+
 say "== ROCK 5B performance profiles (yours are kept if you have them)"
 for f in "$HERE"/launcher/config/flightgear-rock5b/*; do
   d="$HOME/.config/flightgear-rock5b/${f##*/}"

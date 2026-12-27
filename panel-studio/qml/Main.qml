@@ -15,7 +15,7 @@ ApplicationWindow {
     minimumWidth: Math.min(1180, Math.round(Screen.width * 0.90))
     minimumHeight: Math.min(760, Math.round(Screen.height * 0.88))
     visible: true
-    title: "Panel Studio 0.5.23"
+    title: "MGA Studio 0.6.0  ·  " + studioTabTitle(studioBridge.tab)
     color: "#0a1118"
 
     property string activePage: (typeof startPage !== "undefined" && startPage) ? startPage : "Overview"
@@ -246,8 +246,85 @@ ApplicationWindow {
         }
     }
 
+    // MGA Studio: one window, one tab per studio. Panel is Panel Studio itself (everything below the bar);
+    // the others are their own files in qml/studios/, loaded when first opened.
+    readonly property var studioTabs: [
+        {id: "panel", title: "Panel", glyph: "▦"}, {id: "weather", title: "Weather", glyph: "☁"},
+        {id: "model", title: "Model", glyph: "◭"}, {id: "hangar", title: "Hangar", glyph: "✈"},
+        {id: "demo", title: "Demo", glyph: "▶"}, {id: "sound", title: "Sound", glyph: "♪"}
+    ]
+    function studioTabTitle(id) {
+        for (var i = 0; i < studioTabs.length; ++i) if (studioTabs[i].id === id) return studioTabs[i].title + " Studio"
+        return "Panel Studio"
+    }
+    Rectangle {
+        id: studioBar
+        objectName: "studioBar"
+        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+        height: 40
+        color: "#081019"
+        border.color: "#1d2b36"
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12; anchors.rightMargin: 12
+            spacing: 6
+            Text { text: "MGA STUDIO"; color: "#81d1c4"; font.bold: true; font.pixelSize: 12; font.letterSpacing: 1.5
+                   Layout.rightMargin: 10 }
+            Repeater {
+                model: window.studioTabs
+                delegate: Rectangle {
+                    objectName: "studioTab_" + modelData.id
+                    readonly property bool current: studioBridge.tab === modelData.id
+                    Layout.preferredHeight: 30
+                    Layout.preferredWidth: tabRow.implicitWidth + 26
+                    radius: 6
+                    color: current ? "#183c43" : tabMouse.containsMouse ? "#14222c" : "transparent"
+                    border.color: current ? "#2d7772" : "transparent"
+                    Row {
+                        id: tabRow
+                        anchors.centerIn: parent
+                        spacing: 7
+                        Text { text: modelData.glyph; color: current ? "#81d1c4" : "#7d93a1"; font.pixelSize: 13 }
+                        Text { text: modelData.title; color: current ? "#e5f3f2" : "#adbdc7"; font.pixelSize: 11; font.bold: current }
+                    }
+                    MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; onClicked: studioBridge.setTab(modelData.id) }
+                }
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: studioBridge.offline ? "Offline: saved data only" : "Online"
+                color: studioBridge.offline ? "#d5a45d" : "#6fbf9a"; font.pixelSize: 10
+            }
+            Switch {
+                objectName: "offlineSwitch"
+                checked: studioBridge.offline
+                onToggled: studioBridge.setOffline(checked)
+                ToolTip.visible: hovered
+                ToolTip.text: "Offline: nothing is fetched; every studio shows what it saved last, with its age"
+            }
+        }
+    }
+    // Each studio is loaded the first time its tab opens and then kept, so switching tabs keeps its state.
+    Repeater {
+        model: window.studioTabs.slice(1)
+        delegate: Loader {
+            objectName: "studio_" + modelData.id
+            property bool opened: false
+            readonly property bool current: studioBridge.tab === modelData.id
+            onCurrentChanged: if (current) opened = true
+            Component.onCompleted: if (current) opened = true
+            anchors.left: parent.left; anchors.right: parent.right
+            anchors.top: studioBar.bottom; anchors.bottom: parent.bottom
+            active: opened
+            visible: current
+            source: "studios/" + modelData.title + "Studio.qml"
+            onStatusChanged: if (status === Loader.Error) console.warn("MGA Studio: could not load " + source)
+        }
+    }
+
     RowLayout {
-        anchors.fill: parent
+        anchors.left: parent.left; anchors.right: parent.right; anchors.top: studioBar.bottom; anchors.bottom: parent.bottom
+        visible: studioBridge.tab === "panel"
         spacing: 0
 
         Rectangle {
@@ -304,7 +381,7 @@ ApplicationWindow {
                         Text { text: appBridge.selectedAircraftName; color: "#8198a6"; font.pixelSize: 9; elide: Text.ElideMiddle; Layout.fillWidth: true }
                     }
                 }
-                Text { text: "PANEL STUDIO  •  v0.5.21"; color: "#506572"; font.pixelSize: 8 }
+                Text { text: "PANEL STUDIO  •  v0.6.0"; color: "#506572"; font.pixelSize: 8 }
             }
         }
 

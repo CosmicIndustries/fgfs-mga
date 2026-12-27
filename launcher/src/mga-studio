@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# mga-studio [TAB]: MGA Studio (fgfs-mga studio). install.sh puts this in ~/.local/bin and a Setup menu entry for it
+# in ~/.config/fgfs-mga/launcher-tools.d/mga-studio.json, so the launcher window's Setup menu opens the Studio.
+exec "${FGFS_MGA:-$HOME/.local/bin/fgfs-mga}" studio "$@"

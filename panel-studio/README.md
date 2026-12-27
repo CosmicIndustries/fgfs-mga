@@ -1,6 +1,19 @@
-# Panel Studio v0.5.23 — Flight Asset Foundry, visual trainer, systems graph, live telemetry, and Livery Studio
+# MGA Studio v0.6.0 (Panel Studio) — one window for every studio: Panel, Weather, Model, Hangar, Demo and Sound
 
 Panel Studio is a universal FlightGear cockpit engineering environment. PSIR remains the canonical panel project representation; source aircraft files are read-only unless the user deliberately applies an exported livery texture.
+
+## v0.6.0 (2026-12-27): MGA Studio, every studio as a tab
+
+Open it with `fgfs-mga studio [panel|weather|model|hangar|demo|sound]` (or `mga-studio`, or the launcher window's Setup menu once the menu-bar launcher is built). The tab bar sits across the top; the switch at the right end keeps every studio on saved data only (offline). The last tab and the offline switch are kept in `~/.config/fgfs-mga/studio/studio.json`.
+
+- **Panel:** the existing Panel Studio, unchanged.
+- **Weather:** live METAR and TAF for any airport (aviationweather.gov, then NOAA's text server, the same order as the launcher's live METAR), decoded into wind, visibility, weather, cloud, temperature and flight category; NOAA winds aloft blended for your spot the same way the in-sim `mga-winds` add-on does (nearest three stations, inverse distance squared); the GOES GeoColor picture for the region; a link to SKYNET WX. Build your own METAR from fields or six starting points (calm VFR, crosswind, MVFR, IFR fog, rain, thunderstorm), and set winds aloft to NOAA's, FlightGear's own or your own five levels. Save it for the next flight or every flight: fgfs-mga reads `~/.config/fgfs-mga/studio/weather.json` at launch (`tools/studio_args.py`, plain Python) and adds `--metar` with live weather off and the aloft levels. It is left out when the launcher window, a carrier start, a demo, the training preset or command-line weather sets the weather, and `--no-studio-weather` leaves it out for one flight. Everything fetched is cached, so offline shows the last copy with its age.
+- **Model:** the ground-attitude test ("this is how we test planes"): the exterior model is read from the -set.xml (model XML, offsets, AC3D files and sub-models; cockpit, light cones and effect shapes left out), the main wheels are found (tricycle or tailwheel), the model is pitched about them in steps and each part's ground clearance is listed, with the tail-strike angle and a side view.
+- **Hangar:** pick a fleet plane and its paint, compare it with another real build, and fly it. Book numbers come from `launcher/fleet-specs/fleet-specs.json` with their sources (hover a figure); engine and propeller come from the installed flight model; paint is one of the package's own liveries. Real, certified configurations and published figures only.
+- **Demo:** make your own demos (aircraft, airport, runway, parking or in the air, time, view, weather) saved as `~/.config/fgfs-mga/studio/demos/NAME.json`; `fgfs-mga demo NAME` flies them beside the built-in catapult, trap and walker.
+- **Sound:** opens MGA Sound Studio inside the window when it is installed (`mga-sound-studio serve`), or says how to get it.
+
+Tests: `tests/test_studios.py` (decoding, sources and offline, winds blend, plan and launch words, demos, ground test, Hangar); `tools/studio_ui_check.py OUT_DIR` opens the whole window offscreen, clicks through each tab and saves a picture of each.
 
 ## v0.5.23 (2026-12-17): every aircraft variant, cockpit profiles and display styles
 

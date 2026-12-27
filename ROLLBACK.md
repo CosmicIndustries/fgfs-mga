@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before MGA Studio 0.6.0 (Weather, Model, Hangar, Demo, Sound tabs; fgfs-mga 1.15.0) | `d69ade0` | `main`; undo with `git revert <commit>`; then remove `~/.local/bin/mga-studio` and `~/.config/fgfs-mga/launcher-tools.d/mga-studio.json`; `STUDIO_WX=0` in `~/.config/fgfs-mga/config` turns the weather plan off without a revert |
 | Before the launcher menu bar, artwork and the merging apply script | `8b473bb` | `main`; undo with `git revert <commit>`; in the FlightGear tree run the newest `~/builds/fg-2024.1.7/launcher-backups/<time>/restore.sh`, then `build.sh fg-openal fg-aw` |
 | Before Career page round 2 and the gui FlightGear choice (fgfs-mga 1.14.2) | `6c7eb54` | `main`; undo with `git revert <commit>`; `FGFS_GUI_BIN=/usr/local/bin/fgfs` in `~/.config/fgfs-mga/config` brings back the old launcher window without a revert |
 | Before the launcher Career page (fgfs-mga 1.14.1) | `ee4a63d` | `main`; undo with `git revert <commit>`; after a board rebuild, `git -C ~/builds/flightgear-2024.1.7 apply -R` the career-page patch and run `build.sh fg-openal fg-aw` |

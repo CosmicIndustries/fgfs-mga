@@ -46,6 +46,9 @@
 #   fgfs-mga trainer [garmin] [-n]  open Panel Studio's Panel Trainer on its own (instrument courses, or
 #                                   the Garmin avionics trainer); finds Panel Studio in PANEL_STUDIO,
 #                                   ~/builds/fgfs-mga-repo/panel-studio, next to this launcher, or ~/Downloads
+#   fgfs-mga studio [TAB] [-n]      MGA Studio: Panel Studio's window with the Panel, Weather, Model, Hangar,
+#                                   Demo and Sound studios as tabs (TAB opens on one; default the last one)
+#   fgfs-mga demo NAME              also runs your own demos from the Demo Studio (fgfs-mga demo lists them)
 #   fgfs-mga controls [gui|wizard|check|scan|test|show|defaults|bind JOB]  stick setup, sensitivity, curves
 #   fgfs-mga ffb [test|show|set]    force feedback bridge for the Evo Force (strengths: controls gui, or set spring=80)
 #
@@ -78,6 +81,7 @@
 #       --no-live-sky       no live space weather (aurora from NOAA's Kp index) and no satellites
 #       --no-satellites     no satellites in the night sky (SATELLITES setting)
 #       --no-winds-aloft    FlightGear's own upper winds, not NOAA's forecast (WINDS_ALOFT setting)
+#       --no-studio-weather leave out the Weather Studio's saved weather for this flight
 #       --no-terrasync      don't download scenery
 #       --lesson ID         start a scored lesson when the sim is ready: warrior-pattern,
 #                           straight-and-level, warrior-xc-kezm-kmcn, warrior-ils-kmcn,
@@ -122,7 +126,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.14.2"
+VERSION="1.15.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -189,6 +193,8 @@ WINDS_ALOFT="all,alaska,hawaii"     # with the sky overlay and live weather: the
                                     #   NOAA's winds aloft forecast (aviationweather.gov regions) for the nearest US
                                     #   stations, in place of FlightGear's turned-and-scaled surface wind. Fetched at
                                     #   most hourly; used only inside the forecast's valid window. "" = off
+STUDIO_WX=1                         # the Weather Studio's saved weather (fgfs-mga studio weather), when it is set
+                                    #   for the next flight or every flight; 0 = never (--no-studio-weather: once)
 DEVELOPER=0                         # 1 = FlightGear developer mode (shows developer alerts, e.g. one
                                     #     "texture size not a power-of-two" line per GUI image)
 FFB="auto"                          # force feedback bridge: auto = on when the Evo Force has its force-feedback
@@ -723,6 +729,36 @@ do_trainer() {
   say "opening Panel Trainer ($page) from $dir"
   exec bash "$dir/run.sh" --page "$page"
 }
+# fgfs-mga studio [TAB]: MGA Studio, Panel Studio's own window with every studio as a tab. Like trainer, it only
+# starts Panel Studio's run.sh. The studios' saved choices (weather for the next flights, your own demos) are
+# read back at launch by Panel Studio's tools/studio_args.py, plain Python with no Qt (studio_args below).
+do_studio() {
+  local dry=0 tab="" a dir
+  for a in "$@"; do
+    case "$a" in
+      -n|--dry-run) dry=1 ;;
+      panel|weather|model|hangar|demo|demos|sound) tab="${a%s}"; [[ "$a" == demos ]] && tab=demo ;;
+      *) die "studio takes panel, weather, model, hangar, demo, sound or --dry-run" ;;
+    esac
+  done
+  dir="$(find_panel_studio)" || die "MGA Studio (Panel Studio) not found; set PANEL_STUDIO to its folder"
+  grep -q -- '--studio' "$dir/main.py" || die "the Panel Studio in $dir is older than MGA Studio (0.6.0): update the repo"
+  if [[ ! -x "$dir/.venv/bin/python" ]]; then
+    die "Panel Studio's .venv is missing in $dir: run ./install.sh there once, then fgfs-mga studio"
+  fi
+  local args=(); [[ -n "$tab" ]] && args=(--studio "$tab")
+  if (( dry )); then say "would open MGA Studio${tab:+ on $tab} with $dir/run.sh ${args[*]}"; return 0; fi
+  say "opening MGA Studio${tab:+ on $tab} from $dir"
+  exec bash "$dir/run.sh" "${args[@]}"
+}
+# studio_args WHAT [NAME]: the studios' saved choices as fgfs-mga words, one per line (empty when there are none
+# or MGA Studio isn't here). Exit 2 means a saved file is broken; its reason is on stderr.
+studio_args() {
+  local dir
+  dir="$(find_panel_studio 2>/dev/null)" || return 0
+  [[ -f "$dir/tools/studio_args.py" ]] || return 0
+  timeout 10 python3 "$dir/tools/studio_args.py" "$@"
+}
 
 do_sound_test() {
   local dry=0 a player="" target="" wav info desc="" mute="" vol=""
@@ -932,7 +968,10 @@ do_demo() {
       say "  trap       1.5 nm behind the Nimitz: automatic carrier landing onto the wires (30% fuel)"
       say "  walker     at KEZM: the pilot climbs out in the Aquila jet helmet, orbit view"
       say "JET for catapult and trap: faxx (default), vectis, yfq42, fury. In flight, the Cosmic menu has the same two"
-      say "carrier demos."; exit 0 ;;
+      say "carrier demos."
+      own="$(studio_args demos 2>/dev/null)" || own=""
+      [[ -n "$own" ]] && say "Your own demos (Demo Studio, fgfs-mga studio demo): $(tr '\n' ' ' <<<"$own")"
+      exit 0 ;;
     catapult|cat|launch)
       exec "$0" "$id" "$@" --carrier="$CARRIER_LIVE_NAME" --parkpos=cat-1 --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=catapult ;;
     trap|landing|recovery)
@@ -940,7 +979,20 @@ do_demo() {
         --wind=192@15 --timeofday=noon --prop:/sim/cosmic/demo=trap ;;
     walker|helmet)
       exec "$0" "$id" "$@" --timeofday=noon --prop:/sim/cosmic/demo=walker ;;
-    *) die "no demo called '$d' (fgfs-mga demo lists them)" ;;
+    *)
+      # one of your own, saved in the Demo Studio (~/.config/fgfs-mga/studio/demos/NAME.json): only the checked
+      # words that tools/studio_args.py gives back (the aircraft word, then FlightGear options) are used
+      [[ "$d" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || die "no demo called '$d' (fgfs-mga demo lists them)"
+      local own_err own_args=()
+      own_err="$(mktemp)"
+      mapfile -t own_args < <(studio_args demo "$d" 2>"$own_err")
+      if [[ ${#own_args[@]} -eq 0 ]]; then
+        local why; why="$(cat "$own_err")"; rm -f "$own_err"
+        die "no demo called '$d'${why:+ ($why)} (fgfs-mga demo lists them)"
+      fi
+      rm -f "$own_err"
+      say "your demo $d: ${own_args[*]}"
+      exec "$0" "${own_args[@]}" "$@" ;;
   esac
 }
 
@@ -1089,6 +1141,7 @@ case "${1:-}" in
   demo|demos) shift; do_demo "$@" ;;
   sound-test|soundtest|test-sound) shift; do_sound_test "$@"; exit 0 ;;
   trainer|panel-trainer) shift; do_trainer "$@"; exit 0 ;;
+  studio|studios) shift; do_studio "$@"; exit 0 ;;
   carrier) shift; do_carrier "$@" ;;
   logbook) shift; do_logbook "$@"; exit $? ;;
   gui|openal|controller|controls|ffb|joystick-test|event-input|update|scenery-audit|aeonwave-test|board|memcheck|career)
@@ -1171,6 +1224,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --no-live-sky) LIVE_SKY=0 ;;
     --no-satellites) SATELLITES="" ;;
     --no-winds-aloft) WINDS_ALOFT="" ;;
+    --no-studio-weather) STUDIO_WX=0 ;;
     --fullscreen)  FULLSCREEN=1 ;;
     --window)      need "$@"; WINDOW="$2"; shift ;;
     --fps)         FPS=1 ;;
@@ -1442,6 +1496,45 @@ if [[ -n "$CARRIER_START" ]]; then
 elif (( LAUNCHER && ! DRY )); then
   carrier_live >/dev/null 2>&1 || true     # so the Location page's USS Nimitz sits in the latest reported area
 fi
+# Weather Studio: the weather saved for the next flight (once) or every flight: a built METAR with live weather
+# off, and/or the winds aloft (NOAA, FlightGear's own, or your own five levels). Left out when this flight
+# already sets its weather: the launcher window (its Environment page), a carrier start (live weather), a demo,
+# the training preset's fixed METAR, or weather options on the command line.
+STUDIO_NOTE=""
+if (( STUDIO_WX )) && [[ "$MODE" != raw ]]; then
+  why=""
+  (( LAUNCHER )) && why="the launcher window's Environment page sets the weather"
+  [[ -n "$CARRIER_START" ]] && why="a carrier start flies live weather"
+  for a in "${PRESET_ARGS[@]}" "${PASS[@]}"; do
+    case "$a" in
+      --metar=*|--disable-real-weather-fetch|--enable-real-weather-fetch|--prop:*realwx/*) why="this flight sets its own weather" ;;
+      --prop:*/sim/cosmic/demo=*) why="${why:-a demo sets its own start}" ;;
+    esac
+  done
+  if [[ -n "$why" ]]; then
+    sw="$(studio_args weather --peek 2>/dev/null)" || sw=""
+    [[ -n "$sw" ]] && STUDIO_NOTE="Weather Studio's weather left out: $why"
+  else
+    sw_err="$(mktemp)"
+    if (( DRY )); then sw="$(studio_args weather --peek 2>"$sw_err")"; else sw="$(studio_args weather 2>"$sw_err")"; fi
+    [[ -s "$sw_err" ]] && warn "$(head -n 1 "$sw_err")"
+    rm -f "$sw_err"
+    if [[ -n "$sw" ]]; then
+      while IFS= read -r a; do
+        case "$a" in
+          --no-winds-aloft) WINDS_ALOFT="" ;;
+          --metar=*|--disable-real-weather-fetch|--prop:*) PASS+=("$a") ;;
+          *) warn "Weather Studio gave '$a'; left out" ;;
+        esac
+      done <<<"$sw"
+      m=""; for a in "${PASS[@]}"; do [[ "$a" == --metar=* ]] && m="${a#--metar=}"; done
+      STUDIO_NOTE="Weather Studio: ${m:-live weather}"
+      [[ "$sw" == *aloft/entry* ]] && STUDIO_NOTE="$STUDIO_NOTE, your own winds aloft"
+      [[ "$sw" == *--no-winds-aloft* && "$sw" != *aloft/entry* ]] && STUDIO_NOTE="$STUDIO_NOTE, FlightGear's own winds aloft"
+    fi
+  fi
+  unset why sw sw_err m
+fi
 # Name the live carrier's scenario outright. FlightGear only adds it for --carrier at first start, so a
 # reset (respawn) dropped the ship and left the jet in the water; an --ai-scenario option is applied again.
 car_pass=0; for a in "${PASS[@]}"; do [[ "$a" == --carrier=* ]] && car_pass=1; done
@@ -1595,6 +1688,7 @@ resolve_sink; set_quantum
 AC_LABEL="${AC_ID:-no aircraft yet}"; (( LAUNCHER && ! AIRCRAFT_GIVEN )) && AC_LABEL="the aircraft you pick in the launcher"
 say "fgfs-mga: $AC_LABEL at $AIRPORT, preset $PRESET, build $AUDIO, ${#ADDON_ARGS[@]} add-on(s)$LW, input $INPUT$PHOTO$OSM_NOTE$RADIO_NOTE$SINK_NOTE$FFB_NOTE"
 [[ -n "$METAR_NOTE" ]] && say "Live weather: $METAR_NOTE"
+[[ -n "$STUDIO_NOTE" ]] && say "$STUDIO_NOTE"
 # --osm-download: fetch terrain, objects and the OSM 3D layers for the tiles around the start first
 osm_download() {
   local tool="$SHARE/tools/fgfs-mga-terrasync" lat="" lon="" a prev="" apt own

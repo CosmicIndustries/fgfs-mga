@@ -1,6 +1,13 @@
 # Decisions
 
 
+## 2026-12-27: every studio is a tab in one MGA Studio window
+- One window opened from fgfs-mga (and the launcher's Setup menu), sharing Panel Studio's look, Python and offline switch, instead of separate apps, because the user asked for a studio for each thing and the board should run one Qt app, not six.
+- The Weather Studio reuses the launcher's own live-METAR order and `winds-aloft.py`, and ports `mga-winds.nas`'s blend, so the studio shows the same numbers the sim flies; it does not keep a second weather source.
+- Saved weather reaches FlightGear only through fgfs-mga's command line (`--metar`, aloft `--prop`s), and is left out when anything else sets this flight's weather, so a saved plan never fights the launcher window's Environment page, a carrier start or a demo.
+- The Hangar uses published numbers with their sources and the installed flight model's engine and prop; no invented parts or tunes, and none of the user's own inventions (those stay in private repos).
+- The launcher entry is an extra-tools file, not a launcher patch, so no FlightGear rebuild is needed for it beyond the menu-bar build.
+
 ## 2026-12-26: a menu bar with drop-downs; extra tools register themselves; the apply script merges
 - The launcher keeps the sidebar for pages and gets a menu bar for actions and shortcuts to pages, grouped the way you work (Flight, Career, Training, Sound, Setup, Help), because the user asked for "logical drop downs" and the "..." menu hid its items. Every old menu item and shortcut stayed.
 - Tools that aren't part of fgfs-mga add their own menu entry with a file in `~/.config/fgfs-mga/launcher-tools.d/`, so the public launcher names no other tool and runs only programs installed in your home or PATH from files you own.
