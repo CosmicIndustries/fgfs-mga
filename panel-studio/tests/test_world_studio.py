@@ -103,3 +103,15 @@ def test_executable_architecture_is_checked_before_launch(tmp_path):
     assert not world._native_executable(str(x86_binary), "aarch64")
     assert world._native_executable(str(x86_binary), "x86_64")
     assert not world._native_executable(str(arm_binary), "x86_64")
+
+def test_season_patch_receives_configured_fg_root(tmp_path, monkeypatch):
+    tool = tmp_path / "season-fix"
+    tool.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+    tool.chmod(0o755)
+    monkeypatch.setattr(world, "_repo_root", lambda: tmp_path)
+    monkeypatch.setattr(world, "_tool_path", lambda _name, _root: tool)
+
+    fg_root = tmp_path / "custom-fgdata"
+    result = world.run_tool("season-fix", str(fg_root))
+    assert result["ok"]
+    assert str(fg_root) in result["output"]
