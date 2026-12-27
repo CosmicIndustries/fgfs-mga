@@ -1,5 +1,4 @@
 """World Studio's local inventory and safe tool dispatch."""
-import os
 import sys
 from pathlib import Path
 
@@ -23,8 +22,7 @@ def test_inventory_reads_existing_world_and_orthophoto_structure(tmp_path, monke
     ):
         p = repo / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text("# fixture
-")
+        p.write_text("# fixture\n")
     ortho = tmp_path / "Orthophotos"
     ortho.mkdir()
     (ortho / "1001.png").write_bytes(b"png")
@@ -54,9 +52,7 @@ def test_inventory_reads_existing_world_and_orthophoto_structure(tmp_path, monke
 
 def test_tool_dispatch_uses_an_explicit_allowlist(tmp_path, monkeypatch):
     tool = tmp_path / "photo-tool"
-    tool.write_text("#!/bin/sh
-echo staged-photo-data
-")
+    tool.write_text("#!/bin/sh\necho staged-photo-data\n")
     tool.chmod(0o755)
     monkeypatch.setattr(world, "_repo_root", lambda: tmp_path)
     monkeypatch.setattr(world, "_tool_path", lambda _name, _root: tool)
@@ -84,6 +80,7 @@ def test_offline_mode_blocks_external_photoscenery_launcher(monkeypatch):
     assert result["ok"] is False
     assert "Offline mode" in result["message"]
 
+
 def test_executable_architecture_is_checked_before_launch(tmp_path):
     arm_binary = tmp_path / "native-arm64"
     x86_binary = tmp_path / "native-x86_64"
@@ -103,6 +100,7 @@ def test_executable_architecture_is_checked_before_launch(tmp_path):
     assert not world._native_executable(str(x86_binary), "aarch64")
     assert world._native_executable(str(x86_binary), "x86_64")
     assert not world._native_executable(str(arm_binary), "x86_64")
+
 
 def test_season_patch_receives_configured_fg_root(tmp_path, monkeypatch):
     tool = tmp_path / "season-fix"
