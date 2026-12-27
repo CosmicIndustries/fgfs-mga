@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-27",
+  "scope": "World acoustic taxonomy and acquisition priorities. Catalogue entries describe desired sound families, not assets already bundled or rights-cleared.",
+  "classes": {
+    "BED": "Continuous environmental texture; steady-window cutter and loop crossfade.",
+    "CHORUS": "Repeated biological or collective calls; activity-rich segment selection, preserve natural pitch.",
+    "EVENT": "Discrete one-shot or occasional occurrence; isolate event with quiet edges and natural pitch.",
+    "LOOP": "Mechanically repeatable recording; loop-boundary reconstruction and crossfade.",
+    "STATE": "Sound driven by simulator state such as RPM, airspeed, weight-on-wheels, pressure or actuator state.",
+    "IR": "Impulse response/acoustic-space profile for room reverberation, occlusion or propagation, not foreground audio."
+  },
+  "domains": [
+    {
+      "id": "atmosphere-weather",
+      "label": "Atmosphere and weather",
+      "description": "Calm air, wind through vegetation/structures, rain surfaces, hail, snow, thunder, storms, dust and ice."
+    },
+    {
+      "id": "water-marine",
+      "label": "Water, coastlines and marine",
+      "description": "Shoreline, surf, rivers, streams, rapids, waterfalls, marshes, tide, vessels, wakes, docks, buoys and underwater ambiences."
+    },
+    {
+      "id": "vegetation-landcover",
+      "label": "Vegetation and land-cover",
+      "description": "Pine, deciduous, tropical and boreal forests; woodland edges, grasslands, crops, pasture, reeds, scrub and orchards."
+    },
+    {
+      "id": "birds",
+      "label": "Birds and avian bioacoustics",
+      "description": "Dawn chorus, species calls, flock movement, waterbirds, raptors, roosts, nesting colonies and seasonal migration."
+    },
+    {
+      "id": "mammals",
+      "label": "Mammals and terrestrial animals",
+      "description": "Deer, livestock, dogs, cats, coyotes, hogs, foxes, rodents, bats, hoof sounds, calls, feeding and movement."
+    },
+    {
+      "id": "insects-amphibians-reptiles",
+      "label": "Insects, amphibians and reptiles",
+      "description": "Cicadas, crickets, katydids, mosquitoes, midges, dragonflies, frogs, toads, snakes and wetland choruses."
+    },
+    {
+      "id": "human-activity-settlements",
+      "label": "Human activity and populated places",
+      "description": "Footsteps, voices, crowds, yards, schools, parks, markets, rural villages, dense urban and industrial settlements."
+    },
+    {
+      "id": "roads-ground-vehicles",
+      "label": "Roads and ground vehicles",
+      "description": "Rural roads, tires, passing traffic, motorcycles, buses, trucks, tractors, emergency vehicles and airfield service vehicles."
+    },
+    {
+      "id": "rail-transit",
+      "label": "Rail and transit",
+      "description": "Distant trains, rail crossings, track joints, stations, trams, metros, bridges, braking and announcements."
+    },
+    {
+      "id": "aviation-airport",
+      "label": "Aviation and airport environment",
+      "description": "Ramp, hangar, fueling, GPU, tug, carts, doors, ground crew, prop/jet passes, ATIS, windsocks and airport wildlife."
+    },
+    {
+      "id": "aircraft-cockpit-cabin",
+      "label": "Aircraft cockpit and cabin",
+      "description": "Engine/prop/rotor state, airflow, vents, avionics, switches, gear, brakes, rain on skin/canopy, cabin and structural vibration."
+    },
+    {
+      "id": "industrial-construction-utilities",
+      "label": "Industrial, construction and utilities",
+      "description": "Factories, workshops, generators, pumps, compressors, electrical infrastructure, construction, drilling and substations."
+    },
+    {
+      "id": "agriculture-rural",
+      "label": "Agricultural and rural operations",
+      "description": "Tractors, harvesters, irrigation, livestock handling, crop spraying, loading, barns, grain handling, fencing and rural machinery."
+    },
+    {
+      "id": "buildings-interiors",
+      "label": "Buildings, interiors and architectural acoustics",
+      "description": "Hangars, barns, terminals, cabins, corridors, rooms, workshops, reverberation and room impulse responses."
+    },
+    {
+      "id": "emergency-warning",
+      "label": "Emergency, safety and warning signals",
+      "description": "Fire, ambulance, police, alarms, sirens, beacons, smoke detectors, warning horns and runway safety signals."
+    },
+    {
+      "id": "geophysical-unusual",
+      "label": "Natural geophysical and unusual environments",
+      "description": "Earth movement, ice cracks, volcanic/thermal activity, caves, wind tunnels and other rare acoustic contexts."
+    }
+  ],
+  "current_ambient": {
+    "manifest": "launcher/addons/mga-ambient/sources.json",
+    "layers": 12,
+    "unique_freesound_ids": 29,
+    "layer_names": [
+      "rain",
+      "rain-heavy",
+      "rain-cabin",
+      "wind",
+      "birds-song",
+      "birds-calls",
+      "insects-night",
+      "cicadas",
+      "frogs",
+      "traffic",
+      "dogs",
+      "voices"
+    ],
+    "note": "Current generated recordings are local install/build outputs, not committed sound assets."
+  },
+  "candidate_register": {
+    "total": 207,
+    "bed": 60,
+    "chorus": 79,
+    "event": 68,
+    "source": "FG_MGA_CC0_Freesound_Candidates.csv and .json in the companion research bundle",
+    "rights_status": "Discovery-only. Item pages/search results displayed CC0; the live item licence and recording provenance must be rechecked by the existing build_sounds.py gate before activation.",
+    "regional_examples": [
+      {
+        "sound_id": "774237",
+        "title": "Southern Chorus Frog",
+        "region": "Vidalia, Georgia",
+        "url": "https://freesound.org/s/774237/"
+      },
+      {
+        "sound_id": "784150",
+        "title": "Frogs after rain",
+        "region": "Savannah, Georgia",
+        "url": "https://freesound.org/s/784150/"
+      },
+      {
+        "sound_id": "398019",
+        "title": "Summer cicadas and crickets",
+        "region": "Gainesville, Georgia",
+        "url": "https://freesound.org/s/398019/"
+      },
+      {
+        "sound_id": "692921",
+        "title": "Pond frogs",
+        "region": "Jacksonville, Florida",
+        "url": "https://freesound.org/s/692921/"
+      },
+      {
+        "sound_id": "711208",
+        "title": "Creek and bird ambience",
+        "region": "Creston, North Carolina",
+        "url": "https://freesound.org/s/711208/"
+      },
+      {
+        "sound_id": "376793",
+        "title": "Gulf Coast surf and gulls",
+        "region": "Destin, Florida",
+        "url": "https://freesound.org/s/376793/"
+      },
+      {
+        "sound_id": "272198",
+        "title": "Tractor digging",
+        "region": "Georgian village field",
+        "url": "https://freesound.org/s/272198/"
+      },
+      {
+        "sound_id": "251971",
+        "title": "Propeller Plane",
+        "region": "LAX area",
+        "url": "https://freesound.org/s/251971/"
+      },
+      {
+        "sound_id": "251977",
+        "title": "Runway Ambience",
+        "region": "LAX area",
+        "url": "https://freesound.org/s/251977/"
+      }
+    ]
+  },
+  "acquisition_priorities": [
+    "Complete the low-altitude southeastern-US general-aviation world: local birds, insects, amphibians, wind-through-pines, farm/livestock, rural roads and airport-ramp ambience.",
+    "Build spatial environmental emitters with source coordinates, source motion, distance attenuation, Doppler, occlusion and habitat transitions.",
+    "Expand species and habitat coverage globally using explicit ranges and seasonal occurrence; do not extrapolate Georgia species to other regions.",
+    "Add urban, rail, maritime, industrial, interior/IR and rare geophysical scenes after the core GA world."
+  ],
+  "integration_rules": [
+    "Keep BED, CHORUS and EVENT intake/cutters distinct; LOOP, STATE and IR assets have their own processing and runtime semantics.",
+    "Keep aircraft engine loops in aircraft/real-sounds; do not force STATE audio through ambient clip scheduling.",
+    "Keep continuous ambient layers and geographically positioned emitters conceptually separate.",
+    "Do not treat bearing-related gain variation as stereo panning or a positioned source.",
+    "Preserve author, title, source URL, item ID, exact licence, date checked, transformation and generated-output hashes in provenance."
+  ]
+}
