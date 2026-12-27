@@ -5,6 +5,7 @@ Long-running operations are invoked only by an explicit World Studio action.
 """
 from __future__ import annotations
 
+import json
 import os
 import platform
 import shutil
@@ -200,6 +201,25 @@ def inspect_world() -> dict:
             if (root / rel).is_file():
                 world_paths.append(rel)
 
+    audio_catalog = {}
+    if root:
+        catalog_path = root / "world" / "audio" / "world-acoustic-catalog.json"
+        try:
+            audio_catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            audio_catalog = {}
+    audio_summary = {
+        "domains": len(audio_catalog.get("domains", [])),
+        "candidate_total": (audio_catalog.get("candidate_register", {}) or {}).get("total", 0),
+        "candidate_bed": (audio_catalog.get("candidate_register", {}) or {}).get("bed", 0),
+        "candidate_chorus": (audio_catalog.get("candidate_register", {}) or {}).get("chorus", 0),
+        "candidate_event": (audio_catalog.get("candidate_register", {}) or {}).get("event", 0),
+        "layers": (audio_catalog.get("current_ambient", {}) or {}).get("layers", 0),
+        "unique_ids": (audio_catalog.get("current_ambient", {}) or {}).get("unique_freesound_ids", 0),
+        "rights_status": (audio_catalog.get("candidate_register", {}) or {}).get("rights_status", ""),
+        "priorities": audio_catalog.get("acquisition_priorities", []),
+    }
+
     addons = _installed_addons()
     wildlife_source = bool(root and (root / "launcher" / "addons" / "mga-wildlife").is_dir())
     ambient_source = bool(root and (root / "launcher" / "addons" / "mga-ambient").is_dir())
@@ -237,6 +257,7 @@ def inspect_world() -> dict:
         "machine": machine,
         "tools": tools,
         "world_components": world_paths,
+        "audio_catalog": audio_summary,
         "osm2city": {
             "status": "native FlightGear/TerraSync integration",
             "commands": ["fgfs-mga --osm all", "fgfs-mga --osm buildings,roads", "fgfs-mga --osm-download"],
