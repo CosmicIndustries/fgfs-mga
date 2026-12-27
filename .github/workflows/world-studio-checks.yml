@@ -50,6 +50,10 @@ jobs:
         run: python -m py_compile panel-studio/backend/studios/world.py panel-studio/backend/studios/bridges.py panel-studio/main.py panel-studio/tools/studio_ui_check.py
       - name: Run local inventory and safe-action tests
         run: python -m pytest -q panel-studio/tests/test_world_studio.py
+      - name: Install Qt headless graphics libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0
       - name: Install MGA Studio UI dependencies
         working-directory: panel-studio
         run: python -m pip install -r requirements.txt
