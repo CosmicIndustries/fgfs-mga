@@ -184,6 +184,53 @@ Rectangle {
             }
 
             Card {
+                title: "WORLD ACOUSTIC CATALOGUE"
+                Layout.fillWidth: true
+                note: "Machine-readable catalogue: world/audio/world-acoustic-catalog.json. Existing MGA ambient player and cutter remain the runtime/acquisition authority."
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Domains"; color: "#8da3b1"; font.pixelSize: 10 }
+                    Text { text: String((worldBridge.snapshot.audio_catalog || {}).domains || 0); color: "#e6f0f3"; font.pixelSize: 15; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                    Text { text: "Live layers"; color: "#8da3b1"; font.pixelSize: 10 }
+                    Text { text: String((worldBridge.snapshot.audio_catalog || {}).layers || 0); color: "#e6f0f3"; font.pixelSize: 15; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                    Text { text: "Existing IDs"; color: "#8da3b1"; font.pixelSize: 10 }
+                    Text { text: String((worldBridge.snapshot.audio_catalog || {}).unique_ids || 0); color: "#e6f0f3"; font.pixelSize: 15; font.bold: true }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Discovery queue"; color: "#8da3b1"; font.pixelSize: 10 }
+                    Text { text: String((worldBridge.snapshot.audio_catalog || {}).candidate_total || 0); color: "#e6f0f3"; font.pixelSize: 15; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                    Text { text: "Beds / chorus / events"; color: "#8da3b1"; font.pixelSize: 10 }
+                    Text {
+                        text: String((worldBridge.snapshot.audio_catalog || {}).candidate_bed || 0) + " / "
+                              + String((worldBridge.snapshot.audio_catalog || {}).candidate_chorus || 0) + " / "
+                              + String((worldBridge.snapshot.audio_catalog || {}).candidate_event || 0)
+                        color: "#e6f0f3"
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                }
+                Text {
+                    text: (worldBridge.snapshot.audio_catalog || {}).rights_status
+                          || "Candidate queue is not loaded or no source register was found."
+                    color: "#d5a45d"
+                    font.pixelSize: 10
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+                Text {
+                    text: "Priority: " + (((worldBridge.snapshot.audio_catalog || {}).priorities || [])[0] || "Complete low-altitude GA world coverage.")
+                    color: "#c4d3da"
+                    font.pixelSize: 10
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+            }
+
+            Card {
                 title: "LOCAL TOOL OUTPUT"
                 note: "Actions run only when selected. The inventory scan is local and read-only; no automatic downloads or installs occur."
                 Text {
