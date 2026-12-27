@@ -12,7 +12,7 @@ FlightGear 2024.1.7 set up for flight-training practice on a ROCK 5B+ (RK3588, a
 | `simgear/` | SimGear AeonWave sound-manager fixes for Red Griffin ATC voices: a released source counts as stopped, so there's no "unknown source id" flood, and the mixer stops cleanly at exit. |
 | `engen/` | EnGen: reads an engine's RPM, firing evenness and harmonic "genome" from a real recording and rebuilds the sound from it, with known-answer tests; plus the SimGine powerplant design. See `engen/README.md`. |
 | `launcher/addons/mga-fdlas/` | The FDLAS recorder and landing monitor: records every flight as FDLAS telemetry in `~/.fgfs/Export/fdlas/` and shows live g, rates and your last takeoff and landing (Ctrl-L). The analysis is in [Open-FOQA](https://github.com/CosmicIndustries/Open-FOQA). See its README. |
-| `ffb-driver/` | Force feedback for the Saitek Cyborg Evo Force on a kernel without `CONFIG_HID_PID`. Pinned source bootstrap, local driver patches, build/install/test scripts and [the reproducible FFB build guide](ffb-driver/README.md). |
+| `panel-studio/` | MGA Studio: Panel, Weather, Model, Hangar, Demo, Sound and World tabs. The World tab surfaces the existing OSM2City, orthophoto, forest LOD, wildlife and ambient-audio pipelines; see `panel-studio/README.md`. |\n| `world/` | KEZM airport data, forest and world LOD adapters, elevation fusion, tile streaming, visibility planning and the community reuse register. |\n| `ffb-driver/` | Force feedback for the Saitek Cyborg Evo Force on a kernel without `CONFIG_HID_PID`. Pinned source bootstrap, local driver patches, build/install/test scripts and [the reproducible FFB build guide](ffb-driver/README.md). |
 
 ## Quick start: a fresh board
 
@@ -46,7 +46,7 @@ What's where once it's installed:
 bash install.sh              # or just the launcher: bash launcher/install-fgfs-mga.sh
 fgfs-mga --aeonwave          # FlightGear 2024.1.7 with AeonWave sound, PA28-161 Warrior at KEZM
 fgfs-mga --old               # the older 2024.1.1 build, if the new one misbehaves
-fgfs-mga controls gui        # stick setup: dead zones, curves, limits, force feedback
+fgfs-mga controls gui        # stick setup: dead zones, curves, limits, force feedback\nfgfs-mga studio world       # world/scenery inventory and existing photo-scenery tools
 ```
 
 ## Demos
