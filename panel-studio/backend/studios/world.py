@@ -73,7 +73,7 @@ def _elf_machine(path: str, depth: int = 0) -> int | None:
             header = stream.read(64)
     except OSError:
         return None
-    if header.startswith(b"\\x7fELF") and len(header) >= 20:
+    if header.startswith(bytes((127,)) + b"ELF") and len(header) >= 20:
         byte_order = "little" if header[5] == 1 else "big" if header[5] == 2 else None
         return int.from_bytes(header[18:20], byte_order) if byte_order else None
     if not header.startswith(b"#!"):
