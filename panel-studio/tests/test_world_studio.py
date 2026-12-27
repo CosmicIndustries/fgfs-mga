@@ -100,6 +100,10 @@ def test_executable_architecture_is_checked_before_launch(tmp_path):
     assert not world._native_executable(str(x86_binary), "aarch64")
     assert world._native_executable(str(x86_binary), "x86_64")
     assert not world._native_executable(str(arm_binary), "x86_64")
+    shell_wrapper = tmp_path / "shell-wrapper"
+    shell_wrapper.write_text("#!/bin/sh\\necho wrapper\\n")
+    shell_wrapper.chmod(0o755)
+    assert not world._native_executable(str(shell_wrapper), "x86_64")
 
 
 def test_season_patch_receives_configured_fg_root(tmp_path, monkeypatch):
