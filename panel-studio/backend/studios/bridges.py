@@ -677,7 +677,7 @@ class WorldBridge(QObject):
         self._output = ""
         self._status = "Running " + action + "…"
         self.changed.emit()
-        self._w.run("tool:" + action, world.run_tool, action)
+        self._w.run("tool:" + action, world.run_tool, action, self.studio.fg_root)
 
     @Slot()
     def launchPhotoscenery(self):
