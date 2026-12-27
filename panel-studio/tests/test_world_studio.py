@@ -83,3 +83,23 @@ def test_offline_mode_blocks_external_photoscenery_launcher(monkeypatch):
     result = world.launch_photoscenery_generator(offline=True)
     assert result["ok"] is False
     assert "Offline mode" in result["message"]
+
+def test_executable_architecture_is_checked_before_launch(tmp_path):
+    arm_binary = tmp_path / "native-arm64"
+    x86_binary = tmp_path / "native-x86_64"
+
+    def write_elf(path, machine_id):
+        header = bytearray(64)
+        header[:4] = b"\\x7fELF"
+        header[4] = 2
+        header[5] = 1
+        header[18:20] = machine_id.to_bytes(2, "little")
+        path.write_bytes(header)
+        path.chmod(0o755)
+
+    write_elf(arm_binary, 183)
+    write_elf(x86_binary, 62)
+    assert world._native_executable(str(arm_binary), "aarch64")
+    assert not world._native_executable(str(x86_binary), "aarch64")
+    assert world._native_executable(str(x86_binary), "x86_64")
+    assert not world._native_executable(str(arm_binary), "x86_64")
