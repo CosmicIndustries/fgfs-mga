@@ -26,14 +26,14 @@ if [[ -f "$FGFS_MGA_CONF" ]]; then
   source "$FGFS_MGA_CONF"
 fi
 # Keep the GUI launcher's add-on search identical to the normal fgfs-mga flight path.
-FG_HOME_DIR="\${FG_HOME_DIR:-$HOME/.fgfs}"
-FG_ROOT_DIR="\${FG_ROOT_DIR:-$HOME/.fgfs/fgdata_2024_1}"
-if [[ -n "\${ADDON_ROOT:-}" ]]; then
+FG_HOME_DIR="${FG_HOME_DIR:-$HOME/.fgfs}"
+FG_ROOT_DIR="${FG_ROOT_DIR:-$HOME/.fgfs/fgdata_2024_1}"
+if [[ -n "${ADDON_ROOT:-}" ]]; then
   ADDON_DIRS="$ADDON_ROOT"
-elif [[ -z "\${ADDON_DIRS:-}" ]]; then
+elif [[ -z "${ADDON_DIRS:-}" ]]; then
   ADDON_DIRS="$FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA"
 fi
-if [[ ! \${ADDONS+x} ]]; then
+if [[ -z "${ADDONS+x}" ]]; then
   ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career mga-wildlife mga-ambient mga-airstart mga-menu"
 fi
 # Defaults shared with fgfs-mga's normal --aeonwave flight path. The GUI helper
@@ -81,7 +81,7 @@ while (($#)); do
     --addons)
       [[ $# -ge 2 ]] || { echo "fg-rock5b: --addons needs a space-separated list" >&2; exit 2; }
       ADDON_LIST="$2"; shift 2 ;;
-    --addons=*) ADDON_LIST="\${1#--addons=}"; shift ;;
+    --addons=*) ADDON_LIST="${1#--addons=}"; shift ;;
     *) ARGS+=("$1"); shift ;;
   esac
 done
@@ -103,7 +103,7 @@ find_addon() {
       [[ -d "$c" ]] || continue
       [[ -f "$c/addon-metadata.xml" ]] && { printf '%s' "$c"; return 0; }
       m="$(find "$c" -maxdepth 3 -name addon-metadata.xml -print -quit 2>/dev/null)"
-      [[ -n "$m" ]] && { printf '%s' "\${m%/*}"; return 0; }
+      [[ -n "$m" ]] && { printf '%s' "${m%/*}"; return 0; }
     done
   done
   return 1
@@ -154,8 +154,8 @@ if (( NO_ADDONS )); then
   echo "fgfs-mga gui: add-ons disabled by --no-addons" >&2
 else
   collect_addons "$ADDON_LIST"
-  echo "fgfs-mga gui: \${#ADDON_ARGS[@]} add-on(s) queued for the launcher" >&2
-  LAUNCH_ARGS+=("\${ADDON_ARGS[@]}")
+  echo "fgfs-mga gui: ${#ADDON_ARGS[@]} add-on(s) queued for the launcher" >&2
+  LAUNCH_ARGS+=("${ADDON_ARGS[@]}")
 fi
 if [[ "${LAUNCHER_BIN,,}" == *"aeonwave"* || "${LAUNCHER_BIN,,}" == *"build-aeonwave"* ]]; then
   LAUNCH_ARGS+=(--prop:/sim/sound/backend=aeonwave)
