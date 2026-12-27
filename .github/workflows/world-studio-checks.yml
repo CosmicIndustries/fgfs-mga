@@ -1,0 +1,48 @@
+name: MGA World Studio checks
+
+on:
+  pull_request:
+    paths:
+      - "panel-studio/backend/studios/world.py"
+      - "panel-studio/backend/studios/bridges.py"
+      - "panel-studio/main.py"
+      - "panel-studio/qml/Main.qml"
+      - "panel-studio/qml/studios/WorldStudio.qml"
+      - "panel-studio/tests/test_world_studio.py"
+      - "world/COMMUNITY-INTEGRATIONS.md"
+      - "world/community-sources.json"
+      - ".github/workflows/world-studio-checks.yml"
+  push:
+    branches:
+      - main
+      - "integrate/**"
+    paths:
+      - "panel-studio/backend/studios/world.py"
+      - "panel-studio/backend/studios/bridges.py"
+      - "panel-studio/main.py"
+      - "panel-studio/qml/Main.qml"
+      - "panel-studio/qml/studios/WorldStudio.qml"
+      - "panel-studio/tests/test_world_studio.py"
+      - "world/COMMUNITY-INTEGRATIONS.md"
+      - "world/community-sources.json"
+      - ".github/workflows/world-studio-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  world-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test runner
+        run: python -m pip install pytest
+      - name: Compile World Studio backend and bridge
+        run: python -m py_compile panel-studio/backend/studios/world.py panel-studio/backend/studios/bridges.py panel-studio/main.py
+      - name: Run local inventory and safe-action tests
+        run: python -m pytest -q panel-studio/tests/test_world_studio.py
