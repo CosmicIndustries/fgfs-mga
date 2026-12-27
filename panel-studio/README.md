@@ -6,7 +6,7 @@ Panel Studio is a universal FlightGear cockpit engineering environment. PSIR rem
 
 Open it with `fgfs-mga studio world` or `fgfs-mga studio [panel|weather|model|hangar|demo|sound|world]`.
 
-- **World:** one view over the existing FlightGear/MGA world pipeline. It reports the local orthophoto tile inventory, available scenery tools, OSM2City launch options, forest/world LOD modules, wildlife and ambient-audio systems.
+- **World:** one view over the existing FlightGear/MGA world pipeline. It reports the local orthophoto tile inventory, available scenery tools, OSM2City launch options, forest/world LOD modules, wildlife and ambient-audio systems, plus the 16-domain world-acoustic catalogue and 207-record discovery summary.
 - **Photo-scenery controls:** explicit buttons invoke the existing `fgfs-mga-photo-dds`, `fgfs-mga-photo-snow`, and `fgfs-mga-photo-season-fix` tools. DDS staging, enable/disable and shader patch/undo retain those tools' existing safety and backup behavior. The inventory scan is read-only; no downloads or installs run when the tab opens.
 - **External photoscenery generator:** Útil Paisagem is detected only when a compatible executable is already on PATH. The inspected upstream v0.8.1 release publishes an x86_64 AppImage, not an aarch64 ROCK 5B+ binary; its source instructions require Python 3.15+. The tab reports this limitation and does not install the AppImage.
 - **Community reuse:** `world/COMMUNITY-INTEGRATIONS.md` and `world/community-sources.json` record existing FlightGear capabilities, upstream links, compatibility and licence-review status. OSM2City is already integrated through FlightGear/TerraSync; it is not duplicated.
