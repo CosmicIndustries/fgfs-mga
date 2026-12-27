@@ -52,6 +52,10 @@ def _orthophotos() -> Path:
     return Path(os.environ.get("ORTHO_DIR") or (_fg_home() / "Scenery-Addons" / "Orthophotos")).expanduser()
 
 
+def _installed_addons() -> Path:
+    return _fg_home() / "FlightGear-2024.1-Addons-MGA"
+
+
 def _tool_path(name: str, root: Path | None) -> Path | None:
     candidates = []
     if root:
@@ -196,6 +200,12 @@ def inspect_world() -> dict:
             if (root / rel).is_file():
                 world_paths.append(rel)
 
+    addons = _installed_addons()
+    wildlife_source = bool(root and (root / "launcher" / "addons" / "mga-wildlife").is_dir())
+    ambient_source = bool(root and (root / "launcher" / "addons" / "mga-ambient").is_dir())
+    wildlife_installed = (addons / "mga-wildlife").is_dir()
+    ambient_installed = (addons / "mga-ambient").is_dir()
+
     util_path = shutil.which("util-paisagem") or shutil.which("utilpaisagem")
     util_launchable = bool(util_path and _photoscenery_compatible(util_path, machine))
     util_status = "installed" if util_path else "not detected"
@@ -230,11 +240,13 @@ def inspect_world() -> dict:
             "note": "Use the existing FlightGear OSM2City layer selection; do not install a parallel OSM renderer."
         },
         "wildlife": {
-            "status": "present" if root and (root / "launcher/addons/mga-wildlife").is_dir() else "not detected",
+            "status": "present" if wildlife_source or wildlife_installed else "not detected",
+            "location": str(addons / "mga-wildlife") if wildlife_installed else "",
             "note": "The existing wildlife add-on owns population, habitat and actor behaviour."
         },
         "ambient": {
-            "status": "present" if root and (root / "launcher/addons/mga-ambient").is_dir() else "not detected",
+            "status": "present" if ambient_source or ambient_installed else "not detected",
+            "location": str(addons / "mga-ambient") if ambient_installed else "",
             "note": "The current audio add-on owns beds, songs, events and its licence-gated cutter."
         },
         "photoscenery_generator": {
