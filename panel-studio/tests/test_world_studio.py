@@ -14,6 +14,7 @@ def test_inventory_reads_existing_world_and_orthophoto_structure(tmp_path, monke
     repo = tmp_path / "repo"
     for rel in (
         "launcher/src/fgfs-mga",
+        "world/audio/world-acoustic-catalog.json",
         "world/scenery/forest_lod.py",
         "world/scenery/osm_forest_adapter.py",
         "launcher/addons/mga-wildlife/README.md",
@@ -22,7 +23,14 @@ def test_inventory_reads_existing_world_and_orthophoto_structure(tmp_path, monke
     ):
         p = repo / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text("# fixture\n")
+        p.write_text(
+            '{"domains":[{"id":"weather"},{"id":"birds"}],'
+            '"current_ambient":{"layers":12,"unique_freesound_ids":29},'
+            '"candidate_register":{"total":207,"bed":60,"chorus":79,"event":68,'
+            '"rights_status":"Discovery-only; recheck live item licences."},'
+            '"acquisition_priorities":["Complete southeastern GA low-altitude audio."]}'
+            if rel.endswith("world-acoustic-catalog.json") else "# fixture\\n"
+        )
     ortho = tmp_path / "Orthophotos"
     ortho.mkdir()
     (ortho / "1001.png").write_bytes(b"png")
@@ -48,6 +56,13 @@ def test_inventory_reads_existing_world_and_orthophoto_structure(tmp_path, monke
     assert result["wildlife"]["status"] == "present"
     assert result["ambient"]["status"] == "present"
     assert result["osm2city"]["status"] == "native FlightGear/TerraSync integration"
+    assert result["audio_catalog"]["domains"] == 2
+    assert result["audio_catalog"]["layers"] == 12
+    assert result["audio_catalog"]["unique_ids"] == 29
+    assert result["audio_catalog"]["candidate_total"] == 207
+    assert result["audio_catalog"]["candidate_bed"] == 60
+    assert result["audio_catalog"]["candidate_chorus"] == 79
+    assert result["audio_catalog"]["candidate_event"] == 68
 
 
 def test_tool_dispatch_uses_an_explicit_allowlist(tmp_path, monkeypatch):
