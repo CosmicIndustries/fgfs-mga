@@ -36,6 +36,8 @@ fi
 if [[ -z "${ADDONS+x}" ]]; then
   ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career mga-wildlife mga-ambient mga-airstart mga-menu"
 fi
+# FlightGear reads FG_HOME from the environment; keep the GUI and direct-flight paths aligned.
+export FG_HOME="$FG_HOME_DIR"
 # Defaults shared with fgfs-mga's normal --aeonwave flight path. The GUI helper
 # runs as its own process, so these values must not depend on parent-shell locals.
 AEONWAVE_DEVICE="${AEONWAVE_DEVICE:-PulseAudio on default}"
