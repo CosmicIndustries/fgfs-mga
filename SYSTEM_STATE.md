@@ -4,7 +4,7 @@ _Last updated 2026-12-27 (MGA Studio 0.7.0: World tab added; local read-only wor
 
 ## Current integration branch
 
-- Branch `integrate/world-studio-community`: adds MGA Studio's World tab, the WorldBridge/local scenery inventory, explicit wrappers for the existing DDS/snow/season tools, and the community source/reuse register.
+- Branch `integrate/world-studio-community`: adds MGA Studio's World tab, the WorldBridge/local scenery inventory, explicit wrappers for the existing DDS/snow/season tools, the 16-domain `world/audio/` catalogue and expanded 42-record community source/reuse register.
 - OSM2City/TerraSync, photoscenery, forest LOD, wildlife and ambient audio were already in the tree; the new tab surfaces them instead of creating parallel subsystems.
 - Útil Paisagem remains optional/external. Its inspected v0.8.1 AppImage is x86_64, not a native ROCK 5B+ aarch64 binary. A separate x86_64 producer or native build can write into the existing Orthophotos directory.
 - The 207-record Freesound discovery list remains outside the active sound manifest until each item's licence is independently checked by the existing cutter.
