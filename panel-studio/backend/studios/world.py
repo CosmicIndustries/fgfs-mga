@@ -153,7 +153,9 @@ def inspect_world() -> dict:
             "The upstream v0.8.1 release publishes an x86_64 AppImage, not an ARM64 binary. "
             "Do not install that AppImage on this board. A native build or a separate x86_64 host is required."
         )
-        if util_path and not util_launchable:
+        if util_path and util_launchable:
+            util_note = "Found a native ARM64 executable on PATH; launch is available as an explicit user action."
+        elif util_path:
             util_note += " A command was found, but its executable/interpreter is not confirmed as ARM64; launch is disabled."
     elif util_path and util_launchable:
         util_note = "Found a native executable on PATH; launch is available as an explicit user action."
