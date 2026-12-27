@@ -140,6 +140,7 @@ def inspect_world() -> dict:
             "launcher/addons/mga-wildlife/README.md",
             "launcher/addons/mga-ambient/README.md",
             "launcher/addons/mga-ambient/tools/build_sounds.py",
+            "world/scenery/elevation_fusion.py",
         ):
             if (root / rel).is_file():
                 world_paths.append(rel)
@@ -196,7 +197,7 @@ def inspect_world() -> dict:
     }
 
 
-def run_tool(action: str) -> dict:
+def run_tool(action: str, fg_root: str = "") -> dict:
     """Run one allowlisted, local scenery utility after an explicit user click."""
     if action not in ACTIONS:
         raise ValueError("unknown World Studio action")
@@ -210,6 +211,8 @@ def run_tool(action: str) -> dict:
     env["ORTHO_DIR"] = str(_orthophotos())
     if action == "photo-snow":
         argv.extend(["--photos", str(_orthophotos())])
+    if action in ("season-fix", "season-undo") and fg_root:
+        argv.append(str(Path(fg_root).expanduser()))
     if root:
         env.setdefault("FGFS_MGA_REPO", str(root))
     result = subprocess.run(
