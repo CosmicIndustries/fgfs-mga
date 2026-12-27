@@ -1,0 +1,204 @@
+"""Read-only world inventory and explicit wrappers for existing scenery tools.
+
+This module deliberately does not download, install, or modify scenery at import time.
+Long-running operations are invoked only by an explicit World Studio action.
+"""
+from __future__ import annotations
+
+import os
+import platform
+import shutil
+import subprocess
+from pathlib import Path
+
+
+ACTIONS = {
+    "dds-stage": ("fgfs-mga-photo-dds", "make", 1800),
+    "dds-enable": ("fgfs-mga-photo-dds", "on", 300),
+    "dds-disable": ("fgfs-mga-photo-dds", "off", 300),
+    "photo-snow": ("fgfs-mga-photo-snow", None, 1800),
+    "season-fix": ("fgfs-mga-photo-season-fix", None, 120),
+    "season-undo": ("fgfs-mga-photo-season-fix", "--undo", 120),
+}
+
+COMMUNITY_REFERENCES = {
+    "osm2city": "https://osm2city.readthedocs.io/en/latest/",
+    "photoscenery": "https://wiki.flightgear.org/Photoscenery",
+    "util-paisagem": "https://github.com/leandroarndt/util-paisagem",
+    "scenery-database": "https://scenery.flightgear.org/",
+    "ai-aircraft-sounds": "https://wiki.flightgear.org/Sounds_for_AI_aircraft",
+    "custom-scenery": "https://wiki.flightgear.org/Portal:Scenery",
+}
+
+
+def _repo_root() -> Path | None:
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / "launcher" / "src" / "fgfs-mga").is_file():
+            return parent
+    env = os.environ.get("FGFS_MGA_REPO")
+    if env:
+        candidate = Path(env).expanduser()
+        if (candidate / "launcher" / "src" / "fgfs-mga").is_file():
+            return candidate.resolve()
+    return None
+
+
+def _fg_home() -> Path:
+    return Path(os.environ.get("FG_HOME") or (Path.home() / ".fgfs")).expanduser()
+
+
+def _orthophotos() -> Path:
+    return Path(os.environ.get("ORTHO_DIR") or (_fg_home() / "Scenery-Addons" / "Orthophotos")).expanduser()
+
+
+def _tool_path(name: str, root: Path | None) -> Path | None:
+    candidates = []
+    if root:
+        candidates.append(root / "launcher" / "tools" / name)
+    candidates.append(Path.home() / ".local" / "share" / "fgfs-mga" / "tools" / name)
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate
+    found = shutil.which(name)
+    return Path(found) if found else None
+
+
+def _tile_inventory(path: Path) -> dict:
+    counts = {"png": 0, "dds": 0}
+    total_bytes = 0
+    if not path.is_dir():
+        return {"exists": False, "png": 0, "dds": 0, "bytes": 0}
+    for directory, dirs, files in os.walk(path, followlinks=False):
+        dirs[:] = [d for d in dirs if not (Path(directory) / d).is_symlink()]
+        for filename in files:
+            f = Path(directory) / filename
+            try:
+                if f.is_symlink() or not f.is_file():
+                    continue
+                ext = f.suffix.lower().lstrip(".")
+                if ext in counts:
+                    counts[ext] += 1
+                    total_bytes += f.stat().st_size
+            except OSError:
+                continue
+    return {"exists": True, **counts, "bytes": total_bytes}
+
+
+def inspect_world() -> dict:
+    """Return local status only; never makes a network request or changes files."""
+    root = _repo_root()
+    fg_home = _fg_home()
+    ortho = _orthophotos()
+    machine = platform.machine().lower()
+    tools = {}
+    for action, (name, _arg, _timeout) in ACTIONS.items():
+        p = _tool_path(name, root)
+        tools[action] = str(p) if p else ""
+
+    world_paths = []
+    if root:
+        for rel in (
+            "world/scenery/world_visibility.py",
+            "world/scenery/world_tile_streaming.py",
+            "world/scenery/forest_lod.py",
+            "world/scenery/osm_forest_adapter.py",
+            "launcher/addons/mga-wildlife/README.md",
+            "launcher/addons/mga-ambient/README.md",
+            "launcher/addons/mga-ambient/tools/build_sounds.py",
+        ):
+            if (root / rel).is_file():
+                world_paths.append(rel)
+
+    util_path = shutil.which("util-paisagem") or shutil.which("utilpaisagem")
+    util_status = "installed" if util_path else "not detected"
+    util_note = "No executable found on PATH."
+    if machine in ("aarch64", "arm64"):
+        util_note = (
+            "The upstream v0.8.1 release publishes an x86_64 AppImage, not an ARM64 binary. "
+            "Do not install that AppImage on this board. A native build or a separate x86_64 host is required."
+        )
+        if util_path:
+            util_note += " A command was found on PATH; its architecture still needs verification before launch."
+    elif util_path:
+        util_note = "Found on PATH; launch is available as an explicit user action."
+    elif machine in ("x86_64", "amd64"):
+        util_note = "No executable found. The upstream project publishes an x86_64 AppImage."
+
+    return {
+        "repo": str(root) if root else "",
+        "fg_home": str(fg_home),
+        "orthophotos": str(ortho),
+        "tiles": _tile_inventory(ortho),
+        "machine": machine,
+        "tools": tools,
+        "world_components": world_paths,
+        "osm2city": {
+            "status": "native FlightGear/TerraSync integration",
+            "commands": ["fgfs-mga --osm all", "fgfs-mga --osm buildings,roads", "fgfs-mga --osm-download"],
+            "note": "Use the existing FlightGear OSM2City layer selection; do not install a parallel OSM renderer."
+        },
+        "wildlife": {
+            "status": "present" if root and (root / "launcher/addons/mga-wildlife").is_dir() else "not detected",
+            "note": "The existing wildlife add-on owns population, habitat and actor behaviour."
+        },
+        "ambient": {
+            "status": "present" if root and (root / "launcher/addons/mga-ambient").is_dir() else "not detected",
+            "note": "The current audio add-on owns beds, songs, events and its licence-gated cutter."
+        },
+        "photoscenery_generator": {
+            "status": util_status,
+            "path": util_path or "",
+            "note": util_note,
+            "upstream": COMMUNITY_REFERENCES["util-paisagem"]
+        },
+        "references": COMMUNITY_REFERENCES,
+    }
+
+
+def run_tool(action: str) -> dict:
+    """Run one allowlisted, local scenery utility after an explicit user click."""
+    if action not in ACTIONS:
+        raise ValueError("unknown World Studio action")
+    root = _repo_root()
+    tool_name, arg, timeout = ACTIONS[action]
+    tool = _tool_path(tool_name, root)
+    if not tool:
+        raise FileNotFoundError(f"{tool_name} is not installed")
+    argv = [str(tool)] + ([arg] if arg else [])
+    env = os.environ.copy()
+    if root:
+        env.setdefault("FGFS_MGA_REPO", str(root))
+    result = subprocess.run(
+        argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, errors="replace", timeout=timeout, env=env, check=False,
+    )
+    return {
+        "ok": result.returncode == 0,
+        "action": action,
+        "exit_code": result.returncode,
+        "output": (result.stdout or "")[-12000:],
+    }
+
+
+def launch_photoscenery_generator(offline: bool = False) -> dict:
+    """Launch a separately installed photoscenery generator; never installs one."""
+    if offline:
+        return {"ok": False, "message": "Offline mode is on; external photoscenery fetching is disabled."}
+    command = shutil.which("util-paisagem") or shutil.which("utilpaisagem")
+    if not command:
+        return {"ok": False, "message": "Útil Paisagem is not installed as a native executable on PATH."}
+    machine = platform.machine().lower()
+    # AppImages are not looked up here; a native PATH executable is still checked by the OS at launch.
+    try:
+        subprocess.Popen(
+            [command], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True, close_fds=True,
+        )
+    except OSError as exc:
+        return {"ok": False, "message": f"Could not launch photoscenery generator: {exc}"}
+    return {
+        "ok": True,
+        "message": f"Started {command}. Export into { _orthophotos() } to use the existing MGA photo pipeline.",
+        "machine": machine,
+    }
