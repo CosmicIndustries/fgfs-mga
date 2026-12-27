@@ -43,6 +43,7 @@ jobs:
           bash -n launcher/tests/test.sh
           bash -n launcher/tests/test-root-installer.sh
           bash -n launcher/tools/tests/test-board.sh
+          bash -n launcher/tools/tests/test-fg-rock5b.sh
           python3 -m py_compile launcher/tools/fgfs-mga-board
 
       - name: Check all fleet tool shell syntax
@@ -143,6 +144,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: |
           bash launcher/tests/test-root-installer.sh
+          bash launcher/tools/tests/test-fg-rock5b.sh
           bash launcher/tests/test.sh
 
       - name: Test lidar building heights (installs laspy and lazrs from PyPI in a temporary folder)

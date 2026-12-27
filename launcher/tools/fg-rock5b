@@ -2,7 +2,7 @@
 set -euo pipefail
 usage() {
   cat <<'EOF'
-Usage: fg-rock5b [low|balanced|visual] [additional fgfs arguments...]
+Usage: fg-rock5b [low|balanced|visual] [--no-addons|--addons "A B"] [additional fgfs arguments...]
 Opens FlightGear's built-in Qt launcher with the selected ROCK 5B profile.
 Default profile: balanced
 Examples:
@@ -24,6 +24,17 @@ FGFS_MGA_CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 if [[ -f "$FGFS_MGA_CONF" ]]; then
   # shellcheck source=/dev/null
   source "$FGFS_MGA_CONF"
+fi
+# Keep the GUI launcher's add-on search identical to the normal fgfs-mga flight path.
+FG_HOME_DIR="\${FG_HOME_DIR:-$HOME/.fgfs}"
+FG_ROOT_DIR="\${FG_ROOT_DIR:-$HOME/.fgfs/fgdata_2024_1}"
+if [[ -n "\${ADDON_ROOT:-}" ]]; then
+  ADDON_DIRS="$ADDON_ROOT"
+elif [[ -z "\${ADDON_DIRS:-}" ]]; then
+  ADDON_DIRS="$FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA"
+fi
+if [[ ! \${ADDONS+x} ]]; then
+  ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career mga-wildlife mga-ambient mga-airstart mga-menu"
 fi
 # Defaults shared with fgfs-mga's normal --aeonwave flight path. The GUI helper
 # runs as its own process, so these values must not depend on parent-shell locals.
@@ -55,10 +66,78 @@ done
 [[ -n "${AEONWAVE_LATENCY:-}" ]] && export PIPEWIRE_LATENCY="$AEONWAVE_LATENCY"
 [[ "${AEONWAVE_NO_SIMD:-0}" == 1 ]] && export AAX_NO_SIMD_SUPPORT=1
 
-# A lone -- (the Board window puts one before FlightGear options) would make FlightGear read what follows as config
-# file names ("config file not found: Path --prop:..."); the launcher takes FlightGear options directly.
+# Wrapper-only add-on switches are consumed here; options after -- belong to FlightGear.
+NO_ADDONS=0
+ADDON_LIST="$ADDONS"
 ARGS=()
-for a in "$@"; do [[ "$a" == "--" ]] || ARGS+=("$a"); done
+AFTER_SEPARATOR=0
+while (($#)); do
+  if (( AFTER_SEPARATOR )); then
+    ARGS+=("$1"); shift; continue
+  fi
+  case "$1" in
+    --) AFTER_SEPARATOR=1; shift ;;
+    --no-addons) NO_ADDONS=1; shift ;;
+    --addons)
+      [[ $# -ge 2 ]] || { echo "fg-rock5b: --addons needs a space-separated list" >&2; exit 2; }
+      ADDON_LIST="$2"; shift 2 ;;
+    --addons=*) ADDON_LIST="\${1#--addons=}"; shift ;;
+    *) ARGS+=("$1"); shift ;;
+  esac
+done
+
+# Resolve and de-duplicate add-ons the same way as launcher/src/fgfs-mga. The native Qt launcher is
+# still launched directly (to preserve its selected binary and sound backend), but it must receive
+# the same --addon arguments or its Fly action starts a flight without the MGA add-ons.
+addon_id() {
+  grep -m1 -o '<identifier[^>]*>[^<]*' "$1/addon-metadata.xml" 2>/dev/null | sed 's/.*>//; s/^ *//; s/ *$//'
+}
+find_addon() {
+  local n="$1" d c m
+  if [[ "$n" == /* ]]; then
+    [[ -f "$n/addon-metadata.xml" ]] && { printf '%s' "$n"; return 0; }
+    return 1
+  fi
+  for d in $ADDON_DIRS; do
+    for c in "$d/$n" "$d/$n"-*; do
+      [[ -d "$c" ]] || continue
+      [[ -f "$c/addon-metadata.xml" ]] && { printf '%s' "$c"; return 0; }
+      m="$(find "$c" -maxdepth 3 -name addon-metadata.xml -print -quit 2>/dev/null)"
+      [[ -n "$m" ]] && { printf '%s' "\${m%/*}"; return 0; }
+    done
+  done
+  return 1
+}
+launcher_addon_ids() {
+  local ini p
+  ini="$(find "$FG_HOME_DIR/FlightGear" -maxdepth 1 -name 'FlightGear_*.ini' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2-)"
+  [[ -f "$ini" ]] || return 0
+  awk '/^\[/ { s = ($0 == "[addon-modules]") }
+       s && /\\enable=/ { split($0, a, /[\\=]/); en[a[1]] = $0 ~ /=true$/ }
+       s && /\\path=/   { split($0, a, /[\\=]/); p = $0; sub(/^[^=]*=/, "", p); path[a[1]] = p }
+       END { for (k in path) if (!(k in en) || en[k]) print path[k] }' "$ini" |
+    while IFS= read -r p; do addon_id "$p"; done
+}
+ADDON_ARGS=()
+collect_addons() {
+  local list="$1" name dir id seen
+  ADDON_ARGS=()
+  seen=" $(launcher_addon_ids | tr '\n' ' ') "
+  for name in $list; do
+    if ! dir="$(find_addon "$name")"; then
+      echo "fgfs-mga gui: skipping add-on $name (not found in: $ADDON_DIRS)" >&2
+      continue
+    fi
+    id="$(addon_id "$dir")"
+    [[ -n "$id" ]] || id="$dir"
+    case "$seen" in
+      *" $id "*) continue ;; # Already enabled in the native launcher's Add-ons page.
+    esac
+    seen+="$id "
+    ADDON_ARGS+=("--addon=$dir")
+    echo "fgfs-mga gui: queued add-on $id" >&2
+  done
+}
 
 # Say which FlightGear this is, and whether it has the MGA launcher pages (their method names are in the binary).
 echo "fgfs-mga gui: $LAUNCHER_BIN" >&2
@@ -71,6 +150,13 @@ elif ! grep -aq requestMgaCareer "$LAUNCHER_BIN" 2>/dev/null; then
 fi
 
 LAUNCH_ARGS=(--launcher "--config=$CONF")
+if (( NO_ADDONS )); then
+  echo "fgfs-mga gui: add-ons disabled by --no-addons" >&2
+else
+  collect_addons "$ADDON_LIST"
+  echo "fgfs-mga gui: \${#ADDON_ARGS[@]} add-on(s) queued for the launcher" >&2
+  LAUNCH_ARGS+=("\${ADDON_ARGS[@]}")
+fi
 if [[ "${LAUNCHER_BIN,,}" == *"aeonwave"* || "${LAUNCHER_BIN,,}" == *"build-aeonwave"* ]]; then
   LAUNCH_ARGS+=(--prop:/sim/sound/backend=aeonwave)
   [[ -n "${AEONWAVE_DEVICE:-}" ]] && LAUNCH_ARGS+=("--sound-device=$AEONWAVE_DEVICE")

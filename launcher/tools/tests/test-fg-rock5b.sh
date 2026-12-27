@@ -14,6 +14,34 @@ out="$(bash "$TOOL" -- --prop:/a=1 2>&1)"
 grep -q "RAN $SYS" <<<"$out" && ok "no 2024.1.7 build: the system FlightGear" || bad "system fallback: $out"
 grep -q "built before the launcher menus" <<<"$out" && ok "says an old FlightGear lacks the menus, with the rebuild command" || bad "no old-build note"
 grep -q -- "--prop:/a=1" <<<"$out" && ! grep -q -- " -- " <<<"$out" && ok "lone -- dropped, the option kept" || bad "args: $out"
+
+# GUI launches must carry configured add-ons into FlightGear's launcher process.
+ADDON_ROOT="$HOME/.fgfs/FlightGear-2024.1-Addons-MGA"
+MENU="$ADDON_ROOT/mga-menu"
+WILDLIFE="$ADDON_ROOT/mga-wildlife"
+mkdir -p "$MENU" "$WILDLIFE"
+printf '<PropertyList><addon><identifier>org.cosmicindustries.mga-menu</identifier></addon></PropertyList>\n' > "$MENU/addon-metadata.xml"
+printf '<PropertyList><addon><identifier>org.cosmicindustries.mga-wildlife</identifier></addon></PropertyList>\n' > "$WILDLIFE/addon-metadata.xml"
+printf '\nADDONS="mga-menu mga-wildlife"\n' >> "$FGFS_MGA_CONF"
+mkdir -p "$HOME/.fgfs/FlightGear"
+cat > "$HOME/.fgfs/FlightGear/FlightGear_2024.1.ini" <<EOF
+[addon-modules]
+1\\enable=true
+1\\path=$WILDLIFE
+2\\enable=false
+2\\path=$MENU
+size=2
+EOF
+out="$(bash "$TOOL" -- --prop:/sim/test=1 2>&1)"
+grep -q -- "--addon=$MENU" <<<"$out" && ok "GUI passes mga-menu into the launcher" || bad "GUI did not pass mga-menu: $out"
+! grep -q -- "--addon=$WILDLIFE" <<<"$out" && ok "GUI avoids duplicating an add-on already enabled in the launcher" || bad "GUI duplicated enabled add-on: $out"
+grep -q -- "--prop:/sim/test=1" <<<"$out" && ok "GUI keeps board-supplied FlightGear properties" || bad "GUI dropped FlightGear property: $out"
+out="$(bash "$TOOL" --no-addons -- --prop:/sim/test=1 2>&1)"
+! grep -q -- "--addon=" <<<"$out" && ok "--no-addons disables GUI add-on injection" || bad "--no-addons still passed add-ons: $out"
+grep -q -- "--prop:/sim/test=1" <<<"$out" && ok "--no-addons still passes FlightGear properties" || bad "--no-addons dropped FlightGear property"
+out="$(bash "$TOOL" --addons "mga-menu" 2>&1)"
+grep -q -- "--addon=$MENU" <<<"$out" && ! grep -q -- "--addon=$WILDLIFE" <<<"$out" && ok "--addons restricts the GUI to the requested add-ons" || bad "--addons selection: $out"
+rm -f "$HOME/.fgfs/FlightGear/FlightGear_2024.1.ini"
 fake "$OA" "startMgaTool"
 out="$(bash "$TOOL" 2>&1)"
 grep -q "RAN $OA" <<<"$out" && ok "the 2024.1.7 OpenAL build before the system one" || bad "openal pick: $out"

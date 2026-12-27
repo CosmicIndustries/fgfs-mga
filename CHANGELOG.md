@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 (FlightGear GUI launcher add-on loading)
+- Fixed \`fgfs-mga gui\` / \`fg-rock5b\` dropping the configured \`--addon\` arguments. The native Qt launcher now receives the same resolved add-on set as a direct \`fgfs-mga\` flight, including \`mga-menu\`, \`mga-wildlife\` and \`mga-ambient\`.
+- Reuses the launcher add-on search order and identifier de-duplication against the newest \`FlightGear_*.ini\`; add-ons already enabled in the native launcher's Add-ons page are not loaded twice.
+- Added GUI-only \`--no-addons\` and \`--addons "A B"\` switches, explicit queued/missing add-on diagnostics, and regression tests for menu injection, duplicate suppression, argument preservation and opt-out.
+- Added the GUI helper regression test to Launcher CI.
+
 ## 2026-12-27 (MGA Studio 0.7.0: World Studio and community reuse)
 - Added `world/audio/world-acoustic-catalog.json` and `world/audio/README.md`: 16 sound domains, BED/CHORUS/EVENT/LOOP/STATE/IR classes, current ambient coverage, the 207-candidate acquisition summary and spatial-audio roadmap. World Studio now reads and displays this catalogue.
 - Expanded `world/community-sources.json` to 42 records and `world/COMMUNITY-INTEGRATIONS.md` with the 30-item mod/system reuse audit, OSM ODbL caveats, native sound interfaces, AI/ATC/wildlife references and external audio pools.
