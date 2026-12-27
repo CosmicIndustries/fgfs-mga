@@ -925,7 +925,8 @@
         "Setup has Environment, Controls, Controls window, Settings, Add-ons, Board update and 2-minute checks, data files location and restore defaults; Help has Help and support (F1) and Quit",
         "Artwork: the left bar is a dusk sky over pines with runway lights at the bottom and MGA at the top; the menu bar and pages have faint gold chart lines. Text stays easy to read",
         "The left bar still reads Summary, Aircraft, Location, ACTIVITIES (Career, Training, Demos), SETUP (Environment, Controls, Settings, Add-ons), Fly!, without scrolling",
-        "Pick KEZM on Location: the terminal's [MGA Weather] line shows KEZM's real latitude and longitude (about 32.2 and -83.1), not 999"
+        "Pick KEZM on Location: the terminal's [MGA Weather] line shows KEZM's real latitude and longitude (about 32.2 and -83.1), not 999",
+        "Optional: press Fly! to start a flight from this GUI; in FlightGear, MGA > Back to menu and World > Wildlife settings, Ambient sound settings and Seasons are present (this confirms the GUI forwarded the configured add-ons)."
       ],
       "from": "launcher menu bar and polish (Dec 26)",
       "covers": [
@@ -976,6 +977,29 @@
         "launcher/tools/fgfs-mga-career",
         "launcher/tools/fg-rock5b",
         "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch"
+      ]
+    },
+    {
+      "id": "mga-addon-menu",
+      "rev": 1,
+      "title": "MGA in-flight menu groups the World add-ons",
+      "args": [
+        "warrior"
+      ],
+      "look": [
+        "The top-level menu bar has MGA > Back to menu; add-on menus are grouped under Training, Avionics, World and ATC and radio rather than left as a long row of separate menus",
+        "World contains the Wildlife settings, Ambient sound settings and Seasons controls",
+        "The log shows `mga-wildlife: ready (Wildlife menu)` and an `mga-menu:` line reporting how many add-on menus were grouped",
+        "MGA > Back to menu returns to this Board check and asks Passed or Problem"
+      ],
+      "from": "GUI add-on forwarding fix (PR #46)",
+      "covers": [
+        "launcher/tools/fg-rock5b",
+        "launcher/src/fgfs-mga",
+        "launcher/addons/mga-menu/addon-main.nas",
+        "launcher/addons/mga-wildlife/addon-main.nas",
+        "launcher/addons/mga-ambient/addon-main.nas",
+        "launcher/addons/mga-seasons/addon-main.nas"
       ]
     }
   ],
