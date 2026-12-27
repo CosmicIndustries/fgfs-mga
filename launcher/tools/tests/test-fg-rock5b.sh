@@ -19,10 +19,12 @@ grep -q -- "--prop:/a=1" <<<"$out" && ! grep -q -- " -- " <<<"$out" && ok "lone 
 ADDON_ROOT="$HOME/.fgfs/FlightGear-2024.1-Addons-MGA"
 MENU="$ADDON_ROOT/mga-menu"
 WILDLIFE="$ADDON_ROOT/mga-wildlife"
-mkdir -p "$MENU" "$WILDLIFE"
+AMBIENT="$ADDON_ROOT/mga-ambient"
+mkdir -p "$MENU" "$WILDLIFE" "$AMBIENT"
 printf '<PropertyList><addon><identifier>org.cosmicindustries.mga-menu</identifier></addon></PropertyList>\n' > "$MENU/addon-metadata.xml"
 printf '<PropertyList><addon><identifier>org.cosmicindustries.mga-wildlife</identifier></addon></PropertyList>\n' > "$WILDLIFE/addon-metadata.xml"
-printf '\nADDONS="mga-menu mga-wildlife"\n' >> "$FGFS_MGA_CONF"
+printf '<PropertyList><addon><identifier>org.cosmicindustries.mga-ambient</identifier></addon></PropertyList>\n' > "$AMBIENT/addon-metadata.xml"
+printf '\nADDONS="mga-menu mga-wildlife mga-ambient"\n' >> "$FGFS_MGA_CONF"
 mkdir -p "$HOME/.fgfs/FlightGear"
 cat > "$HOME/.fgfs/FlightGear/FlightGear_2024.1.ini" <<EOF
 [addon-modules]
@@ -30,18 +32,26 @@ cat > "$HOME/.fgfs/FlightGear/FlightGear_2024.1.ini" <<EOF
 1\\path=$WILDLIFE
 2\\enable=false
 2\\path=$MENU
-size=2
+3\\enable=false
+3\\path=$AMBIENT
+size=3
 EOF
 out="$(bash "$TOOL" -- --prop:/sim/test=1 2>&1)"
 grep -q -- "--addon=$MENU" <<<"$out" && ok "GUI passes mga-menu into the launcher" || bad "GUI did not pass mga-menu: $out"
+grep -q -- "--addon=$AMBIENT" <<<"$out" && ok "GUI passes mga-ambient into the launcher" || bad "GUI did not pass mga-ambient: $out"
 ! grep -q -- "--addon=$WILDLIFE" <<<"$out" && ok "GUI avoids duplicating an add-on already enabled in the launcher" || bad "GUI duplicated enabled add-on: $out"
 grep -q -- "--prop:/sim/test=1" <<<"$out" && ok "GUI keeps board-supplied FlightGear properties" || bad "GUI dropped FlightGear property: $out"
 out="$(bash "$TOOL" --no-addons -- --prop:/sim/test=1 2>&1)"
 ! grep -q -- "--addon=" <<<"$out" && ok "--no-addons disables GUI add-on injection" || bad "--no-addons still passed add-ons: $out"
 grep -q -- "--prop:/sim/test=1" <<<"$out" && ok "--no-addons still passes FlightGear properties" || bad "--no-addons dropped FlightGear property"
 out="$(bash "$TOOL" --addons "mga-menu" 2>&1)"
-grep -q -- "--addon=$MENU" <<<"$out" && ! grep -q -- "--addon=$WILDLIFE" <<<"$out" && ok "--addons restricts the GUI to the requested add-ons" || bad "--addons selection: $out"
+grep -q -- "--addon=$MENU" <<<"$out" && ! grep -q -- "--addon=$WILDLIFE" <<<"$out" && ! grep -q -- "--addon=$AMBIENT" <<<"$out" && ok "--addons restricts the GUI to the requested add-ons" || bad "--addons selection: $out"
 rm -f "$HOME/.fgfs/FlightGear/FlightGear_2024.1.ini"
+out="$(bash "$TOOL" 2>&1)"
+grep -q -- "--addon=$MENU" <<<"$out" && grep -q -- "--addon=$WILDLIFE" <<<"$out" && grep -q -- "--addon=$AMBIENT" <<<"$out" && ok "GUI loads all three installed MGA world add-ons when not preloaded" || bad "GUI did not load all world add-ons: $out"
+printf '\nADDONS=""\n' >> "$FGFS_MGA_CONF"
+out="$(bash "$TOOL" 2>&1)"
+! grep -q -- "--addon=" <<<"$out" && ok "an explicitly empty ADDONS config remains an opt-out" || bad "empty ADDONS was not respected: $out"
 fake "$OA" "startMgaTool"
 out="$(bash "$TOOL" 2>&1)"
 grep -q "RAN $OA" <<<"$out" && ok "the 2024.1.7 OpenAL build before the system one" || bad "openal pick: $out"
