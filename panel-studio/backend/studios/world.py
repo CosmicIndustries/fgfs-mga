@@ -167,6 +167,9 @@ def run_tool(action: str) -> dict:
         raise FileNotFoundError(f"{tool_name} is not installed")
     argv = [str(tool)] + ([arg] if arg else [])
     env = os.environ.copy()
+    env["ORTHO_DIR"] = str(_orthophotos())
+    if action == "photo-snow":
+        argv.extend(["--photos", str(_orthophotos())])
     if root:
         env.setdefault("FGFS_MGA_REPO", str(root))
     result = subprocess.run(
