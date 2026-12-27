@@ -64,6 +64,40 @@ def _tool_path(name: str, root: Path | None) -> Path | None:
     return Path(found) if found else None
 
 
+def _elf_machine(path: str, depth: int = 0) -> int | None:
+    """Read the ELF machine of a binary or its shebang interpreter without executing it."""
+    if depth > 2:
+        return None
+    try:
+        with open(path, "rb") as stream:
+            header = stream.read(64)
+    except OSError:
+        return None
+    if header.startswith(b"\\x7fELF") and len(header) >= 20:
+        byte_order = "little" if header[5] == 1 else "big" if header[5] == 2 else None
+        return int.from_bytes(header[18:20], byte_order) if byte_order else None
+    if not header.startswith(b"#!"):
+        return None
+    try:
+        words = header.splitlines()[0][2:].decode("utf-8", "replace").strip().split()
+    except (IndexError, UnicodeError):
+        return None
+    if not words:
+        return None
+    interpreter = words[0]
+    if Path(interpreter).name == "env":
+        args = [w for w in words[1:] if not w.startswith("-")]
+        interpreter = shutil.which(args[0]) if args else None
+    elif not os.path.isabs(interpreter):
+        interpreter = shutil.which(interpreter)
+    return _elf_machine(interpreter, depth + 1) if interpreter else None
+
+
+def _native_executable(path: str, machine: str) -> bool:
+    expected = 183 if machine in ("aarch64", "arm64") else 62 if machine in ("x86_64", "amd64") else None
+    return expected is not None and _elf_machine(path) == expected
+
+
 def _tile_inventory(path: Path) -> dict:
     counts = {"png": 0, "dds": 0}
     total_bytes = 0
@@ -111,6 +145,7 @@ def inspect_world() -> dict:
                 world_paths.append(rel)
 
     util_path = shutil.which("util-paisagem") or shutil.which("utilpaisagem")
+    util_launchable = bool(util_path and _native_executable(util_path, machine))
     util_status = "installed" if util_path else "not detected"
     util_note = "No executable found on PATH."
     if machine in ("aarch64", "arm64"):
@@ -118,10 +153,12 @@ def inspect_world() -> dict:
             "The upstream v0.8.1 release publishes an x86_64 AppImage, not an ARM64 binary. "
             "Do not install that AppImage on this board. A native build or a separate x86_64 host is required."
         )
-        if util_path:
-            util_note += " A command was found on PATH; its architecture still needs verification before launch."
+        if util_path and not util_launchable:
+            util_note += " A command was found, but its executable/interpreter is not confirmed as ARM64; launch is disabled."
+    elif util_path and util_launchable:
+        util_note = "Found a native executable on PATH; launch is available as an explicit user action."
     elif util_path:
-        util_note = "Found on PATH; launch is available as an explicit user action."
+        util_note = "Found a command on PATH, but its executable architecture could not be verified; launch is disabled."
     elif machine in ("x86_64", "amd64"):
         util_note = "No executable found. The upstream project publishes an x86_64 AppImage."
 
@@ -149,6 +186,7 @@ def inspect_world() -> dict:
         "photoscenery_generator": {
             "status": util_status,
             "path": util_path or "",
+            "launchable": util_launchable,
             "note": util_note,
             "upstream": COMMUNITY_REFERENCES["util-paisagem"]
         },
@@ -192,6 +230,8 @@ def launch_photoscenery_generator(offline: bool = False) -> dict:
     if not command:
         return {"ok": False, "message": "Útil Paisagem is not installed as a native executable on PATH."}
     machine = platform.machine().lower()
+    if not _native_executable(command, machine):
+        return {"ok": False, "message": "The photoscenery executable's architecture could not be verified as native; refusing to launch it."}
     # AppImages are not looked up here; a native PATH executable is still checked by the OS at launch.
     try:
         subprocess.Popen(
