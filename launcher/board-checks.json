@@ -977,6 +977,29 @@
         "launcher/tools/fg-rock5b",
         "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch"
       ]
+    },
+    {
+      "id": "mga-addon-menu",
+      "rev": 1,
+      "title": "MGA in-flight menu groups the World add-ons",
+      "args": [
+        "warrior"
+      ],
+      "look": [
+        "The top-level menu bar has MGA > Back to menu; add-on menus are grouped under Training, Avionics, World and ATC and radio rather than left as a long row of separate menus",
+        "World contains the Wildlife settings, Ambient sound settings and Seasons controls",
+        "The log shows `mga-wildlife: ready (Wildlife menu)` and an `mga-menu:` line reporting how many add-on menus were grouped",
+        "MGA > Back to menu returns to this Board check and asks Passed or Problem"
+      ],
+      "from": "GUI add-on forwarding fix (PR #46)",
+      "covers": [
+        "launcher/tools/fg-rock5b",
+        "launcher/src/fgfs-mga",
+        "launcher/addons/mga-menu/addon-main.nas",
+        "launcher/addons/mga-wildlife/addon-main.nas",
+        "launcher/addons/mga-ambient/addon-main.nas",
+        "launcher/addons/mga-seasons/addon-main.nas"
+      ]
     }
   ],
   "confirmed": [
