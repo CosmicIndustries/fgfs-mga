@@ -46,7 +46,8 @@ What's where once it's installed:
 bash install.sh              # or just the launcher: bash launcher/install-fgfs-mga.sh
 fgfs-mga --aeonwave          # FlightGear 2024.1.7 with AeonWave sound, PA28-161 Warrior at KEZM
 fgfs-mga --old               # the older 2024.1.1 build, if the new one misbehaves
-fgfs-mga controls gui        # stick setup: dead zones, curves, limits, force feedback\nfgfs-mga studio world       # world/scenery inventory and existing photo-scenery tools
+fgfs-mga controls gui        # stick setup: dead zones, curves, limits, force feedback
+fgfs-mga studio world       # world/scenery inventory and existing photo-scenery tools\nfgfs-mga studio world       # world/scenery inventory and existing photo-scenery tools
 ```
 
 ## Demos
