@@ -117,3 +117,27 @@ def test_season_patch_receives_configured_fg_root(tmp_path, monkeypatch):
     result = world.run_tool("season-fix", str(fg_root))
     assert result["ok"]
     assert str(fg_root) in result["output"]
+
+def test_photoscenery_source_requires_python_315_for_script_entrypoint(tmp_path, monkeypatch):
+    script = tmp_path / "util-paisagem"
+    script.write_text("#!/usr/bin/env python3\\n")
+    script.chmod(0o755)
+    monkeypatch.setattr(world, "_native_executable", lambda _path, _machine: True)
+    monkeypatch.setattr(world, "_python_interpreter", lambda _path: "/usr/bin/python3")
+    monkeypatch.setattr(world, "_python_version_at_least", lambda _python, required: required == (3, 15))
+    assert world._photoscenery_compatible(str(script), "aarch64")
+    monkeypatch.setattr(world, "_python_version_at_least", lambda _python, required: False)
+    assert not world._photoscenery_compatible(str(script), "aarch64")
+
+
+def test_python_version_parser_uses_interpreter_version_only(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(world.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(
+        returncode=0, stdout="Python 3.15.0\\n"
+    ))
+    assert world._python_version_at_least("/usr/bin/python3", (3, 15))
+    monkeypatch.setattr(world.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(
+        returncode=0, stdout="Python 3.14.9\\n"
+    ))
+    assert not world._python_version_at_least("/usr/bin/python3", (3, 15))
