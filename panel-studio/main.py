@@ -75,8 +75,8 @@ def resolve_studio_tab(name: str | None) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="MGA Studio: Panel Studio with the Weather, Model, Hangar, Demo "
-                                                 "Weather, Model, Hangar, Demo, Sound and World studios as tabs")
+    parser = argparse.ArgumentParser(description="MGA Studio: Panel Studio with tabs for Panel, Weather, Model, "
+                                                 "Hangar, Demo, Sound and World")
     parser.add_argument("--aircraft-root", default=default_aircraft_root(),
                         help="Directory containing FlightGear aircraft folders")
     parser.add_argument("--fg-root", default=default_fg_root(),
