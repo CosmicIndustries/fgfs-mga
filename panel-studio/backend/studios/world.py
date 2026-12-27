@@ -207,7 +207,10 @@ def inspect_world() -> dict:
     ambient_installed = (addons / "mga-ambient").is_dir()
 
     util_path = shutil.which("util-paisagem") or shutil.which("utilpaisagem")
-    util_launchable = bool(util_path and _photoscenery_compatible(util_path, machine))
+    util_native = bool(util_path and _native_executable(util_path, machine))
+    util_python = _python_interpreter(util_path) if util_path else None
+    util_python_ok = (util_python is None or _python_version_at_least(util_python, (3, 15)))
+    util_launchable = bool(util_native and util_python_ok)
     util_status = "installed" if util_path else "not detected"
     util_note = "No executable found on PATH."
     if machine in ("aarch64", "arm64"):
@@ -215,15 +218,15 @@ def inspect_world() -> dict:
             "The upstream v0.8.1 release publishes an x86_64 AppImage, not an ARM64 binary. "
             "Do not install that AppImage on this board. A native build or a separate x86_64 host is required."
         )
-        if util_path and util_launchable:
-            util_note = "Found a native ARM64 executable on PATH; launch is available as an explicit user action."
-        elif util_path:
-            util_note += " A command was found, but its executable/interpreter is not confirmed as ARM64; launch is disabled."
+    if util_path and not util_native:
+        util_note = "A command was found, but its executable/interpreter architecture is not verified for this machine; launch is disabled."
+    elif util_path and not util_python_ok:
+        util_note = "A native Python entry point was found, but this source install requires Python 3.15 or newer; launch is disabled."
+    elif util_path and util_launchable and machine in ("aarch64", "arm64"):
+        util_note = "Found a native ARM64 executable with a compatible runtime; launch is available as an explicit user action."
     elif util_path and util_launchable:
-        util_note = "Found a native executable on PATH; launch is available as an explicit user action."
-    elif util_path:
-        util_note = "Found a command on PATH, but its executable architecture could not be verified; launch is disabled."
-    elif machine in ("x86_64", "amd64"):
+        util_note = "Found a native executable with a compatible runtime; launch is available as an explicit user action."
+    elif not util_path and machine in ("x86_64", "amd64"):
         util_note = "No executable found. The upstream project publishes an x86_64 AppImage."
 
     return {
