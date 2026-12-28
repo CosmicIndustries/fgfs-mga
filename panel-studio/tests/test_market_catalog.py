@@ -68,3 +68,16 @@ def test_market_catalogue_exposes_independent_integration_statuses():
     gra = items["garmin-gra5500"]
     assert gra["panel_studio_status"] == "market-reference-only"
     assert gra["panel_trainer_status"] == "not-implemented"
+
+
+def test_oem_display_profiles_and_trainer_statuses_are_exposed_in_market_catalogue():
+    items = {item["id"]: item for item in build_market_catalogue()}
+    expected = [
+        "garmin-g5000h", "garmin-gra5500", "honeywell-anthem", "honeywell-primus-epic-2",
+        "honeywell-primus-apex", "collins-pro-line-fusion", "universal-insight",
+        "genesys-avionics-suite", "thales-meghas", "thales-flytx", "thales-iesi",
+        "astronautics-badger-pro-plus", "boeing-bfms-737", "safran-ucap",
+        "safran-apirs", "safran-skynaute", "safran-helicopter-afcs",
+    ]
+    for product_id in expected:
+        assert items[product_id]["panel_trainer_status"] == "offline-curriculum"
