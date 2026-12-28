@@ -3499,6 +3499,66 @@ ApplicationWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        SectionLabel { text: "CANONICAL AVIONICS STATE" }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: "Read-only · normalized · quality-aware"
+                            color: "#718a97"; font.pixelSize: 8
+                        }
+                    }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3; columnSpacing: 7; rowSpacing: 7
+                        Repeater {
+                            model: ["airspeed", "altitude", "vertical_speed", "groundspeed",
+                                    "heading", "indicated_heading", "indicated_altitude",
+                                    "engine_rpm", "manifold_pressure"]
+                            delegate: Rectangle {
+                                required property string modelData
+                                property var signalValue: appBridge.liveAvionicsState.values
+                                                          ? appBridge.liveAvionicsState.values[modelData] : null
+                                Layout.fillWidth: true; Layout.preferredHeight: 54
+                                radius: 6
+                                color: "#111f28"
+                                border.color: signalValue && signalValue.quality === "valid" ? "#35574f" : "#4a3e35"
+                                ColumnLayout {
+                                    anchors.fill: parent; anchors.margins: 7; spacing: 2
+                                    Text {
+                                        text: signalValue ? signalValue.label : modelData.replace("_", " ")
+                                        color: "#8ca4ae"; font.pixelSize: 8
+                                        elide: Text.ElideRight; Layout.fillWidth: true
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true; spacing: 5
+                                        Text {
+                                            text: signalValue && signalValue.value !== null
+                                                  ? Number(signalValue.value).toFixed(1) : "—"
+                                            color: signalValue && signalValue.quality === "valid" ? "#e6f1ed" : "#8f8276"
+                                            font.pixelSize: 14; font.bold: true; Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            text: signalValue ? signalValue.unit : ""
+                                            color: "#82a99f"; font.pixelSize: 7
+                                        }
+                                        Text {
+                                            text: signalValue ? signalValue.quality.toUpperCase() : "UNAVAILABLE"
+                                            color: signalValue && signalValue.quality === "valid" ? "#82b6a9" : "#c49a76"
+                                            font.pixelSize: 6
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        text: appBridge.liveAvionicsState.age_seconds !== null
+                              ? "Snapshot age: " + Number(appBridge.liveAvionicsState.age_seconds).toFixed(2) + " s · FlightGear source properties retained per signal"
+                              : "Waiting for first FlightGear packet · no values are synthesized"
+                        color: "#718a97"; font.pixelSize: 8; Layout.fillWidth: true
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
                         SectionLabel { text: "LIVE AIRCRAFT CHANNELS" }
                         Item { Layout.fillWidth: true }
                         Text { text: "Values update from FlightGear packets"; color: "#718a97"; font.pixelSize: 8 }
