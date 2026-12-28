@@ -796,6 +796,127 @@
           "panel-studio/data/avionics_integrations.json"
         ]
       }
+    },
+    {
+      "id": "honeywell-primus-legacy-1000-2000",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Primus 1000 / Primus 2000 legacy guidance and display systems",
+      "market_record_ids": [
+        "honeywell-primus-1000",
+        "honeywell-primus-2000"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No product-specific FlightGear aircraft/property audit is established. Audit the exact aircraft type and model before planning a port."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Products are searchable in the market reference catalogue. No fixed cockpit display profile, product-specific renderer or live aircraft adapter is claimed."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked familiarization course is available. It teaches published architecture and evidence limits; it is not an OEM device simulator, certified model or approved operating procedure."
+      }
+    },
+    {
+      "id": "collins-pro-line21-fcs7000",
+      "manufacturer": "Collins Aerospace",
+      "family": "Pro Line 21 / FCS-7000 displays and flight-control system",
+      "market_record_ids": [
+        "collins-pro-line-21",
+        "collins-fcs-7000"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No product-specific FlightGear aircraft/property audit is established. Audit the exact aircraft type and model before planning a port."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Products are searchable in the market reference catalogue. No fixed cockpit display profile, product-specific renderer or live aircraft adapter is claimed."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked familiarization course is available. It teaches published architecture and evidence limits; it is not an OEM device simulator, certified model or approved operating procedure."
+      }
+    },
+    {
+      "id": "universal-uns1-fms",
+      "manufacturer": "Universal Avionics",
+      "family": "UNS-1Fw / UNS-1Ew / UNS-1Espw / UNS-1Lw FMS family",
+      "market_record_ids": [
+        "universal-uns-1fw",
+        "universal-uns-1ew",
+        "universal-uns-1lw"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No product-specific FlightGear aircraft/property audit is established. Audit the exact aircraft type and model before planning a port."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Products are searchable in the market reference catalogue. No fixed cockpit display profile, product-specific renderer or live aircraft adapter is claimed."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked familiarization course is available. It teaches published architecture and evidence limits; it is not an OEM device simulator, certified model or approved operating procedure."
+      }
+    },
+    {
+      "id": "thales-fms200-topaxyz",
+      "manufacturer": "Thales",
+      "family": "FMS200 / TopAxyz demonstrated navigation equipment",
+      "market_record_ids": [
+        "thales-fms200",
+        "thales-topaxyz"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No product-specific FlightGear aircraft/property audit is established. Audit the exact aircraft type and model before planning a port."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Products are searchable in the market reference catalogue. No fixed cockpit display profile, product-specific renderer or live aircraft adapter is claimed."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked familiarization course is available. It teaches published architecture and evidence limits; it is not an OEM device simulator, certified model or approved operating procedure."
+      }
     }
   ]
 }
