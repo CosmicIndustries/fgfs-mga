@@ -383,7 +383,8 @@ def parse_generic_protocol_packet(
     field_paths: tuple[str, ...] | list[str],
     *,
     required_fields: int,
-) -> dict[str, float | None]:
+    string_fields: tuple[str, ...] | list[str] = (),
+) -> dict[str, float | str | None]:
     """Parse tab/comma-delimited numeric FlightGear telemetry.
 
     Optional appended fields allow older saved 17-channel protocol files to
@@ -399,6 +400,9 @@ def parse_generic_protocol_packet(
         raise TypeError("required_fields must be an integer")
     if required_fields < 1 or required_fields > len(paths):
         raise ValueError("required_fields must be within the field path count")
+    string_paths = set(string_fields)
+    if not string_paths.issubset(set(paths)):
+        raise ValueError("string_fields must be included in field_paths")
 
     parts = raw_packet.rstrip("\r\n").split("\t")
     if len(parts) < required_fields and "," in raw_packet:
@@ -410,11 +414,14 @@ def parse_generic_protocol_packet(
     parts = parts[:len(paths)]
     parts.extend([""] * (len(paths) - len(parts)))
 
-    parsed: dict[str, float | None] = {}
+    parsed: dict[str, float | str | None] = {}
     for path, raw in zip(paths, parts):
         token = raw.strip()
         if not token:
             parsed[path] = None
+            continue
+        if path in string_paths:
+            parsed[path] = token
             continue
         try:
             value = float(token)
