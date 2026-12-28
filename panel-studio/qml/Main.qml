@@ -3670,7 +3670,7 @@ ApplicationWindow {
                         Repeater {
                             model: ["airspeed", "altitude", "vertical_speed", "groundspeed",
                                     "heading", "indicated_heading", "indicated_altitude",
-                                    "engine_rpm", "manifold_pressure"]
+                                    "engine0_rpm", "engine0_mp_inhg"]
                             delegate: Rectangle {
                                 required property string modelData
                                 property var signalValue: appBridge.liveAvionicsState.values
@@ -4026,6 +4026,7 @@ ApplicationWindow {
 
                         StackLayout {
                             Layout.fillWidth: true
+                            Layout.preferredHeight: 560
                             currentIndex: window.modScreenIndex()
 
                             // ENGINE / FUEL / ELECTRICAL
