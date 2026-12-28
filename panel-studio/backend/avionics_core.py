@@ -80,9 +80,8 @@ class AvionicsSnapshot:
         }
 
 
-# These paths deliberately mirror the read-only channels already exported by
-# Panel Studio's FlightGearTelemetry. Do not relabel generic airspeed as IAS or
-# position altitude as indicated altitude: those are separate indications.
+# Canonical FlightGear property sources; FlightGearTelemetry derives its UDP
+# channel table from this schema. Generic and indicated values stay distinct.
 FLIGHTGEAR_SIGNAL_SPECS: tuple[SignalSpec, ...] = (
     SignalSpec("airspeed", "Airspeed", "/velocities/airspeed-kt", "kt", "kt"),
     # IAS is a separate instrument indication; never infer it from generic airspeed.
