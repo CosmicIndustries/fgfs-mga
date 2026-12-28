@@ -115,7 +115,7 @@ def test_generic_protocol_parser_accepts_legacy_17_channel_packets():
     ]
     paths = [_path(key) for key in keys] + [_path("indicated_airspeed")]
     parsed = parse_generic_protocol_packet(
-        "\\t".join(str(index + 1) for index in range(17)),
+        "\t".join(str(index + 1) for index in range(17)),
         paths,
         required_fields=17,
     )
@@ -132,20 +132,20 @@ def test_generic_protocol_parser_reads_optional_ias_and_rejects_bad_numbers():
         "aileron", "elevator", "rudder", "elapsed_time",
     ]
     paths = [_path(key) for key in keys] + [_path("indicated_airspeed")]
-    packet = "\\t".join([str(index + 1) for index in range(17)] + ["NaN"])
+    packet = "\t".join([str(index + 1) for index in range(17)] + ["NaN"])
     parsed = parse_generic_protocol_packet(packet, paths, required_fields=17)
     assert parsed[_path("indicated_airspeed")] is None
 
-    packet = "\\t".join([str(index + 1) for index in range(17)] + ["96.5"])
+    packet = "\t".join([str(index + 1) for index in range(17)] + ["96.5"])
     parsed = parse_generic_protocol_packet(packet, paths, required_fields=17)
     assert parsed[_path("indicated_airspeed")] == 96.5
 
 
 def test_generic_protocol_parser_rejects_short_packets_and_duplicate_paths():
     with pytest.raises(ValueError):
-        parse_generic_protocol_packet("1\\t2", ["/a", "/b", "/c"], required_fields=3)
+        parse_generic_protocol_packet("1\t2", ["/a", "/b", "/c"], required_fields=3)
     with pytest.raises(ValueError):
-        parse_generic_protocol_packet("1\\t2", ["/a", "/a"], required_fields=1)
+        parse_generic_protocol_packet("1\t2", ["/a", "/a"], required_fields=1)
 
 
 def test_g1000_live_import_uses_indicated_not_generic_airspeed():
