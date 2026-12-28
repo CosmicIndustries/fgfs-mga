@@ -85,6 +85,8 @@ class AvionicsSnapshot:
 # position altitude as indicated altitude: those are separate indications.
 FLIGHTGEAR_SIGNAL_SPECS: tuple[SignalSpec, ...] = (
     SignalSpec("airspeed", "Airspeed", "/velocities/airspeed-kt", "kt", "kt"),
+    # IAS is a separate instrument indication; never infer it from generic airspeed.
+    SignalSpec("indicated_airspeed", "Indicated airspeed", "/instrumentation/airspeed-indicator/indicated-speed-kt", "kt", "kt"),
     SignalSpec("altitude", "Position altitude", "/position/altitude-ft", "ft", "ft"),
     SignalSpec("vertical_speed", "Vertical speed", "/velocities/vertical-speed-fps", "ft/s", "ft/min", 60.0),
     SignalSpec("groundspeed", "Groundspeed", "/velocities/groundspeed-kt", "kt", "kt"),
@@ -192,3 +194,98 @@ class FlightGearAvionicsAdapter:
                 raw_value=raw_number,
             )
         return AvionicsSnapshot(source="FlightGear", values=values, age_seconds=age)
+
+
+# Exact, quality-gated source bindings for the local G1000 PFD trainer.
+# Selected bugs, slip, CDI/nav state and TAS remain trainer-owned because the
+# current FlightGear feed does not provide verified sources for those fields.
+G1000_PFD_LIVE_BINDINGS: tuple[tuple[str, str], ...] = (
+    ("pitch", "pitch"),
+    ("roll", "roll"),
+    ("airspeed", "indicated_airspeed"),
+    ("altitude", "indicated_altitude"),
+    ("vsi", "vertical_speed"),
+    ("heading", "indicated_heading"),
+    ("baro", "altimeter_setting"),
+    ("groundspeed", "groundspeed"),
+)
+
+
+def parse_generic_protocol_packet(
+    raw_packet: str,
+    field_paths: tuple[str, ...] | list[str],
+    *,
+    required_fields: int,
+) -> dict[str, float | None]:
+    """Parse tab/comma-delimited numeric FlightGear telemetry.
+
+    Optional appended fields allow older saved 17-channel protocol files to
+    remain usable after new channels are added. Missing optional tail fields
+    become None; malformed, blank and non-finite values are not forwarded.
+    """
+    if not isinstance(raw_packet, str):
+        raise TypeError("raw_packet must be text")
+    paths = tuple(field_paths)
+    if not paths or len(paths) != len(set(paths)):
+        raise ValueError("field_paths must be non-empty and unique")
+    if isinstance(required_fields, bool) or not isinstance(required_fields, int):
+        raise TypeError("required_fields must be an integer")
+    if required_fields < 1 or required_fields > len(paths):
+        raise ValueError("required_fields must be within the field path count")
+
+    parts = raw_packet.strip().split("\\t")
+    if len(parts) < required_fields and "," in raw_packet:
+        parts = raw_packet.strip().split(",")
+    if len(parts) < required_fields:
+        raise ValueError(
+            f"short telemetry packet: {len(parts)}/{required_fields} required fields"
+        )
+    parts = parts[:len(paths)]
+    parts.extend([""] * (len(paths) - len(parts)))
+
+    parsed: dict[str, float | None] = {}
+    for path, raw in zip(paths, parts):
+        token = raw.strip()
+        if not token:
+            parsed[path] = None
+            continue
+        try:
+            value = float(token)
+        except (TypeError, ValueError):
+            parsed[path] = None
+            continue
+        parsed[path] = value if math.isfinite(value) else None
+    return parsed
+
+
+def merge_g1000_pfd_live_snapshot(
+    snapshot: Mapping[str, object],
+    base_state: Mapping[str, object],
+) -> tuple[dict[str, object], list[str], list[str]]:
+    """Copy valid live indications into a local trainer state without inference.
+
+    Unavailable, invalid or stale indications leave the existing trainer value
+    untouched. Returns the merged copy, imported display fields and skipped
+    source signal keys so the UI can disclose exactly what was imported.
+    """
+    if not isinstance(snapshot, Mapping) or not isinstance(base_state, Mapping):
+        raise TypeError("snapshot and base_state must be mappings")
+    samples = snapshot.get("values", {})
+    if not isinstance(samples, Mapping):
+        samples = {}
+
+    merged = dict(base_state)
+    applied: list[str] = []
+    skipped: list[str] = []
+    for target, source_key in G1000_PFD_LIVE_BINDINGS:
+        sample = samples.get(source_key)
+        if not isinstance(sample, Mapping) or sample.get("quality") != SignalQuality.VALID.value:
+            skipped.append(source_key)
+            continue
+        value = FlightGearAvionicsAdapter._number(sample.get("value"))
+        if value is None:
+            skipped.append(source_key)
+            continue
+        merged[target] = value
+        applied.append(target)
+    return merged, applied, skipped
