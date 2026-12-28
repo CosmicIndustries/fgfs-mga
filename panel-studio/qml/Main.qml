@@ -135,6 +135,7 @@ ApplicationWindow {
     property real demoBank: 0
     property bool trainerReveal: false
     property bool garminTrainerReveal: false
+    property bool oemTrainerReveal: false
     property string modScreen: "Engine"
     function modScreenIndex() {
         switch (modScreen) {
@@ -858,6 +859,93 @@ ApplicationWindow {
                             Text { text: appBridge.importSummary + "  ·  " + appBridge.renderSummary; color: "#a9bdc5"; font.pixelSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                             BusyIndicator { running: appBridge.panelLoading; visible: appBridge.panelLoading; implicitWidth: 22; implicitHeight: 22 }
                             Text { text: appBridge.panelLoading ? "RENDERING" : appBridge.cockpitSourceSummary; color: appBridge.panelLoading ? "#85c7b8" : "#718d98"; font.pixelSize: 8 }
+                        }
+                    }
+                    Rectangle {
+                        id: oemDisplayProfileRibbon
+                        objectName: "oemDisplayProfileRibbon"
+                        visible: !threeDMode
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 66
+                        color: "#101c25"
+                        border.color: "#2b414d"
+                        radius: 7
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            spacing: 10
+                            ColumnLayout {
+                                Layout.preferredWidth: 126
+                                spacing: 3
+                                SectionLabel { text: "OEM DISPLAY PROFILE" }
+                                Text { text: "Sourced layout reference"; color: "#8299a5"; font.pixelSize: 7 }
+                            }
+                            ComboBox {
+                                id: oemDisplayProfileSelector
+                                objectName: "oemDisplayProfileSelector"
+                                Layout.preferredWidth: 315
+                                model: appBridge.displayStyleOptions
+                                textRole: "name"
+                                currentIndex: {
+                                    var options = appBridge.displayStyleOptions
+                                    for (var i = 0; i < options.length; ++i)
+                                        if (options[i].id === appBridge.selectedDisplayStyle.id) return i
+                                    return 0
+                                }
+                                onActivated: function(index) {
+                                    if (index >= 0 && index < appBridge.displayStyleOptions.length)
+                                        appBridge.selectDisplayStyle(appBridge.displayStyleOptions[index].id)
+                                }
+                                background: Rectangle { color: "#14232d"; radius: 6; border.color: "#304653" }
+                                contentItem: Text {
+                                    leftPadding: 8
+                                    text: oemDisplayProfileSelector.displayText
+                                    color: "#dce7ec"; font.pixelSize: 8
+                                    verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Text {
+                                    text: appBridge.selectedDisplayStyle.display_count > 0
+                                          ? appBridge.selectedDisplayStyle.display_count + " described display / module role(s)"
+                                          : (appBridge.selectedDisplayStyle.display_count_note || "No fixed screen count published")
+                                    color: "#c8d8df"; font.pixelSize: 8
+                                    wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    maximumLineCount: 2; elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: appBridge.selectedDisplayStyle.fit
+                                          ? appBridge.selectedDisplayStyle.fit.label : "Profile information unavailable"
+                                    color: appBridge.selectedDisplayStyle.fit && appBridge.selectedDisplayStyle.fit.fits === false
+                                          ? "#d5aa76" : "#7fb5a8"
+                                    font.pixelSize: 7; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    maximumLineCount: 1; elide: Text.ElideRight
+                                }
+                            }
+                            PrimaryButton {
+                                objectName: "oemDisplayProfileApply"
+                                text: appBridge.selectedDisplayStyle.display_count > 0
+                                      ? "Place " + appBridge.selectedDisplayStyle.display_count + " reference(s)"
+                                      : "No fixed layout"
+                                enabled: appBridge.selectedDisplayStyle.display_count > 0
+                                accent: true
+                                onClicked: appBridge.addSelectedDisplayStyleToCanvas()
+                            }
+                            PrimaryButton {
+                                objectName: "oemDisplayProfileStudy"
+                                text: "Study"
+                                visible: appBridge.selectedDisplayStyle.has_trainer_course
+                                onClicked: {
+                                    if (appBridge.selectOemTrainerCourseForDisplayStyle(appBridge.selectedDisplayStyle.id)) {
+                                        oemTrainerReveal = false
+                                        trainerMode = "oem"
+                                        activePage = "Panel Trainer"
+                                    }
+                                }
+                            }
                         }
                     }
                     RowLayout {
@@ -2259,21 +2347,28 @@ ApplicationWindow {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 3
-                            Text { text: trainerMode === "garmin" ? "Garmin Avionics Trainer" : "Panel Trainer"; color: "#e5edf1"; font.pixelSize: 21; font.bold: true }
+                            Text {
+                                text: trainerMode === "garmin" ? "Garmin Avionics Trainer"
+                                      : (trainerMode === "oem" ? "OEM Avionics Systems Lab" : "Panel Trainer")
+                                color: "#e5edf1"; font.pixelSize: 21; font.bold: true
+                            }
                             Text {
                                 text: trainerMode === "garmin"
                                       ? "Study real Garmin panel artwork, controls, navigation pages and audio-panel logic from the installed PA-28 FlightGear models."
-                                      : "Study real FlightGear instrument artwork, inspect its indications, and manipulate a visual attitude model."
+                                      : (trainerMode === "oem"
+                                         ? "Source-linked familiarization for OEM avionics architectures, data paths and integration limits. Offline conceptual training; not an operational device simulator."
+                                         : "Study real FlightGear instrument artwork, inspect its indications, and manipulate a visual attitude model.")
                                 color: "#8198a5"; font.pixelSize: 10
                                 wrapMode: Text.WordWrap
                             }
                         }
                         ComboBox {
                             Layout.preferredWidth: 190
-                            model: ["Flight instrument courses", "Garmin avionics trainers"]
-                            currentIndex: trainerMode === "garmin" ? 1 : 0
+                            objectName: "trainerModeSelector"
+                            model: ["Flight instrument courses", "Garmin avionics trainers", "OEM systems lab"]
+                            currentIndex: trainerMode === "garmin" ? 1 : (trainerMode === "oem" ? 2 : 0)
                             onActivated: function(index) {
-                                trainerMode = index === 1 ? "garmin" : "lessons"
+                                trainerMode = index === 1 ? "garmin" : (index === 2 ? "oem" : "lessons")
                             }
                         }
                         ComboBox {
@@ -2298,6 +2393,33 @@ ApplicationWindow {
                                   ? appBridge.trainerInstruments.length + " course lessons"
                                   : appBridge.trainerStatus
                             color: "#87b9ad"; font.pixelSize: 9
+                        }
+                        ComboBox {
+                            id: oemTrainerCourseSelector
+                            objectName: "oemTrainerCourseSelector"
+                            visible: trainerMode === "oem"
+                            Layout.preferredWidth: 310
+                            model: appBridge.oemTrainerCourses
+                            textRole: "title"
+                            currentIndex: {
+                                var courses = appBridge.oemTrainerCourses
+                                for (var i = 0; i < courses.length; ++i)
+                                    if (courses[i].id === appBridge.selectedOemTrainerCourse.id) return i
+                                return 0
+                            }
+                            onActivated: function(index) {
+                                if (index >= 0 && index < appBridge.oemTrainerCourses.length) {
+                                    oemTrainerReveal = false
+                                    appBridge.selectOemTrainerCourse(appBridge.oemTrainerCourses[index].id)
+                                }
+                            }
+                        }
+                        Text {
+                            visible: trainerMode === "oem"
+                            text: appBridge.selectedOemTrainerCourse.lesson_count
+                                  ? appBridge.selectedOemTrainerCourse.lesson_count + " active-recall lessons"
+                                  : "No lessons loaded"
+                            color: "#87b9ad"; font.pixelSize: 8
                         }
                     }
 
@@ -3411,6 +3533,241 @@ ApplicationWindow {
                             text: "TRAINING MODEL · For learning avionics controls and interpreting instrument indications. Not a certified Garmin product or operational flight instrument."
                             color: "#d3b06d"; font.pixelSize: 8; wrapMode: Text.WordWrap
                             Layout.fillWidth: true
+                        }
+                    }
+                }
+
+                // OEM AVIONICS SYSTEMS LAB — source-linked, offline familiarization
+                ColumnLayout {
+                    objectName: "oemTrainerWorkspace"
+                    visible: trainerMode === "oem"
+                    Layout.margins: 18
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 9
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        SectionLabel { text: "COURSE LESSON" }
+                        ComboBox {
+                            id: oemTrainerLessonSelector
+                            objectName: "oemTrainerLessonSelector"
+                            Layout.preferredWidth: 300
+                            model: appBridge.selectedOemTrainerCourse.lessons || []
+                            textRole: "title"
+                            currentIndex: appBridge.oemTrainerLessonIndex
+                            onActivated: function(index) {
+                                oemTrainerReveal = false
+                                appBridge.selectOemTrainerLesson(index)
+                            }
+                        }
+                        PrimaryButton {
+                            text: "‹"
+                            enabled: appBridge.oemTrainerLessonIndex > 0
+                            onClicked: { oemTrainerReveal = false; appBridge.stepOemTrainerLesson(-1) }
+                        }
+                        PrimaryButton {
+                            text: "›"
+                            enabled: appBridge.oemTrainerLessonIndex + 1 < appBridge.oemTrainerLessonCount
+                            onClicked: { oemTrainerReveal = false; appBridge.stepOemTrainerLesson(1) }
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: "LESSON " + (appBridge.oemTrainerLessonIndex + 1) + " / " + appBridge.oemTrainerLessonCount
+                            color: "#8ba4ae"; font.pixelSize: 8
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 78
+                        color: "#101b24"; border.color: "#2a414d"; radius: 7
+                        ColumnLayout {
+                            anchors.fill: parent; anchors.margins: 10; spacing: 4
+                            Text {
+                                text: appBridge.selectedOemTrainerCourse.level || "OEM familiarization"
+                                color: "#81b8ad"; font.pixelSize: 8; font.bold: true
+                            }
+                            Text {
+                                text: appBridge.selectedOemTrainerCourse.description || ""
+                                color: "#dce7ec"; font.pixelSize: 9
+                                wrapMode: Text.WordWrap; Layout.fillWidth: true
+                            }
+                            Text {
+                                text: appBridge.selectedOemTrainerCourse.scope_warning || ""
+                                color: "#d3b06d"; font.pixelSize: 8
+                                wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                maximumLineCount: 2; elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 10
+
+                        Rectangle {
+                            Layout.preferredWidth: 250
+                            Layout.fillHeight: true
+                            color: "#101a23"; border.color: "#263b47"; radius: 8
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.margins: 9; spacing: 6
+                                SectionLabel { text: "FAMILIARIZATION LESSONS" }
+                                ListView {
+                                    id: oemTrainerLessonList
+                                    objectName: "oemTrainerLessonList"
+                                    Layout.fillWidth: true; Layout.fillHeight: true
+                                    clip: true; spacing: 5
+                                    model: appBridge.selectedOemTrainerCourse.lessons || []
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        required property int index
+                                        width: oemTrainerLessonList.width
+                                        height: 66
+                                        radius: 6
+                                        color: appBridge.oemTrainerLessonIndex === index ? "#1c3c42" : "#15242d"
+                                        border.color: appBridge.oemTrainerLessonIndex === index ? "#4a8d83" : "#263b47"
+                                        ColumnLayout {
+                                            anchors.fill: parent; anchors.margins: 8; spacing: 3
+                                            Text {
+                                                text: (index + 1) + ". " + modelData.title
+                                                color: "#e1ecef"; font.pixelSize: 9; font.bold: true
+                                                wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                            Text { text: "Active recall"; color: "#8ba4ae"; font.pixelSize: 7 }
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            onClicked: {
+                                                oemTrainerReveal = false
+                                                appBridge.selectOemTrainerLesson(index)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        ScrollView {
+                            objectName: "oemTrainerLessonContent"
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            clip: true
+                            ColumnLayout {
+                                width: parent.width
+                                spacing: 9
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    color: "#111f28"; border.color: "#2b424e"; radius: 8
+                                    ColumnLayout {
+                                        anchors.fill: parent; anchors.margins: 13; spacing: 7
+                                        SectionLabel { text: "LEARNING OBJECTIVE" }
+                                        Text {
+                                            text: appBridge.selectedOemTrainerLesson.objective || ""
+                                            color: "#e1ecef"; font.pixelSize: 10
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        Rectangle { Layout.fillWidth: true; height: 1; color: "#2a3d48" }
+                                        SectionLabel { text: "SYSTEM BRIEFING" }
+                                        Text {
+                                            text: appBridge.selectedOemTrainerLesson.briefing || ""
+                                            color: "#c8d8df"; font.pixelSize: 9
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        SectionLabel { text: "WHAT TO INSPECT / MAP" }
+                                        Text {
+                                            text: appBridge.selectedOemTrainerLesson.inspect || ""
+                                            color: "#a2b6c0"; font.pixelSize: 9
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    visible: appBridge.selectedOemTrainerCourse.display_style
+                                             && appBridge.selectedOemTrainerCourse.display_style.id
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 78
+                                    color: "#101b24"; border.color: "#2a414d"; radius: 7
+                                    ColumnLayout {
+                                        anchors.fill: parent; anchors.margins: 9; spacing: 5
+                                        Text {
+                                            text: "LAYOUT REFERENCE  ·  " + (appBridge.selectedOemTrainerCourse.display_style.name || "")
+                                            color: "#81b8ad"; font.pixelSize: 8; font.bold: true
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        Flow {
+                                            Layout.fillWidth: true
+                                            spacing: 5
+                                            Repeater {
+                                                model: appBridge.selectedOemTrainerCourse.display_style.displays || []
+                                                delegate: Rectangle {
+                                                    required property var modelData
+                                                    width: Math.max(105, Math.min(205, displayRoleText.implicitWidth + 16))
+                                                    height: 27; radius: 5
+                                                    color: "#172a34"; border.color: "#35515d"
+                                                    Text {
+                                                        id: displayRoleText
+                                                        anchors.centerIn: parent
+                                                        text: modelData.role + (modelData.optional ? " · optional" : "")
+                                                        color: "#c7d8df"; font.pixelSize: 7
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    color: "#14242d"; border.color: "#35504f"; radius: 8
+                                    ColumnLayout {
+                                        anchors.fill: parent; anchors.margins: 13; spacing: 7
+                                        SectionLabel { text: "ACTIVE RECALL" }
+                                        Text {
+                                            text: appBridge.selectedOemTrainerLesson.active_recall || ""
+                                            color: "#e1ecef"; font.pixelSize: 11; font.bold: true
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        PrimaryButton {
+                                            Layout.fillWidth: true
+                                            text: oemTrainerReveal ? "Hide answer" : "Reveal explanation"
+                                            accent: true
+                                            onClicked: oemTrainerReveal = !oemTrainerReveal
+                                        }
+                                        Text {
+                                            visible: oemTrainerReveal
+                                            text: appBridge.selectedOemTrainerLesson.answer || ""
+                                            color: "#e2d4a8"; font.pixelSize: 9
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            visible: oemTrainerReveal
+                                            text: appBridge.selectedOemTrainerLesson.verify || ""
+                                            color: "#8fc5b8"; font.pixelSize: 8
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: "TRAINING BOUNDARY · Offline conceptual familiarization. No OEM firmware, aircraft control, certified device behavior or approved operating procedure is simulated."
+                                        color: "#d3b06d"; font.pixelSize: 8; wrapMode: Text.WordWrap
+                                    }
+                                    PrimaryButton {
+                                        text: "Open manufacturer source"
+                                        enabled: (appBridge.selectedOemTrainerCourse.source_urls || []).length > 0
+                                        onClicked: {
+                                            var sources = appBridge.selectedOemTrainerCourse.source_urls || []
+                                            if (sources.length) Qt.openUrlExternally(sources[0])
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
