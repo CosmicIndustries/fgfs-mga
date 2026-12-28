@@ -822,7 +822,8 @@
             "width": 480,
             "height": 480
           },
-          "depth_in": 9.6
+          "depth_in": 9.6,
+          "aspect": "square"
         }
       ],
       "input": [
@@ -854,7 +855,7 @@
       ],
       "display_count_note": "One self-contained standby instrument is described per installed LRU; aircraft-specific part number, optional navigation features and wiring variant must be selected from approved installation data.",
       "implementation_status": "layout-profile-only",
-      "profile_note": "A source-backed standalone standby-instrument profile. It is not a full primary flight display, Thales software replica, certified data source, or FlightGear/Panel Trainer implementation.",
+      "profile_note": "A source-backed standalone standby-instrument profile. It is not a full primary flight display, Thales software replica, certified data source or FlightGear device renderer.",
       "sources": [
         "https://www.thalesgroup.com/sites/default/files/2025-10/Thales%20AVS%20FLX%20navigation%20IESI%20Helico%20Jan25%20A.pdf"
       ]
