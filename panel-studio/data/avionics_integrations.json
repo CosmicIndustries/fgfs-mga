@@ -382,9 +382,12 @@
         "notes": "The four records are complementary systems layers, not a cockpit-display family: UCAP is a modular multifunction avionics computer (including multi-core computing and distributed Ethernet/A664 switching); APIRS is an attitude/heading reference using fiber-optic gyros and MEMS accelerometers; SkyNaute is a hybrid inertial/GNSS navigation system; and the helicopter AFCS covers aircraft-specific control computers, control laws and actuation. They remain searchable market references, not Panel Studio display profiles or live adapters."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific trainer course or device-state adapter is recorded yet."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -435,11 +438,12 @@
         "notes": "Panel Studio contains a descriptive four-display UH-60 rotorcraft layout/capability profile and market records only. There is no operational G5000H display renderer, HSVT/HTAWS implementation, mission-system adapter, or live helicopter avionics bridge."
       },
       "panel_trainer": {
-        "status": "not-implemented",
+        "status": "offline-curriculum",
         "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
           "panel-studio/data/avionics_integrations.json"
         ],
-        "notes": "No G5000H cockpit model, rotorcraft-specific lesson set or UH-60 systems trainer is implemented. The existing Garmin G1000 trainer is not a G5000H substitute."
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -463,11 +467,12 @@
         "notes": "Catalogued as an announced radar-altimeter product reference; no GRA 5500 display renderer or live AGL binding is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
+        "status": "offline-curriculum",
         "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
           "panel-studio/data/avionics_integrations.json"
         ],
-        "notes": "No GRA 5500-specific trainer lesson or simulator model is implemented."
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -491,9 +496,12 @@
         "notes": "Honeywell describes Anthem as a configurable multi-aircraft flight-deck family, but publishes no generic screen count or diagonal size on the cited family page. Profile: honeywell-anthem-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -517,9 +525,12 @@
         "notes": "Descriptive PC-24 ACE four-display layout only; no Primus Epic renderer, FlightGear port or simulator property adapter is implemented. Profile: honeywell-primus-epic-pc24-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -543,9 +554,12 @@
         "notes": "Descriptive two-PFD plus one-or-two-MFD option profile only; no Honeywell software renderer or live aircraft-system adapter is implemented. Profile: honeywell-primus-apex-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -569,9 +583,12 @@
         "notes": "Descriptive touch/trackball flight-deck layout only; it is not a Collins renderer, FlightGear implementation or aircraft-approved retrofit specification. Profile: collins-pro-line-fusion-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -595,9 +612,12 @@
         "notes": "Descriptive EFI-1040 / ECDU capability profile only; exact cockpit count and federated hardware fit remain airframe-specific. Profile: universal-insight-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -624,9 +644,12 @@
         "notes": "Shared architecture profile with IDU model capabilities separated; no IDU display renderer, autopilot adapter or FlightGear implementation is claimed. Profile: genesys-avionics-suite-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -650,9 +673,12 @@
         "notes": "Module-family profile only; the aircraft/option equipment matrix determines the installed VEMD, CAD, SMD, control-panel and sensor set. Profile: thales-meghas-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -676,9 +702,12 @@
         "notes": "Programme-scoped descriptive profile based on Thales's Guépard announcement; not a generic retrofit or simulator implementation. Profile: thales-flytx-guepard-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -702,9 +731,12 @@
         "notes": "Descriptive 6 × 8-inch display-capability profile only; number and roles of displays vary by helicopter installation. Profile: astronautics-badger-pro-plus-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "evidence_paths": [],
-        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
       }
     },
     {
@@ -728,9 +760,12 @@
         ]
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "notes": "No device-specific Panel Trainer curriculum, failure model or training implementation exists.",
-        "evidence_paths": []
+        "status": "offline-curriculum",
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance.",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ]
       }
     },
     {
@@ -754,9 +789,12 @@
         ]
       },
       "panel_trainer": {
-        "status": "not-implemented",
-        "notes": "No device-specific Panel Trainer curriculum, failure model or training implementation exists.",
-        "evidence_paths": []
+        "status": "offline-curriculum",
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance.",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ]
       }
     }
   ]
