@@ -150,7 +150,7 @@ python -m pip install -r requirements.txt
 - Each visual lesson explains the instrument principle and gives specific features to inspect.
 - Includes an interactive pitch/bank attitude-indicator lab and a knowledge-check reveal.
 - **Garmin Avionics Trainer:** uses installed G5, GNS 530, G1000 PFD/MFD and GMA 1347 artwork with a local procedural curriculum.
-- **OEM Systems Lab:** 14 source-linked familiarization courses / 42 active-recall lessons for G5000H, GRA 5500, Honeywell Anthem / Primus Epic / Primus Apex, Collins Pro Line Fusion, Universal InSight, Genesys IDUs, Thales MEGHAS / FlytX / IESI, Astronautics Badger Pro+, Boeing 737 BFMS, and the Safran helicopter systems stack.
+- **OEM Systems Lab:** 18 source-linked familiarization courses / 54 active-recall lessons for G5000H, GRA 5500, Honeywell Anthem / Primus Epic / Primus Apex, Collins Pro Line Fusion, Universal InSight, Genesys IDUs, Thales MEGHAS / FlytX / IESI, Astronautics Badger Pro+, Boeing 737 BFMS, the Safran helicopter systems stack, legacy Honeywell Primus 1000/2000, Collins Pro Line 21/FCS-7000, Universal UNS-1 FMS variants, and Thales FMS200/TopAxyz.
 - OEM courses compare architecture, display roles, data sources and integration limits. They are offline conceptual lessons—not operational device simulations, approved checklists, type-specific procedures or substitutes for current AFM/POH/OEM manuals and instructor guidance.
 - Opens on its own with `./run.sh --page trainer` (or `--page garmin` for the Garmin trainer), or `fgfs-mga trainer [garmin]` from the launcher. `--page` also takes `overview`, `library`, `cockpit`, `catalog`, `systems`, `live` and `livery`.
 
