@@ -2222,7 +2222,7 @@ ApplicationWindow {
                                 Text { text: "Read-only cross-check"; color: "#718a97"; font.pixelSize: 7 }
                             }
                             Repeater {
-                                model: ["airspeed", "indicated_altitude", "vertical_speed", "heading"]
+                                model: ["indicated_airspeed", "indicated_altitude", "vertical_speed", "indicated_heading"]
                                 delegate: ColumnLayout {
                                     required property string modelData
                                     Layout.fillWidth: true; spacing: 2
@@ -2888,7 +2888,7 @@ ApplicationWindow {
                                                 anchors.rightMargin: 8
                                                 Text { text: "PFD"; color: "#78d2c6"; font.pixelSize: 13; font.bold: true }
                                                 Item { Layout.fillWidth: true }
-                                                Text { text: "COM1 124.850  ·  NAV1 110.50  ·  XPDR 1200 ALT"; color: "#dce7e9"; font.pixelSize: 11 }
+                                                Text { text: "TRAINER COM1 124.850  ·  NAV1 110.50  ·  XPDR 1200 ALT"; color: "#dce7e9"; font.pixelSize: 10 }
                                             }
                                         }
                                         Image {
@@ -2945,8 +2945,8 @@ ApplicationWindow {
                                                     anchors.rightMargin: 8
                                                     Text { text: "MFD  ·  " + appBridge.garminG1000State.mfd_page; color: "#78d2c6"; font.pixelSize: 13; font.bold: true }
                                                     Item { Layout.fillWidth: true }
-                                                    Text { text: "COM1 124.850  ·  NAV1 110.50"; color: "#dce7e9"; font.pixelSize: 11 }
-                                                    Text { text: "GPS  ·  TRK 274°"; color: "#dce7e9"; font.pixelSize: 11 }
+                                                    Text { text: "TRAINER COM1 124.850  ·  NAV1 110.50"; color: "#dce7e9"; font.pixelSize: 10 }
+                                                    Text { text: "SIM GPS  ·  TRK 274°"; color: "#dce7e9"; font.pixelSize: 10 }
                                                 }
                                             }
                                             Canvas {
@@ -3115,6 +3115,20 @@ ApplicationWindow {
                                     }
 
                                     SectionLabel { visible: appBridge.garminTrainerDevice === "g1000-pfd"; text: "PFD DATA / ATTITUDE TRAINER" }
+                                    PrimaryButton {
+                                        visible: appBridge.garminTrainerDevice === "g1000-pfd"
+                                        Layout.fillWidth: true
+                                        text: "IMPORT FRESH FLIGHTGEAR SNAPSHOT"
+                                        enabled: appBridge.liveConnected
+                                        accent: true
+                                        onClicked: appBridge.syncG1000PfdFromLive()
+                                    }
+                                    Text {
+                                        visible: appBridge.garminTrainerDevice === "g1000-pfd"
+                                        text: appBridge.garminG1000PfdLiveSyncStatus
+                                        color: "#d3b06d"; font.pixelSize: 8
+                                        wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
                                     GridLayout {
                                         visible: appBridge.garminTrainerDevice === "g1000-pfd"
                                         Layout.fillWidth: true
