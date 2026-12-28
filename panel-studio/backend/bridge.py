@@ -701,6 +701,11 @@ class AppBridge(QObject):
     def liveTelemetry(self):
         return self._telemetry.telemetry
 
+    @Property("QVariantMap", notify=liveChanged)
+    def liveAvionicsState(self):
+        """Normalized, read-only state shared by Panel Studio and trainer consumers."""
+        return self._telemetry.avionicsState
+
     @Property(str, notify=liveChanged)
     def liveLaunchArg(self):
         return self._telemetry.launchArgument
