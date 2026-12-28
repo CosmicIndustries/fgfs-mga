@@ -15,6 +15,7 @@ from .panel_importer import discover_panels, import_panel, find_3d_cockpit_sourc
 from .fg_renderer import render_panel_assets, render_instrument_definition
 from .catalog import build_instrument_catalog
 from .market_catalog import build_market_catalogue
+from .avionics_core import merge_g1000_pfd_live_snapshot
 from .garmin_trainer import (
     DEFAULT_G5_STATE, DEFAULT_GNS530_STATE, DEFAULT_G1000_PFD_STATE, discover_garmin_trainer_assets,
     build_gma1347_scene, render_g5_data_url, render_gns530_data_url,
@@ -215,6 +216,7 @@ class AppBridge(QObject):
         self._garmin_gns_image_url = render_gns530_data_url(self._garmin_gns_state)
         self._garmin_g1000_pfd_state = dict(DEFAULT_G1000_PFD_STATE)
         self._garmin_g1000_pfd_image_url = ""
+        self._garmin_g1000_pfd_live_sync_status = "Trainer data only · import a fresh FlightGear snapshot to update sourced fields."
         self._garmin_g1000_eis_strip_url = ""
         self._garmin_g1000_state = {
             "mfd_page": "MAP", "pfd_page": "PFD", "baro_inhg": 29.92,
@@ -447,6 +449,10 @@ class AppBridge(QObject):
     @Property("QVariantMap", notify=trainerChanged)
     def garminG1000PfdState(self):
         return dict(self._garmin_g1000_pfd_state)
+
+    @Property(str, notify=trainerChanged)
+    def garminG1000PfdLiveSyncStatus(self):
+        return self._garmin_g1000_pfd_live_sync_status
 
     @Property(str, notify=trainerChanged)
     def garminG1000EisStripUrl(self):
@@ -1342,6 +1348,37 @@ class AppBridge(QObject):
             if source else ""
         )
         self.trainerChanged.emit()
+
+    @Slot(result=bool)
+    def syncG1000PfdFromLive(self):
+        """One-shot, read-only import of valid FlightGear indications into the local trainer."""
+        if not self._telemetry.connected:
+            self._garmin_g1000_pfd_live_sync_status = "No fresh FlightGear packet · start the read-only telemetry feed first."
+            self.trainerChanged.emit()
+            return False
+
+        snapshot = self._telemetry.avionicsState
+        merged, applied, skipped = merge_g1000_pfd_live_snapshot(
+            snapshot,
+            self._garmin_g1000_pfd_state,
+        )
+        if not applied:
+            self._garmin_g1000_pfd_live_sync_status = "No valid live PFD indications were available; existing trainer values were kept."
+            self.trainerChanged.emit()
+            return False
+
+        # Keep selected bugs and navigation-source selection under trainer control.
+        merged["headingBug"] = self._garmin_g1000_state.get("heading_bug", 274)
+        merged["cdiSource"] = self._garmin_g1000_state.get("cdi_source", "GPS")
+        self._garmin_g1000_pfd_state = merged
+        skipped_text = ", ".join(skipped) if skipped else "none"
+        self._garmin_g1000_pfd_live_sync_status = (
+            "Imported live: " + ", ".join(applied) +
+            " · skipped unavailable/stale/invalid: " + skipped_text +
+            " · one-shot snapshot; remaining fields are trainer data."
+        )
+        self._render_g1000_pfd()
+        return True
 
     @Slot(float, float, float, float, float, float, float, float, float)
     def updateG1000PfdState(self, pitch: float, roll: float, slip: float,
