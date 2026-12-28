@@ -19,6 +19,18 @@ def _path(key):
     return next(spec.property_path for spec in FLIGHTGEAR_SIGNAL_SPECS if spec.key == key)
 
 
+LEGACY_TELEMETRY_KEYS = (
+    "airspeed", "altitude", "vertical_speed", "groundspeed", "heading",
+    "pitch", "roll", "indicated_heading", "indicated_altitude",
+    "altimeter_setting", "engine_rpm", "manifold_pressure", "throttle",
+    "aileron", "elevator", "rudder", "elapsed_time",
+)
+
+
+def _legacy_telemetry_paths():
+    return [_path(key) for key in LEGACY_TELEMETRY_KEYS] + [_path("indicated_airspeed")]
+
+
 def test_adapter_normalizes_vertical_speed_and_wraps_heading():
     adapter = FlightGearAvionicsAdapter()
     state = adapter.adapt({
@@ -109,13 +121,7 @@ def test_indicated_airspeed_is_a_distinct_flightgear_signal():
 
 
 def test_generic_protocol_parser_accepts_legacy_17_channel_packets():
-    keys = [
-        "airspeed", "altitude", "vertical_speed", "groundspeed", "heading",
-        "pitch", "roll", "indicated_heading", "indicated_altitude",
-        "altimeter_setting", "engine_rpm", "manifold_pressure", "throttle",
-        "aileron", "elevator", "rudder", "elapsed_time",
-    ]
-    paths = [_path(key) for key in keys] + [_path("indicated_airspeed")]
+    paths = _legacy_telemetry_paths()
     parsed = parse_generic_protocol_packet(
         "\t".join(str(index + 1) for index in range(17)),
         paths,
@@ -127,13 +133,7 @@ def test_generic_protocol_parser_accepts_legacy_17_channel_packets():
 
 
 def test_generic_protocol_parser_reads_optional_ias_and_rejects_bad_numbers():
-    keys = [
-        "airspeed", "altitude", "vertical_speed", "groundspeed", "heading",
-        "pitch", "roll", "indicated_heading", "indicated_altitude",
-        "altimeter_setting", "engine_rpm", "manifold_pressure", "throttle",
-        "aileron", "elevator", "rudder", "elapsed_time",
-    ]
-    paths = [_path(key) for key in keys] + [_path("indicated_airspeed")]
+    paths = _legacy_telemetry_paths()
     packet = "\t".join([str(index + 1) for index in range(17)] + ["NaN"])
     parsed = parse_generic_protocol_packet(packet, paths, required_fields=17)
     assert parsed[_path("indicated_airspeed")] is None
@@ -144,13 +144,7 @@ def test_generic_protocol_parser_reads_optional_ias_and_rejects_bad_numbers():
 
 
 def test_generic_protocol_parser_preserves_blank_leading_fields():
-    keys = [
-        "airspeed", "altitude", "vertical_speed", "groundspeed", "heading",
-        "pitch", "roll", "indicated_heading", "indicated_altitude",
-        "altimeter_setting", "engine_rpm", "manifold_pressure", "throttle",
-        "aileron", "elevator", "rudder", "elapsed_time",
-    ]
-    paths = [_path(key) for key in keys] + [_path("indicated_airspeed")]
+    paths = _legacy_telemetry_paths()
     packet = "\t".join([""] + [str(index + 1) for index in range(17)])
     parsed = parse_generic_protocol_packet(packet, paths, required_fields=17)
     assert parsed[_path("airspeed")] is None
