@@ -166,3 +166,29 @@ def test_cross_oem_display_profiles_preserve_source_scoped_layout_facts():
     badger = styles["astronautics-badger-pro-plus-style"]
     assert badger["displays"][0]["physical_format_in"] == {"width": 8, "height": 6}
     assert "screen count and role assignment vary" in badger["display_count_note"]
+
+
+def test_thales_iesi_is_a_standby_lru_not_a_primary_display_suite():
+    styles = load_styles()
+    style = styles["thales-iesi-helicopter-standby-style"]
+    assert style["roles"] == ["helicopter"]
+    assert len(style["displays"]) == 1
+    display = style["displays"][0]
+    assert display["housing"] == "3-ATI / ARINC 408A"
+    assert display["active_area_in"] == {"width": 2.44, "height": 2.44}
+    assert display["resolution_px"] == {"width": 480, "height": 480}
+    assert "backup attitude / artificial horizon" in style["features"]
+    assert "optional VOR and dual NAV presentation" in style["features"]
+    assert style["implementation_status"] == "layout-profile-only"
+    assert style["sources"]
+
+
+def test_boeing_bfms_profile_keeps_the_optional_tcdu_separate():
+    styles = load_styles()
+    style = styles["boeing-bfms-tcdu-737-style"]
+    assert style["aircraft_reference"] == "Boeing 737 MAX and Next-Generation 737"
+    assert style["displays"][0]["size_in"] is None
+    assert "optional touchscreen TCDU" in style["input"]
+    assert "existing aircraft CDU" in style["displays"][0]["role"]
+    assert style["implementation_status"] == "layout-profile-only"
+    assert len(style["sources"]) == 2
