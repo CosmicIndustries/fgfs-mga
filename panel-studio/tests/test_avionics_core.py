@@ -8,7 +8,9 @@ from backend.avionics_core import (
     FlightGearAvionicsAdapter,
     SignalQuality,
     G1000_PFD_LIVE_BINDINGS,
+    G5_LIVE_BINDINGS,
     merge_g1000_pfd_live_snapshot,
+    merge_g5_live_snapshot,
     parse_generic_protocol_packet,
 )
 
@@ -222,3 +224,50 @@ def test_g1000_live_import_rejects_non_mapping_inputs():
         merge_g1000_pfd_live_snapshot([], {})  # type: ignore[arg-type]
     with pytest.raises(TypeError):
         merge_g1000_pfd_live_snapshot({}, [])  # type: ignore[arg-type]
+
+
+def test_g5_live_import_uses_same_quality_gated_indications():
+    snapshot = {
+        "values": {
+            "pitch": {"quality": "valid", "value": 5.0},
+            "roll": {"quality": "valid", "value": -12.0},
+            "indicated_airspeed": {"quality": "valid", "value": 88.0},
+            "indicated_altitude": {"quality": "valid", "value": 4200.0},
+            "indicated_heading": {"quality": "valid", "value": 273.0},
+            "groundspeed": {"quality": "valid", "value": 82.0},
+            "altimeter_setting": {"quality": "valid", "value": 30.01},
+        }
+    }
+    base = {
+        "powered": True, "pitch": 0.0, "roll": 0.0, "airspeed": 76.0,
+        "altitude": 3000.0, "heading": 180.0, "groundspeed": 72.0,
+        "baro": 29.92, "slip": 0.2, "selectedAltitude": 5000.0,
+    }
+    merged, applied, skipped = merge_g5_live_snapshot(snapshot, base)
+    assert merged["pitch"] == 5.0
+    assert merged["roll"] == -12.0
+    assert merged["airspeed"] == 88.0
+    assert merged["altitude"] == 4200.0
+    assert merged["heading"] == 273.0
+    assert merged["groundspeed"] == 82.0
+    assert merged["baro"] == 30.01
+    assert merged["slip"] == 0.2
+    assert merged["selectedAltitude"] == 5000.0
+    assert set(applied) == {target for target, _source in G5_LIVE_BINDINGS}
+    assert skipped == []
+
+
+def test_g5_live_import_leaves_unavailable_values_unchanged():
+    snapshot = {
+        "values": {
+            "pitch": {"quality": "valid", "value": 7.0},
+            "indicated_airspeed": {"quality": "stale", "value": 100.0},
+        }
+    }
+    base = {"pitch": 0.0, "airspeed": 73.0, "slip": -0.1}
+    merged, applied, skipped = merge_g5_live_snapshot(snapshot, base)
+    assert merged["pitch"] == 7.0
+    assert merged["airspeed"] == 73.0
+    assert merged["slip"] == -0.1
+    assert applied == ["pitch"]
+    assert "indicated_airspeed" in skipped
