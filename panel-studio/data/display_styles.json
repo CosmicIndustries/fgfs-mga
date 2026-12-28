@@ -250,6 +250,71 @@
       ],
       "fg_implementation": "aircraft/next-gen/tools/cockpit.py -> Nasal/cockpit-displays.nas",
       "sources": []
+    },
+    {
+      "id": "g5000h-uh60-style",
+      "name": "G5000H-style four-display rotorcraft flight deck (UH-60 reference)",
+      "family": "rotorcraft-integrated-touch",
+      "aircraft_reference": "UH-60L",
+      "displays": [
+        {
+          "role": "Pilot PFD",
+          "size_in": 12,
+          "aspect": "wide"
+        },
+        {
+          "role": "Copilot PFD",
+          "size_in": 12,
+          "aspect": "wide"
+        },
+        {
+          "role": "Pilot MFD",
+          "size_in": 12,
+          "aspect": "wide",
+          "windows": "multi-pane"
+        },
+        {
+          "role": "Copilot MFD",
+          "size_in": 12,
+          "aspect": "wide",
+          "windows": "multi-pane"
+        }
+      ],
+      "input": [
+        "four touchscreen controllers",
+        "gloved touchscreen operation",
+        "aircraft-specific physical controls"
+      ],
+      "roles": [
+        "helicopter"
+      ],
+      "engines": {
+        "min": 2,
+        "max": 2
+      },
+      "engine_indication": "Twin-turbine engine, fuel and electrical indications are aircraft/mission configuration dependent; exact synoptic pages and source buses must be defined per airframe.",
+      "onboard_radar": "GWX weather-radar integration is available in the announced UH-60 upgrade; exact radar model, controls and interface are aircraft/program-specific.",
+      "features": [
+        "dual PFD / dual MFD",
+        "multi-pane display windows",
+        "georeferenced charts",
+        "helicopter synthetic vision (HSVT)",
+        "helicopter terrain awareness and warning (HTAWS)",
+        "ADS-B In/Out",
+        "WAAS/SBAS navigation",
+        "TCAS II",
+        "datalink weather",
+        "GWX weather radar integration",
+        "GRA 5500 radar altimeter option",
+        "mission management integration",
+        "stores management integration",
+        "third-party sensors and radios"
+      ],
+      "implementation_status": "layout-profile-only",
+      "profile_note": "Descriptive cockpit layout for the publicly announced UH-60L configuration. This is not Garmin G5000H artwork, software, an exact trade-dress recreation, a FlightGear implementation or a certification claim.",
+      "sources": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/"
+      ]
     }
   ]
 }
