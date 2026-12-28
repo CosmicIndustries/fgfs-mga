@@ -156,7 +156,7 @@ class FlightGearTelemetry(QObject):
             chunk = ET.SubElement(output, "chunk")
             ET.SubElement(chunk, "name").text = name
             ET.SubElement(chunk, "node").text = path
-            ET.SubElement(chunk, "type").text = _SIGNAL_VALUE_TYPES_BY_PATH.get(path, "double")
+            ET.SubElement(chunk, "type").text = _SIGNAL_VALUE_TYPES_BY_PATH.get(path, "float")
             ET.SubElement(chunk, "format").text = "%.6f"
 
         payload = (
