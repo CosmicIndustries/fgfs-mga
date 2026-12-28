@@ -2101,6 +2101,24 @@ ApplicationWindow {
                                         color: "#728b98"; font.pixelSize: 8
                                         wrapMode: Text.WordWrap; Layout.fillWidth: true
                                     }
+                                    SectionLabel {
+                                        visible: catalogMode === "market"
+                                        text: "IMPLEMENTATION STATUS"
+                                    }
+                                    Text {
+                                        visible: catalogMode === "market"
+                                        text: "FlightGear: " + (activeCatalogSelection.flightgear_status || "not-yet-audited") +
+                                              "\nPanel Studio: " + (activeCatalogSelection.panel_studio_status || "market-reference-only") +
+                                              "\nPanel Trainer: " + (activeCatalogSelection.panel_trainer_status || "not-implemented")
+                                        color: "#c2d2d9"; font.pixelSize: 9
+                                        wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        visible: catalogMode === "market" && activeCatalogSelection.integration_family !== ""
+                                        text: "Tracked family: " + activeCatalogSelection.integration_family
+                                        color: "#728b98"; font.pixelSize: 8
+                                        wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
                                     Item { Layout.fillHeight: true }
                                     PrimaryButton {
                                         Layout.fillWidth: true
