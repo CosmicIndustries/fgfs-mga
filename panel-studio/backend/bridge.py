@@ -15,7 +15,219 @@ from .panel_importer import discover_panels, import_panel, find_3d_cockpit_sourc
 from .fg_renderer import render_panel_assets, render_instrument_definition
 from .catalog import build_instrument_catalog
 from .market_catalog import build_market_catalogue
-from .avionics_core import merge_g1000_pfd_live_snapshot
+from .avionics_core import merge_g1000_pfd_live_snapshot, merge_g5_live_snapshot
+from .garmin_trainer import (
+    DEFAULT_G5_STATE, DEFAULT_GNS530_STATE, DEFAULT_G1000_PFD_STATE, discover_garmin_trainer_assets,
+    build_gma1347_scene, render_g5_data_url, render_gns530_data_url,
+    render_g1000_pfd_data_url, render_g1000_eis_strip_data_url,
+)
+from .psir import AircraftProject, Component
+from .foundry_integration import (
+    foundry_available, scan_foundry_libraries, default_export_root,
+    vectorize_instrument_definition, launch_foundry,
+)
+from .system_graph import build_system_graph
+from .trainer import build_trainer_instruments, build_trainer_courses
+from .telemetry import FlightGearTelemetry
+from .cockpit_3d import discover_model_profiles, build_cockpit_model_graph, render_cockpit_preview
+from .livery import (
+    find_mga_livery, render_livery, export_livery, backup_and_apply_to_aircraft,
+    DEFAULT_CALL_SIGN, TEXT_COLOR,
+)
+
+
+class _PanelRenderSignals(QObject):
+    finished = Signal(int, object)
+    failed = Signal(int, str)
+
+
+class _PanelRenderTask(QRunnable):
+    """Render FlightGear panel artwork away from the GUI thread."""
+
+    def __init__(self, generation: int, panel_path: str, aircraft_path: str, components: list):
+        super().__init__()
+        self.generation = generation
+        self.panel_path = panel_path
+        self.aircraft_path = aircraft_path
+        self.components = components
+        self.signals = _PanelRenderSignals()
+
+    def run(self):
+        try:
+            result = render_panel_assets(self.panel_path, self.aircraft_path, self.components)
+            self.signals.finished.emit(self.generation, result)
+        except Exception as exc:
+            self.signals.failed.emit(self.generation, str(exc))
+
+
+class _CatalogThumbnailSignals(QObject):
+    finished = Signal(str, object)
+    failed = Signal(str, str)
+
+
+class _CatalogThumbnailTask(QRunnable):
+    """Render a single catalogue thumbnail without blocking the UI thread."""
+    def __init__(self, item_id: str, path: str, context: str):
+        super().__init__()
+        self.item_id, self.path, self.context = item_id, path, context
+        self.signals = _CatalogThumbnailSignals()
+
+    def run(self):
+        try:
+            result = render_instrument_definition(self.path, self.context, preview_size=220)
+            self.signals.finished.emit(self.item_id, result)
+        except Exception as exc:
+            self.signals.failed.emit(self.item_id, str(exc))
+
+
+class _Cockpit3DSignals(QObject):
+    finished = Signal(int, object)
+    failed = Signal(int, str)
+
+
+class _Cockpit3DTask(QRunnable):
+    """Resolve FlightGear model XML and render the cockpit away from the UI thread."""
+
+    def __init__(self, generation: int, profile: dict, aircraft_path: str, fg_root: str):
+        super().__init__()
+        self.generation = generation
+        self.profile = deepcopy(profile)
+        self.aircraft_path = aircraft_path
+        self.fg_root = fg_root
+        self.signals = _Cockpit3DSignals()
+
+    def run(self):
+        try:
+            graph = build_cockpit_model_graph(self.profile, self.aircraft_path, self.fg_root)
+            preview = render_cockpit_preview(graph)
+            self.signals.finished.emit(self.generation, {"graph": graph, "preview": preview})
+        except Exception as exc:
+            self.signals.failed.emit(self.generation, str(exc))
+
+
+class _SystemGraphSignals(QObject):
+    finished = Signal(int, object)
+    failed = Signal(int, str)
+
+
+class _SystemGraphTask(QRunnable):
+    """Extract property dependencies away from the QML/UI thread."""
+
+    def __init__(self, generation: int, components: list, aircraft_root: str):
+        super().__init__()
+        self.generation = generation
+        self.components = components
+        self.aircraft_root = aircraft_root
+        self.signals = _SystemGraphSignals()
+
+    def run(self):
+        try:
+            result = build_system_graph(self.components, self.aircraft_root)
+            self.signals.finished.emit(self.generation, result)
+        except Exception as exc:
+            self.signals.failed.emit(self.generation, str(exc))
+
+
+class _TrainerLoadSignals(QObject):
+    finished = Signal(int, object)
+    failed = Signal(int, str)
+
+
+class _TrainerLoadTask(QRunnable):
+    """Load/cached-render trainer artwork away from the GUI thread."""
+
+    def __init__(self, generation: int, aircraft_root: str, fg_root: str):
+        super().__init__()
+        self.generation = generation
+        self.aircraft_root = aircraft_root
+        self.fg_root = fg_root
+        self.signals = _TrainerLoadSignals()
+
+    def run(self):
+        try:
+            records = build_trainer_instruments(self.aircraft_root, self.fg_root)
+            self.signals.finished.emit(self.generation, records)
+        except Exception as exc:
+            self.signals.failed.emit(self.generation, str(exc))
+
+
+class AppBridge(QObject):
+    aircraftChanged = Signal()
+    projectChanged = Signal()
+    statusChanged = Signal()
+    sourceFilesChanged = Signal()
+    sourcePreviewChanged = Signal()
+    selectedComponentChanged = Signal()
+    dirtyChanged = Signal()
+    panelOptionsChanged = Signal()
+    importSummaryChanged = Signal()
+    catalogChanged = Signal()
+    catalogSelectionChanged = Signal()
+    renderSummaryChanged = Signal()
+    trainerChanged = Signal()
+    systemGraphChanged = Signal()
+    foundryChanged = Signal()
+    liveChanged = Signal()
+    liveryChanged = Signal()
+    panelLoadingChanged = Signal()
+    modelProfilesChanged = Signal()
+    cockpit3dChanged = Signal()
+
+    def __init__(self, aircraft_root: str):
+        super().__init__()
+        self._configured_root = aircraft_root
+        self._roots = discover_roots(aircraft_root)
+        self._aircraft = []
+        self._selected_aircraft = None
+        self._source_files = []
+        self._source_preview_name = "No source selected"
+        self._source_preview = "Select a source file to inspect it."
+        self._source_summary = "Read-only source inspection"
+        self._status = "Ready"
+        self._project = AircraftProject()
+        self._project_file_path = ""
+        self._selected_component_id = ""
+        self._undo_stack = []
+        self._redo_stack = []
+        self._dirty = False
+        self._panel_options = []
+        self._selected_panel_path = ""
+        self._import_summary = "No aircraft cockpit imported."
+        self._three_d_sources = []
+        self._catalog_items = []
+        self._catalog_selection = {}
+        self._market_catalog_items = build_market_catalogue()
+        self._market_catalog_selection = {}
+        self._garmin_trainer_assets = discover_garmin_trainer_assets(
+            self._configured_root, os.environ.get("FG_ROOT", "")
+        )
+        self._garmin_trainer_device = "g5"
+        curriculum_path = Path(__file__).resolve().parent.parent / "data" / "garmin_courses.json"
+        curriculum_data = json.loads(curriculum_path.read_text(encoding="utf-8"))
+        self._garmin_curriculum = list(curriculum_data.get("courses", []))
+        self._selected_garmin_course_id = next(
+            (course["id"] for course in self._garmin_curriculum if course.get("device") == self._garmin_trainer_device),
+            "",
+        )
+        self._selected_garmin_lesson_index = 0
+"""Qt-facing application services. Aircraft source access is strictly read-only."""
+from copy import deepcopy
+from pathlib import Path
+import os
+import json
+import re
+import hashlib
+import math
+import xml.etree.ElementTree as ET
+
+from PySide6.QtCore import QObject, Signal, Slot, Property, QUrl, QRunnable, QThreadPool, QTimer
+
+from .scanner import discover_roots, scan_aircraft
+from .panel_importer import discover_panels, import_panel, find_3d_cockpit_sources
+from .fg_renderer import render_panel_assets, render_instrument_definition
+from .catalog import build_instrument_catalog
+from .market_catalog import build_market_catalogue
+from .avionics_core import merge_g1000_pfd_live_snapshot, merge_g5_live_snapshot
 from .garmin_trainer import (
     DEFAULT_G5_STATE, DEFAULT_GNS530_STATE, DEFAULT_G1000_PFD_STATE, discover_garmin_trainer_assets,
     build_gma1347_scene, render_g5_data_url, render_gns530_data_url,
@@ -211,6 +423,7 @@ class AppBridge(QObject):
         )
         self._selected_garmin_lesson_index = 0
         self._garmin_trainer_state = dict(DEFAULT_G5_STATE)
+        self._garmin_g5_live_sync_status = "Trainer data only · import a fresh FlightGear snapshot to update sourced fields."
         self._garmin_g5_image_url = ""
         self._garmin_gns_state = dict(DEFAULT_GNS530_STATE)
         self._garmin_gns_image_url = render_gns530_data_url(self._garmin_gns_state)
@@ -425,6 +638,10 @@ class AppBridge(QObject):
     @Property("QVariantMap", notify=trainerChanged)
     def garminTrainerState(self):
         return dict(self._garmin_trainer_state)
+
+    @Property(str, notify=trainerChanged)
+    def garminG5LiveSyncStatus(self):
+        return self._garmin_g5_live_sync_status
 
     @Property(str, notify=trainerChanged)
     def g5TrainerImageUrl(self):
@@ -1082,6 +1299,34 @@ class AppBridge(QObject):
                 svg_url.replace("file://", ""), self._garmin_trainer_state
             )
         self.trainerChanged.emit()
+
+    @Slot(result=bool)
+    def syncG5FromLive(self):
+        """One-shot, read-only import of valid FlightGear indications into the local G5 trainer."""
+        if not self._telemetry.connected:
+            self._garmin_g5_live_sync_status = "No fresh FlightGear packet · start the read-only telemetry feed first."
+            self.trainerChanged.emit()
+            return False
+
+        snapshot = self._telemetry.avionicsState
+        merged, applied, skipped = merge_g5_live_snapshot(
+            snapshot,
+            self._garmin_trainer_state,
+        )
+        if not applied:
+            self._garmin_g5_live_sync_status = "No valid live G5 indications were available; existing trainer values were kept."
+            self.trainerChanged.emit()
+            return False
+
+        self._garmin_trainer_state = merged
+        skipped_text = ", ".join(skipped) if skipped else "none"
+        self._garmin_g5_live_sync_status = (
+            "Imported live: " + ", ".join(applied) +
+            " · skipped unavailable/stale/invalid: " + skipped_text +
+            " · one-shot snapshot; remaining fields are trainer data."
+        )
+        self._render_g5_trainer()
+        return True
 
     @Slot(float, float, float, float, float, float, float, float, float)
     def updateG5TrainerState(self, pitch: float, roll: float, airspeed: float,
