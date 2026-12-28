@@ -19,6 +19,10 @@ from .avionics_core import (
 
 
 _SIGNAL_SPECS_BY_KEY = {spec.key: spec for spec in FLIGHTGEAR_SIGNAL_SPECS}
+_SIGNAL_VALUE_TYPES_BY_PATH = {spec.property_path: spec.value_type for spec in FLIGHTGEAR_SIGNAL_SPECS}
+_STRING_CHANNEL_PATHS = tuple(
+    path for path, value_type in _SIGNAL_VALUE_TYPES_BY_PATH.items() if value_type == "string"
+)
 
 
 def _protocol_channel(key: str) -> tuple[str, str, str]:
@@ -38,7 +42,7 @@ class FlightGearTelemetry(QObject):
         super().__init__(parent)
         self.port = int(port)
         self.fields = list(DEFAULT_CHANNELS) + list(OPTIONAL_CHANNELS)
-        self.values: dict[str, float | None] = {}
+        self.values: dict[str, float | str | None] = {}
         self.avionics_adapter = FlightGearAvionicsAdapter()
         self.packet_count = 0
         self.last_packet = 0.0
@@ -76,7 +80,8 @@ class FlightGearTelemetry(QObject):
                 "path": path,
                 "unit": unit,
                 "value": value if value is not None else "—",
-                "display": f"{value:.2f}" if isinstance(value, (int, float)) else "—",
+                "display": (f"{value:.2f}" if isinstance(value, (int, float)) else str(value))
+                           if value is not None else "—",
                 "available": value is not None,
             })
         return rows
@@ -105,6 +110,7 @@ class FlightGearTelemetry(QObject):
                     raw,
                     field_paths,
                     required_fields=REQUIRED_CHANNEL_COUNT,
+                    string_fields=_STRING_CHANNEL_PATHS,
                 )
             except (TypeError, ValueError) as exc:
                 self.status = f"Rejected telemetry packet · {exc}"
@@ -150,7 +156,7 @@ class FlightGearTelemetry(QObject):
             chunk = ET.SubElement(output, "chunk")
             ET.SubElement(chunk, "name").text = name
             ET.SubElement(chunk, "node").text = path
-            ET.SubElement(chunk, "type").text = "double"
+            ET.SubElement(chunk, "type").text = _SIGNAL_VALUE_TYPES_BY_PATH.get(path, "double")
             ET.SubElement(chunk, "format").text = "%.6f"
 
         payload = (
