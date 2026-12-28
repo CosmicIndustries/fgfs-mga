@@ -583,7 +583,7 @@ ApplicationWindow {
                                     anchors.fill: parent; anchors.margins: 17; spacing: 9
                                     SectionLabel { text: "03  LEARNING" }
                                     Text { text: "Practice the cockpit"; color: "#e4edf2"; font.pixelSize: 17; font.bold: true }
-                                    Text { text: "Panel Trainer is a separate learning workspace. This build includes a starter knowledge check; aircraft-specific curricula come later."; color: "#8ba1af"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                    Text { text: "Panel Trainer includes FlightGear instrument labs, Garmin device trainers, and source-linked OEM avionics familiarization with active-recall lessons. OEM courses are conceptual, not approved aircraft procedures."; color: "#8ba1af"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                                     Item { Layout.fillHeight: true }
                                     PrimaryButton { text: "Open Panel Trainer"; onClicked: activePage = "Panel Trainer" }
                                 }
