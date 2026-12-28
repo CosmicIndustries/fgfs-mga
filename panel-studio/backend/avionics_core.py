@@ -233,7 +233,7 @@ def parse_generic_protocol_packet(
     if required_fields < 1 or required_fields > len(paths):
         raise ValueError("required_fields must be within the field path count")
 
-    parts = raw_packet.strip().split("\\t")
+    parts = raw_packet.rstrip("\r\n").split("\t")
     if len(parts) < required_fields and "," in raw_packet:
         parts = raw_packet.strip().split(",")
     if len(parts) < required_fields:
