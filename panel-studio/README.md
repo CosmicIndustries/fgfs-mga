@@ -44,16 +44,17 @@ Manufacturer product records are research metadata, not permission to copy propr
 
 ### Cross-OEM display architecture profiles (2026-12-28)
 
-The display-style data now includes nine additional source-backed OEM architecture profiles:
+The display-style data now includes eleven additional source-backed OEM architecture profiles:
 
 - **Honeywell:** Anthem's configurable architecture is represented without inventing a universal screen count; Primus Epic is scoped to the PC-24 ACE four-display (four 12-inch) arrangement; Primus Apex records two PFDs plus one or two MFDs and the documented 10.4-/15-inch display options.
 - **Collins Aerospace:** Pro Line Fusion captures the three-display, 14-/15-inch family reference and its touch/trackball interaction.
 - **Universal Avionics:** InSight records the EFI-1040 PFD/MFD display area, ECDU interaction, selectable layouts, synthetic vision and federated-system interfaces. Its image area is not misrepresented as a diagonal screen size.
 - **Moog / Genesys:** one profile distinguishes IDU-1380, IDU-680 and IDU-450 capabilities while preserving the family's fixed-wing and rotorcraft flexibility.
-- **Thales:** MEGHAS is represented as a modular helicopter equipment family (VEMD, CAD, SMD45/SMD68 and associated modules), not a fictitious fixed-count cockpit. FlytX is separately scoped to the H160/Guépard programme announcement.
+- **Thales:** MEGHAS is represented as a modular helicopter equipment family (VEMD, CAD, SMD45/SMD68 and associated modules), not a fictitious fixed-count cockpit. FlytX is separately scoped to the H160/Guépard programme announcement. IESI is a separate single-LRU 3-ATI helicopter standby instrument, with measured active-area and resolution data from its January 2025 datasheet.
 - **Astronautics:** Badger Pro+ records the 6 × 8-inch display format and PFD/MFD, engine, synoptic, checklist, video and NVG capability set without assuming a universal display count.
+- **Boeing:** BFMS is scoped to the 737 MAX / Next-Generation 737 FMS. Its existing CDU and optional touchscreen TCDU are represented as control interfaces, not mistaken for primary flight displays.
 
-Each profile is marked layout-profile-only. The profile describes published architecture and supported capabilities; it does not reproduce OEM firmware, proprietary artwork, certification data, a live FlightGear renderer or a Panel Trainer lesson. Product-level entries in the avionics integration register keep FlightGear at not-yet-audited and Panel Trainer at not-implemented until those implementations are independently demonstrated. Sources are linked directly from each profile.
+Each profile is marked layout-profile-only. The profile describes published architecture and supported capabilities; it does not reproduce OEM firmware, proprietary artwork, certification data, a live FlightGear renderer or a Panel Trainer lesson. Product-level entries in the avionics integration register keep FlightGear at not-yet-audited and Panel Trainer at not-implemented until those implementations are independently demonstrated. **Safran UCAP/APIRS/SkyNaute/AFCS** is intentionally documented as a systems stack—computing, inertial reference, hybrid navigation and aircraft-specific flight control—not as a cockpit display style. Sources are linked directly from each profile.
 
 ### Shared avionics-state foundation (first runtime integration)
 
