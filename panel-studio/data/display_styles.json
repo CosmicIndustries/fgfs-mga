@@ -1,6 +1,6 @@
 {
   "schema": "panel-studio-display-styles/1",
-  "note": "Layout and capability profiles for Panel Studio. They describe what each display family does so a cockpit can be laid out and checked; they are not OEM software, firmware, artwork or trade dress, and nothing here makes a FlightGear screen a certified or exact OEM unit. Product/program configurations are scoped by each profile's sources and notes.",
+  "note": "Layout and capability profiles for Panel Studio. They describe what each display family or instrument does so a cockpit can be laid out and checked; they are not OEM software, firmware, artwork or trade dress, and nothing here makes a FlightGear screen a certified or exact OEM unit. Product/program configurations are scoped by each profile's sources and notes.",
   "styles": [
     {
       "id": "steam",
@@ -802,6 +802,104 @@
       "sources": [
         "https://www.astronautics.com/products/avionics-solutions/primary-flight-displays/badger-pro-plus/",
         "https://www.astronautics.com/astronautics-provides-badger-pro-integrated-flight-display-system-for-bell-412epx-and-bell-429-new-production-rotorcraft/"
+      ]
+    },
+    {
+      "id": "thales-iesi-helicopter-standby-style",
+      "name": "Thales IESI 3-ATI helicopter standby instrument",
+      "family": "standby-instrument",
+      "aircraft_reference": "Civil and military helicopter installations; selected examples include Sikorsky S-76D and Airbus Helicopters types listed in the 2025 product sheet.",
+      "displays": [
+        {
+          "role": "Integrated electronic standby instrument",
+          "size_in": null,
+          "housing": "3-ATI / ARINC 408A",
+          "active_area_in": {
+            "width": 2.44,
+            "height": 2.44
+          },
+          "resolution_px": {
+            "width": 480,
+            "height": 480
+          },
+          "depth_in": 9.6
+        }
+      ],
+      "input": [
+        "integrated backup radio control (optional)"
+      ],
+      "roles": [
+        "helicopter"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 2
+      },
+      "engine_indication": "Standby instrument only; it is not an engine display or replacement primary cockpit suite.",
+      "onboard_radar": "Not a weather-radar display.",
+      "features": [
+        "backup attitude / artificial horizon",
+        "backup altitude",
+        "backup airspeed with helicopter low-speed accuracy and VNE",
+        "digital true / magnetic heading",
+        "ILS and backcourse",
+        "slip / skid",
+        "dual barometric scales",
+        "optional VOR and dual NAV presentation",
+        "optional backup radio control",
+        "embedded sensors",
+        "sunlight-readable colour display",
+        "night-vision-goggle compatibility",
+        "5 or 6 ARINC 429 buses and 15 discretes depending on variant"
+      ],
+      "display_count_note": "One self-contained standby instrument is described per installed LRU; aircraft-specific part number, optional navigation features and wiring variant must be selected from approved installation data.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "A source-backed standalone standby-instrument profile. It is not a full primary flight display, Thales software replica, certified data source, or FlightGear/Panel Trainer implementation.",
+      "sources": [
+        "https://www.thalesgroup.com/sites/default/files/2025-10/Thales%20AVS%20FLX%20navigation%20IESI%20Helico%20Jan25%20A.pdf"
+      ]
+    },
+    {
+      "id": "boeing-bfms-tcdu-737-style",
+      "name": "Boeing 737 BFMS control and display architecture",
+      "family": "flight-management-control",
+      "aircraft_reference": "Boeing 737 MAX and Next-Generation 737",
+      "displays": [
+        {
+          "role": "Flight Management Computer CDU interface",
+          "size_in": null,
+          "format": "Existing aircraft CDU; optional touchscreen control display unit (TCDU) complement"
+        }
+      ],
+      "input": [
+        "conventional CDU keyboard / line-select keys",
+        "optional touchscreen TCDU"
+      ],
+      "roles": [
+        "jet"
+      ],
+      "engines": {
+        "min": 2,
+        "max": 2
+      },
+      "engine_indication": "FMS control only; engine indications remain on the aircraft's separate engine display system.",
+      "onboard_radar": "Not a weather-radar display or radar controller.",
+      "features": [
+        "737-family flight management computer",
+        "route and navigation management",
+        "larger navigation database capacity",
+        "connectivity and future software feature capacity",
+        "fuel-efficiency and performance optimization options",
+        "optional TCDU touchscreen interface",
+        "TCDU can emulate CDU, MCDU and FANS MCDU keyboard layouts",
+        "TCDU software-configurable interface"
+      ],
+      "display_count_note": "Boeing's BFMS page does not prescribe a universal CDU screen size or number. The TCDU is a complementary retrofit control interface, not proof of a new primary flight display.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "737-family FMS control/display architecture reference only. It is not Boeing FMC software, navigation database, exact CDU artwork, FlightGear implementation or an approved modification design.",
+      "sources": [
+        "https://services.boeing.com/modifications/avionics/boeing-flight-management-system",
+        "https://services.boeing.com/modifications/avionics/touchscreen-control-display-unit"
       ]
     }
   ]
