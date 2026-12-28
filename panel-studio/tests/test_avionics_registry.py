@@ -49,12 +49,12 @@ def test_g5000h_is_a_distinct_rotorcraft_target_not_a_g1000_port():
     assert g5000h["market_record_ids"] == ["garmin-g5000h"]
     assert g5000h["flightgear"]["status"] == "not-yet-audited"
     assert g5000h["panel_studio"]["status"] == "layout-profile-only"
-    assert g5000h["panel_trainer"]["status"] == "not-implemented"
+    assert g5000h["panel_trainer"]["status"] == "offline-curriculum"
 
     gra = entries["garmin-gra5500"]
     assert gra["market_record_ids"] == ["garmin-gra5500"]
     assert gra["panel_studio"]["status"] == "market-reference-only"
-    assert gra["panel_trainer"]["status"] == "not-implemented"
+    assert gra["panel_trainer"]["status"] == "offline-curriculum"
 
 
 def test_cross_oem_profiles_have_product_level_layout_only_status():
@@ -77,7 +77,7 @@ def test_cross_oem_profiles_have_product_level_layout_only_status():
         assert item["market_record_ids"] == product_ids
         assert item["flightgear"]["status"] == "not-yet-audited"
         assert item["panel_studio"]["status"] == "layout-profile-only"
-        assert item["panel_trainer"]["status"] == "not-implemented"
+        assert item["panel_trainer"]["status"] == "offline-curriculum"
         assert "panel-studio/data/display_styles.json" in item["panel_studio"]["evidence_paths"]
 
 
@@ -92,7 +92,7 @@ def test_thales_iesi_and_boeing_bfms_have_separate_layout_profiles():
         assert item["market_record_ids"] == product_ids
         assert item["flightgear"]["status"] == "not-yet-audited"
         assert item["panel_studio"]["status"] == "layout-profile-only"
-        assert item["panel_trainer"]["status"] == "not-implemented"
+        assert item["panel_trainer"]["status"] == "offline-curriculum"
 
 
 def test_safran_platform_is_recorded_as_a_systems_stack_not_a_display_profile():
@@ -102,3 +102,18 @@ def test_safran_platform_is_recorded_as_a_systems_stack_not_a_display_profile():
     notes = safran["panel_studio"]["notes"]
     assert "UCAP" in notes and "APIRS" in notes and "SkyNaute" in notes and "AFCS" in notes
     assert "not a cockpit-display family" in notes
+
+
+def test_all_oem_panel_trainer_entries_have_offline_curriculum_evidence():
+    entries = {item["id"]: item for item in build_avionics_registry()["integrations"]}
+    expected = {
+        "garmin-g5000h-uh60", "garmin-gra5500",
+        "honeywell-anthem", "honeywell-primus-epic-pc24", "honeywell-primus-apex",
+        "collins-pro-line-fusion", "universal-insight", "genesys-avionics-suite",
+        "thales-meghas", "thales-flytx-guepard", "thales-iesi",
+        "astronautics-badger-pro-plus", "boeing-bfms-737", "safran-electronics-defense",
+    }
+    for integration_id in expected:
+        item = entries[integration_id]
+        assert item["panel_trainer"]["status"] == "offline-curriculum"
+        assert "panel-studio/data/oem_avionics_courses.json" in item["panel_trainer"]["evidence_paths"]
