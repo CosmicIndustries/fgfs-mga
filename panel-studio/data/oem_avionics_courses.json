@@ -701,6 +701,208 @@
           "verify": "Correct check: distinguish selection, engagement, controller status and physical response."
         }
       ]
+    },
+    {
+      "id": "honeywell-primus-legacy-1000-2000",
+      "title": "Honeywell Primus 1000 / 2000 · Legacy Guidance and Display",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Primus 1000 / Primus 2000",
+      "level": "The family catalogue does not define a universal layout, aircraft fit, operating procedure or interface contract.",
+      "display_style_id": "",
+      "market_record_ids": [
+        "honeywell-primus-1000",
+        "honeywell-primus-2000"
+      ],
+      "description": "Separate flight director guidance, autopilot computation, servos and display presentation.",
+      "objective": "Understand system roles, information sources and aircraft-specific integration boundaries.",
+      "scope_warning": "The family catalogue does not define a universal layout, aircraft fit, operating procedure or interface contract.",
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks"
+      ],
+      "lessons": [
+        {
+          "id": "honeywell-primus-legacy-1000-2000-1",
+          "title": "Primus 1000 · Guidance chain",
+          "objective": "Separate flight director guidance, autopilot computation, servos and display presentation.",
+          "briefing": "Primus 1000 is described as a fail-passive autopilot / flight-director and display system with horizontal and vertical guidance modes. Exact channels and mode annunciations are aircraft-specific.",
+          "inspect": "Map inputs, flight director computation, autopilot computer, servo outputs, feedback and display annunciations. Mark unknown interfaces unresolved.",
+          "active_recall": "Why is a flight-director command not proof that the autopilot is engaged and responding?",
+          "answer": "The flight director presents guidance cues; autopilot engagement and servo actuation are separate functions.",
+          "verify": "Trace inputs → guidance computation → flight director / autopilot → servos → sensed response using aircraft documentation."
+        },
+        {
+          "id": "honeywell-primus-legacy-1000-2000-2",
+          "title": "Primus 2000 · FMS and display separation",
+          "objective": "Distinguish flight-management data, guidance modes and display pages.",
+          "briefing": "Primus 2000 is described as a digital flight-guidance, flight-management and electronic-display system. Exact display count, CDU models, buses and mode logic are not established by the family record.",
+          "inspect": "Separate route/database data, active flight plan, guidance targets, autopilot state and display pages. Tie each to a verified aircraft/software standard.",
+          "active_recall": "Does a route displayed on Primus prove the FMS is the active source or the autopilot is coupled?",
+          "answer": "No. Route presentation, active source, selected guidance mode and autopilot coupling are distinct states.",
+          "verify": "Identify the active FMS source, active leg, guidance mode and autopilot engagement using aircraft-approved indications."
+        },
+        {
+          "id": "honeywell-primus-legacy-1000-2000-3",
+          "title": "Configuration and mode verification",
+          "objective": "Understand why a product-family label does not establish exact aircraft capabilities.",
+          "briefing": "Honeywell states that exact aircraft configuration and options must be identified. A family catalogue is not an installation drawing or approved procedure.",
+          "inspect": "Record airframe, LRU part numbers, software standard, sensors, autopilot options, display units and applicable supplement.",
+          "active_recall": "Why is a generic Primus capability list not a substitute for the installed equipment list?",
+          "answer": "Equipment, software, interfaces, modes and approvals vary by type design and installation.",
+          "verify": "Tie each claim to aircraft model, installed part number and software standard."
+        }
+      ]
+    },
+    {
+      "id": "collins-pro-line21-fcs7000",
+      "title": "Collins Pro Line 21 / FCS-7000 · Displays and Flight-Control Chain",
+      "manufacturer": "Collins Aerospace",
+      "family": "Pro Line 21 / FCS-7000",
+      "level": "Aircraft-specific. The sources do not define a universal display or autopilot installation. This course does not model control laws or approach approvals.",
+      "display_style_id": "",
+      "market_record_ids": [
+        "collins-pro-line-21",
+        "collins-fcs-7000"
+      ],
+      "description": "Identify integrated display and flight-management roles.",
+      "objective": "Understand system roles, information sources and aircraft-specific integration boundaries.",
+      "scope_warning": "Aircraft-specific. The sources do not define a universal display or autopilot installation. This course does not model control laws or approach approvals.",
+      "source_urls": [
+        "https://www.collinsaerospace.com/-/media/CA/product-assets/marketing/p/pro-line-21/pl21-modernization-datasheet.pdf?rev=977c00027a9a4010b1fd6ed9d690c354",
+        "https://www.collinsaerospace.com/-/media/CA/product-assets/Files/public/products/product-brochures/controls/flight-controls/fcs-7000-data-sheet?lastupdate=20150622085834"
+      ],
+      "lessons": [
+        {
+          "id": "collins-pro-line21-fcs7000-1",
+          "title": "Pro Line 21 · Display and FMS",
+          "objective": "Identify integrated display and flight-management roles.",
+          "briefing": "The modernization datasheet identifies flight displays, FMS, synthetic vision, WAAS/SBAS approach capability and ADS-B Out annunciations. Retrofit standard and options depend on the aircraft.",
+          "inspect": "Map display units, FMS, navigation sensors, approach status and ADS-B Out source for a specific upgrade standard.",
+          "active_recall": "Does an MFD prove a particular WAAS/SBAS or ADS-B configuration is fitted?",
+          "answer": "No. Installed hardware/software options and approved retrofit determine which capabilities are present.",
+          "verify": "Validate the aircraft modification standard, equipment list, software/database state and supplements."
+        },
+        {
+          "id": "collins-pro-line21-fcs7000-2",
+          "title": "FCS-7000 · Flight director, autopilot and servos",
+          "objective": "Separate guidance computation, control computers and actuator response.",
+          "briefing": "FCS-7000 is described with flight director, autopilot computers and smart servos. Coupled VNAV, RNP and CAT II are installation/approval dependent.",
+          "inspect": "Trace selected mode and guidance source through flight-control computer and servo to sensed response. Separate armed, active, available and fault states.",
+          "active_recall": "Why is a flight director cue not proof an autopilot servo is engaged and healthy?",
+          "answer": "Flight director cues can exist without autopilot engagement. Servo status, feedback, disconnect logic and aircraft response are separate.",
+          "verify": "Confirm aircraft mode annunciations and servo status. Do not infer CAT II or RNP approval from family name."
+        },
+        {
+          "id": "collins-pro-line21-fcs7000-3",
+          "title": "Coupled navigation and approach modes",
+          "objective": "Distinguish supported capability from an approved, active aircraft mode.",
+          "briefing": "FCS-7000 references coupled VNAV, RNP guidance and CAT II capability. Actual coupling and approval depend on aircraft configuration.",
+          "inspect": "Trace active FMS route, navigation-source validity, selected FD mode, autopilot mode, required equipment and approach authorization.",
+          "active_recall": "Does a family reference to RNP or CAT II mean every aircraft with these systems may fly that operation?",
+          "answer": "No. Aircraft installation, authorization, equipment status, training and approved procedures govern.",
+          "verify": "Confirm current AFM/POH, supplements, MEL and authorization."
+        }
+      ]
+    },
+    {
+      "id": "universal-uns1-fms",
+      "title": "Universal Avionics UNS-1 FMS · SBAS Variants and Interfaces",
+      "manufacturer": "Universal Avionics",
+      "family": "UNS-1Fw / UNS-1Ew / UNS-1Espw / UNS-1Lw",
+      "level": "I/O figures and CDU/NCU packaging are variant-specific. Confirm exact part/software and approved installation.",
+      "display_style_id": "",
+      "market_record_ids": [
+        "universal-uns-1fw",
+        "universal-uns-1ew",
+        "universal-uns-1lw"
+      ],
+      "description": "Identify documented differences across UNS-1 variants.",
+      "objective": "Understand system roles, information sources and aircraft-specific integration boundaries.",
+      "scope_warning": "I/O figures and CDU/NCU packaging are variant-specific. Confirm exact part/software and approved installation.",
+      "source_urls": [
+        "https://universalavionics.com/home/products/flight-management/"
+      ],
+      "lessons": [
+        {
+          "id": "universal-uns1-fms-1",
+          "title": "UNS-1 variants · Compare without conflating",
+          "objective": "Identify documented differences across UNS-1 variants.",
+          "briefing": "UNS-1Fw is listed with 16 inputs/8 outputs; UNS-1Lw with 8 inputs/5 outputs; UNS-1Ew/1Espw as embedded SBAS FMS variants with combined CDU/NCU.",
+          "inspect": "Compare FMS role, packaging, documented I/O, software standard, airframe interface and approved options.",
+          "active_recall": "Can UNS-1Fw's I/O count be assigned to UNS-1Lw or UNS-1Ew/1Espw?",
+          "answer": "No. Figures belong to named variants. Confirm each unit's exact hardware/software standard.",
+          "verify": "Apply interface figures only to the matching variant."
+        },
+        {
+          "id": "universal-uns1-fms-2",
+          "title": "SBAS navigation and route-management chain",
+          "objective": "Separate augmentation input, FMS computation, navigation database and guidance output.",
+          "briefing": "The UNS-1 family is listed for SBAS navigation and flight management; full sensor inputs and coupling options are aircraft-specific.",
+          "inspect": "Map GNSS/SBAS validity, navigation solution, database cycle, route sequencing, outputs and coupled guidance. Mark unknown interfaces unresolved.",
+          "active_recall": "Why is a valid SBAS solution not proof that the autopilot follows the active route?",
+          "answer": "The FMS solution can be valid while selected nav source, flight director or autopilot coupling differs or is unavailable.",
+          "verify": "Confirm integrity, active leg, nav-source selection, mode annunciations and downstream guidance separately."
+        },
+        {
+          "id": "universal-uns1-fms-3",
+          "title": "CDU/NCU and aircraft interface contracts",
+          "objective": "Understand combined CDU/NCU packaging and separate crew interface from navigation-computer interfaces.",
+          "briefing": "UNS-1Ew/1Espw notes combined CDU/NCU packaging; other variants have different I/O counts. No universal display geometry or wiring contract is established.",
+          "inspect": "Record actual control/display arrangement, connectors/buses, sensors, software standard and aircraft-specific procedure from approved documents.",
+          "active_recall": "Why is it wrong to invent a common CDU/NCU layout or I/O set for all UNS-1 variants?",
+          "answer": "Packaging and interfaces differ by variant; exact LRU and airframe integration define the connections.",
+          "verify": "Keep packaging, I/O contract, software and aircraft fit variant-specific."
+        }
+      ]
+    },
+    {
+      "id": "thales-fms200-topaxyz",
+      "title": "Thales FMS200 / TopAxyz · Demonstrated Navigation Equipment",
+      "manufacturer": "Thales",
+      "family": "FMS200 / TopAxyz",
+      "level": "The source is an event/product demonstration listing. It names FMS200 and TopAxyz but provides no detailed interface manual, part-number applicability, cockpit layout or complete performance specification.",
+      "display_style_id": "",
+      "market_record_ids": [
+        "thales-fms200",
+        "thales-topaxyz"
+      ],
+      "description": "Identify basic FMS role without inventing CDU, bus or route-management detail.",
+      "objective": "Understand system roles, information sources and aircraft-specific integration boundaries.",
+      "scope_warning": "The source is an event/product demonstration listing. It names FMS200 and TopAxyz but provides no detailed interface manual, part-number applicability, cockpit layout or complete performance specification.",
+      "source_urls": [
+        "https://lp.thalesgroup.com/bookaflight25"
+      ],
+      "lessons": [
+        {
+          "id": "thales-fms200-topaxyz-1",
+          "title": "FMS200 · Role and evidence limits",
+          "objective": "Identify basic FMS role without inventing CDU, bus or route-management detail.",
+          "briefing": "Thales demo material names FMS200 in a helicopter avionics context. The catalogue categorizes it as an FMS with navigation/mission-route support; detailed interface data require further documents.",
+          "inspect": "Record product name, publisher, source context and category. Keep CDU/NCU, databases, sensors, buses and supported aircraft as open questions.",
+          "active_recall": "What can be reliably claimed from a demonstration listing that names FMS200?",
+          "answer": "Thales publicly named FMS200 in helicopter avionics demonstration material. The listing does not establish detailed interfaces, screen design or aircraft fit.",
+          "verify": "Mark detailed behavior unverified until a primary datasheet or installation/interface manual is found."
+        },
+        {
+          "id": "thales-fms200-topaxyz-2",
+          "title": "TopAxyz · Inertial-reference role",
+          "objective": "Distinguish an inertial reference from an FMS and its displayed navigation solution.",
+          "briefing": "Thales demo material names TopAxyz; catalogue categorizes it as an inertial-reference system for attitude, heading and navigation reference. Exact part-number/interfaces need review.",
+          "inspect": "Separate sensor/reference unit from FMS computation, display, GNSS augmentation and AFCS control. Record missing details instead of guessing architecture/performance.",
+          "active_recall": "Why should TopAxyz not be treated as the same system as FMS200?",
+          "answer": "TopAxyz is categorized as an inertial reference; FMS200 is an FMS. They have different roles and failure modes.",
+          "verify": "Preserve separate system blocks and use only documented aircraft interfaces."
+        },
+        {
+          "id": "thales-fms200-topaxyz-3",
+          "title": "Evidence discipline and integration boundary",
+          "objective": "Practice a structured source audit before modelling a niche avionics product.",
+          "briefing": "Available Thales evidence names the products in demonstration material but does not establish detailed behavior for a faithful simulator model.",
+          "inspect": "Seek datasheet, installation manual, part-number applicability, software standard, electrical/bus data, approved aircraft types and training manual.",
+          "active_recall": "Should Panel Studio show a guessed TopAxyz interface to make the product appear complete?",
+          "answer": "No. Show the known category and unresolved details. Guessing creates false confidence.",
+          "verify": "Record the evidence gap as a finding, not a default."
+        }
+      ]
     }
   ]
 }
