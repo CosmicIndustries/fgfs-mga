@@ -4156,9 +4156,9 @@ ApplicationWindow {
                                         TelemetryMetricCard { signalKey: "fdlas_normal_g"; titleOverride: "Normal load"; decimals: 2; validSignalKey: "fdlas_normal_g_valid" }
                                         TelemetryMetricCard { signalKey: "fdlas_longitudinal_g"; titleOverride: "Longitudinal load"; decimals: 2; validSignalKey: "fdlas_longitudinal_g_valid" }
                                         TelemetryMetricCard { signalKey: "fdlas_lateral_g"; titleOverride: "Lateral load"; decimals: 2; validSignalKey: "fdlas_lateral_g_valid" }
-                                        TelemetryMetricCard { signalKey: "fdlas_roll_rate_dps"; titleOverride: "Roll rate"; decimals: 1 }
-                                        TelemetryMetricCard { signalKey: "fdlas_pitch_rate_dps"; titleOverride: "Pitch rate"; decimals: 1 }
-                                        TelemetryMetricCard { signalKey: "fdlas_yaw_rate_dps"; titleOverride: "Yaw rate"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "fdlas_roll_rate_dps"; titleOverride: "Roll rate"; decimals: 1; validSignalKey: "fdlas_roll_rate_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_pitch_rate_dps"; titleOverride: "Pitch rate"; decimals: 1; validSignalKey: "fdlas_pitch_rate_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_yaw_rate_dps"; titleOverride: "Yaw rate"; decimals: 1; validSignalKey: "fdlas_yaw_rate_valid" }
                                     }
                                     SectionLabel { text: "LAST LANDING" }
                                     GridLayout {
