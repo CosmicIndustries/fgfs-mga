@@ -37,8 +37,13 @@ class FdlasAddonTests(unittest.TestCase):
             with self.subTest(f=f.name):
                 self.assertNotIn("setprop(", code)
                 self.assertNotIn("fgcommand(", code)
-                for m in re.finditer(r'(\w+)\.set(?:Value|BoolValue|IntValue|DoubleValue)\(', code):
-                    self.assertIn(m.group(1), ("fdlasN", "p", "stateN"), f"{f.name} writes through {m.group(1)}")
+                # live.nas may write to the add-on-owned /sim/fdlas/live subtree,
+                # never to aircraft/FDM properties.
+                if f.name == "live.nas":
+                    self.assertIn('var n = fdlasN.getNode("live", 1)', code)
+                allowed_writers = ("fdlasN", "p", "stateN", "n") if f.name == "live.nas" else ("fdlasN", "p", "stateN")
+                for match in re.finditer(r'(\\w+)\\.set(?:Value|BoolValue|IntValue|DoubleValue)\\(', code):
+                    self.assertIn(match.group(1), allowed_writers, f"{f.name} writes through {match.group(1)}")
 
     def test_no_vector_or_hash_used_as_a_boolean_default(self):
         # "x or []" aborts a Nasal script ("non-scalar used in boolean context")
