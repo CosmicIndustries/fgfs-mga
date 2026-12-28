@@ -4052,6 +4052,45 @@ ApplicationWindow {
                                         PrimaryButton { text: "PREPARE TELEMETRY"; accent: true; onClicked: appBridge.prepareLiveProtocol() }
                                     }
 
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 8
+                                        color: "#101b24"
+                                        border.color: "#2b414d"
+                                        ColumnLayout {
+                                            anchors.fill: parent
+                                            anchors.margins: 10
+                                            spacing: 7
+                                            SectionLabel { text: "SYSTEM FLOW · LIVE INDICATIONS" }
+                                            Text {
+                                                text: "Generic energy path · actual fuel, engine, propeller and electrical connections depend on the selected aircraft model."
+                                                color: "#8da3b1"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 5
+                                                TelemetryMetricCard { signalKey: "fuel_total_gal_us"; titleOverride: "FUEL"; decimals: 1 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "engine0_fuel_flow_gph"; titleOverride: "METERED FLOW"; decimals: 1 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "engine0_rpm"; titleOverride: "ENGINE"; decimals: 0 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "engine0_prop_rpm"; titleOverride: "PROP RPM"; decimals: 0 }
+                                            }
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 5
+                                                TelemetryMetricCard { signalKey: "electrical_battery_supplier"; titleOverride: "BATTERY SUPPLIER"; decimals: 2 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "electrical_alternator_supplier"; titleOverride: "ALTERNATOR"; decimals: 2 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "electrical_bus_essential"; titleOverride: "ESSENTIAL BUS"; decimals: 2 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "electrical_bus_avionics"; titleOverride: "AVIONICS BUS"; decimals: 2 }
+                                            }
+                                        }
+                                    }
+
                                     SectionLabel { text: "ENGINE 1 · PISTON / TURBINE / PROPULSION" }
                                     GridLayout {
                                         Layout.fillWidth: true
