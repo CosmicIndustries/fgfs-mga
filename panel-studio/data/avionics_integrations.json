@@ -469,6 +469,243 @@
         ],
         "notes": "No GRA 5500-specific trainer lesson or simulator model is implemented."
       }
+    },
+    {
+      "id": "honeywell-anthem",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Anthem configurable connected flight deck",
+      "market_record_ids": [
+        "honeywell-anthem"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Honeywell describes Anthem as a configurable multi-aircraft flight-deck family, but publishes no generic screen count or diagonal size on the cited family page. Profile: honeywell-anthem-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
+    },
+    {
+      "id": "honeywell-primus-epic-pc24",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Primus Epic 2.0 / Pilatus PC-24 ACE",
+      "market_record_ids": [
+        "honeywell-primus-epic-2"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive PC-24 ACE four-display layout only; no Primus Epic renderer, FlightGear port or simulator property adapter is implemented. Profile: honeywell-primus-epic-pc24-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
+    },
+    {
+      "id": "honeywell-primus-apex",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Primus Apex PFD / MFD flight deck",
+      "market_record_ids": [
+        "honeywell-primus-apex"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive two-PFD plus one-or-two-MFD option profile only; no Honeywell software renderer or live aircraft-system adapter is implemented. Profile: honeywell-primus-apex-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
+    },
+    {
+      "id": "collins-pro-line-fusion",
+      "manufacturer": "Collins Aerospace",
+      "family": "Pro Line Fusion integrated flight deck",
+      "market_record_ids": [
+        "collins-pro-line-fusion"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive touch/trackball flight-deck layout only; it is not a Collins renderer, FlightGear implementation or aircraft-approved retrofit specification. Profile: collins-pro-line-fusion-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
+    },
+    {
+      "id": "universal-insight",
+      "manufacturer": "Universal Avionics",
+      "family": "InSight Flight Display System",
+      "market_record_ids": [
+        "universal-insight"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive EFI-1040 / ECDU capability profile only; exact cockpit count and federated hardware fit remain airframe-specific. Profile: universal-insight-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
+    },
+    {
+      "id": "genesys-avionics-suite",
+      "manufacturer": "Moog / Genesys Aerosystems",
+      "family": "Genesys suite / IDU-1380 / IDU-680 / IDU-450",
+      "market_record_ids": [
+        "genesys-avionics-suite",
+        "genesys-idu-1380",
+        "genesys-idu-680",
+        "genesys-idu-450"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Shared architecture profile with IDU model capabilities separated; no IDU display renderer, autopilot adapter or FlightGear implementation is claimed. Profile: genesys-avionics-suite-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
+    },
+    {
+      "id": "thales-meghas",
+      "manufacturer": "Thales",
+      "family": "MEGHAS helicopter avionics suite",
+      "market_record_ids": [
+        "thales-meghas"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Module-family profile only; the aircraft/option equipment matrix determines the installed VEMD, CAD, SMD, control-panel and sensor set. Profile: thales-meghas-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
+    },
+    {
+      "id": "thales-flytx-guepard",
+      "manufacturer": "Thales",
+      "family": "FlytX / H160 Guépard programme cockpit",
+      "market_record_ids": [
+        "thales-flytx"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Programme-scoped descriptive profile based on Thales's Guépard announcement; not a generic retrofit or simulator implementation. Profile: thales-flytx-guepard-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
+    },
+    {
+      "id": "astronautics-badger-pro-plus",
+      "manufacturer": "Astronautics Corporation of America",
+      "family": "Badger Pro+ helicopter display system",
+      "market_record_ids": [
+        "astronautics-badger-pro-plus"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive 6 × 8-inch display-capability profile only; number and roles of displays vary by helicopter installation. Profile: astronautics-badger-pro-plus-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
     }
   ]
 }
