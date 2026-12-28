@@ -41,3 +41,17 @@ def test_integrations_for_surface_adds_surface_status():
 def test_unknown_surface_is_rejected():
     with pytest.raises(ValueError):
         integrations_for_surface("everything")
+
+
+def test_g5000h_is_a_distinct_rotorcraft_target_not_a_g1000_port():
+    entries = {item["id"]: item for item in build_avionics_registry()["integrations"]}
+    g5000h = entries["garmin-g5000h-uh60"]
+    assert g5000h["market_record_ids"] == ["garmin-g5000h"]
+    assert g5000h["flightgear"]["status"] == "not-yet-audited"
+    assert g5000h["panel_studio"]["status"] == "market-reference-only"
+    assert g5000h["panel_trainer"]["status"] == "not-implemented"
+
+    gra = entries["garmin-gra5500"]
+    assert gra["market_record_ids"] == ["garmin-gra5500"]
+    assert gra["panel_studio"]["status"] == "market-reference-only"
+    assert gra["panel_trainer"]["status"] == "not-implemented"
