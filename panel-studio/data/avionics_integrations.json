@@ -412,6 +412,62 @@
         "evidence_paths": [],
         "notes": "No product-specific trainer course or device-state adapter is recorded yet."
       }
+    },
+    {
+      "id": "garmin-g5000h-uh60",
+      "manufacturer": "Garmin",
+      "family": "G5000H integrated helicopter flight deck / UH-60L modernization",
+      "market_record_ids": [
+        "garmin-g5000h"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "This repository pass has not audited a native FlightGear G5000H model/runtime implementation. The market record is a manufacturer-announced UH-60L modernization reference, not evidence of a FlightGear port."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "The G5000H and GRA 5500 are searchable market references only. No four-display G5000H rotorcraft renderer, mission-system adapter, HSVT/HTAWS runtime or radar-altimeter display binding is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "No G5000H cockpit model, rotorcraft-specific lesson set or UH-60 systems trainer is implemented. The existing Garmin G1000 trainer is not a G5000H substitute."
+      }
+    },
+    {
+      "id": "garmin-gra5500",
+      "manufacturer": "Garmin",
+      "family": "GRA 5500 radar altimeter",
+      "market_record_ids": [
+        "garmin-gra5500"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The cited Garmin source names the GRA 5500 as an available G5000H UH-60 upgrade feature; no FlightGear property/model audit has been performed for this device."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Catalogued as an announced radar-altimeter product reference; no GRA 5500 display renderer or live AGL binding is implemented."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "No GRA 5500-specific trainer lesson or simulator model is implemented."
+      }
     }
   ]
 }
