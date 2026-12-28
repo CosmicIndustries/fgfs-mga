@@ -9,6 +9,7 @@ import math
 import xml.etree.ElementTree as ET
 
 from PySide6.QtCore import QObject, Signal, Slot, Property, QUrl, QRunnable, QThreadPool, QTimer
+from PySide6.QtGui import QDesktopServices
 
 from .scanner import discover_roots, scan_aircraft
 from .panel_importer import discover_panels, import_panel, find_3d_cockpit_sources
@@ -29,6 +30,7 @@ from .foundry_integration import (
 from .system_graph import build_system_graph
 from .trainer import build_trainer_instruments, build_trainer_courses
 from .telemetry import FlightGearTelemetry
+from .system_integrations import red_griffin_config_status
 from .cockpit_3d import discover_model_profiles, build_cockpit_model_graph, render_cockpit_preview
 from .livery import (
     find_mga_livery, render_livery, export_livery, backup_and_apply_to_aircraft,
@@ -168,6 +170,7 @@ class AppBridge(QObject):
     systemGraphChanged = Signal()
     foundryChanged = Signal()
     liveChanged = Signal()
+    systemsChanged = Signal()
     liveryChanged = Signal()
     panelLoadingChanged = Signal()
     modelProfilesChanged = Signal()
@@ -295,6 +298,7 @@ class AppBridge(QObject):
         self._livery_foundry_path = ""
         self._telemetry = FlightGearTelemetry(self, port=5621)
         self._telemetry.changed.connect(self.liveChanged.emit)
+        self._red_griffin_status = red_griffin_config_status()
         self._refresh_foundry_assets()
         self._refresh_trainer_instruments()
         self.refreshAircraft()
@@ -695,6 +699,55 @@ class AppBridge(QObject):
     @Property(str, notify=foundryChanged)
     def vectorizationStatus(self):
         return self._vectorization_status
+
+    @Property(int, notify=liveChanged)
+    def liveChannelCount(self):
+        return len(self._telemetry.fields)
+
+    @Property("QVariantMap", notify=systemsChanged)
+    def redGriffinStatus(self):
+        return dict(self._red_griffin_status)
+
+    @Slot()
+    def refreshRedGriffinStatus(self):
+        self._red_griffin_status = red_griffin_config_status()
+        self.systemsChanged.emit()
+
+    @Slot(result=bool)
+    def openRedGriffinConfig(self):
+        status = red_griffin_config_status()
+        self._red_griffin_status = status
+        self.systemsChanged.emit()
+        if not status.get("found"):
+            self._set_status("Red Griffin ATC configuration is not present.")
+            return False
+        opened = QDesktopServices.openUrl(QUrl.fromLocalFile(status["path"]))
+        self._set_status("Opened Red Griffin ATC configuration." if opened else "Could not open Red Griffin ATC configuration.")
+        return bool(opened)
+
+    @Slot(result=bool)
+    def openFdlasRecordings(self):
+        folder = Path.home() / ".fgfs" / "Export" / "fdlas"
+        if not folder.is_dir():
+            self._set_status("No FDLAS recordings folder exists yet · start a recording in FlightGear first.")
+            return False
+        opened = QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+        self._set_status("Opened FDLAS recordings folder." if opened else "Could not open FDLAS recordings folder.")
+        return bool(opened)
+
+    @Slot(str, result=bool)
+    def openModDocumentation(self, mod_id: str):
+        docs = {
+            "fdlas": Path(__file__).resolve().parents[2] / "launcher" / "addons" / "mga-fdlas" / "README.md",
+            "weather-radar": Path(__file__).resolve().parents[2] / "launcher" / "addons" / "mga-wxradar" / "README.md",
+        }
+        target = docs.get(str(mod_id).strip().lower())
+        if target is None or not target.is_file():
+            self._set_status(f"Documentation for {mod_id!r} is not available in this checkout.")
+            return False
+        opened = QDesktopServices.openUrl(QUrl.fromLocalFile(str(target)))
+        self._set_status(f"Opened {mod_id} documentation." if opened else f"Could not open {mod_id} documentation.")
+        return bool(opened)
 
     @Property(bool, notify=liveChanged)
     def liveConnected(self):
