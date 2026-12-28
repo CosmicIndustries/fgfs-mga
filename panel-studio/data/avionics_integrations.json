@@ -426,12 +426,13 @@
         "notes": "This repository pass has not audited a native FlightGear G5000H model/runtime implementation. The market record is a manufacturer-announced UH-60L modernization reference, not evidence of a FlightGear port."
       },
       "panel_studio": {
-        "status": "market-reference-only",
+        "status": "layout-profile-only",
         "evidence_paths": [
           "panel-studio/data/market_instruments.json",
+          "panel-studio/data/display_styles.json",
           "panel-studio/data/avionics_integrations.json"
         ],
-        "notes": "The G5000H and GRA 5500 are searchable market references only. No four-display G5000H rotorcraft renderer, mission-system adapter, HSVT/HTAWS runtime or radar-altimeter display binding is implemented."
+        "notes": "Panel Studio contains a descriptive four-display UH-60 rotorcraft layout/capability profile and market records only. There is no operational G5000H display renderer, HSVT/HTAWS implementation, mission-system adapter, or live helicopter avionics bridge."
       },
       "panel_trainer": {
         "status": "not-implemented",
