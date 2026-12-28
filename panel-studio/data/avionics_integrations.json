@@ -43,7 +43,7 @@
           "panel-studio/backend/bridge.py",
           "panel-studio/qml/Main.qml"
         ],
-        "notes": "Static 3D cockpit import and selected native FG1000 SVG display rendering exist. The offline 3D viewport does not execute runtime Nasal animations, live avionics state or every interactive control. A shared, quality-aware FlightGearAvionicsAdapter now exposes normalized read-only state in Live Preview; this does not yet execute all G1000 display pages, animations or controls."
+        "notes": "Static 3D cockpit import and selected native FG1000 SVG display rendering exist. The offline 3D viewport does not execute runtime Nasal animations, live avionics state or every interactive control. A quality-aware FlightGearAvionicsAdapter exposes normalized read-only state; the G1000 trainer can import a one-shot snapshot of valid IAS, indicated altitude, vertical speed, indicated heading, barometric setting, pitch, roll and groundspeed. Missing/stale fields are skipped. This is not a continuous device binding, a G1000 runtime renderer, or an aircraft-control path."
       },
       "panel_trainer": {
         "status": "offline-curriculum",
@@ -55,7 +55,7 @@
           "panel-studio/backend/bridge.py",
           "panel-studio/qml/Main.qml"
         ],
-        "notes": "G1000 PFD/MFD lessons and locally simulated display state exist. They are not certified Garmin firmware, a current navigation database, or a live connection to FlightGear avionics. The shared normalized state is available through AppBridge but has not yet been connected to the Garmin trainer's device model. Panel Trainer now displays the shared canonical FlightGear state as a read-only live reference when connected; its device lesson state and curriculum remain locally simulated."
+        "notes": "G1000 PFD/MFD lessons and locally simulated display state exist. A one-shot import action copies only fresh, valid FlightGear indications into the local PFD trainer and discloses fields skipped; all remaining bugs, slip, CDI/navigation selection and page state remain trainer-owned. This is not continuous live avionics emulation, Garmin firmware, a current navigation database, or live aircraft control."
       }
     },
     {
