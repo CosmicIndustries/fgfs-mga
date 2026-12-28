@@ -377,9 +377,9 @@
         "status": "market-reference-only",
         "evidence_paths": [
           "panel-studio/data/market_instruments.json",
-          "panel-studio/backend/market_catalog.py"
+          "panel-studio/data/avionics_integrations.json"
         ],
-        "notes": "Product records are searchable in the market reference catalogue; no product-specific importer, runtime adapter or editable display model is claimed."
+        "notes": "The four records are complementary systems layers, not a cockpit-display family: UCAP is a modular multifunction avionics computer (including multi-core computing and distributed Ethernet/A664 switching); APIRS is an attitude/heading reference using fiber-optic gyros and MEMS accelerometers; SkyNaute is a hybrid inertial/GNSS navigation system; and the helicopter AFCS covers aircraft-specific control computers, control laws and actuation. They remain searchable market references, not Panel Studio display profiles or live adapters."
       },
       "panel_trainer": {
         "status": "not-implemented",
@@ -705,6 +705,58 @@
         "status": "not-implemented",
         "evidence_paths": [],
         "notes": "No product-specific Panel Trainer lesson set or device-state model is implemented."
+      }
+    },
+    {
+      "id": "thales-iesi",
+      "manufacturer": "Thales",
+      "family": "IESI integrated electronic standby instrument",
+      "market_record_ids": [
+        "thales-iesi"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "notes": "The referenced manufacturer equipment does not establish a native FlightGear property/model implementation; audit the exact aircraft and upstream model before port planning.",
+        "evidence_paths": []
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "notes": "A source-backed Thales 3-ATI helicopter standby-instrument profile is available. It describes the documented single LRU, standby indications, 2.44 × 2.44-inch active display area and optional navigation functions; it is not a primary display suite or live renderer.",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ]
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "notes": "No device-specific Panel Trainer curriculum, failure model or training implementation exists.",
+        "evidence_paths": []
+      }
+    },
+    {
+      "id": "boeing-bfms-737",
+      "manufacturer": "Boeing Global Services",
+      "family": "737-family Flight Management System / CDU interface",
+      "market_record_ids": [
+        "boeing-bfms-737"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "notes": "The referenced manufacturer equipment does not establish a native FlightGear property/model implementation; audit the exact aircraft and upstream model before port planning.",
+        "evidence_paths": []
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "notes": "A source-backed 737 BFMS control/display architecture profile records the existing CDU and optional TCDU touchscreen complement. It does not implement FMC software, a navigation database or the aircraft-specific interface.",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ]
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "notes": "No device-specific Panel Trainer curriculum, failure model or training implementation exists.",
+        "evidence_paths": []
       }
     }
   ]
