@@ -138,3 +138,38 @@ def build_trainer_instruments(aircraft_root: str | None = None, fg_root: str | N
                 "renderStatus": f"Preview failed: {exc}", "warnings": [str(exc)],
             })
     return records
+
+
+
+def build_oem_trainer_courses():
+    """Load validated, source-linked OEM avionics familiarization courses."""
+    path = Path(__file__).resolve().parent.parent / "data" / "oem_avionics_courses.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != "1.0":
+        raise ValueError("Unsupported OEM avionics trainer course schema")
+    courses = payload.get("courses")
+    if not isinstance(courses, list) or not courses:
+        raise ValueError("OEM avionics trainer course list is empty or invalid")
+    course_ids = set()
+    for course in courses:
+        course_id = course.get("id")
+        if not course_id or course_id in course_ids:
+            raise ValueError(f"Missing or duplicate OEM trainer course id: {course_id!r}")
+        course_ids.add(course_id)
+        lessons = course.get("lessons")
+        if not isinstance(lessons, list) or not lessons:
+            raise ValueError(f"{course_id}: at least one lesson is required")
+        lesson_ids = set()
+        for lesson in lessons:
+            lesson_id = lesson.get("id")
+            if not lesson_id or lesson_id in lesson_ids:
+                raise ValueError(f"{course_id}: missing or duplicate lesson id: {lesson_id!r}")
+            lesson_ids.add(lesson_id)
+            for field in ("title", "objective", "briefing", "inspect", "active_recall", "answer", "verify"):
+                if not str(lesson.get(field, "")).strip():
+                    raise ValueError(f"{course_id}/{lesson_id}: missing {field}")
+        if not course.get("source_urls"):
+            raise ValueError(f"{course_id}: at least one primary source URL is required")
+        if not course.get("scope_warning"):
+            raise ValueError(f"{course_id}: scope warning is required")
+    return courses
