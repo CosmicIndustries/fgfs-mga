@@ -48,7 +48,7 @@ def test_g5000h_is_a_distinct_rotorcraft_target_not_a_g1000_port():
     g5000h = entries["garmin-g5000h-uh60"]
     assert g5000h["market_record_ids"] == ["garmin-g5000h"]
     assert g5000h["flightgear"]["status"] == "not-yet-audited"
-    assert g5000h["panel_studio"]["status"] == "market-reference-only"
+    assert g5000h["panel_studio"]["status"] == "layout-profile-only"
     assert g5000h["panel_trainer"]["status"] == "not-implemented"
 
     gra = entries["garmin-gra5500"]
