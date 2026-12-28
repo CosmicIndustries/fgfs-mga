@@ -149,7 +149,14 @@ class FlightGearAvionicsAdapter:
         age = None
         stale = False
         if received_at is not None and now is not None:
-            age = max(0.0, float(now) - float(received_at))
+            try:
+                received = float(received_at)
+                current = float(now)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("timestamps must be finite monotonic seconds") from exc
+            if not math.isfinite(received) or not math.isfinite(current):
+                raise ValueError("timestamps must be finite monotonic seconds")
+            age = max(0.0, current - received)
             stale = age > self.stale_after
 
         values: dict[str, AvionicsValue] = {}
@@ -165,9 +172,13 @@ class FlightGearAvionicsAdapter:
                     normalized = None
                 else:
                     normalized = raw_number * spec.scale
-                    if spec.wrap is not None:
-                        normalized %= spec.wrap
-                    quality = SignalQuality.VALID
+                    if not math.isfinite(normalized):
+                        normalized = None
+                        quality = SignalQuality.INVALID
+                    else:
+                        if spec.wrap is not None:
+                            normalized %= spec.wrap
+                        quality = SignalQuality.VALID
             if stale and quality is SignalQuality.VALID:
                 quality = SignalQuality.STALE
             values[spec.key] = AvionicsValue(
