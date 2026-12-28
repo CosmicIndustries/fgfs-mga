@@ -30,8 +30,12 @@ FG_HOME_DIR="${FG_HOME_DIR:-$HOME/.fgfs}"
 FG_ROOT_DIR="${FG_ROOT_DIR:-$HOME/.fgfs/fgdata_2024_1}"
 if [[ -n "${ADDON_ROOT:-}" ]]; then
   ADDON_DIRS="$ADDON_ROOT"
-elif [[ -z "${ADDON_DIRS:-}" ]]; then
-  ADDON_DIRS="$FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA $FG_HOME_DIR/fgfs-mga-addons"
+else
+  [[ -n "${ADDON_DIRS:-}" ]] || ADDON_DIRS="$FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA"
+  case ":$ADDON_DIRS:" in
+    *":$FG_HOME_DIR/fgfs-mga-addons:"*) ;;
+    *) ADDON_DIRS="${ADDON_DIRS:+$ADDON_DIRS }$FG_HOME_DIR/fgfs-mga-addons" ;;
+  esac
 fi
 if [[ -z "${ADDONS+x}" ]]; then
   ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lessons mga-career mga-wildlife mga-ambient mga-lightbar mga-airstart mga-menu mga-launcher-extras"
