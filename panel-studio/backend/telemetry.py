@@ -106,8 +106,8 @@ class FlightGearTelemetry(QObject):
     def _read_pending(self):
         while self.socket.hasPendingDatagrams():
             datagram = self.socket.receiveDatagram()
-            raw = bytes(datagram.data()).decode("utf-8", errors="replace").strip()
-            if not raw:
+            raw = bytes(datagram.data()).decode("utf-8", errors="replace").rstrip("\\r\\n")
+            if not raw.strip():
                 continue
             field_paths = tuple(path for _name, path, _unit in self.fields)
             try:
