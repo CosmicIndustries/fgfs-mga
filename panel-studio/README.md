@@ -52,6 +52,20 @@ Manufacturer product records are research metadata, not permission to copy propr
 - This is a one-shot read-only snapshot import, not continuous live avionics emulation, not Garmin firmware, and not a path for changing FlightGear aircraft controls, radios or navigation equipment. The G1000 trainer's MFD pages and procedural interactions remain local training simulations.
 - This is a read-only common data foundation, not yet a G1000 runtime renderer or manufacturer-specific avionics port. Panel Trainer has not yet switched its device lessons to consume the live state.
 
+### Mod Integrations workspace (2026-12-28)
+
+The **Mod Integrations** workspace adds four tabs on top of the shared feed:
+
+- **Engine / Electrical** monitors FlightGear's engine[0]/engine[1] properties, including RPM, manifold pressure, fuel volume/mass flow, oil pressure/temperature, EGT/CHT, turbine N1/N2/EPR, propeller RPM/torque, tank quantities, common electrical switch/supplier states and bus outputs. It never derives an oil/fuel/electrical reading from throttle or RPM. Unpublished aircraft-specific values stay unavailable.
+- **FDLAS** reads a summary interface published by `mga-fdlas` under `/sim/fdlas/live`. Live normal/longitudinal/lateral load and rate channels, flight phase, recording/sample count, peak load, last landing and last takeoff are exported. Numeric event metrics are paired with explicit validity flags. The existing FDLAS recorder remains responsible for its configured-rate JSONL file and sidecar.
+- **Weather Radar** mirrors `/instrumentation/mga-wxradar` mode, source, range, tilt, gain, live-region/sweep counts, status and weather-provider metadata. The PPI image, antenna sweep and instructor controls remain in FlightGear; Panel Studio does not synthesize a second radar screen.
+- **Red Griffin ATC** inspects `~/.fgfs/Export/RedGriffinATC-config.xml` for the configured callsign and aircraft type. It can refresh or open that file. This proves only that the configuration file is present/readable; it is not evidence that the external plugin is running or connected.
+
+The UDP protocol keeps the original 17 channels as its required prefix and appends optional numeric and string channels. Old 17-channel exports still parse, empty optional columns remain unavailable, and mode/status strings stay strings. The listener remains read-only; none of these screens can write aircraft controls or add-on properties.
+
+**Engine-model lead:** FlightGear's Velocity XL RG (Buckaroo's Hangar) is a useful candidate for aircraft-specific validation because its documentation describes a custom engine model with temperature/fuel-flow monitoring and a fully modeled electrical system. The generic screen can display standard FlightGear engine properties when that aircraft publishes them, but no dedicated Velocity-specific adapter or aircraft package is bundled here. AngeTheGreat's Engine Simulator is a separate standalone combustion/audio simulator, not a FlightGear add-on; no live connection is claimed.
+
+
 ## v0.5.23 (2026-12-17): every aircraft variant, cockpit profiles and display styles
 
 - **Every variant opens.** A variant `-set.xml` that inherits `<sim><model><path>` (and its description) from the file it includes is now offered in the 3D cockpit list; before, such variants were skipped (the stock C172P's six variants all were). `Aircraft/<folder>/...` paths now resolve in any aircraft folder, as FlightGear does, not only one literally called `Aircraft`.
