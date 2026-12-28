@@ -273,6 +273,15 @@ DEFAULT_TELEMETRY_KEYS = tuple(
 )
 
 
+def flightgear_protocol_type_and_format(value_type: str) -> tuple[str, str]:
+    """Return a documented FlightGear generic-protocol type and ASCII format."""
+    if value_type == "string":
+        return "string", "%s"
+    if value_type == "float":
+        return "float", "%.6f"
+    raise ValueError(f"Unsupported FlightGear protocol value type: {value_type!r}")
+
+
 class FlightGearAvionicsAdapter:
     """Normalize existing FlightGear generic-protocol values into shared state.
 
