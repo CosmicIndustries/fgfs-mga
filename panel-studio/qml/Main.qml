@@ -135,6 +135,15 @@ ApplicationWindow {
     property real demoBank: 0
     property bool trainerReveal: false
     property bool garminTrainerReveal: false
+    property string modScreen: "Engine"
+    function modScreenIndex() {
+        switch (modScreen) {
+        case "FDLAS": return 1
+        case "Weather Radar": return 2
+        case "Red Griffin ATC": return 3
+        default: return 0
+        }
+    }
 
     function updateG1000Pfd() {
         appBridge.updateG1000PfdState(
@@ -166,6 +175,7 @@ ApplicationWindow {
         case "Systems Graph": return 6
         case "Live Preview": return 7
         case "Livery Studio": return 8
+        case "Mod Integrations": return 9
         default: return 0
         }
     }
@@ -263,6 +273,66 @@ ApplicationWindow {
             text: liveImportControl.statusText
             color: "#d3b06d"; font.pixelSize: 8
             wrapMode: Text.WordWrap; Layout.fillWidth: true
+        }
+    }
+
+    component TelemetryMetricCard: Rectangle {
+        id: telemetryCard
+        required property string signalKey
+        property string titleOverride: ""
+        property int decimals: 1
+        property string validSignalKey: ""
+        property bool boolDisplay: false
+        property var values: appBridge.liveAvionicsState.values || ({})
+        readonly property var sample: values[signalKey] || null
+        readonly property var validSample: validSignalKey !== "" ? (values[validSignalKey] || null) : null
+        readonly property bool available: appBridge.liveConnected && sample !== null &&
+            sample.quality === "valid" && sample.value !== null &&
+            (validSignalKey === "" || (validSample !== null && validSample.quality === "valid" && Number(validSample.value) > 0.5))
+        readonly property string displayValue: {
+            if (!available) return "—"
+            if (boolDisplay) return Number(sample.value) > 0.5 ? "ON" : "OFF"
+            if (typeof sample.value === "string") return sample.value
+            return Number(sample.value).toFixed(decimals)
+        }
+        Layout.fillWidth: true
+        Layout.preferredHeight: 74
+        radius: 7
+        color: "#111f28"
+        border.color: available ? "#35574f" : "#3b4142"
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 9
+            spacing: 4
+            Text {
+                text: telemetryCard.titleOverride !== "" ? telemetryCard.titleOverride :
+                      (telemetryCard.sample ? telemetryCard.sample.label : telemetryCard.signalKey.replace(/_/g, " "))
+                color: "#8ca4ae"
+                font.pixelSize: 8
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 5
+                Text {
+                    text: telemetryCard.displayValue
+                    color: telemetryCard.available ? "#e6f1ed" : "#788892"
+                    font.pixelSize: 17
+                    font.bold: true
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+                Text {
+                    text: telemetryCard.sample ? telemetryCard.sample.unit : ""
+                    color: "#82a99f"; font.pixelSize: 8
+                }
+            }
+            Text {
+                text: telemetryCard.sample ? telemetryCard.sample.quality.toUpperCase() : "UNAVAILABLE"
+                color: telemetryCard.available ? "#82b6a9" : "#c49a76"
+                font.pixelSize: 6
+            }
         }
     }
 
@@ -380,6 +450,7 @@ ApplicationWindow {
                 NavButton { label: "Panel Trainer"; glyph: "✦"; active: activePage === label; onChosen: activePage = label }
                 NavButton { label: "Systems Graph"; glyph: "⌘"; active: activePage === label; onChosen: activePage = label }
                 NavButton { label: "Live Preview"; glyph: "▶"; active: activePage === label; onChosen: activePage = label }
+                NavButton { label: "Mod Integrations"; glyph: "▣"; active: activePage === label; onChosen: activePage = label }
                 NavButton { label: "Livery Studio"; glyph: "✎"; active: activePage === label; onChosen: activePage = label }
                 Item { Layout.fillHeight: true }
                 Rectangle {
@@ -401,7 +472,7 @@ ApplicationWindow {
                         Text { text: appBridge.selectedAircraftName; color: "#8198a6"; font.pixelSize: 9; elide: Text.ElideMiddle; Layout.fillWidth: true }
                     }
                 }
-                Text { text: "PANEL STUDIO  •  v0.6.0"; color: "#506572"; font.pixelSize: 8 }
+                Text { text: "PANEL STUDIO  •  v0.7.0"; color: "#506572"; font.pixelSize: 8 }
             }
         }
 
@@ -3550,7 +3621,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true; spacing: 3
                                 Text { text: appBridge.liveStatus; color: "#dce7eb"; font.pixelSize: 11; font.bold: true }
                                 Text {
-                                    text: appBridge.livePacketCount + " packets received · 17 core channels · UDP 5621"
+                                    text: appBridge.livePacketCount + " packets received · " + appBridge.liveChannelCount + " channels · UDP 5621"
                                     color: "#849aa5"; font.pixelSize: 8
                                 }
                             }
@@ -3909,7 +3980,354 @@ ApplicationWindow {
                     }
                 }
 
-            }
+            
+
+                // 9 MOD INTEGRATIONS — shared FlightGear property feeds with one tab per add-on/system.
+                Flickable {
+                    clip: true
+                    contentWidth: width
+                    contentHeight: modIntegrationsColumn.implicitHeight + 44
+                    ColumnLayout {
+                        id: modIntegrationsColumn
+                        x: 24; y: 20
+                        width: parent.width - 48
+                        spacing: 13
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Text { text: "Mod Integrations"; color: "#edf3f6"; font.pixelSize: 22; font.bold: true }
+                            Text {
+                                text: "A shared systems dashboard for FlightGear add-ons. Data is sourced from the running simulator or local add-on configuration; unavailable fields remain blank."
+                                color: "#8da3b1"; font.pixelSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            PrimaryButton { text: "ENGINE / ELECTRICAL"; accent: modScreen === "Engine"; onClicked: modScreen = "Engine" }
+                            PrimaryButton { text: "FDLAS"; accent: modScreen === "FDLAS"; onClicked: modScreen = "FDLAS" }
+                            PrimaryButton { text: "WEATHER RADAR"; accent: modScreen === "Weather Radar"; onClicked: modScreen = "Weather Radar" }
+                            PrimaryButton { text: "RED GRIFFIN ATC"; accent: modScreen === "Red Griffin ATC"; onClicked: { modScreen = "Red Griffin ATC"; appBridge.refreshRedGriffinStatus() } }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                radius: 5
+                                color: appBridge.liveConnected ? "#183c32" : "#3a3020"
+                                border.color: appBridge.liveConnected ? "#3e8b72" : "#8e7041"
+                                implicitWidth: 112; implicitHeight: 26
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: appBridge.liveConnected ? "TELEMETRY LIVE" : "NO LIVE FEED"
+                                    color: "#e1e9e8"; font.pixelSize: 7; font.bold: true
+                                }
+                            }
+                        }
+
+                        StackLayout {
+                            Layout.fillWidth: true
+                            currentIndex: window.modScreenIndex()
+
+                            // ENGINE / FUEL / ELECTRICAL
+                            Flickable {
+                                clip: true
+                                contentWidth: width
+                                contentHeight: engineSystemsColumn.implicitHeight + 24
+                                ColumnLayout {
+                                    id: engineSystemsColumn
+                                    width: parent.width
+                                    spacing: 10
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "Engine, fuel & electrical flow"; color: "#dfe9ed"; font.pixelSize: 17; font.bold: true }
+                                            Text {
+                                                text: "FlightGear engine[0] / engine[1], fuel tanks, and the common electrical property tree. The actual aircraft model decides which channels exist."
+                                                color: "#8198a6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                        PrimaryButton { text: "PREPARE TELEMETRY"; accent: true; onClicked: appBridge.prepareLiveProtocol() }
+                                    }
+
+                                    SectionLabel { text: "ENGINE 1 · PISTON / TURBINE / PROPULSION" }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "engine0_rpm"; titleOverride: "Engine 1 RPM"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_mp_inhg"; titleOverride: "Manifold pressure"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_fuel_flow_gph"; titleOverride: "Fuel flow"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "engine0_fuel_flow_pph"; titleOverride: "Fuel mass flow"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_oil_pressure_psi"; titleOverride: "Oil pressure"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_oil_temp_degf"; titleOverride: "Oil temperature"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_cht_degf"; titleOverride: "Cylinder head temp"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_egt_degf"; titleOverride: "Exhaust gas temp"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_n1"; titleOverride: "N1"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_n2"; titleOverride: "N2"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_epr"; titleOverride: "Engine pressure ratio"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "engine0_running"; titleOverride: "Engine running"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "engine0_starter"; titleOverride: "Starter"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "engine0_cranking"; titleOverride: "Cranking"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "engine0_prop_rpm"; titleOverride: "Propeller RPM"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_prop_torque"; titleOverride: "Propeller torque"; decimals: 1 }
+                                    }
+
+                                    SectionLabel { text: "ENGINE 2 · MULTI-ENGINE AIRCRAFT" }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "engine1_rpm"; titleOverride: "Engine 2 RPM"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_mp_inhg"; titleOverride: "Manifold pressure"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine1_fuel_flow_gph"; titleOverride: "Fuel flow"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "engine1_oil_pressure_psi"; titleOverride: "Oil pressure"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine1_oil_temp_degf"; titleOverride: "Oil temperature"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_cht_degf"; titleOverride: "Cylinder head temp"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_egt_degf"; titleOverride: "Exhaust gas temp"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_n1"; titleOverride: "N1"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine1_n2"; titleOverride: "N2"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine1_running"; titleOverride: "Engine running"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "engine1_prop_rpm"; titleOverride: "Propeller RPM"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_prop_torque"; titleOverride: "Propeller torque"; decimals: 1 }
+                                    }
+
+                                    SectionLabel { text: "FUEL QUANTITY" }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 3; columnSpacing: 7
+                                        TelemetryMetricCard { signalKey: "fuel_total_gal_us"; titleOverride: "Total fuel"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "fuel_tank0_gal_us"; titleOverride: "Fuel tank 1"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "fuel_tank1_gal_us"; titleOverride: "Fuel tank 2"; decimals: 2 }
+                                    }
+
+                                    SectionLabel { text: "ELECTRICAL · SUPPLIERS, BUS LOADS & SWITCH STATES" }
+                                    Text {
+                                        text: "FlightGear's electrical graph reports propagated bus/output state. The built-in model does not provide a universal, detailed battery-voltage or amp-hour model; this dashboard does not invent one."
+                                        color: "#a89175"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "electrical_battery_switch"; titleOverride: "Battery master"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "electrical_generator0_switch"; titleOverride: "Generator switch"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "electrical_avionics_switch"; titleOverride: "Avionics master"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "electrical_battery_supplier"; titleOverride: "Battery supplier state"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "electrical_alternator_supplier"; titleOverride: "Alternator supplier state"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "electrical_bus_essential"; titleOverride: "Essential bus"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "electrical_bus_avionics"; titleOverride: "Avionics bus"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "electrical_starter_output"; titleOverride: "Starter output"; decimals: 2 }
+                                    }
+                                    Text {
+                                        text: "Property provenance: /engines/engine[n], /consumables/fuel, /controls/electric, /systems/electrical. A displayed dash means the selected aircraft does not expose that channel, the protocol is not prepared, or the feed is not connected."
+                                        color: "#718a97"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            // FDLAS
+                            Flickable {
+                                clip: true
+                                contentWidth: width
+                                contentHeight: fdlasColumn.implicitHeight + 24
+                                ColumnLayout {
+                                    id: fdlasColumn
+                                    width: parent.width
+                                    spacing: 10
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "Flight Dynamics & Loads Analysis"; color: "#dfe9ed"; font.pixelSize: 17; font.bold: true }
+                                            Text {
+                                                text: "Live FDLAS detector summary from the installed mga-fdlas add-on, plus the last recorded landing and takeoff."
+                                                color: "#8198a6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                        PrimaryButton { text: "OPEN RECORDINGS"; onClicked: appBridge.openFdlasRecordings() }
+                                        PrimaryButton { text: "FDLAS README"; onClicked: appBridge.openModDocumentation("fdlas") }
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "fdlas_phase"; titleOverride: "Flight phase" }
+                                        TelemetryMetricCard { signalKey: "fdlas_recording"; titleOverride: "Recording"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "fdlas_samples"; titleOverride: "Samples written"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "fdlas_peak_normal_g"; titleOverride: "Peak normal load"; decimals: 2; validSignalKey: "fdlas_peak_normal_g_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_normal_g"; titleOverride: "Normal load"; decimals: 2; validSignalKey: "fdlas_normal_g_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_longitudinal_g"; titleOverride: "Longitudinal load"; decimals: 2; validSignalKey: "fdlas_longitudinal_g_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_lateral_g"; titleOverride: "Lateral load"; decimals: 2; validSignalKey: "fdlas_lateral_g_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_roll_rate_dps"; titleOverride: "Roll rate"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "fdlas_pitch_rate_dps"; titleOverride: "Pitch rate"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "fdlas_yaw_rate_dps"; titleOverride: "Yaw rate"; decimals: 1 }
+                                    }
+                                    SectionLabel { text: "LAST LANDING" }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 4; columnSpacing: 7
+                                        TelemetryMetricCard { signalKey: "fdlas_landing_valid"; titleOverride: "Landing captured"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "fdlas_landing_peak_g"; titleOverride: "Peak normal G"; decimals: 2; validSignalKey: "fdlas_landing_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_landing_sink_fpm"; titleOverride: "Touchdown sink"; decimals: 0; validSignalKey: "fdlas_landing_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_landing_bounces"; titleOverride: "Bounces"; decimals: 0; validSignalKey: "fdlas_landing_valid" }
+                                    }
+                                    SectionLabel { text: "LAST TAKEOFF" }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 3; columnSpacing: 7
+                                        TelemetryMetricCard { signalKey: "fdlas_takeoff_valid"; titleOverride: "Takeoff captured"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "fdlas_takeoff_distance_ft"; titleOverride: "Ground roll"; decimals: 0; validSignalKey: "fdlas_takeoff_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_takeoff_liftoff_kt"; titleOverride: "Lift-off IAS"; decimals: 1; validSignalKey: "fdlas_takeoff_valid" }
+                                    }
+                                    Text {
+                                        text: "FDLAS records at its configured rate to ~/.fgfs/Export/fdlas. Panel Studio receives only the summary over the 10 Hz read-only UDP feed. A missing valid flag is shown as unavailable, never as zero."
+                                        color: "#718a97"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            // WEATHER RADAR
+                            Flickable {
+                                clip: true
+                                contentWidth: width
+                                contentHeight: radarColumn.implicitHeight + 24
+                                ColumnLayout {
+                                    id: radarColumn
+                                    width: parent.width
+                                    spacing: 10
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "MGA Weather Radar"; color: "#dfe9ed"; font.pixelSize: 17; font.bold: true }
+                                            Text {
+                                                text: "Mirrors the running mga-wxradar add-on state. The radar PPI and its sweep controls remain rendered inside FlightGear."
+                                                color: "#8198a6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                        PrimaryButton { text: "RADAR README"; onClicked: appBridge.openModDocumentation("weather-radar") }
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "wxradar_mode"; titleOverride: "Mode" }
+                                        TelemetryMetricCard { signalKey: "wxradar_source"; titleOverride: "Weather source type" }
+                                        TelemetryMetricCard { signalKey: "wxradar_range_nm"; titleOverride: "Range"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "wxradar_tilt_deg"; titleOverride: "Tilt"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "wxradar_gain_db"; titleOverride: "Gain"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "wxradar_live_regions"; titleOverride: "Live weather regions"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "wxradar_sweeps"; titleOverride: "Completed sweeps"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "wxradar_visible"; titleOverride: "Radar window visible"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "wxradar_bad_cells"; titleOverride: "Rejected instructor cells"; decimals: 0 }
+                                    }
+                                    Rectangle {
+                                        Layout.fillWidth: true; radius: 7; color: "#111f28"; border.color: "#2d424d"
+                                        implicitHeight: 62
+                                        ColumnLayout {
+                                            anchors.fill: parent; anchors.margins: 10; spacing: 3
+                                            SectionLabel { text: "LIVE RADAR STATUS" }
+                                            Text {
+                                                text: {
+                                                    var v = appBridge.liveAvionicsState.values || ({})
+                                                    var st = v.wxradar_status
+                                                    return st && st.quality === "valid" ? String(st.value) : "No radar status property received."
+                                                }
+                                                color: "#d5e0e4"; font.pixelSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                text: {
+                                                    var v = appBridge.liveAvionicsState.values || ({})
+                                                    var st = v.wxradar_weather_source
+                                                    return st && st.quality === "valid" ? "Weather provider: " + String(st.value) : "Weather provider not reported."
+                                                }
+                                                color: "#879ba6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: "A green/live FlightGear source and an amber synthetic instructor-cell source are different data classes. Panel Studio displays the add-on state; it does not claim the instructor cells are real weather."
+                                        color: "#a89175"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            // RED GRIFFIN ATC
+                            Flickable {
+                                clip: true
+                                contentWidth: width
+                                contentHeight: griffinColumn.implicitHeight + 24
+                                ColumnLayout {
+                                    id: griffinColumn
+                                    width: parent.width
+                                    spacing: 10
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "Red Griffin ATC integration"; color: "#dfe9ed"; font.pixelSize: 17; font.bold: true }
+                                            Text {
+                                                text: "Reads the local RedGriffinATC-config.xml created/maintained by the launcher. Configuration is not proof that the external ATC plugin is running."
+                                                color: "#8198a6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                        PrimaryButton { text: "REFRESH"; onClicked: appBridge.refreshRedGriffinStatus() }
+                                        PrimaryButton { text: "OPEN CONFIG"; enabled: appBridge.redGriffinStatus.found; onClicked: appBridge.openRedGriffinConfig() }
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 2; columnSpacing: 8; rowSpacing: 8
+                                        Rectangle {
+                                            Layout.fillWidth: true; Layout.preferredHeight: 82
+                                            color: "#111f28"; border.color: appBridge.redGriffinStatus.readable ? "#35574f" : "#4a3e35"; radius: 7
+                                            ColumnLayout {
+                                                anchors.fill: parent; anchors.margins: 11; spacing: 5
+                                                SectionLabel { text: "CONFIGURATION" }
+                                                Text {
+                                                    text: appBridge.redGriffinStatus.status || "UNKNOWN"
+                                                    color: appBridge.redGriffinStatus.readable ? "#82b6a9" : "#c49a76"
+                                                    font.pixelSize: 17; font.bold: true
+                                                }
+                                                Text { text: appBridge.redGriffinStatus.message || ""; color: "#9aabb3"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                            }
+                                        }
+                                        Rectangle {
+                                            Layout.fillWidth: true; Layout.preferredHeight: 82
+                                            color: "#111f28"; border.color: "#2d424d"; radius: 7
+                                            ColumnLayout {
+                                                anchors.fill: parent; anchors.margins: 11; spacing: 5
+                                                SectionLabel { text: "CONFIG FILE" }
+                                                Text {
+                                                    text: appBridge.redGriffinStatus.path || "—"
+                                                    color: "#c6d3d9"; font.pixelSize: 8; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true
+                                                }
+                                                Text { text: appBridge.redGriffinStatus.modified || "Not found"; color: "#8299a5"; font.pixelSize: 8 }
+                                            }
+                                        }
+                                        TelemetryMetricCard { signalKey: "fdlas_phase"; titleOverride: "Flight phase (FlightGear feed)" }
+                                        Rectangle {
+                                            Layout.fillWidth: true; Layout.preferredHeight: 74
+                                            color: "#111f28"; border.color: "#2d424d"; radius: 7
+                                            ColumnLayout {
+                                                anchors.fill: parent; anchors.margins: 9; spacing: 3
+                                                SectionLabel { text: "CALLSIGN" }
+                                                Text { text: appBridge.redGriffinStatus.callsign || "—"; color: "#e6f1ed"; font.pixelSize: 18; font.bold: true }
+                                                Text { text: "Configured value"; color: "#8299a5"; font.pixelSize: 7 }
+                                            }
+                                        }
+                                        Rectangle {
+                                            Layout.fillWidth: true; Layout.preferredHeight: 74
+                                            color: "#111f28"; border.color: "#2d424d"; radius: 7
+                                            ColumnLayout {
+                                                anchors.fill: parent; anchors.margins: 9; spacing: 3
+                                                SectionLabel { text: "AIRCRAFT TYPE" }
+                                                Text { text: appBridge.redGriffinStatus.aircraft_type || "—"; color: "#e6f1ed"; font.pixelSize: 14; font.bold: true; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                                Text { text: "Configured value · not runtime telemetry"; color: "#8299a5"; font.pixelSize: 7 }
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: "Red Griffin ATC's configuration file is the only integration surface found in this repository. Live controller state, radio traffic, and voice/network status are not claimed until an API or simulator property contract is identified."
+                                        color: "#a89175"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+}
 
             Rectangle {
                 Layout.fillWidth: true; height: 29
