@@ -2664,7 +2664,19 @@ ApplicationWindow {
                                         PrimaryButton { text: "Reset"; onClicked: appBridge.resetG5Trainer() }
                                     }
                                     Text {
-                                        text: "The screen uses the installed 320 × 240 PA-28 G5 SVG. Controls below alter the displayed training state; no live aircraft data is connected."
+                                        text: "The screen uses the installed 320 × 240 PA-28 G5 SVG. Import copies a fresh FlightGear snapshot once; it does not stream data or control the aircraft."
+                                    PrimaryButton {
+                                        Layout.fillWidth: true
+                                        text: "IMPORT FRESH FLIGHTGEAR SNAPSHOT"
+                                        enabled: appBridge.liveConnected
+                                        accent: true
+                                        onClicked: appBridge.syncG5FromLive()
+                                    }
+                                    Text {
+                                        text: appBridge.garminG5LiveSyncStatus
+                                        color: "#d3b06d"; font.pixelSize: 8
+                                        wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
                                         color: "#8ea4af"; font.pixelSize: 8; wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
                                     }
