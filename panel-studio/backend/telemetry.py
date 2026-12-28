@@ -9,35 +9,25 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot, Property, QTimer
 from PySide6.QtNetwork import QUdpSocket, QHostAddress
 
-from .avionics_core import FlightGearAvionicsAdapter, parse_generic_protocol_packet
+from .avionics_core import (
+    DEFAULT_TELEMETRY_KEYS,
+    FLIGHTGEAR_SIGNAL_SPECS,
+    OPTIONAL_TELEMETRY_KEYS,
+    FlightGearAvionicsAdapter,
+    parse_generic_protocol_packet,
+)
 
 
-DEFAULT_CHANNELS = [
-    ("Airspeed", "/velocities/airspeed-kt", "kt"),
-    ("Altitude", "/position/altitude-ft", "ft"),
-    ("Vertical speed", "/velocities/vertical-speed-fps", "ft/s"),
-    ("Groundspeed", "/velocities/groundspeed-kt", "kt"),
-    ("Heading", "/orientation/heading-deg", "deg"),
-    ("Pitch", "/orientation/pitch-deg", "deg"),
-    ("Roll", "/orientation/roll-deg", "deg"),
-    ("Indicated heading", "/instrumentation/heading-indicator/indicated-heading-deg", "deg"),
-    ("Indicated altitude", "/instrumentation/altimeter/indicated-altitude-ft", "ft"),
-    ("Altimeter setting", "/instrumentation/altimeter/setting-inhg", "inHg"),
-    ("Engine RPM", "/engines/engine/rpm", "rpm"),
-    ("Manifold pressure", "/engines/engine/manifold-pressure-inhg", "inHg"),
-    ("Throttle", "/controls/engines/engine[0]/throttle", "ratio"),
-    ("Aileron", "/controls/flight/aileron", "ratio"),
-    ("Elevator", "/controls/flight/elevator", "ratio"),
-    ("Rudder", "/controls/flight/rudder", "ratio"),
-    ("Elapsed time", "/sim/time/elapsed-sec", "s"),
-]
+_SIGNAL_SPECS_BY_KEY = {spec.key: spec for spec in FLIGHTGEAR_SIGNAL_SPECS}
 
 
-# Optional appended indications preserve compatibility with older 17-field exports.
-OPTIONAL_CHANNELS = [
-    ("Indicated airspeed", "/instrumentation/airspeed-indicator/indicated-speed-kt", "kt"),
-]
+def _protocol_channel(key: str) -> tuple[str, str, str]:
+    spec = _SIGNAL_SPECS_BY_KEY[key]
+    return spec.label, spec.property_path, spec.source_unit
 
+
+DEFAULT_CHANNELS = [_protocol_channel(key) for key in DEFAULT_TELEMETRY_KEYS]
+OPTIONAL_CHANNELS = [_protocol_channel(key) for key in OPTIONAL_TELEMETRY_KEYS]
 REQUIRED_CHANNEL_COUNT = len(DEFAULT_CHANNELS)
 
 
