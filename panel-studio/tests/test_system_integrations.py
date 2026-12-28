@@ -50,13 +50,13 @@ def test_mod_workspace_buttons_and_telemetry_bindings_resolve():
     bridge = (root / "backend" / "bridge.py").read_text(encoding="utf-8")
     core = (root / "backend" / "avionics_core.py").read_text(encoding="utf-8")
 
-    bridge_methods = set(re.findall(r"^\\s*def\\s+([A-Za-z_]\\w*)\\s*\\(", bridge, re.M))
-    bridge_signals = set(re.findall(r"^\\s*([A-Za-z_]\\w*)\\s*=\\s*Signal\\(", bridge, re.M))
-    qml_references = set(re.findall(r"appBridge\\.([A-Za-z_]\\w*)", qml))
+    bridge_methods = set(re.findall(r"^\s*def\s+([A-Za-z_]\w*)\s*\(", bridge, re.M))
+    bridge_signals = set(re.findall(r"^\s*([A-Za-z_]\w*)\s*=\s*Signal\(", bridge, re.M))
+    qml_references = set(re.findall(r"appBridge\.([A-Za-z_]\w*)", qml))
     assert not (qml_references - bridge_methods - bridge_signals)
 
-    qml_signal_keys = set(re.findall(r'signalKey:\\s*"([^"]+)"', qml))
-    core_signal_keys = set(re.findall(r'SignalSpec\\("([^"]+)"', core))
+    qml_signal_keys = set(re.findall(r'signalKey:\s*"([^"]+)"', qml))
+    core_signal_keys = set(re.findall(r'SignalSpec\("([^"]+)"', core))
     assert qml_signal_keys <= core_signal_keys
 
     for label in ("Overview", "Aircraft Library", "Source Explorer", "Cockpit Studio",
