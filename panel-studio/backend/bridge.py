@@ -28,10 +28,11 @@ from .foundry_integration import (
     vectorize_instrument_definition, launch_foundry,
 )
 from .system_graph import build_system_graph
-from .trainer import build_trainer_instruments, build_trainer_courses
+from .trainer import build_trainer_instruments, build_trainer_courses, build_oem_trainer_courses
 from .telemetry import FlightGearTelemetry
 from .system_integrations import red_griffin_config_status
 from .cockpit_3d import discover_model_profiles, build_cockpit_model_graph, render_cockpit_preview
+from .cockpit_profiles import load_styles, check_style, build_profile, display_profile_layout
 from .livery import (
     find_mga_livery, render_livery, export_livery, backup_and_apply_to_aircraft,
     DEFAULT_CALL_SIGN, TEXT_COLOR,
@@ -174,6 +175,7 @@ class AppBridge(QObject):
     liveryChanged = Signal()
     panelLoadingChanged = Signal()
     modelProfilesChanged = Signal()
+    displayStylesChanged = Signal()
     cockpit3dChanged = Signal()
 
     def __init__(self, aircraft_root: str):
@@ -201,6 +203,8 @@ class AppBridge(QObject):
         self._catalog_selection = {}
         self._market_catalog_items = build_market_catalogue()
         self._market_catalog_selection = {}
+        self._display_styles = load_styles()
+        self._selected_display_style_id = "g1000-nxi-style" if "g1000-nxi-style" in self._display_styles else next(iter(self._display_styles), "")
         self._garmin_trainer_assets = discover_garmin_trainer_assets(
             self._configured_root, os.environ.get("FG_ROOT", "")
         )
@@ -262,6 +266,9 @@ class AppBridge(QObject):
         self._trainer_instruments = []
         self._trainer_courses = build_trainer_courses()
         self._selected_trainer_course_id = self._trainer_courses[0]["id"] if self._trainer_courses else ""
+        self._oem_trainer_courses = build_oem_trainer_courses()
+        self._selected_oem_trainer_course_id = self._oem_trainer_courses[0]["id"] if self._oem_trainer_courses else ""
+        self._selected_oem_trainer_lesson_index = 0
         self._trainer_status = "Trainer course library loading…"
         self._trainer_generation = 0
         self._trainer_pool = QThreadPool(self)
@@ -386,6 +393,59 @@ class AppBridge(QObject):
     @Property("QVariantMap", notify=catalogSelectionChanged)
     def marketCatalogSelection(self):
         return self._market_catalog_selection
+
+    @Property("QVariantList", notify=displayStylesChanged)
+    def displayStyleOptions(self):
+        return [
+            {
+                "id": style_id,
+                "name": style.get("name", style_id),
+                "family": style.get("family", ""),
+                "implementation_status": style.get("implementation_status", "reference-profile"),
+                "display_count": len(style.get("displays", [])),
+                "roles": list(style.get("roles", [])),
+            }
+            for style_id, style in self._display_styles.items()
+        ]
+
+    def _display_style_fit(self, style):
+        set_file = str((self._selected_model_profile or {}).get("setFile", ""))
+        if not set_file or not Path(set_file).is_file():
+            return {
+                "fits": None,
+                "label": "Select a FlightGear aircraft to check class / engine fit.",
+                "reasons": [],
+            }
+        try:
+            aircraft_profile = build_profile(set_file, os.environ.get("FG_ROOT", ""))
+            result = check_style(aircraft_profile, style)
+            return {
+                "fits": bool(result["fits"]),
+                "label": "Compatible with selected aircraft profile" if result["fits"] else "Configuration mismatch · see reasons",
+                "reasons": list(result.get("reasons", [])),
+                "aircraft": aircraft_profile.get("name", ""),
+                "role": aircraft_profile.get("role", "unknown"),
+                "engine_count": int(aircraft_profile.get("engineCount", 0)),
+            }
+        except Exception as exc:
+            return {"fits": None, "label": f"Fit check unavailable · {exc}", "reasons": []}
+
+    @Property("QVariantMap", notify=displayStylesChanged)
+    def selectedDisplayStyle(self):
+        style = deepcopy(self._display_styles.get(self._selected_display_style_id, {}))
+        if not style:
+            return {}
+        style["id"] = self._selected_display_style_id
+        style["display_count"] = len(style.get("displays", []))
+        style["fit"] = self._display_style_fit(style)
+        matching_course = next(
+            (course for course in self._oem_trainer_courses
+             if course.get("display_style_id") == self._selected_display_style_id),
+            None,
+        )
+        style["trainer_course_id"] = matching_course.get("id", "") if matching_course else ""
+        style["has_trainer_course"] = matching_course is not None
+        return style
 
     @Property("QVariantMap", notify=trainerChanged)
     def garminTrainerAssets(self):
@@ -628,6 +688,48 @@ class AppBridge(QObject):
     @Property(str, notify=trainerChanged)
     def trainerStatus(self):
         return self._trainer_status
+
+    @Property("QVariantList", notify=trainerChanged)
+    def oemTrainerCourses(self):
+        return [
+            {
+                "id": course["id"],
+                "title": course["title"],
+                "manufacturer": course.get("manufacturer", ""),
+                "family": course.get("family", ""),
+                "level": course.get("level", ""),
+                "lesson_count": len(course.get("lessons", [])),
+                "display_style_id": course.get("display_style_id", ""),
+            }
+            for course in self._oem_trainer_courses
+        ]
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def selectedOemTrainerCourse(self):
+        course = next(
+            (item for item in self._oem_trainer_courses if item["id"] == self._selected_oem_trainer_course_id),
+            {},
+        )
+        result = deepcopy(course)
+        style_id = result.get("display_style_id", "")
+        result["display_style"] = deepcopy(self._display_styles.get(style_id, {})) if style_id else {}
+        return result
+
+    @Property("QVariantMap", notify=trainerChanged)
+    def selectedOemTrainerLesson(self):
+        lessons = self.selectedOemTrainerCourse.get("lessons", [])
+        if not lessons:
+            return {}
+        index = max(0, min(len(lessons) - 1, self._selected_oem_trainer_lesson_index))
+        return dict(lessons[index])
+
+    @Property(int, notify=trainerChanged)
+    def oemTrainerLessonIndex(self):
+        return self._selected_oem_trainer_lesson_index
+
+    @Property(int, notify=trainerChanged)
+    def oemTrainerLessonCount(self):
+        return len(self.selectedOemTrainerCourse.get("lessons", []))
 
     @Property(str, notify=trainerChanged)
     def trainerCourseLevel(self):
@@ -1564,6 +1666,126 @@ class AppBridge(QObject):
         self._trainer_status = f"{len(self.trainerInstruments)} lessons in selected course" if self._trainer_instruments else self._trainer_status
         self.trainerChanged.emit()
 
+    @Slot(str)
+    def selectDisplayStyle(self, style_id: str):
+        style_id = str(style_id)
+        if style_id not in self._display_styles:
+            self._set_status(f"Unknown cockpit display profile · {style_id}")
+            return
+        self._selected_display_style_id = style_id
+        self.displayStylesChanged.emit()
+        style = self._display_styles[style_id]
+        self._set_status(f"Display architecture profile selected · {style.get('name', style_id)}")
+
+    @Slot()
+    def addSelectedDisplayStyleToCanvas(self):
+        style = self._display_styles.get(self._selected_display_style_id)
+        if not style:
+            self._set_status("Select an OEM display architecture profile first.")
+            return
+        layout = display_profile_layout(style, self._panel_width, self._panel_height)
+        if not layout:
+            self._set_status(
+                "This profile has no published fixed display count. No screen placeholders were invented; "
+                "use its architecture notes and trainer course instead."
+            )
+            return
+        self._snapshot()
+        source_urls = list(style.get("sources", []))
+        for slot in layout:
+            optional = bool(slot.get("optional", False))
+            component = Component(
+                kind="display",
+                family=f"OEM reference · {style.get('family', 'display')}",
+                name=f"{style.get('name', 'OEM profile')} · {slot['role']}",
+                x=slot["x"], y=slot["y"],
+                width=slot["width"], height=slot["height"],
+                properties={
+                    "unit": slot.get("size_label", ""),
+                    "property_path": "",
+                    "source_file": "",
+                    "description": (
+                        "Editable PSIR reference placeholder for the " + slot["role"] +
+                        ". This is not OEM software, a live FlightGear display, certified artwork, "
+                        "or proof this equipment is installed." +
+                        (" Optional equipment; verify the specific aircraft fit." if optional else "")
+                    ),
+                    "display_style_id": self._selected_display_style_id,
+                    "display_role": slot["role"],
+                    "display_aspect": slot.get("aspect", ""),
+                    "display_optional": optional,
+                    "implementation_status": style.get("implementation_status", "layout-profile-only"),
+                    "reference_source_urls": source_urls,
+                },
+                source={
+                    "source_type": "oem-display-profile",
+                    "display_style_id": self._selected_display_style_id,
+                    "source_urls": source_urls,
+                },
+            )
+            self._project.components.append(component)
+        self._project.metadata["oem_display_profile"] = {
+            "id": self._selected_display_style_id,
+            "name": style.get("name", ""),
+            "implementation_status": style.get("implementation_status", "layout-profile-only"),
+            "source_urls": source_urls,
+            "placeholder_count": len(layout),
+        }
+        self._selected_component_id = self._project.components[-1].id
+        self.projectChanged.emit()
+        self.selectedComponentChanged.emit()
+        self._mark_dirty()
+        self._refresh_system_graph()
+        self._set_status(
+            f"Added {len(layout)} editable reference display placeholder(s) · {style.get('name', '')}. "
+            "No OEM software or aircraft source files were changed."
+        )
+
+    @Slot(str, result=bool)
+    def selectOemTrainerCourseForDisplayStyle(self, style_id: str):
+        course = next(
+            (item for item in self._oem_trainer_courses if item.get("display_style_id") == str(style_id)),
+            None,
+        )
+        if course is None:
+            self._set_status("No OEM trainer course is linked to this display profile.")
+            return False
+        self._selected_oem_trainer_course_id = course["id"]
+        self._selected_oem_trainer_lesson_index = 0
+        self.trainerChanged.emit()
+        self._set_status(f"OEM familiarization course selected · {course['title']}")
+        return True
+
+    @Slot(str)
+    def selectOemTrainerCourse(self, course_id: str):
+        course = next((item for item in self._oem_trainer_courses if item["id"] == str(course_id)), None)
+        if course is None:
+            self._set_status(f"Unknown OEM trainer course · {course_id}")
+            return
+        self._selected_oem_trainer_course_id = course["id"]
+        self._selected_oem_trainer_lesson_index = 0
+        self.trainerChanged.emit()
+        self._set_status(f"OEM familiarization course selected · {course['title']}")
+
+    @Slot(int)
+    def selectOemTrainerLesson(self, index: int):
+        count = self.oemTrainerLessonCount
+        if count <= 0:
+            self._selected_oem_trainer_lesson_index = 0
+            return
+        self._selected_oem_trainer_lesson_index = max(0, min(count - 1, int(index)))
+        self.trainerChanged.emit()
+
+    @Slot(int)
+    def stepOemTrainerLesson(self, direction: int):
+        count = self.oemTrainerLessonCount
+        if count <= 0:
+            return
+        self._selected_oem_trainer_lesson_index = max(
+            0, min(count - 1, self._selected_oem_trainer_lesson_index + (1 if direction > 0 else -1))
+        )
+        self.trainerChanged.emit()
+
     def _refresh_system_graph(self):
         """Debounce graph rebuilds (especially drag edits) and keep parsing off the UI thread."""
         self._system_graph_generation += 1
@@ -2088,6 +2310,7 @@ class AppBridge(QObject):
         self._selected_model_profile = default_profile or {}
         self._selected_model_profile_id = default_profile.get("id", "") if default_profile else ""
         self.modelProfilesChanged.emit()
+        self.displayStylesChanged.emit()
         self._cockpit3d_preview_url = ""
         self._cockpit3d_scene_url = ""
         self._cockpit3d_inventory = []
