@@ -33,6 +33,7 @@ class SignalSpec:
     unit: str
     scale: float = 1.0
     wrap: float | None = None
+    value_type: str = "double"
 
 
 @dataclass(frozen=True)
@@ -41,12 +42,12 @@ class AvionicsValue:
 
     key: str
     label: str
-    value: float | None
+    value: float | str | None
     unit: str
     quality: SignalQuality
     source: str
     property_path: str
-    raw_value: float | None = None
+    raw_value: float | str | None = None
 
     def to_dict(self) -> dict:
         result = asdict(self)
@@ -69,7 +70,7 @@ class AvionicsSnapshot:
         item = self.get(key)
         if item is None or item.quality is not SignalQuality.VALID:
             return None
-        return item.value
+        return item.value if isinstance(item.value, (int, float)) else None
 
     def to_dict(self) -> dict:
         return {
@@ -102,9 +103,148 @@ FLIGHTGEAR_SIGNAL_SPECS: tuple[SignalSpec, ...] = (
     SignalSpec("elevator", "Elevator", "/controls/flight/elevator", "ratio", "ratio"),
     SignalSpec("rudder", "Rudder", "/controls/flight/rudder", "ratio", "ratio"),
     SignalSpec("elapsed_time", "Elapsed simulation time", "/sim/time/elapsed-sec", "s", "s"),
+    # Optional engine channels (engine[0]/engine[1]); absent engines remain unavailable.
+    SignalSpec("engine0_rpm", "Engine 1 RPM", "/engines/engine[0]/rpm", "rpm", "rpm"),
+    SignalSpec("engine0_mp_inhg", "Engine 1 manifold pressure", "/engines/engine[0]/mp-inhg", "inHg", "inHg"),
+    SignalSpec("engine0_fuel_flow_gph", "Engine 1 fuel flow", "/engines/engine[0]/fuel-flow-gph", "US gal/h", "US gal/h"),
+    SignalSpec("engine0_fuel_flow_pph", "Engine 1 fuel mass flow", "/engines/engine[0]/fuel-flow_pph", "lb/h", "lb/h"),
+    SignalSpec("engine0_oil_temp_degf", "Engine 1 oil temperature", "/engines/engine[0]/oil-temperature-degf", "°F", "°F"),
+    SignalSpec("engine0_oil_pressure_psi", "Engine 1 oil pressure", "/engines/engine[0]/oil-pressure-psi", "psi", "psi"),
+    SignalSpec("engine0_cht_degf", "Engine 1 cylinder head temperature", "/engines/engine[0]/cht-degf", "°F", "°F"),
+    SignalSpec("engine0_egt_degf", "Engine 1 exhaust gas temperature", "/engines/engine[0]/egt-degf", "°F", "°F"),
+    SignalSpec("engine0_n1", "Engine 1 N1", "/engines/engine[0]/n1", "%", "%"),
+    SignalSpec("engine0_n2", "Engine 1 N2", "/engines/engine[0]/n2", "%", "%"),
+    SignalSpec("engine0_epr", "Engine 1 EPR", "/engines/engine[0]/epr", "ratio", "ratio"),
+    SignalSpec("engine0_running", "Engine 1 running state", "/engines/engine[0]/running", "bool", "bool"),
+    SignalSpec("engine0_starter", "Engine 1 starter state", "/engines/engine[0]/starter", "bool", "bool"),
+    SignalSpec("engine0_cranking", "Engine 1 cranking state", "/engines/engine[0]/cranking", "bool", "bool"),
+    SignalSpec("engine0_prop_rpm", "Engine 1 propeller RPM", "/engines/engine[0]/thruster/rpm", "rpm", "rpm"),
+    SignalSpec("engine0_prop_pitch", "Engine 1 propeller pitch", "/engines/engine[0]/thruster/pitch", "deg", "deg"),
+    SignalSpec("engine0_prop_torque", "Engine 1 propeller torque", "/engines/engine[0]/thruster/torque", "ft-lb", "ft-lb"),
+    SignalSpec("engine1_rpm", "Engine 2 RPM", "/engines/engine[1]/rpm", "rpm", "rpm"),
+    SignalSpec("engine1_mp_inhg", "Engine 2 manifold pressure", "/engines/engine[1]/mp-inhg", "inHg", "inHg"),
+    SignalSpec("engine1_fuel_flow_gph", "Engine 2 fuel flow", "/engines/engine[1]/fuel-flow-gph", "US gal/h", "US gal/h"),
+    SignalSpec("engine1_oil_temp_degf", "Engine 2 oil temperature", "/engines/engine[1]/oil-temperature-degf", "°F", "°F"),
+    SignalSpec("engine1_oil_pressure_psi", "Engine 2 oil pressure", "/engines/engine[1]/oil-pressure-psi", "psi", "psi"),
+    SignalSpec("engine1_cht_degf", "Engine 2 cylinder head temperature", "/engines/engine[1]/cht-degf", "°F", "°F"),
+    SignalSpec("engine1_egt_degf", "Engine 2 exhaust gas temperature", "/engines/engine[1]/egt-degf", "°F", "°F"),
+    SignalSpec("engine1_n1", "Engine 2 N1", "/engines/engine[1]/n1", "%", "%"),
+    SignalSpec("engine1_n2", "Engine 2 N2", "/engines/engine[1]/n2", "%", "%"),
+    SignalSpec("engine1_running", "Engine 2 running state", "/engines/engine[1]/running", "bool", "bool"),
+    SignalSpec("engine1_prop_rpm", "Engine 2 propeller RPM", "/engines/engine[1]/thruster/rpm", "rpm", "rpm"),
+    SignalSpec("engine1_prop_torque", "Engine 2 propeller torque", "/engines/engine[1]/thruster/torque", "ft-lb", "ft-lb"),
+    SignalSpec("fuel_total_gal_us", "Total usable fuel", "/consumables/fuel/total-gal_us", "US gal", "US gal"),
+    SignalSpec("fuel_tank0_gal_us", "Fuel tank 1", "/consumables/fuel/tank[0]/level-gal_us", "US gal", "US gal"),
+    SignalSpec("fuel_tank1_gal_us", "Fuel tank 2", "/consumables/fuel/tank[1]/level-gal_us", "US gal", "US gal"),
+    # Common FlightGear electrical model conventions. Bus outputs report propagated current/state,
+    # not a universal aircraft-specific voltage model.
+    SignalSpec("electrical_battery_switch", "Battery master switch", "/controls/electric/battery-switch", "bool", "bool"),
+    SignalSpec("electrical_generator0_switch", "Engine 1 generator switch", "/controls/electric/engine[0]/generator", "bool", "bool"),
+    SignalSpec("electrical_avionics_switch", "Avionics master", "/controls/electric/avionics[0]", "bool", "bool"),
+    SignalSpec("electrical_battery_supplier", "Battery supplier", "/systems/electrical/suppliers/battery[0]", "state", "state"),
+    SignalSpec("electrical_alternator_supplier", "Alternator supplier", "/systems/electrical/suppliers/alternator[0]", "state", "state"),
+    SignalSpec("electrical_bus_essential", "Essential bus output", "/systems/electrical/outputs/bus-essential", "A/state", "A/state"),
+    SignalSpec("electrical_bus_avionics", "Avionics bus output", "/systems/electrical/outputs/avionics", "A/state", "A/state"),
+    SignalSpec("electrical_starter_output", "Starter output", "/systems/electrical/outputs/starter[0]", "A/state", "A/state"),
+    # FDLAS publishes its live detector values into /sim/fdlas/live. The companion
+    # *_valid channels are required; a numeric zero alone is not evidence of a reading.
+    SignalSpec("fdlas_normal_g", "FDLAS normal load", "/sim/fdlas/live/normal-g", "g", "g"),
+    SignalSpec("fdlas_normal_g_valid", "FDLAS normal load valid", "/sim/fdlas/live/normal-g-valid", "bool", "bool"),
+    SignalSpec("fdlas_longitudinal_g", "FDLAS longitudinal load", "/sim/fdlas/live/longitudinal-g", "g", "g"),
+    SignalSpec("fdlas_longitudinal_g_valid", "FDLAS longitudinal load valid", "/sim/fdlas/live/longitudinal-g-valid", "bool", "bool"),
+    SignalSpec("fdlas_lateral_g", "FDLAS lateral load", "/sim/fdlas/live/lateral-g", "g", "g"),
+    SignalSpec("fdlas_lateral_g_valid", "FDLAS lateral load valid", "/sim/fdlas/live/lateral-g-valid", "bool", "bool"),
+    SignalSpec("fdlas_roll_rate_dps", "FDLAS roll rate", "/sim/fdlas/live/roll-rate-dps", "deg/s", "deg/s"),
+    SignalSpec("fdlas_pitch_rate_dps", "FDLAS pitch rate", "/sim/fdlas/live/pitch-rate-dps", "deg/s", "deg/s"),
+    SignalSpec("fdlas_yaw_rate_dps", "FDLAS yaw rate", "/sim/fdlas/live/yaw-rate-dps", "deg/s", "deg/s"),
+    SignalSpec("fdlas_peak_normal_g", "FDLAS peak normal load", "/sim/fdlas/live/peak-normal-g", "g", "g"),
+    SignalSpec("fdlas_peak_normal_g_valid", "FDLAS peak normal load valid", "/sim/fdlas/live/peak-normal-g-valid", "bool", "bool"),
+    SignalSpec("fdlas_phase", "FDLAS flight phase", "/sim/fdlas/live/phase", "", "", value_type="string"),
+    SignalSpec("fdlas_recording", "FDLAS recording", "/sim/fdlas/recording", "bool", "bool"),
+    SignalSpec("fdlas_samples", "FDLAS recorded samples", "/sim/fdlas/samples", "samples", "samples"),
+    # Radar state and weather source strings are read from the existing add-on namespace.
+    SignalSpec("wxradar_mode", "Radar mode", "/instrumentation/mga-wxradar/mode", "", "", value_type="string"),
+    SignalSpec("wxradar_range_nm", "Radar range", "/instrumentation/mga-wxradar/range-nm", "NM", "NM"),
+    SignalSpec("wxradar_tilt_deg", "Radar tilt", "/instrumentation/mga-wxradar/tilt-deg", "deg", "deg"),
+    SignalSpec("wxradar_gain_db", "Radar gain", "/instrumentation/mga-wxradar/gain-db", "dB", "dB"),
+    SignalSpec("wxradar_source", "Radar source", "/instrumentation/mga-wxradar/source", "", "", value_type="string"),
+    SignalSpec("wxradar_status", "Radar status", "/instrumentation/mga-wxradar/status", "", "", value_type="string"),
+    SignalSpec("wxradar_live_regions", "Live radar weather regions", "/instrumentation/mga-wxradar/live-regions", "regions", "regions"),
+    SignalSpec("wxradar_sweeps", "Radar sweeps", "/instrumentation/mga-wxradar/sweeps", "sweeps", "sweeps"),
+    SignalSpec("wxradar_visible", "Radar window visible", "/instrumentation/mga-wxradar/visible", "bool", "bool"),
+    SignalSpec("wxradar_bad_cells", "Invalid radar instructor cells", "/instrumentation/mga-wxradar/bad-cells", "cells", "cells"),
+    SignalSpec("wxradar_weather_source", "Weather source", "/instrumentation/mga-wxradar/weather-source", "", "", value_type="string"),
+    # FDLAS phase and radar source strings are preserved from FlightGear as strings.
 )
 
-OPTIONAL_TELEMETRY_KEYS = ("indicated_airspeed",)
+OPTIONAL_TELEMETRY_KEYS = (
+    "indicated_airspeed",
+    "engine0_rpm",
+    "engine0_mp_inhg",
+    "engine0_fuel_flow_gph",
+    "engine0_fuel_flow_pph",
+    "engine0_oil_temp_degf",
+    "engine0_oil_pressure_psi",
+    "engine0_cht_degf",
+    "engine0_egt_degf",
+    "engine0_n1",
+    "engine0_n2",
+    "engine0_epr",
+    "engine0_running",
+    "engine0_starter",
+    "engine0_cranking",
+    "engine0_prop_rpm",
+    "engine0_prop_pitch",
+    "engine0_prop_torque",
+    "engine1_rpm",
+    "engine1_mp_inhg",
+    "engine1_fuel_flow_gph",
+    "engine1_oil_temp_degf",
+    "engine1_oil_pressure_psi",
+    "engine1_cht_degf",
+    "engine1_egt_degf",
+    "engine1_n1",
+    "engine1_n2",
+    "engine1_running",
+    "engine1_prop_rpm",
+    "engine1_prop_torque",
+    "fuel_total_gal_us",
+    "fuel_tank0_gal_us",
+    "fuel_tank1_gal_us",
+    "electrical_battery_switch",
+    "electrical_generator0_switch",
+    "electrical_avionics_switch",
+    "electrical_battery_supplier",
+    "electrical_alternator_supplier",
+    "electrical_bus_essential",
+    "electrical_bus_avionics",
+    "electrical_starter_output",
+    "fdlas_normal_g",
+    "fdlas_normal_g_valid",
+    "fdlas_longitudinal_g",
+    "fdlas_longitudinal_g_valid",
+    "fdlas_lateral_g",
+    "fdlas_lateral_g_valid",
+    "fdlas_roll_rate_dps",
+    "fdlas_pitch_rate_dps",
+    "fdlas_yaw_rate_dps",
+    "fdlas_peak_normal_g",
+    "fdlas_peak_normal_g_valid",
+    "fdlas_phase",
+    "fdlas_recording",
+    "fdlas_samples",
+    "wxradar_mode",
+    "wxradar_range_nm",
+    "wxradar_tilt_deg",
+    "wxradar_gain_db",
+    "wxradar_source",
+    "wxradar_status",
+    "wxradar_live_regions",
+    "wxradar_sweeps",
+    "wxradar_visible",
+    "wxradar_bad_cells",
+    "wxradar_weather_source",
+)
 DEFAULT_TELEMETRY_KEYS = tuple(
     spec.key for spec in FLIGHTGEAR_SIGNAL_SPECS
     if spec.key not in OPTIONAL_TELEMETRY_KEYS
@@ -131,6 +271,8 @@ class FlightGearAvionicsAdapter:
             raise ValueError("Signal keys must be unique")
         if len(paths) != len(set(paths)):
             raise ValueError("Signal property paths must be unique")
+        if any(spec.value_type not in {"double", "string"} for spec in specs):
+            raise ValueError("Signal value_type must be double or string")
         self.specs = specs
         self.stale_after = float(stale_after)
 
@@ -169,9 +311,18 @@ class FlightGearAvionicsAdapter:
         values: dict[str, AvionicsValue] = {}
         for spec in self.specs:
             raw = properties.get(spec.property_path)
-            if raw is None:
+            raw_number: float | str | None
+            normalized: float | str | None
+            if raw is None or (spec.value_type == "string" and raw == ""):
                 quality = SignalQuality.UNAVAILABLE
                 raw_number = normalized = None
+            elif spec.value_type == "string":
+                if not isinstance(raw, str):
+                    quality = SignalQuality.INVALID
+                    raw_number = normalized = None
+                else:
+                    raw_number = normalized = raw.strip()
+                    quality = SignalQuality.VALID if normalized else SignalQuality.UNAVAILABLE
             else:
                 raw_number = self._number(raw)
                 if raw_number is None:
