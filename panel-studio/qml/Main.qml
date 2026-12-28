@@ -4025,12 +4025,14 @@ ApplicationWindow {
                         }
 
                         StackLayout {
+                            objectName: "modIntegrationScreens"
                             Layout.fillWidth: true
                             Layout.preferredHeight: 560
                             currentIndex: window.modScreenIndex()
 
                             // ENGINE / FUEL / ELECTRICAL
                             Flickable {
+                                objectName: "modScreenEngine"
                                 clip: true
                                 contentWidth: width
                                 contentHeight: engineSystemsColumn.implicitHeight + 24
@@ -4166,6 +4168,7 @@ ApplicationWindow {
 
                             // FDLAS
                             Flickable {
+                                objectName: "modScreenFdlas"
                                 clip: true
                                 contentWidth: width
                                 contentHeight: fdlasColumn.implicitHeight + 24
@@ -4223,6 +4226,7 @@ ApplicationWindow {
 
                             // WEATHER RADAR
                             Flickable {
+                                objectName: "modScreenRadar"
                                 clip: true
                                 contentWidth: width
                                 contentHeight: radarColumn.implicitHeight + 24
@@ -4287,6 +4291,7 @@ ApplicationWindow {
 
                             // RED GRIFFIN ATC
                             Flickable {
+                                objectName: "modScreenRedGriffin"
                                 clip: true
                                 contentWidth: width
                                 contentHeight: griffinColumn.implicitHeight + 24
