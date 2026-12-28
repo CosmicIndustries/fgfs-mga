@@ -325,12 +325,7 @@
         "aircraft-specific flight-deck interface"
       ],
       "roles": [
-        "piston-single",
-        "piston-twin",
-        "turboprop",
-        "jet",
-        "helicopter",
-        "electric"
+        "jet"
       ],
       "engines": {
         "min": 1,
@@ -346,7 +341,7 @@
         "connected maintenance workflows",
         "configurable aircraft-class deployments"
       ],
-      "aircraft_reference": "Honeywell describes Anthem as configurable across passenger/cargo aircraft, business jets, helicopters, general aviation and advanced air-mobility platforms.",
+      "aircraft_reference": "Honeywell describes Anthem as configurable for large passenger/cargo aircraft, business jets and advanced air-mobility (AAM) vehicles.",
       "display_count_note": "No common display count, diagonal size or crew-station arrangement is inferred from the family-level product page.",
       "implementation_status": "layout-profile-only",
       "profile_note": "Architecture/capability profile only. No exact Anthem screen design, artwork, software behavior, FlightGear implementation or certification claim is represented.",
