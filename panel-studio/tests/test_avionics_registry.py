@@ -117,3 +117,32 @@ def test_all_oem_panel_trainer_entries_have_offline_curriculum_evidence():
         item = entries[integration_id]
         assert item["panel_trainer"]["status"] == "offline-curriculum"
         assert "panel-studio/data/oem_avionics_courses.json" in item["panel_trainer"]["evidence_paths"]
+
+
+def test_oem_curriculum_covers_each_published_profile_and_product_reference():
+    from backend.cockpit_profiles import load_styles
+    from backend.trainer import build_oem_trainer_courses
+
+    courses = build_oem_trainer_courses()
+    styles = load_styles()
+    registry = {item["id"]: item for item in build_avionics_registry()["integrations"]}
+    assert len(courses) == 14
+    assert sum(len(course["lessons"]) for course in courses) == 42
+    assert len({course["id"] for course in courses}) == len(courses)
+
+    for course in courses:
+        assert course["source_urls"]
+        assert course["scope_warning"]
+        if course["display_style_id"]:
+            assert course["display_style_id"] in styles
+        for product_id in course["market_record_ids"]:
+            assert any(product_id in item.get("market_record_ids", []) for item in registry.values())
+
+    covered = {
+        "garmin-g5000h-uh60", "garmin-gra5500", "honeywell-anthem",
+        "honeywell-primus-epic-pc24", "honeywell-primus-apex",
+        "collins-pro-line-fusion", "universal-insight", "genesys-avionics-suite",
+        "thales-meghas", "thales-flytx-guepard", "thales-iesi",
+        "astronautics-badger-pro-plus", "boeing-bfms-737", "safran-systems-stack",
+    }
+    assert {course["id"] for course in courses} == covered
