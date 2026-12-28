@@ -44,7 +44,7 @@ Manufacturer product records are research metadata, not permission to copy propr
 
 - `backend/avionics_core.py` is Qt-free and defines immutable normalized signal values, source-property provenance, and explicit `valid`, `invalid`, `unavailable` and `stale` quality states.
 - `FlightGearAvionicsAdapter` consumes only the exact read-only properties already exported by Panel Studio's generic UDP telemetry listener. It normalizes units and heading, rejects non-finite data, and never maps a missing signal to zero.
-- `FlightGearTelemetry.avionicsState` and `AppBridge.liveAvionicsState` expose the normalized model to QML. Live Preview shows canonical airspeed, position altitude, indicated altitude, vertical speed, heading, engine RPM and manifold pressure alongside the original raw channels.
+- `FlightGearTelemetry.avionicsState` and `AppBridge.liveAvionicsState` expose the normalized model to QML. Live Preview shows canonical airspeed, position altitude, indicated altitude, vertical speed, heading, engine RPM and manifold pressure alongside the original raw channels. Panel Trainer also shows a read-only live reference for airspeed, indicated altitude, vertical speed and heading when telemetry is connected.
 - Generic airspeed and position altitude are deliberately not relabelled as indicated airspeed or indicated altitude. Those concepts stay separate until an aircraft/device-specific binding proves their relationship.
 - This is a read-only common data foundation, not yet a G1000 runtime renderer or manufacturer-specific avionics port. Panel Trainer has not yet switched its device lessons to consume the live state.
 
