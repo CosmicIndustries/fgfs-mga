@@ -37,6 +37,8 @@ def test_market_catalogue_includes_new_current_and_legacy_families():
         "astronautics-badger-pro-plus",
         "safran-ucap",
         "boeing-bfms-737",
+        "garmin-g5000h",
+        "garmin-gra5500",
     }
     assert expected <= ids
 
