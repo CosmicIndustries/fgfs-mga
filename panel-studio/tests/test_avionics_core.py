@@ -141,6 +141,21 @@ def test_generic_protocol_parser_reads_optional_ias_and_rejects_bad_numbers():
     assert parsed[_path("indicated_airspeed")] == 96.5
 
 
+def test_generic_protocol_parser_preserves_blank_leading_fields():
+    keys = [
+        "airspeed", "altitude", "vertical_speed", "groundspeed", "heading",
+        "pitch", "roll", "indicated_heading", "indicated_altitude",
+        "altimeter_setting", "engine_rpm", "manifold_pressure", "throttle",
+        "aileron", "elevator", "rudder", "elapsed_time",
+    ]
+    paths = [_path(key) for key in keys] + [_path("indicated_airspeed")]
+    packet = "\t".join([""] + [str(index + 1) for index in range(17)])
+    parsed = parse_generic_protocol_packet(packet, paths, required_fields=17)
+    assert parsed[_path("airspeed")] is None
+    assert parsed[_path("altitude")] == 1.0
+    assert parsed[_path("indicated_airspeed")] == 17.0
+
+
 def test_generic_protocol_parser_rejects_short_packets_and_duplicate_paths():
     with pytest.raises(ValueError):
         parse_generic_protocol_packet("1\t2", ["/a", "/b", "/c"], required_fields=3)
