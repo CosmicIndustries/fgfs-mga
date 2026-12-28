@@ -33,7 +33,7 @@ class SignalSpec:
     unit: str
     scale: float = 1.0
     wrap: float | None = None
-    value_type: str = "double"
+    value_type: str = "float"
 
 
 @dataclass(frozen=True)
@@ -293,7 +293,7 @@ class FlightGearAvionicsAdapter:
             raise ValueError("Signal keys must be unique")
         if len(paths) != len(set(paths)):
             raise ValueError("Signal property paths must be unique")
-        if any(spec.value_type not in {"double", "string"} for spec in specs):
+        if any(spec.value_type not in {"float", "string"} for spec in specs):
             raise ValueError("Signal value_type must be double or string")
         self.specs = specs
         self.stale_after = float(stale_after)
