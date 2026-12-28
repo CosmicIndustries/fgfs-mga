@@ -97,3 +97,16 @@ def test_style_file_is_honest_about_what_it_is():
         if style["id"].endswith("-style") and style["family"] != "custom":
             assert style["sources"], f"{style['id']} must cite where its capabilities come from"
     assert styles["axis-style"]["onboard_radar"].startswith("not supported")
+
+
+def test_g5000h_rotorcraft_layout_profile_preserves_the_announced_four_display_layout():
+    styles = load_styles()
+    style = styles["g5000h-uh60-style"]
+    assert style["roles"] == ["helicopter"]
+    assert len(style["displays"]) == 4
+    assert all(display["size_in"] == 12 and display["aspect"] == "wide" for display in style["displays"])
+    assert style["implementation_status"] == "layout-profile-only"
+    assert style["sources"]
+    profile = {"role": "helicopter", "engineCount": 2, "displaySuite": "analog"}
+    assert check_style(profile, style)["fits"]
+    assert "aircraft/program-specific" in style["onboard_radar"]
