@@ -7,6 +7,9 @@ from backend.avionics_core import (
     AvionicsSnapshot,
     FlightGearAvionicsAdapter,
     SignalQuality,
+    G1000_PFD_LIVE_BINDINGS,
+    merge_g1000_pfd_live_snapshot,
+    parse_generic_protocol_packet,
 )
 
 
@@ -95,3 +98,112 @@ def test_non_finite_monotonic_timestamps_are_rejected():
         FlightGearAvionicsAdapter().adapt(
             {}, received_at=1.0, now=float("inf")
         )
+
+
+
+def test_indicated_airspeed_is_a_distinct_flightgear_signal():
+    assert _path("indicated_airspeed") == "/instrumentation/airspeed-indicator/indicated-speed-kt"
+    assert ("airspeed", "indicated_airspeed") in G1000_PFD_LIVE_BINDINGS
+
+
+def test_generic_protocol_parser_accepts_legacy_17_channel_packets():
+    keys = [
+        "airspeed", "altitude", "vertical_speed", "groundspeed", "heading",
+        "pitch", "roll", "indicated_heading", "indicated_altitude",
+        "altimeter_setting", "engine_rpm", "manifold_pressure", "throttle",
+        "aileron", "elevator", "rudder", "elapsed_time",
+    ]
+    paths = [_path(key) for key in keys] + [_path("indicated_airspeed")]
+    parsed = parse_generic_protocol_packet(
+        "\\t".join(str(index + 1) for index in range(17)),
+        paths,
+        required_fields=17,
+    )
+    assert len(parsed) == 18
+    assert parsed[_path("elapsed_time")] == 17.0
+    assert parsed[_path("indicated_airspeed")] is None
+
+
+def test_generic_protocol_parser_reads_optional_ias_and_rejects_bad_numbers():
+    keys = [
+        "airspeed", "altitude", "vertical_speed", "groundspeed", "heading",
+        "pitch", "roll", "indicated_heading", "indicated_altitude",
+        "altimeter_setting", "engine_rpm", "manifold_pressure", "throttle",
+        "aileron", "elevator", "rudder", "elapsed_time",
+    ]
+    paths = [_path(key) for key in keys] + [_path("indicated_airspeed")]
+    packet = "\\t".join([str(index + 1) for index in range(17)] + ["NaN"])
+    parsed = parse_generic_protocol_packet(packet, paths, required_fields=17)
+    assert parsed[_path("indicated_airspeed")] is None
+
+    packet = "\\t".join([str(index + 1) for index in range(17)] + ["96.5"])
+    parsed = parse_generic_protocol_packet(packet, paths, required_fields=17)
+    assert parsed[_path("indicated_airspeed")] == 96.5
+
+
+def test_generic_protocol_parser_rejects_short_packets_and_duplicate_paths():
+    with pytest.raises(ValueError):
+        parse_generic_protocol_packet("1\\t2", ["/a", "/b", "/c"], required_fields=3)
+    with pytest.raises(ValueError):
+        parse_generic_protocol_packet("1\\t2", ["/a", "/a"], required_fields=1)
+
+
+def test_g1000_live_import_uses_indicated_not_generic_airspeed():
+    snapshot = {
+        "values": {
+            "airspeed": {"quality": "valid", "value": 120.0},
+            "indicated_airspeed": {"quality": "valid", "value": 92.0},
+        }
+    }
+    merged, applied, skipped = merge_g1000_pfd_live_snapshot(
+        snapshot,
+        {"airspeed": 77.0, "tas": 101.0},
+    )
+    assert merged["airspeed"] == 92.0
+    assert merged["tas"] == 101.0
+    assert "airspeed" in applied
+    assert skipped
+
+
+def test_g1000_live_import_preserves_missing_stale_and_invalid_trainer_values():
+    snapshot = {
+        "values": {
+            "pitch": {"quality": "valid", "value": 4.0},
+            "roll": {"quality": "stale", "value": 18.0},
+            "indicated_airspeed": {"quality": "unavailable", "value": None},
+            "indicated_altitude": {"quality": "invalid", "value": None},
+            "vertical_speed": {"quality": "valid", "value": 300.0},
+            "indicated_heading": {"quality": "valid", "value": 270.0},
+            "altimeter_setting": {"quality": "valid", "value": 30.12},
+            "groundspeed": {"quality": "valid", "value": 88.0},
+        }
+    }
+    base = {
+        "pitch": 0.0, "roll": -2.0, "airspeed": 75.0,
+        "altitude": 3500.0, "vsi": 0.0, "heading": 180.0,
+        "baro": 29.92, "groundspeed": 70.0,
+        "selectedAltitude": 4500.0, "headingBug": 240.0,
+        "slip": 0.1, "cdiSource": "NAV1",
+    }
+    merged, applied, skipped = merge_g1000_pfd_live_snapshot(snapshot, base)
+    assert merged["pitch"] == 4.0
+    assert merged["roll"] == -2.0
+    assert merged["airspeed"] == 75.0
+    assert merged["altitude"] == 3500.0
+    assert merged["vsi"] == 300.0
+    assert merged["heading"] == 270.0
+    assert merged["baro"] == 30.12
+    assert merged["groundspeed"] == 88.0
+    assert merged["selectedAltitude"] == 4500.0
+    assert merged["headingBug"] == 240.0
+    assert merged["slip"] == 0.1
+    assert merged["cdiSource"] == "NAV1"
+    assert set(skipped) == {"roll", "indicated_airspeed", "indicated_altitude"}
+    assert set(applied) == {"pitch", "vsi", "heading", "baro", "groundspeed"}
+
+
+def test_g1000_live_import_rejects_non_mapping_inputs():
+    with pytest.raises(TypeError):
+        merge_g1000_pfd_live_snapshot([], {})  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        merge_g1000_pfd_live_snapshot({}, [])  # type: ignore[arg-type]
