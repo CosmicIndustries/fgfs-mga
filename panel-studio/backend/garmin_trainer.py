@@ -754,85 +754,75 @@ def _apply_g1000_altitude_display(index, altitude: float, selected_altitude: flo
     _append_transform(index.get("PFDInstrumentsAltitude-Trend-Indicator"),
                       "scale(1,0.000) translate(0,284.5)")
     selected_delta = max(-300.0, min(300.0, altitude-selected_altitude))
-    _append_transform(index.get("PFDIns    _apply_g1000_altitude_display(
-        index,
-        alt,
-        values["selectedAltitude"],
-        put,
-    )
-alues['headingBug']:.3f})")
+    _append_transform(index.get("PFDInstrumentsSelectedALT-bug"),
+                      f"translate(0,{selected_delta*0.567:.3f})")
+
+
+def render_g1000_pfd_data_url(svg_path: str | Path, state: dict) -> str:
+    """Update FlightGear's native G1000 PFD SVG using its installed Nasal scale factors."""
+    source = Path(svg_path)
+    if not source.is_file():
+        return ""
+    values = dict(DEFAULT_G1000_PFD_STATE)
+    values.update(state or {})
+    ranges = {
+        "pitch": (-80, 80), "roll": (-180, 180), "slip": (-1, 1),
+        "airspeed": (0, 300), "altitude": (-1000, 60000), "vsi": (-4500, 4500),
+        "baro": (26, 33), "heading": (0, 359.9), "headingBug": (0, 359.9),
+        "selectedAltitude": (-1000, 60000), "tas": (0, 400), "groundspeed": (0, 400),
+        "oat": (-80, 80), "course": (0, 359.9),
+    }
+    for key, (low, high) in ranges.items():
+        try:
+            values[key] = max(low, min(high, float(values[key])))
+        except (TypeError, ValueError):
+            values[key] = DEFAULT_G1000_PFD_STATE[key]
+    values["cdiSource"] = str(values.get("cdiSource", "GPS")).upper()
+    if values["cdiSource"] not in {"GPS", "NAV1", "NAV2"}:
+        values["cdiSource"] = "GPS"
+
+    try:
+        root = ET.fromstring(source.read_bytes())
+    except (OSError, ET.ParseError):
+        return ""
+    index = _element_map(root)
+
+    def put(key, value):
+        _set_svg_text(index.get("PFDInstruments" + key), str(value))
+
+    pitch, roll, slip = values["pitch"], values["roll"], values["slip"]
+    ias, alt = values["airspeed"], values["altitude"]
+    heading = values["heading"]
+
+    # PFDInstruments.nas native FlightGear transforms, expressed in SVG space.
+    _append_transform(index.get("PFDInstrumentsHorizon"),
+                      f"translate(0,{pitch * 6.849:.3f}) rotate({-roll:.3f},459,282.8)")
+    _append_transform(index.get("PFDInstrumentsbankPointer"), f"rotate({-roll:.3f})")
+    _append_transform(index.get("PFDInstrumentsSlipSkid"), f"translate({-20 * slip:.3f},0)")
+    _append_transform(index.get("PFDInstrumentsSpeedTape"), f"translate(0,{ias * 5.711:.3f})")
+    # SpeedLint1 is a rolling digit column clipped by FlightGear Canvas to
+    # the parent instrument window. Standalone Qt SVG has no Canvas parent
+    # clip, so hide that column and retain the source's calibrated tape + IAS
+    # digital window rather than drawing the unmasked digit strip across the PFD.
+    speed_lint = index.get("PFDInstrumentsSpeedLint1")
+    if speed_lint is not None:
+        style = speed_lint.attrib.get("style", "")
+        speed_lint.set("style", style + ";display:none")
+    _append_transform(index.get("PFDInstrumentsVSI"), f"translate(0,{max(-4500,min(4500,values['vsi'])) * -0.03465:.3f})")
+    _append_transform(index.get("PFDInstrumentsRose"), f"rotate({-heading:.3f})")
+    _append_transform(index.get("PFDInstrumentsHeading-bug"), f"rotate({values['headingBug']:.3f})")
 
     put("Speed110", f"{int(ias//10):2d}" if ias >= 10 else "")
     put("VSIText", f"{int(round(values['vsi']/10)*10):d}")
     put("TAS-text", f"{int(round(values['tas']))}KT")
     put("GSPD-text", f"{int(round(values['groundspeed']))}KT")
 
-    # Reproduce PFDInstruments.nas updateALT() rather than placing a
-    # conventional three-digit number over FlightGear's rolling altimeter.
-    if alt < 0:
-        put("Alt11100", f"- {int(math.ceil(abs(alt)/100)):3d}")
-    elif alt < 100:
-        put("Alt11100", "")
-    else:
-        put("Alt11100", f"{int(math.floor(alt/100)):3d}")
-    _append_transform(index.get("PFDInstrumentsAltLint00011"),
-                      f"translate(0,{math.fmod(alt,100)*1.24:.3f})")
-    negative = alt < 0
-    abs_alt = abs(alt)
-    if negative:
-        _append_transform(index.get("PFDInstrumentsLintAlt"),
-                          f"translate(0,{math.fmod(abs_alt,100)*-0.57375:.3f})")
-        alt_central = -(int(abs_alt/100)*100)
-    else:
-        _append_transform(index.get("PFDInstrumentsLintAlt"),
-                          f"translate(0,{math.fmod(abs_alt,100)*0.57375:.3f})")
-        alt_central = int(abs_alt/100)*100
-
-    put("AltBigC", "")
-    put("AltSmallC", "")
-    for place in range(1,7):
-        alt_up = alt_central + place*100
-        alt_down = alt_central - place*100
-
-        def altitude_roller(number):
-            offset = -30.078
-            prefix = ""
-            if number < 0:
-                number = -number
-                prefix = "-"
-                offset += 15.039
-            if number == 0:
-                big, small = "", "0"
-            elif number % 500 == 0:
-                big, small = f"{prefix}{number}", ""
-            elif number < 1000:
-                big, small = "", f"{prefix}{int(number % 1000)}"
-                offset = -30.078
-            elif number < 10000 and number % 500:
-                big, small = f"{prefix}{int(number/1000)}", f"{int(number % 1000)}"
-                offset += 15.039
-            else:
-                big, small = f"{prefix}{int(number/1000)}", f"{int(number % 1000)}"
-                offset += 30.078
-            return big, small, offset
-
-        big_up, small_up, offset_up = altitude_roller(alt_up)
-        big_down, small_down, offset_down = altitude_roller(alt_down)
-        put(f"AltBigU{place}", big_up)
-        put(f"AltSmallU{place}", small_up)
-        put(f"AltBigD{place}", big_down)
-        put(f"AltSmallD{place}", small_down)
-        _append_transform(index.get(f"PFDInstrumentsAltSmallU{place}"),
-                          f"translate({offset_up:.3f},0)")
-        _append_transform(index.get(f"PFDInstrumentsAltSmallD{place}"),
-                          f"translate({offset_down:.3f},0)")
-
-    trend = 0.0
-    _append_transform(index.get("PFDInstrumentsAltitude-Trend-Indicator"),
-                      f"scale(1,{trend:.3f}) translate(0,284.5)")
-    selected_delta = max(-300.0, min(300.0, alt-values["selectedAltitude"]))
-    _append_transform(index.get("PFDInstrumentsSelectedALT-bug"),
-                      f"translate(0,{selected_delta*0.567:.3f})")
+    _apply_g1000_altitude_display(
+        index,
+        alt,
+        values["selectedAltitude"],
+        put,
+    )
 
     put("BARO-text", f"{values['baro']:.2f}IN")
     oat = values["oat"]
