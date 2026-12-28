@@ -334,10 +334,10 @@ out="$(fgfs-mga -n 2>&1)"; has "$out" "launch-hook=1" "a launch hook in ~/.confi
 out="$(fgfs-mga --no-launch-hooks -n 2>&1)"; grep -qF "launch-hook=1" <<<"$out" && bad "--no-launch-hooks still ran the hook" || ok "--no-launch-hooks skips the hooks"
 printf 'false\n' > "$hk/20-broken.sh"; out="$(fgfs-mga -n 2>&1)"; has "$out" "launch hook 20-broken.sh failed" "a failing launch hook is reported and the launch goes on"
 rm -rf "$hk"
-addon_names="$(sed -n 's/^ADDONS="\\([^"]*\\)".*/\\1/p' "$ROOT/src/fgfs-mga")"
-[[ " $addon_names " == *" mga-airstart "* && " $addon_names " == *" mga-menu "* ]] \
+grep -Eq '^ADDONS="[^"]* mga-airstart( |")' "$ROOT/src/fgfs-mga" \
+  && grep -Eq '^ADDONS="[^"]* mga-menu( |")' "$ROOT/src/fgfs-mga" \
   && ok "default add-ons include mga-airstart and mga-menu (in-air starts begin with the engine running; board, Dec 24)" \
-  || bad "mga-airstart or mga-menu not in the default add-ons: $addon_names"
+  || bad "mga-airstart or mga-menu not in the default add-ons"
 grep -q 'mga-airstart' "$ROOT/../install.sh" && ok "install.sh installs mga-airstart" || bad "install.sh leaves mga-airstart out"
 out="$(fgfs-mga --real-trees=99 -n 2>&1)"; has "$out" "KM is 0.2 to 15" "--real-trees=KM out of range is refused"
 out="$(fgfs-mga --real-trees -n 2>&1)"; has "$out" "would first download scenery" "--real-trees alone fetches the tiles it needs first"
