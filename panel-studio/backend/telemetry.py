@@ -9,6 +9,8 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot, Property, QTimer
 from PySide6.QtNetwork import QUdpSocket, QHostAddress
 
+from .avionics_core import FlightGearAvionicsAdapter
+
 
 DEFAULT_CHANNELS = [
     ("Airspeed", "/velocities/airspeed-kt", "kt"),
@@ -39,6 +41,7 @@ class FlightGearTelemetry(QObject):
         self.port = int(port)
         self.fields = list(DEFAULT_CHANNELS)
         self.values: dict[str, float | None] = {}
+        self.avionics_adapter = FlightGearAvionicsAdapter()
         self.packet_count = 0
         self.last_packet = 0.0
         self.connected = False
@@ -79,6 +82,14 @@ class FlightGearTelemetry(QObject):
                 "available": value is not None,
             })
         return rows
+
+    @Property("QVariantMap", notify=changed)
+    def avionicsState(self):
+        """Canonical read-only state for cockpit displays and trainer consumers."""
+        timing = {}
+        if self.last_packet:
+            timing = {"received_at": self.last_packet, "now": time.monotonic()}
+        return self.avionics_adapter.adapt(self.values, **timing).to_dict()
 
     @Property(str, constant=True)
     def launchArgument(self):
