@@ -246,6 +246,26 @@ ApplicationWindow {
         }
     }
 
+    component LiveSnapshotImportControl: ColumnLayout {
+        id: liveImportControl
+        property string statusText: ""
+        property bool canImport: false
+        signal importRequested()
+        spacing: 3
+        PrimaryButton {
+            Layout.fillWidth: true
+            text: "IMPORT FRESH FLIGHTGEAR SNAPSHOT"
+            enabled: liveImportControl.canImport
+            accent: true
+            onClicked: liveImportControl.importRequested()
+        }
+        Text {
+            text: liveImportControl.statusText
+            color: "#d3b06d"; font.pixelSize: 8
+            wrapMode: Text.WordWrap; Layout.fillWidth: true
+        }
+    }
+
     // MGA Studio: one window, one tab per studio. Panel is Panel Studio itself (everything below the bar);
     // the others are their own files in qml/studios/, loaded when first opened.
     readonly property var studioTabs: [
@@ -2665,17 +2685,11 @@ ApplicationWindow {
                                     }
                                     Text {
                                         text: "The screen uses the installed 320 × 240 PA-28 G5 SVG. Import copies a fresh FlightGear snapshot once; it does not stream data or control the aircraft."
-                                    PrimaryButton {
+                                    LiveSnapshotImportControl {
                                         Layout.fillWidth: true
-                                        text: "IMPORT FRESH FLIGHTGEAR SNAPSHOT"
-                                        enabled: appBridge.liveConnected
-                                        accent: true
-                                        onClicked: appBridge.syncG5FromLive()
-                                    }
-                                    Text {
-                                        text: appBridge.garminG5LiveSyncStatus
-                                        color: "#d3b06d"; font.pixelSize: 8
-                                        wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        canImport: appBridge.liveConnected
+                                        statusText: appBridge.garminG5LiveSyncStatus
+                                        onImportRequested: appBridge.syncG5FromLive()
                                     }
                                         color: "#8ea4af"; font.pixelSize: 8; wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
@@ -3127,19 +3141,12 @@ ApplicationWindow {
                                     }
 
                                     SectionLabel { visible: appBridge.garminTrainerDevice === "g1000-pfd"; text: "PFD DATA / ATTITUDE TRAINER" }
-                                    PrimaryButton {
+                                    LiveSnapshotImportControl {
                                         visible: appBridge.garminTrainerDevice === "g1000-pfd"
                                         Layout.fillWidth: true
-                                        text: "IMPORT FRESH FLIGHTGEAR SNAPSHOT"
-                                        enabled: appBridge.liveConnected
-                                        accent: true
-                                        onClicked: appBridge.syncG1000PfdFromLive()
-                                    }
-                                    Text {
-                                        visible: appBridge.garminTrainerDevice === "g1000-pfd"
-                                        text: appBridge.garminG1000PfdLiveSyncStatus
-                                        color: "#d3b06d"; font.pixelSize: 8
-                                        wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        canImport: appBridge.liveConnected
+                                        statusText: appBridge.garminG1000PfdLiveSyncStatus
+                                        onImportRequested: appBridge.syncG1000PfdFromLive()
                                     }
                                     GridLayout {
                                         visible: appBridge.garminTrainerDevice === "g1000-pfd"
