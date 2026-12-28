@@ -78,6 +78,9 @@ def test_oem_display_profiles_and_trainer_statuses_are_exposed_in_market_catalog
         "genesys-avionics-suite", "thales-meghas", "thales-flytx", "thales-iesi",
         "astronautics-badger-pro-plus", "boeing-bfms-737", "safran-ucap",
         "safran-apirs", "safran-skynaute", "safran-helicopter-afcs",
+        "honeywell-primus-1000", "honeywell-primus-2000", "collins-pro-line-21",
+        "collins-fcs-7000", "universal-uns-1fw", "universal-uns-1ew", "universal-uns-1lw",
+        "thales-fms200", "thales-topaxyz",
     ]
     for product_id in expected:
         assert items[product_id]["panel_trainer_status"] == "offline-curriculum"
