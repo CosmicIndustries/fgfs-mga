@@ -62,5 +62,9 @@ def test_market_catalogue_exposes_independent_integration_statuses():
     honeywell = items["honeywell-anthem"]
     assert g1000["flightgear_status"] == "native-runtime"
     assert honeywell["flightgear_status"] == "not-yet-audited"
-    assert honeywell["panel_studio_status"] == "market-reference-only"
+    assert honeywell["panel_studio_status"] == "layout-profile-only"
     assert honeywell["panel_trainer_status"] == "not-implemented"
+    # A market record without its own layout profile remains reference-only.
+    gra = items["garmin-gra5500"]
+    assert gra["panel_studio_status"] == "market-reference-only"
+    assert gra["panel_trainer_status"] == "not-implemented"
