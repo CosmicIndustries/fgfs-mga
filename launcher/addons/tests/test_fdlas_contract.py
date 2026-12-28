@@ -42,7 +42,7 @@ class FdlasAddonTests(unittest.TestCase):
                 if f.name == "live.nas":
                     self.assertIn('var n = fdlasN.getNode("live", 1)', code)
                 allowed_writers = ("fdlasN", "p", "stateN", "n") if f.name == "live.nas" else ("fdlasN", "p", "stateN")
-                for match in re.finditer(r'(\\w+)\\.set(?:Value|BoolValue|IntValue|DoubleValue)\\(', code):
+                for match in re.finditer(r'(\w+)\.set(?:Value|BoolValue|IntValue|DoubleValue)\(', code):
                     self.assertIn(match.group(1), allowed_writers, f"{f.name} writes through {match.group(1)}")
 
     def test_no_vector_or_hash_used_as_a_boolean_default(self):
