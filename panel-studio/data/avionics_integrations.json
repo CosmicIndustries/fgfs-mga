@@ -79,7 +79,7 @@
           "panel-studio/backend/garmin_trainer.py",
           "panel-studio/backend/bridge.py"
         ],
-        "notes": "A local state renderer updates the installed G5 SVG. It is a training/display preview, not a live avionics data bridge."
+        "notes": "A local state renderer updates the installed G5 SVG. The trainer can import a one-shot snapshot of valid FlightGear pitch, roll, IAS, indicated altitude, indicated heading, groundspeed and barometric setting. This is not a continuous live device bridge."
       },
       "panel_trainer": {
         "status": "offline-curriculum",
@@ -91,7 +91,7 @@
           "panel-studio/backend/bridge.py",
           "panel-studio/qml/Main.qml"
         ],
-        "notes": "G5 familiarization and abnormal/limitations lessons exist using simulated state. Panel Trainer now displays the shared canonical FlightGear state as a read-only live reference when connected; its device lesson state and curriculum remain locally simulated."
+        "notes": "G5 familiarization and abnormal/limitations lessons exist using simulated state. A one-shot FlightGear snapshot import updates only valid mapped indications; slip/skid and selected altitude remain trainer-owned. No live aircraft avionics controls or certified equipment emulation are implemented."
       }
     },
     {
