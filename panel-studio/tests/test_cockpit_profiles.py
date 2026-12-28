@@ -110,3 +110,59 @@ def test_g5000h_rotorcraft_layout_profile_preserves_the_announced_four_display_l
     profile = {"role": "helicopter", "engineCount": 2, "displaySuite": "analog"}
     assert check_style(profile, style)["fits"]
     assert "aircraft/program-specific" in style["onboard_radar"]
+
+
+def test_cross_oem_display_profiles_preserve_source_scoped_layout_facts():
+    styles = load_styles()
+    expected = {
+        "honeywell-anthem-style",
+        "honeywell-primus-epic-pc24-style",
+        "honeywell-primus-apex-style",
+        "collins-pro-line-fusion-style",
+        "universal-insight-style",
+        "genesys-avionics-suite-style",
+        "thales-meghas-style",
+        "thales-flytx-guepard-style",
+        "astronautics-badger-pro-plus-style",
+    }
+    assert expected <= set(styles)
+    for style_id in expected:
+        style = styles[style_id]
+        assert style["implementation_status"] == "layout-profile-only"
+        assert style["sources"], f"{style_id} must retain manufacturer sources"
+        assert style["roles"] and style["engines"]["min"] <= style["engines"]["max"]
+
+    epic = styles["honeywell-primus-epic-pc24-style"]
+    assert len(epic["displays"]) == 4
+    assert all(display["size_in"] == 12 for display in epic["displays"])
+
+    apex = styles["honeywell-primus-apex-style"]
+    assert sum(display["role"].endswith("PFD") for display in apex["displays"]) == 2
+    assert sum(display["role"].endswith("MFD") for display in apex["displays"]) == 2
+    assert apex["displays"][-1]["optional"] is True
+    assert apex["displays"][0]["size_options_in"] == [10.4, 15]
+
+    fusion = styles["collins-pro-line-fusion-style"]
+    assert len(fusion["displays"]) == 3
+    assert fusion["displays"][0]["size_options_in"] == [14, 15]
+    assert set(fusion["input"]) == {"touchscreen", "trackball / cursor interface"}
+
+    insight = styles["universal-insight-style"]
+    assert insight["displays"][0]["image_size_in"] == {"width": 8.29, "height": 6.21}
+    assert insight["displays"][0]["size_in"] is None
+
+    genesys = styles["genesys-avionics-suite-style"]
+    assert {item["model"] for item in genesys["model_notes"]} == {"IDU-1380", "IDU-680", "IDU-450"}
+
+    meghas = styles["thales-meghas-style"]
+    assert meghas["roles"] == ["helicopter"]
+    assert "VEMD" in meghas["displays"][0]["role"]
+    assert "fixed screen count" in meghas["display_count_note"]
+
+    flytx = styles["thales-flytx-guepard-style"]
+    assert flytx["aircraft_reference"] == "Airbus H160 / French Guépard programme"
+    assert flytx["engines"] == {"min": 2, "max": 2}
+
+    badger = styles["astronautics-badger-pro-plus-style"]
+    assert badger["displays"][0]["physical_format_in"] == {"width": 8, "height": 6}
+    assert "screen count and role assignment vary" in badger["display_count_note"]
