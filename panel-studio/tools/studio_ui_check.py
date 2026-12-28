@@ -147,6 +147,34 @@ def main():
         select, verify = mod_tab(mod_name, mod_index, object_name, image_name)
         steps += [select, verify]
 
+    def prepare_oem_layout():
+        win.setProperty("activePage", "Cockpit Studio")
+        bridge.selectDisplayStyle("g5000h-uh60-style")
+        bridge.addSelectedDisplayStyleToCanvas()
+        if bridge.componentCount != 4:
+            raise RuntimeError("G5000H profile did not create four editable PSIR display placeholders")
+
+    def verify_oem_layout():
+        if find("oemDisplayProfileRibbon") is None or find("oemDisplayProfileSelector") is None:
+            raise RuntimeError("Panel Studio OEM display profile selector did not load")
+        shot("oem-display-profile")
+
+    def prepare_oem_trainer():
+        if not bridge.selectOemTrainerCourseForDisplayStyle("g5000h-uh60-style"):
+            raise RuntimeError("G5000H familiarization course was not linked to its display profile")
+        win.setProperty("trainerMode", "oem")
+        win.setProperty("activePage", "Panel Trainer")
+
+    def verify_oem_trainer():
+        if find("oemTrainerWorkspace") is None or find("oemTrainerLessonList") is None:
+            raise RuntimeError("OEM Systems Lab did not load")
+        if bridge.oemTrainerLessonCount != 3:
+            raise RuntimeError("G5000H trainer course did not load its three lessons")
+        shot("oem-trainer")
+
+    steps += [prepare_oem_layout, verify_oem_layout, prepare_oem_trainer, verify_oem_trainer,
+              lambda: win.setProperty("activePage", "Mod Integrations")]
+
     def check():
         for t in ("weather", "model", "hangar", "demo", "sound", "world"):
             ld = find("studio_" + t)
@@ -167,6 +195,7 @@ def main():
             problems.append("Mod Integrations workspace is not the final active page")
         print("sound:", text_of("soundText"))
         print("mod screens:", ", ".join(name for name in ("mod-engine", "mod-fdlas", "mod-radar", "mod-red-griffin") if name in results))
+        print("OEM profile/trainer:", ", ".join(name for name in ("oem-display-profile", "oem-trainer") if name in results))
         print("pictures:", ", ".join(sorted(results.values())))
         app.exit(1 if problems else 0)
 
