@@ -1300,31 +1300,36 @@ class AppBridge(QObject):
             )
         self.trainerChanged.emit()
 
-    @Slot(result=bool)
-    def syncG5FromLive(self):
-        """One-shot, read-only import of valid FlightGear indications into the local G5 trainer."""
+    def _prepare_live_trainer_snapshot(self, base_state, merge_function, device_name):
+        """Build a one-shot trainer snapshot and a truthful import summary."""
         if not self._telemetry.connected:
-            self._garmin_g5_live_sync_status = "No fresh FlightGear packet · start the read-only telemetry feed first."
-            self.trainerChanged.emit()
-            return False
+            return None, "No fresh FlightGear packet · start the read-only telemetry feed first."
 
-        snapshot = self._telemetry.avionicsState
-        merged, applied, skipped = merge_g5_live_snapshot(
-            snapshot,
-            self._garmin_trainer_state,
-        )
+        merged, applied, skipped = merge_function(self._telemetry.avionicsState, base_state)
         if not applied:
-            self._garmin_g5_live_sync_status = "No valid live G5 indications were available; existing trainer values were kept."
-            self.trainerChanged.emit()
-            return False
+            return None, f"No valid live {device_name} indications were available; existing trainer values were kept."
 
-        self._garmin_trainer_state = merged
         skipped_text = ", ".join(skipped) if skipped else "none"
-        self._garmin_g5_live_sync_status = (
+        status = (
             "Imported live: " + ", ".join(applied) +
             " · skipped unavailable/stale/invalid: " + skipped_text +
             " · one-shot snapshot; remaining fields are trainer data."
         )
+        return merged, status
+
+    @Slot(result=bool)
+    def syncG5FromLive(self):
+        """Import one fresh FlightGear snapshot into the local G5 trainer."""
+        merged, status = self._prepare_live_trainer_snapshot(
+            self._garmin_trainer_state,
+            merge_g5_live_snapshot,
+            "G5",
+        )
+        self._garmin_g5_live_sync_status = status
+        if merged is None:
+            self.trainerChanged.emit()
+            return False
+        self._garmin_trainer_state = merged
         self._render_g5_trainer()
         return True
 
@@ -1596,19 +1601,14 @@ class AppBridge(QObject):
 
     @Slot(result=bool)
     def syncG1000PfdFromLive(self):
-        """One-shot, read-only import of valid FlightGear indications into the local trainer."""
-        if not self._telemetry.connected:
-            self._garmin_g1000_pfd_live_sync_status = "No fresh FlightGear packet · start the read-only telemetry feed first."
-            self.trainerChanged.emit()
-            return False
-
-        snapshot = self._telemetry.avionicsState
-        merged, applied, skipped = merge_g1000_pfd_live_snapshot(
-            snapshot,
+        """Import one fresh FlightGear snapshot into the local G1000 PFD trainer."""
+        merged, status = self._prepare_live_trainer_snapshot(
             self._garmin_g1000_pfd_state,
+            merge_g1000_pfd_live_snapshot,
+            "G1000 PFD",
         )
-        if not applied:
-            self._garmin_g1000_pfd_live_sync_status = "No valid live PFD indications were available; existing trainer values were kept."
+        self._garmin_g1000_pfd_live_sync_status = status
+        if merged is None:
             self.trainerChanged.emit()
             return False
 
@@ -1616,12 +1616,6 @@ class AppBridge(QObject):
         merged["headingBug"] = self._garmin_g1000_state.get("heading_bug", 274)
         merged["cdiSource"] = self._garmin_g1000_state.get("cdi_source", "GPS")
         self._garmin_g1000_pfd_state = merged
-        skipped_text = ", ".join(skipped) if skipped else "none"
-        self._garmin_g1000_pfd_live_sync_status = (
-            "Imported live: " + ", ".join(applied) +
-            " · skipped unavailable/stale/invalid: " + skipped_text +
-            " · one-shot snapshot; remaining fields are trainer data."
-        )
         self._render_g1000_pfd()
         return True
 
