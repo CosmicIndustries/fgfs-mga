@@ -866,7 +866,7 @@
       "aircraft_reference": "Boeing 737 MAX and Next-Generation 737",
       "displays": [
         {
-          "role": "Flight Management Computer CDU interface",
+          "role": "existing aircraft CDU / flight management interface",
           "size_in": null,
           "format": "Existing aircraft CDU; optional touchscreen control display unit (TCDU) complement"
         }
