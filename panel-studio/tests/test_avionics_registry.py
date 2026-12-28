@@ -126,8 +126,8 @@ def test_oem_curriculum_covers_each_published_profile_and_product_reference():
     courses = build_oem_trainer_courses()
     styles = load_styles()
     registry = {item["id"]: item for item in build_avionics_registry()["integrations"]}
-    assert len(courses) == 14
-    assert sum(len(course["lessons"]) for course in courses) == 42
+    assert len(courses) == 18
+    assert sum(len(course["lessons"]) for course in courses) == 54
     assert len({course["id"] for course in courses}) == len(courses)
 
     for course in courses:
@@ -143,6 +143,25 @@ def test_oem_curriculum_covers_each_published_profile_and_product_reference():
         "honeywell-primus-epic-pc24", "honeywell-primus-apex",
         "collins-pro-line-fusion", "universal-insight", "genesys-avionics-suite",
         "thales-meghas", "thales-flytx-guepard", "thales-iesi",
-        "astronautics-badger-pro-plus", "boeing-bfms-737", "safran-systems-stack",
+        "astronautics-badger-pro-plus", "boeing-bfms-737", "safran-systems-stack", "honeywell-primus-legacy-1000-2000",
+        "collins-pro-line21-fcs7000", "universal-uns1-fms", "thales-fms200-topaxyz",
     }
     assert {course["id"] for course in courses} == covered
+
+
+def test_remaining_oem_fms_and_flight_control_products_have_dedicated_curricula():
+    entries = {item["id"]: item for item in build_avionics_registry()["integrations"]}
+    expected = {
+        "honeywell-primus-legacy-1000-2000": [
+            "honeywell-primus-1000", "honeywell-primus-2000"
+        ],
+        "collins-pro-line21-fcs7000": ["collins-pro-line-21", "collins-fcs-7000"],
+        "universal-uns1-fms": ["universal-uns-1fw", "universal-uns-1ew", "universal-uns-1lw"],
+        "thales-fms200-topaxyz": ["thales-fms200", "thales-topaxyz"],
+    }
+    for integration_id, products in expected.items():
+        item = entries[integration_id]
+        assert item["market_record_ids"] == products
+        assert item["flightgear"]["status"] == "not-yet-audited"
+        assert item["panel_studio"]["status"] == "market-reference-only"
+        assert item["panel_trainer"]["status"] == "offline-curriculum"
