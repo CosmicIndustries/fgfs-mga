@@ -2211,6 +2211,42 @@ ApplicationWindow {
                     }
 
                     Rectangle {
+                        visible: appBridge.liveConnected
+                        Layout.fillWidth: true; Layout.preferredHeight: 64
+                        color: "#101f27"; border.color: "#31564f"; radius: 7
+                        RowLayout {
+                            anchors.fill: parent; anchors.margins: 9; spacing: 10
+                            ColumnLayout {
+                                Layout.preferredWidth: 150; spacing: 3
+                                Text { text: "LIVE FLIGHTGEAR REFERENCE"; color: "#8fc5b8"; font.pixelSize: 8; font.bold: true }
+                                Text { text: "Read-only cross-check"; color: "#718a97"; font.pixelSize: 7 }
+                            }
+                            Repeater {
+                                model: ["airspeed", "indicated_altitude", "vertical_speed", "heading"]
+                                delegate: ColumnLayout {
+                                    required property string modelData
+                                    Layout.fillWidth: true; spacing: 2
+                                    property var sample: appBridge.liveAvionicsState.values[modelData]
+                                    Text {
+                                        text: sample ? sample.label : modelData
+                                        color: "#8ca4ae"; font.pixelSize: 7
+                                        elide: Text.ElideRight; Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: sample && sample.value !== null ? Number(sample.value).toFixed(1) : "—"
+                                        color: sample && sample.quality === "valid" ? "#e6f1ed" : "#c49a76"
+                                        font.pixelSize: 12; font.bold: true
+                                    }
+                                    Text {
+                                        text: sample ? sample.unit + " · " + sample.quality : "unavailable"
+                                        color: "#718a97"; font.pixelSize: 6
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
                         visible: trainerMode === "lessons"
                         Layout.fillWidth: true
                         Layout.preferredHeight: 76
