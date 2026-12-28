@@ -14,8 +14,9 @@ from .avionics_core import (
     FLIGHTGEAR_SIGNAL_SPECS,
     OPTIONAL_TELEMETRY_KEYS,
     FlightGearAvionicsAdapter,
+    flightgear_protocol_type_and_format,
     parse_generic_protocol_packet,
-)
+ )
 
 
 _SIGNAL_SPECS_BY_KEY = {spec.key: spec for spec in FLIGHTGEAR_SIGNAL_SPECS}
@@ -156,8 +157,10 @@ class FlightGearTelemetry(QObject):
             chunk = ET.SubElement(output, "chunk")
             ET.SubElement(chunk, "name").text = name
             ET.SubElement(chunk, "node").text = path
-            ET.SubElement(chunk, "type").text = _SIGNAL_VALUE_TYPES_BY_PATH.get(path, "float")
-            ET.SubElement(chunk, "format").text = "%.6f"
+            value_type = _SIGNAL_VALUE_TYPES_BY_PATH.get(path, "float")
+            protocol_type, ascii_format = flightgear_protocol_type_and_format(value_type)
+            ET.SubElement(chunk, "type").text = protocol_type
+            ET.SubElement(chunk, "format").text = ascii_format
 
         payload = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'
