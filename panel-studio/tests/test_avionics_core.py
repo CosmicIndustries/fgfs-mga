@@ -13,6 +13,7 @@ from backend.avionics_core import (
     G5_LIVE_BINDINGS,
     merge_g1000_pfd_live_snapshot,
     merge_g5_live_snapshot,
+    flightgear_protocol_type_and_format,
     parse_generic_protocol_packet,
 )
 
@@ -316,3 +317,17 @@ def test_packet_parser_keeps_blank_string_fields_unavailable():
     )
     assert parsed[paths[0]] == "WX"
     assert parsed[paths[1]] is None
+
+
+def test_generic_protocol_type_and_ascii_format_match_value_type():
+    assert flightgear_protocol_type_and_format("float") == ("float", "%.6f")
+    assert flightgear_protocol_type_and_format("string") == ("string", "%s")
+    with pytest.raises(ValueError):
+        flightgear_protocol_type_and_format("double")
+
+
+def test_engine_property_paths_use_flightgear_piston_names():
+    assert _path("engine0_mp_inhg") == "/engines/engine[0]/mp-inhg"
+    assert _path("engine1_mp_inhg") == "/engines/engine[1]/mp-inhg"
+    assert _path("engine0_oil_temp_degf") == "/engines/engine[0]/oil-temperature-degf"
+    assert _path("engine0_cht_degf") == "/engines/engine[0]/cht-degf"
