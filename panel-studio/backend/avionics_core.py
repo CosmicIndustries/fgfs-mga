@@ -105,6 +105,12 @@ FLIGHTGEAR_SIGNAL_SPECS: tuple[SignalSpec, ...] = (
     SignalSpec("elapsed_time", "Elapsed simulation time", "/sim/time/elapsed-sec", "s", "s"),
 )
 
+OPTIONAL_TELEMETRY_KEYS = ("indicated_airspeed",)
+DEFAULT_TELEMETRY_KEYS = tuple(
+    spec.key for spec in FLIGHTGEAR_SIGNAL_SPECS
+    if spec.key not in OPTIONAL_TELEMETRY_KEYS
+)
+
 
 class FlightGearAvionicsAdapter:
     """Normalize existing FlightGear generic-protocol values into shared state.
