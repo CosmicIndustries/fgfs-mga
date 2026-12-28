@@ -1085,6 +1085,7 @@ class AppBridge(QObject):
         generation = self._panel_generation
         self._selected_model_profile = profile
         self._selected_model_profile_id = profile_id
+        self.displayStylesChanged.emit()
         self._cockpit3d_preview_url = ""
         self._cockpit3d_scene_url = ""
         self._cockpit3d_inventory = []
