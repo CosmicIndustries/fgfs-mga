@@ -3,8 +3,8 @@
   "catalogue_name": "Panel Studio Aviation Instrument & Avionics Market Database",
   "description": "Source-backed aviation equipment and instrument-function catalogue. Includes current/manufacturer-listed products, forthcoming announcements, legacy/installed-base devices, experimental-only products and generic indicator types. Not an exhaustive global SKU inventory; verify exact part number, current orderability, certification scope and aircraft eligibility before procurement or installation.",
   "generated_on": "2026-12-28",
-  "record_count": 355,
-  "product_record_count": 241,
+  "record_count": 357,
+  "product_record_count": 243,
   "indicator_type_count": 114,
   "status_legend": {
     "manufacturer-listed": "Listed in an accessible manufacturer catalogue/product/support page at verification time.",
@@ -598,6 +598,14 @@
       "publisher": "Boeing Global Services",
       "source_type": "manufacturer_product_page",
       "scope": "737-family flight management computer and retrofit/new-production availability"
+    },
+    {
+      "id": "garmin-g5000h-uh60-brazil-2025",
+      "name": "Garmin G5000H selected for Brazilian Air Force UH-60 Black Hawk helicopters",
+      "url": "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/",
+      "publisher": "Garmin",
+      "source_type": "manufacturer_press_release",
+      "scope": "December 2, 2025 announcement of a G5000H modernization for 24 Brazilian Air Force UH-60L helicopters via Ace Aeronautics; four 12-inch displays and touchscreen controllers, HSVT, HTAWS, CNS/ATM, ADS-B, TCAS II, datalink weather, GWX radar and GRA 5500 radar altimeter capabilities as announced."
     }
   ],
   "records": [
@@ -12181,6 +12189,96 @@
       ],
       "verified_on": "2026-12-28",
       "search_text": "boeing flight management system (bfms) for 737 boeing global services bfms commercial transport flight management system flight management computer route management fuel optimization connectivity 737 ng/737 max retrofit boeing describes bfms as a new 737-family flight management computer available for retrofit and standard on in-line 737 max production."
+    },
+    {
+      "id": "garmin-g5000h",
+      "record_kind": "product",
+      "name": "Garmin G5000H Integrated Flight Deck",
+      "manufacturer": "Garmin",
+      "model": "G5000H",
+      "category": "Helicopter integrated flight deck",
+      "functions": [
+        "dual PFD / dual MFD architecture",
+        "four-display multi-pane cockpit",
+        "touchscreen pilot and crew controllers",
+        "helicopter synthetic vision (HSVT)",
+        "helicopter terrain awareness and warning (HTAWS)",
+        "CNS/ATM communications, navigation and surveillance",
+        "mission management integration",
+        "stores management integration",
+        "ADS-B In/Out",
+        "WAAS/SBAS navigation",
+        "TCAS II traffic resolution advisories",
+        "datalink weather",
+        "GWX weather radar integration",
+        "radar-altimeter integration",
+        "third-party mission sensor and radio integration"
+      ],
+      "market_status": "manufacturer-announced",
+      "status_basis": "Garmin press release dated December 2, 2025 announcing selection for a 24-aircraft Brazilian Air Force UH-60L modernization via Ace Aeronautics. This confirms a named program and published capability set, not universal orderability or a generic retrofit approval.",
+      "detail": "Rotorcraft integrated flight deck with a manufacturer-announced UH-60L configuration using four 12-inch widescreen displays and four touchscreen controllers. Garmin describes multi-pane PFD/MFD views, georeferenced charts, HSVT, HTAWS, CNS/ATM, mission/stores management integration and links to supported third-party systems. Capabilities, options and approved interfaces are aircraft/program-specific.",
+      "display": "Four 12-inch high-resolution widescreen displays in the cited UH-60 configuration; four touchscreen controllers",
+      "mounting": "Aircraft-specific rotorcraft flight deck modernization",
+      "certification_scope": "Garmin describes the G5000H as IFR certified; the cited capability list and equipment options remain UH-60/program/configuration-specific. Do not generalize this approval to other airframes.",
+      "source_ids": [
+        "garmin-g5000h-uh60-brazil-2025"
+      ],
+      "search_tags": [
+        "garmin",
+        "g5000h",
+        "helicopter",
+        "rotorcraft",
+        "uh-60",
+        "black hawk",
+        "uh-60l",
+        "brazilian air force",
+        "mission systems",
+        "hsvt",
+        "htaws",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "source_urls": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/"
+      ],
+      "search_text": "Garmin G5000H Integrated Flight Deck Garmin G5000H helicopter integrated flight deck rotorcraft UH-60L Black Hawk Brazilian Air Force Ace Aeronautics four 12-inch displays touchscreen controllers PFD MFD HSVT HTAWS mission management stores management ADS-B TCAS II WAAS SBAS weather radar GRA 5500 radar altimeter manufacturer announced"
+    },
+    {
+      "id": "garmin-gra5500",
+      "record_kind": "product",
+      "name": "Garmin GRA 5500 Radar Altimeter",
+      "manufacturer": "Garmin",
+      "model": "GRA 5500",
+      "category": "Radar altimeter",
+      "functions": [
+        "AGL altitude",
+        "radar altitude readout",
+        "terrain clearance awareness",
+        "helicopter/rotorcraft integration"
+      ],
+      "market_status": "manufacturer-announced",
+      "status_basis": "Named as an additional feature available with the G5000H UH-60 upgrade in Garmin's December 2, 2025 press release. Exact standalone orderability and aircraft configuration are not established by this source.",
+      "detail": "Radar altimeter identified by Garmin as an available part of the G5000H UH-60 upgrade. Garmin describes a smooth above-ground-level readout over rough terrain, tree canopies, sand and choppy water. Installation and display integration are aircraft/program-specific.",
+      "display": "Integrated radar-altitude readout",
+      "mounting": "Aircraft-specific radar-altimeter installation",
+      "certification_scope": "UH-60 G5000H upgrade option as announced; verify exact part number, installation approval and system interface for other airframes.",
+      "source_ids": [
+        "garmin-g5000h-uh60-brazil-2025"
+      ],
+      "search_tags": [
+        "garmin",
+        "gra5500",
+        "radar altimeter",
+        "AGL",
+        "rotorcraft",
+        "UH-60",
+        "G5000H"
+      ],
+      "verified_on": "2026-12-28",
+      "source_urls": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/"
+      ],
+      "search_text": "Garmin GRA 5500 Radar Altimeter GRA5500 GRA 5500 AGL altitude above ground level terrain clearance rotorcraft helicopter UH-60 G5000H manufacturer announced"
     }
   ]
 }
