@@ -136,10 +136,22 @@ python -m pip install -r requirements.txt
 - Supports PSIR positioning, geometry edits, duplicate/delete, undo/redo, and JSON save.
 - The Foundry button in the component inspector can generate an editable SVG candidate for a selected XML instrument.
 
+
+
+### OEM cockpit layout profiles
+- Cockpit Studio has a sourced **OEM Display Profile** selector connected to `data/display_styles.json`.
+- When a profile publishes display/module roles, **Place references** adds editable PSIR display placeholders to the canvas. Each placeholder retains its profile ID, role, optional-equipment flag, status and source URLs.
+- The placeholders are explicitly non-operational reference geometry: they are not OEM software, certified artwork, live FlightGear displays or proof of installed equipment. A family profile with no published fixed screen count (such as Anthem or FlytX) does not fabricate a screen arrangement.
+- A local aircraft model profile is checked for aircraft-class and engine-count compatibility. Mismatches are shown rather than silently treated as a fit.
+- **Study** opens the matching OEM Systems Lab curriculum where one exists. Profile sources and trainer source links remain available from their respective workspaces.
+
 ### Panel Trainer
 - Loads six real FlightGear instrument illustrations: airspeed, attitude, altimeter, heading, turn coordinator, and vertical speed.
 - Each visual lesson explains the instrument principle and gives specific features to inspect.
 - Includes an interactive pitch/bank attitude-indicator lab and a knowledge-check reveal.
+- **Garmin Avionics Trainer:** uses installed G5, GNS 530, G1000 PFD/MFD and GMA 1347 artwork with a local procedural curriculum.
+- **OEM Systems Lab:** 14 source-linked familiarization courses / 42 active-recall lessons for G5000H, GRA 5500, Honeywell Anthem / Primus Epic / Primus Apex, Collins Pro Line Fusion, Universal InSight, Genesys IDUs, Thales MEGHAS / FlytX / IESI, Astronautics Badger Pro+, Boeing 737 BFMS, and the Safran helicopter systems stack.
+- OEM courses compare architecture, display roles, data sources and integration limits. They are offline conceptual lessons—not operational device simulations, approved checklists, type-specific procedures or substitutes for current AFM/POH/OEM manuals and instructor guidance.
 - Opens on its own with `./run.sh --page trainer` (or `--page garmin` for the Garmin trainer), or `fgfs-mga trainer [garmin]` from the launcher. `--page` also takes `overview`, `library`, `cockpit`, `catalog`, `systems`, `live` and `livery`.
 
 ### Systems Graph
