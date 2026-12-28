@@ -46,7 +46,7 @@ def test_red_griffin_malformed_config_is_reported(tmp_path):
 
 
 def test_mod_workspace_buttons_and_telemetry_bindings_resolve():
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[1]
     qml = (root / "qml" / "Main.qml").read_text(encoding="utf-8")
     bridge = (root / "backend" / "bridge.py").read_text(encoding="utf-8")
     core = (root / "backend" / "avionics_core.py").read_text(encoding="utf-8")
