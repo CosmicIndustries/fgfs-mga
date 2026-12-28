@@ -37,9 +37,13 @@
         "evidence_paths": [
           "panel-studio/backend/cockpit_3d.py",
           "panel-studio/backend/garmin_trainer.py",
-          "panel-studio/backend/bridge.py"
+          "panel-studio/backend/bridge.py",
+          "panel-studio/backend/avionics_core.py",
+          "panel-studio/backend/telemetry.py",
+          "panel-studio/backend/bridge.py",
+          "panel-studio/qml/Main.qml"
         ],
-        "notes": "Static 3D cockpit import and selected native FG1000 SVG display rendering exist. The offline 3D viewport does not execute runtime Nasal animations, live avionics state or every interactive control."
+        "notes": "Static 3D cockpit import and selected native FG1000 SVG display rendering exist. The offline 3D viewport does not execute runtime Nasal animations, live avionics state or every interactive control. A shared, quality-aware FlightGearAvionicsAdapter now exposes normalized read-only state in Live Preview; this does not yet execute all G1000 display pages, animations or controls."
       },
       "panel_trainer": {
         "status": "offline-curriculum",
@@ -47,7 +51,7 @@
           "panel-studio/data/garmin_courses.json",
           "panel-studio/backend/garmin_trainer.py"
         ],
-        "notes": "G1000 PFD/MFD lessons and locally simulated display state exist. They are not certified Garmin firmware, a current navigation database, or a live connection to FlightGear avionics."
+        "notes": "G1000 PFD/MFD lessons and locally simulated display state exist. They are not certified Garmin firmware, a current navigation database, or a live connection to FlightGear avionics. The shared normalized state is available through AppBridge but has not yet been connected to the Garmin trainer's device model."
       }
     },
     {
