@@ -27,5 +27,25 @@ def test_market_catalogue_includes_new_current_and_legacy_families():
         "levil-ilevil-3-aw",
         "mgl-iefis-g4-full",
         "type-hydraulic-pressure",
+        "honeywell-anthem",
+        "honeywell-primus-epic-2",
+        "collins-pro-line-fusion",
+        "universal-insight",
+        "genesys-idu-680",
+        "thales-meghas",
+        "thales-flytx",
+        "astronautics-badger-pro-plus",
+        "safran-ucap",
+        "boeing-bfms-737",
     }
     assert expected <= ids
+
+
+
+def test_market_catalogue_marks_announced_systems_separately():
+    root = Path(__file__).resolve().parents[1]
+    source = json.loads((root / "data" / "market_instruments.json").read_text())
+    records = {record["id"]: record for record in source["records"]}
+    assert "manufacturer-announced" in source["status_legend"]
+    assert records["thales-flytx"]["market_status"] == "manufacturer-announced"
+    assert records["honeywell-anthem"]["market_status"] == "manufacturer-listed-verify-variant"
