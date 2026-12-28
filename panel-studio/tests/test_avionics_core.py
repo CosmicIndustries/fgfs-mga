@@ -270,8 +270,10 @@ def test_engine_fuel_electrical_fdlas_and_radar_signals_are_optional_channels():
         "electrical_battery_supplier", "electrical_bus_essential",
         "fdlas_normal_g", "fdlas_phase", "wxradar_mode", "wxradar_status",
     }
+    expected_optional = keys - set(DEFAULT_TELEMETRY_KEYS)
     assert expected <= keys
     assert expected <= set(OPTIONAL_TELEMETRY_KEYS)
+    assert set(OPTIONAL_TELEMETRY_KEYS) == expected_optional
     assert len(DEFAULT_TELEMETRY_KEYS) == 17
 
 
