@@ -269,16 +269,12 @@ def parse_generic_protocol_packet(
     return parsed
 
 
-def merge_g1000_pfd_live_snapshot(
+def _merge_live_snapshot(
     snapshot: Mapping[str, object],
     base_state: Mapping[str, object],
+    bindings: tuple[tuple[str, str], ...],
 ) -> tuple[dict[str, object], list[str], list[str]]:
-    """Copy valid live indications into a local trainer state without inference.
-
-    Unavailable, invalid or stale indications leave the existing trainer value
-    untouched. Returns the merged copy, imported display fields and skipped
-    source signal keys so the UI can disclose exactly what was imported.
-    """
+    """Merge only valid source indications; preserve every unsourced trainer field."""
     if not isinstance(snapshot, Mapping) or not isinstance(base_state, Mapping):
         raise TypeError("snapshot and base_state must be mappings")
     samples = snapshot.get("values", {})
@@ -288,7 +284,7 @@ def merge_g1000_pfd_live_snapshot(
     merged = dict(base_state)
     applied: list[str] = []
     skipped: list[str] = []
-    for target, source_key in G1000_PFD_LIVE_BINDINGS:
+    for target, source_key in bindings:
         sample = samples.get(source_key)
         if not isinstance(sample, Mapping) or sample.get("quality") != SignalQuality.VALID.value:
             skipped.append(source_key)
@@ -300,31 +296,19 @@ def merge_g1000_pfd_live_snapshot(
         merged[target] = value
         applied.append(target)
     return merged, applied, skipped
+
+
+def merge_g1000_pfd_live_snapshot(
+    snapshot: Mapping[str, object],
+    base_state: Mapping[str, object],
+) -> tuple[dict[str, object], list[str], list[str]]:
+    """Merge the supported live indication set into the G1000 PFD trainer."""
+    return _merge_live_snapshot(snapshot, base_state, G1000_PFD_LIVE_BINDINGS)
 
 
 def merge_g5_live_snapshot(
     snapshot: Mapping[str, object],
     base_state: Mapping[str, object],
 ) -> tuple[dict[str, object], list[str], list[str]]:
-    """Copy verified live indications into the local G5 trainer state."""
-    if not isinstance(snapshot, Mapping) or not isinstance(base_state, Mapping):
-        raise TypeError("snapshot and base_state must be mappings")
-    samples = snapshot.get("values", {})
-    if not isinstance(samples, Mapping):
-        samples = {}
-
-    merged = dict(base_state)
-    applied: list[str] = []
-    skipped: list[str] = []
-    for target, source_key in G5_LIVE_BINDINGS:
-        sample = samples.get(source_key)
-        if not isinstance(sample, Mapping) or sample.get("quality") != SignalQuality.VALID.value:
-            skipped.append(source_key)
-            continue
-        value = FlightGearAvionicsAdapter._number(sample.get("value"))
-        if value is None:
-            skipped.append(source_key)
-            continue
-        merged[target] = value
-        applied.append(target)
-    return merged, applied, skipped
+    """Merge the supported live indication set into the G5 trainer."""
+    return _merge_live_snapshot(snapshot, base_state, G5_LIVE_BINDINGS)
