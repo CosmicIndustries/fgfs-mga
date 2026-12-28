@@ -1,0 +1,183 @@
+"""Manufacturer-neutral avionics state contract and FlightGear read adapter.
+
+This module is intentionally Qt-free. It consumes read-only FlightGear property
+telemetry and produces a normalized state model suitable for Panel Studio,
+Panel Trainer and manufacturer-specific display adapters. It never writes
+FlightGear properties or issues aircraft-control commands.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from enum import Enum
+import math
+from typing import Mapping
+
+
+class SignalQuality(str, Enum):
+    """Quality state for one normalized avionics indication."""
+
+    VALID = "valid"
+    INVALID = "invalid"
+    UNAVAILABLE = "unavailable"
+    STALE = "stale"
+
+
+@dataclass(frozen=True)
+class SignalSpec:
+    """Exact FlightGear source property and normalized display contract."""
+
+    key: str
+    label: str
+    property_path: str
+    source_unit: str
+    unit: str
+    scale: float = 1.0
+    wrap: float | None = None
+
+
+@dataclass(frozen=True)
+class AvionicsValue:
+    """One value with its source and quality; missing data is never fabricated."""
+
+    key: str
+    label: str
+    value: float | None
+    unit: str
+    quality: SignalQuality
+    source: str
+    property_path: str
+    raw_value: float | None = None
+
+    def to_dict(self) -> dict:
+        result = asdict(self)
+        result["quality"] = self.quality.value
+        return result
+
+
+@dataclass(frozen=True)
+class AvionicsSnapshot:
+    """Immutable, manufacturer-neutral snapshot of flight/engine state."""
+
+    source: str
+    values: Mapping[str, AvionicsValue]
+    age_seconds: float | None = None
+
+    def get(self, key: str) -> AvionicsValue | None:
+        return self.values.get(key)
+
+    def numeric(self, key: str) -> float | None:
+        item = self.get(key)
+        if item is None or item.quality is not SignalQuality.VALID:
+            return None
+        return item.value
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": "1.0",
+            "source": self.source,
+            "age_seconds": self.age_seconds,
+            "values": {key: item.to_dict() for key, item in self.values.items()},
+        }
+
+
+# These paths deliberately mirror the read-only channels already exported by
+# Panel Studio's FlightGearTelemetry. Do not relabel generic airspeed as IAS or
+# position altitude as indicated altitude: those are separate indications.
+FLIGHTGEAR_SIGNAL_SPECS: tuple[SignalSpec, ...] = (
+    SignalSpec("airspeed", "Airspeed", "/velocities/airspeed-kt", "kt", "kt"),
+    SignalSpec("altitude", "Position altitude", "/position/altitude-ft", "ft", "ft"),
+    SignalSpec("vertical_speed", "Vertical speed", "/velocities/vertical-speed-fps", "ft/s", "ft/min", 60.0),
+    SignalSpec("groundspeed", "Groundspeed", "/velocities/groundspeed-kt", "kt", "kt"),
+    SignalSpec("heading", "Heading", "/orientation/heading-deg", "deg", "deg", wrap=360.0),
+    SignalSpec("pitch", "Pitch", "/orientation/pitch-deg", "deg", "deg"),
+    SignalSpec("roll", "Roll", "/orientation/roll-deg", "deg", "deg"),
+    SignalSpec("indicated_heading", "Indicated heading", "/instrumentation/heading-indicator/indicated-heading-deg", "deg", "deg", wrap=360.0),
+    SignalSpec("indicated_altitude", "Indicated altitude", "/instrumentation/altimeter/indicated-altitude-ft", "ft", "ft"),
+    SignalSpec("altimeter_setting", "Altimeter setting", "/instrumentation/altimeter/setting-inhg", "inHg", "inHg"),
+    SignalSpec("engine_rpm", "Engine RPM", "/engines/engine/rpm", "rpm", "rpm"),
+    SignalSpec("manifold_pressure", "Manifold pressure", "/engines/engine/manifold-pressure-inhg", "inHg", "inHg"),
+    SignalSpec("throttle", "Throttle", "/controls/engines/engine[0]/throttle", "ratio", "ratio"),
+    SignalSpec("aileron", "Aileron", "/controls/flight/aileron", "ratio", "ratio"),
+    SignalSpec("elevator", "Elevator", "/controls/flight/elevator", "ratio", "ratio"),
+    SignalSpec("rudder", "Rudder", "/controls/flight/rudder", "ratio", "ratio"),
+    SignalSpec("elapsed_time", "Elapsed simulation time", "/sim/time/elapsed-sec", "s", "s"),
+)
+
+
+class FlightGearAvionicsAdapter:
+    """Normalize existing FlightGear generic-protocol values into shared state.
+
+    `received_at` and `now` use the same monotonic clock. Supplying both enables
+    stale-data detection without depending on wall-clock time or Qt.
+    """
+
+    def __init__(
+        self,
+        specs: tuple[SignalSpec, ...] = FLIGHTGEAR_SIGNAL_SPECS,
+        stale_after: float = 3.0,
+    ):
+        if stale_after <= 0:
+            raise ValueError("stale_after must be positive")
+        keys = [spec.key for spec in specs]
+        paths = [spec.property_path for spec in specs]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Signal keys must be unique")
+        if len(paths) != len(set(paths)):
+            raise ValueError("Signal property paths must be unique")
+        self.specs = specs
+        self.stale_after = float(stale_after)
+
+    @staticmethod
+    def _number(value: object) -> float | None:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        number = float(value)
+        return number if math.isfinite(number) else None
+
+    def adapt(
+        self,
+        properties: Mapping[str, object],
+        *,
+        received_at: float | None = None,
+        now: float | None = None,
+    ) -> AvionicsSnapshot:
+        """Convert exact property-path values; missing/bad values stay explicit."""
+        if not isinstance(properties, Mapping):
+            raise TypeError("properties must be a mapping of exact FlightGear property paths")
+        if (received_at is None) != (now is None):
+            raise ValueError("received_at and now must be supplied together")
+        age = None
+        stale = False
+        if received_at is not None and now is not None:
+            age = max(0.0, float(now) - float(received_at))
+            stale = age > self.stale_after
+
+        values: dict[str, AvionicsValue] = {}
+        for spec in self.specs:
+            raw = properties.get(spec.property_path)
+            if raw is None:
+                quality = SignalQuality.UNAVAILABLE
+                raw_number = normalized = None
+            else:
+                raw_number = self._number(raw)
+                if raw_number is None:
+                    quality = SignalQuality.INVALID
+                    normalized = None
+                else:
+                    normalized = raw_number * spec.scale
+                    if spec.wrap is not None:
+                        normalized %= spec.wrap
+                    quality = SignalQuality.VALID
+            if stale and quality is SignalQuality.VALID:
+                quality = SignalQuality.STALE
+            values[spec.key] = AvionicsValue(
+                key=spec.key,
+                label=spec.label,
+                value=normalized,
+                unit=spec.unit,
+                quality=quality,
+                source="FlightGear",
+                property_path=spec.property_path,
+                raw_value=raw_number,
+            )
+        return AvionicsSnapshot(source="FlightGear", values=values, age_seconds=age)
