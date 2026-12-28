@@ -143,7 +143,7 @@ FLIGHTGEAR_SIGNAL_SPECS: tuple[SignalSpec, ...] = (
     SignalSpec("electrical_avionics_switch", "Avionics master", "/controls/electric/avionics[0]", "bool", "bool"),
     SignalSpec("electrical_battery_supplier", "Battery supplier", "/systems/electrical/suppliers/battery[0]", "state", "state"),
     SignalSpec("electrical_alternator_supplier", "Alternator supplier", "/systems/electrical/suppliers/alternator[0]", "state", "state"),
-    SignalSpec("electrical_bus_essential", "Essential bus output", "/systems/electrical/outputs/bus-essential", "A/state", "A/state"),
+    SignalSpec("electrical_bus_essential", "Essential bus output", "/systems/electrical/outputs/bus-essential", "state", "state"),
     SignalSpec("electrical_bus_avionics", "Avionics bus output", "/systems/electrical/outputs/avionics", "A/state", "A/state"),
     SignalSpec("electrical_starter_output", "Starter output", "/systems/electrical/outputs/starter[0]", "A/state", "A/state"),
     # FDLAS publishes its live detector values into /sim/fdlas/live. The companion
@@ -401,11 +401,11 @@ def parse_generic_protocol_packet(
     required_fields: int,
     string_fields: tuple[str, ...] | list[str] = (),
 ) -> dict[str, float | str | None]:
-    """Parse tab/comma-delimited numeric FlightGear telemetry.
+    """Parse tab/comma-delimited FlightGear telemetry using explicit string fields.
 
     Optional appended fields allow older saved 17-channel protocol files to
     remain usable after new channels are added. Missing optional tail fields
-    become None; malformed, blank and non-finite values are not forwarded.
+    become None; malformed, blank and non-finite numeric values are not forwarded.
     """
     if not isinstance(raw_packet, str):
         raise TypeError("raw_packet must be text")
