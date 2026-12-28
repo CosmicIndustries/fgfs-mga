@@ -39,6 +39,14 @@ The market catalogue now includes a first multi-OEM expansion covering Honeywell
 
 Manufacturer product records are research metadata, not permission to copy proprietary firmware, artwork or databases. Implementations should use documented behavior with original, licensed or independently authored assets, and keep simulator data distinct from operational or certified avionics data.
 
+### Shared avionics-state foundation (first runtime integration)
+
+- `backend/avionics_core.py` is Qt-free and defines immutable normalized signal values, source-property provenance, and explicit `valid`, `invalid`, `unavailable` and `stale` quality states.
+- `FlightGearAvionicsAdapter` consumes only the exact read-only properties already exported by Panel Studio's generic UDP telemetry listener. It normalizes units and heading, rejects non-finite data, and never maps a missing signal to zero.
+- `FlightGearTelemetry.avionicsState` and `AppBridge.liveAvionicsState` expose the normalized model to QML. Live Preview shows canonical airspeed, position altitude, indicated altitude, vertical speed, heading, engine RPM and manifold pressure alongside the original raw channels.
+- Generic airspeed and position altitude are deliberately not relabelled as indicated airspeed or indicated altitude. Those concepts stay separate until an aircraft/device-specific binding proves their relationship.
+- This is a read-only common data foundation, not yet a G1000 runtime renderer or manufacturer-specific avionics port. Panel Trainer has not yet switched its device lessons to consume the live state.
+
 ## v0.5.23 (2026-12-17): every aircraft variant, cockpit profiles and display styles
 
 - **Every variant opens.** A variant `-set.xml` that inherits `<sim><model><path>` (and its description) from the file it includes is now offered in the 3D cockpit list; before, such variants were skipped (the stock C172P's six variants all were). `Aircraft/<folder>/...` paths now resolve in any aircraft folder, as FlightGear does, not only one literally called `Aircraft`.
