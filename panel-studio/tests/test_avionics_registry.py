@@ -79,3 +79,26 @@ def test_cross_oem_profiles_have_product_level_layout_only_status():
         assert item["panel_studio"]["status"] == "layout-profile-only"
         assert item["panel_trainer"]["status"] == "not-implemented"
         assert "panel-studio/data/display_styles.json" in item["panel_studio"]["evidence_paths"]
+
+
+def test_thales_iesi_and_boeing_bfms_have_separate_layout_profiles():
+    entries = {item["id"]: item for item in build_avionics_registry()["integrations"]}
+    expected = {
+        "thales-iesi": ["thales-iesi"],
+        "boeing-bfms-737": ["boeing-bfms-737"],
+    }
+    for integration_id, product_ids in expected.items():
+        item = entries[integration_id]
+        assert item["market_record_ids"] == product_ids
+        assert item["flightgear"]["status"] == "not-yet-audited"
+        assert item["panel_studio"]["status"] == "layout-profile-only"
+        assert item["panel_trainer"]["status"] == "not-implemented"
+
+
+def test_safran_platform_is_recorded_as_a_systems_stack_not_a_display_profile():
+    entries = {item["id"]: item for item in build_avionics_registry()["integrations"]}
+    safran = entries["safran-electronics-defense"]
+    assert safran["panel_studio"]["status"] == "market-reference-only"
+    notes = safran["panel_studio"]["notes"]
+    assert "UCAP" in notes and "APIRS" in notes and "SkyNaute" in notes and "AFCS" in notes
+    assert "not a cockpit-display family" in notes
