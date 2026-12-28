@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from backend.cockpit_3d import discover_model_profiles, resolve_fg_path
-from backend.cockpit_profiles import build_profile, check_style, load_styles, suggested_styles
+from backend.cockpit_profiles import build_profile, check_style, load_styles, suggested_styles, display_profile_layout
 
 ENGINE = '<piston_engine name="o360"/>'
 
@@ -192,3 +192,21 @@ def test_boeing_bfms_profile_keeps_the_optional_tcdu_separate():
     assert "existing aircraft CDU" in style["displays"][0]["role"]
     assert style["implementation_status"] == "layout-profile-only"
     assert len(style["sources"]) == 2
+
+
+def test_oem_display_profile_layout_returns_editable_placeholders_without_inventing_counts():
+    styles = load_styles()
+    four = display_profile_layout(styles["g5000h-uh60-style"], 1120, 720)
+    assert len(four) == 4
+    assert [item["role"] for item in four] == [
+        "Pilot PFD", "Copilot PFD", "Pilot MFD", "Copilot MFD"
+    ]
+    assert all(item["width"] > 0 and item["height"] > 0 for item in four)
+    assert all(0 <= item["x"] and item["x"] + item["width"] <= 1120 for item in four)
+    assert all(0 <= item["y"] and item["y"] + item["height"] <= 720 for item in four)
+    apex = display_profile_layout(styles["honeywell-primus-apex-style"], 1120, 720)
+    assert len(apex) == 4
+    assert apex[-1]["optional"] is True
+    # Family-level profiles which publish no fixed screen count must not get fabricated screens.
+    assert display_profile_layout(styles["honeywell-anthem-style"]) == []
+    assert display_profile_layout(styles["thales-flytx-guepard-style"]) == []
