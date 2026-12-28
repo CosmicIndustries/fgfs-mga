@@ -7,6 +7,8 @@ from backend.avionics_core import (
     AvionicsSnapshot,
     FlightGearAvionicsAdapter,
     SignalQuality,
+    DEFAULT_TELEMETRY_KEYS,
+    OPTIONAL_TELEMETRY_KEYS,
     G1000_PFD_LIVE_BINDINGS,
     G5_LIVE_BINDINGS,
     merge_g1000_pfd_live_snapshot,
@@ -19,16 +21,8 @@ def _path(key):
     return next(spec.property_path for spec in FLIGHTGEAR_SIGNAL_SPECS if spec.key == key)
 
 
-LEGACY_TELEMETRY_KEYS = (
-    "airspeed", "altitude", "vertical_speed", "groundspeed", "heading",
-    "pitch", "roll", "indicated_heading", "indicated_altitude",
-    "altimeter_setting", "engine_rpm", "manifold_pressure", "throttle",
-    "aileron", "elevator", "rudder", "elapsed_time",
-)
-
-
 def _legacy_telemetry_paths():
-    return [_path(key) for key in LEGACY_TELEMETRY_KEYS] + [_path("indicated_airspeed")]
+    return [_path(key) for key in DEFAULT_TELEMETRY_KEYS + OPTIONAL_TELEMETRY_KEYS]
 
 
 def test_adapter_normalizes_vertical_speed_and_wraps_heading():
