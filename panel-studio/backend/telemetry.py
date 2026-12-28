@@ -16,7 +16,7 @@ from .avionics_core import (
     FlightGearAvionicsAdapter,
     flightgear_protocol_type_and_format,
     parse_generic_protocol_packet,
- )
+)
 
 
 _SIGNAL_SPECS_BY_KEY = {spec.key: spec for spec in FLIGHTGEAR_SIGNAL_SPECS}
