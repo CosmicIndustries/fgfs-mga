@@ -49,3 +49,16 @@ def test_market_catalogue_marks_announced_systems_separately():
     assert "manufacturer-announced" in source["status_legend"]
     assert records["thales-flytx"]["market_status"] == "manufacturer-announced"
     assert records["honeywell-anthem"]["market_status"] == "manufacturer-listed-verify-variant"
+
+
+
+def test_market_catalogue_exposes_independent_integration_statuses():
+    from backend.market_catalog import build_market_catalogue
+
+    items = {item["id"]: item for item in build_market_catalogue()}
+    g1000 = items["garmin-g1000-nxi"]
+    honeywell = items["honeywell-anthem"]
+    assert g1000["flightgear_status"] == "native-runtime"
+    assert honeywell["flightgear_status"] == "not-yet-audited"
+    assert honeywell["panel_studio_status"] == "market-reference-only"
+    assert honeywell["panel_trainer_status"] == "not-implemented"
