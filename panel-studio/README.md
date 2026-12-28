@@ -27,6 +27,18 @@ Open it with `fgfs-mga studio [panel|weather|model|hangar|demo|sound]` (or `mga-
 
 Tests: `tests/test_studios.py` (Weather, Model, Demo, Hangar and existing studios); `tests/test_world_studio.py` (local world inventory, safe tool dispatch, offline guard, executable architecture and FG_ROOT routing); `tools/studio_ui_check.py OUT_DIR` opens the whole window offscreen, clicks through every tab including World and saves a picture of each.
 
+## 2026-12-28: manufacturer-wide avionics inventory and integration register
+
+The market catalogue now includes a first multi-OEM expansion covering Honeywell Aerospace, Collins Aerospace, Universal Avionics, Moog/Genesys Aerosystems, Thales, Astronautics, Safran and Boeing Global Services. The source-backed records include current integrated flight decks, installed-base systems, FMS products, helicopter suites, standby instruments, navigation sensors and flight-control systems.
+
+- `data/market_instruments.json` is the product and instrument-function reference catalogue. It now contains **355 records: 241 named products and 114 generic instrument-function types**. It does not claim every product is available for every aircraft, currently orderable, approved for a given installation, or already ported into FlightGear.
+- `data/avionics_integrations.json` tracks implementation evidence separately across FlightGear, Panel Studio and Panel Trainer. It distinguishes `native-runtime`, `offline-renderer`, `market-reference-only`, `not-yet-audited` and `not-implemented`.
+- `backend/avionics_registry.py` validates registry IDs, surface statuses and references to product records. Unknown integration state remains `not-yet-audited`; it is not treated as proof that upstream FlightGear lacks an implementation.
+- The current reference integration is FlightGear FG1000/G1000, with existing G5, GNS 530 and GMA 1347 local trainer/import work recorded separately. Newly added OEM records remain catalogue-only until each system is audited and receives a real adapter.
+- Validation coverage: `tests/test_market_catalog.py` and `tests/test_avionics_registry.py` check source references, unique IDs, product linkage and the distinction between catalogue presence and runtime integration.
+
+Manufacturer product records are research metadata, not permission to copy proprietary firmware, artwork or databases. Implementations should use documented behavior with original, licensed or independently authored assets, and keep simulator data distinct from operational or certified avionics data.
+
 ## v0.5.23 (2026-12-17): every aircraft variant, cockpit profiles and display styles
 
 - **Every variant opens.** A variant `-set.xml` that inherits `<sim><model><path>` (and its description) from the file it includes is now offered in the 3D cockpit list; before, such variants were skipped (the stock C172P's six variants all were). `Aircraft/<folder>/...` paths now resolve in any aircraft folder, as FlightGear does, not only one literally called `Aircraft`.
