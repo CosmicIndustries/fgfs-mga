@@ -742,7 +742,6 @@ def render_g1000_pfd_data_url(svg_path: str | Path, state: dict) -> str:
     _append_transform(index.get("PFDInstrumentsVSI"), f"translate(0,{max(-4500,min(4500,values['vsi'])) * -0.03465:.3f})")
     _append_transform(index.get("PFDInstrumentsRose"), f"rotate({-heading:.3f})")
     _append_transform(index.get("PFDInstrumentsHeading-bug"), f"rotate({values['headingBug']:.3f})")
-    _append_transform(index.get("PFDInstrumentsLintAlt"), f"translate(0,{math.fmod(alt,100)*0.57375:.3f})")
 
     put("Speed110", f"{int(ias//10):2d}" if ias >= 10 else "")
     put("VSIText", f"{int(round(values['vsi']/10)*10):d}")
