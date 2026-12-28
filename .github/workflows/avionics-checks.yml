@@ -37,6 +37,7 @@ jobs:
             aircraft/fleet-round/tools/round3/g500/glass.nas \
             aircraft/fleet-round/tools/round4/twin-eis/twin-eis-check/addon-main.nas \
             launcher/addons/mga-wxradar/addon-main.nas launcher/addons/mga-wxradar/Nasal/*.nas \
+            launcher/addons/mga-fdlas/addon-main.nas launcher/addons/mga-fdlas/Nasal/*.nas \
             launcher/addons/mga-efb/addon-main.nas \
             launcher/addons/tests/wxradar-xcheck/addon-main.nas launcher/addons/tests/efb-check/addon-main.nas \
             aircraft/fleet-round/tools/round5/nxi/CosmicNXi.nas \
@@ -53,6 +54,9 @@ jobs:
 
       - name: Seminole two-engine strip static checks
         run: NASAL_CHECK=/tmp/nasal-check python3 aircraft/fleet-round/tools/round4/twin-eis/test_twin_eis.py
+
+      - name: FDLAS source contract
+        run: python3 launcher/addons/tests/test_fdlas_contract.py
 
       - name: Weather radar and flight bag contracts
         run: python3 launcher/addons/tests/test_wxradar_efb_contract.py
