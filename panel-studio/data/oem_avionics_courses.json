@@ -707,7 +707,7 @@
       "title": "Honeywell Primus 1000 / 2000 · Legacy Guidance and Display",
       "manufacturer": "Honeywell Aerospace",
       "family": "Primus 1000 / Primus 2000",
-      "level": "The family catalogue does not define a universal layout, aircraft fit, operating procedure or interface contract.",
+      "level": "OEM familiarization · Honeywell Aerospace",
       "display_style_id": "",
       "market_record_ids": [
         "honeywell-primus-1000",
@@ -757,7 +757,7 @@
       "title": "Collins Pro Line 21 / FCS-7000 · Displays and Flight-Control Chain",
       "manufacturer": "Collins Aerospace",
       "family": "Pro Line 21 / FCS-7000",
-      "level": "Aircraft-specific. The sources do not define a universal display or autopilot installation. This course does not model control laws or approach approvals.",
+      "level": "OEM familiarization · Collins Aerospace",
       "display_style_id": "",
       "market_record_ids": [
         "collins-pro-line-21",
@@ -808,7 +808,7 @@
       "title": "Universal Avionics UNS-1 FMS · SBAS Variants and Interfaces",
       "manufacturer": "Universal Avionics",
       "family": "UNS-1Fw / UNS-1Ew / UNS-1Espw / UNS-1Lw",
-      "level": "I/O figures and CDU/NCU packaging are variant-specific. Confirm exact part/software and approved installation.",
+      "level": "OEM familiarization · Universal Avionics",
       "display_style_id": "",
       "market_record_ids": [
         "universal-uns-1fw",
@@ -859,7 +859,7 @@
       "title": "Thales FMS200 / TopAxyz · Demonstrated Navigation Equipment",
       "manufacturer": "Thales",
       "family": "FMS200 / TopAxyz",
-      "level": "The source is an event/product demonstration listing. It names FMS200 and TopAxyz but provides no detailed interface manual, part-number applicability, cockpit layout or complete performance specification.",
+      "level": "OEM familiarization · Thales",
       "display_style_id": "",
       "market_record_ids": [
         "thales-fms200",
