@@ -122,7 +122,7 @@ def test_generic_protocol_parser_accepts_legacy_17_channel_packets():
         paths,
         required_fields=17,
     )
-    assert len(parsed) == 18
+    assert len(parsed) == len(paths)
     assert parsed[_path("elapsed_time")] == 17.0
     assert parsed[_path("indicated_airspeed")] is None
 
@@ -297,7 +297,7 @@ def test_packet_parser_supports_exact_string_fields_and_numeric_channels():
         _path("wxradar_source"),
     ]
     parsed = parse_generic_protocol_packet(
-        "104.5\\tWX\\tlive",
+        "104.5\tWX\tlive",
         paths,
         required_fields=1,
         string_fields=paths[1:],
@@ -310,7 +310,7 @@ def test_packet_parser_supports_exact_string_fields_and_numeric_channels():
 def test_packet_parser_keeps_blank_string_fields_unavailable():
     paths = [_path("wxradar_mode"), _path("wxradar_source")]
     parsed = parse_generic_protocol_packet(
-        "WX\\t",
+        "WX\t",
         paths,
         required_fields=1,
         string_fields=paths,
