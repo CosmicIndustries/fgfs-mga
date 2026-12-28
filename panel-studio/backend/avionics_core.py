@@ -199,6 +199,17 @@ class FlightGearAvionicsAdapter:
 # Exact, quality-gated source bindings for the local G1000 PFD trainer.
 # Selected bugs, slip, CDI/nav state and TAS remain trainer-owned because the
 # current FlightGear feed does not provide verified sources for those fields.
+G5_LIVE_BINDINGS: tuple[tuple[str, str], ...] = (
+    ("pitch", "pitch"),
+    ("roll", "roll"),
+    ("airspeed", "indicated_airspeed"),
+    ("altitude", "indicated_altitude"),
+    ("heading", "indicated_heading"),
+    ("groundspeed", "groundspeed"),
+    ("baro", "altimeter_setting"),
+)
+
+
 G1000_PFD_LIVE_BINDINGS: tuple[tuple[str, str], ...] = (
     ("pitch", "pitch"),
     ("roll", "roll"),
@@ -278,6 +289,34 @@ def merge_g1000_pfd_live_snapshot(
     applied: list[str] = []
     skipped: list[str] = []
     for target, source_key in G1000_PFD_LIVE_BINDINGS:
+        sample = samples.get(source_key)
+        if not isinstance(sample, Mapping) or sample.get("quality") != SignalQuality.VALID.value:
+            skipped.append(source_key)
+            continue
+        value = FlightGearAvionicsAdapter._number(sample.get("value"))
+        if value is None:
+            skipped.append(source_key)
+            continue
+        merged[target] = value
+        applied.append(target)
+    return merged, applied, skipped
+
+
+def merge_g5_live_snapshot(
+    snapshot: Mapping[str, object],
+    base_state: Mapping[str, object],
+) -> tuple[dict[str, object], list[str], list[str]]:
+    """Copy verified live indications into the local G5 trainer state."""
+    if not isinstance(snapshot, Mapping) or not isinstance(base_state, Mapping):
+        raise TypeError("snapshot and base_state must be mappings")
+    samples = snapshot.get("values", {})
+    if not isinstance(samples, Mapping):
+        samples = {}
+
+    merged = dict(base_state)
+    applied: list[str] = []
+    skipped: list[str] = []
+    for target, source_key in G5_LIVE_BINDINGS:
         sample = samples.get(source_key)
         if not isinstance(sample, Mapping) or sample.get("quality") != SignalQuality.VALID.value:
             skipped.append(source_key)
