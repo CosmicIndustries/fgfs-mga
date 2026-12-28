@@ -26,7 +26,9 @@ R="$HOME/.fgfs/fgdata_2024_1"; mkdir -p "$R/Scenery" "$R/Protocol" "$HOME/.fgfs/
 touch "$R/Protocol/fg_telemetry_out.xml"
 for a in ATCChatter SpokenATC SpokenGCA PAR Logbook; do mkdir -p "$R/Addons/$a"; printf '<identifier type="string"> org.fg.%s</identifier>\n' "$a" > "$R/Addons/$a/addon-metadata.xml"; done
 mkdir -p "$HOME/.fgfs/Addons/Logbook-v2.1.0"; echo '<identifier>org.fg.Logbook</identifier>' > "$HOME/.fgfs/Addons/Logbook-v2.1.0/addon-metadata.xml"
-for a in landing_rate which-runway mga-logbook mga-lessons; do mkdir -p "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a"; echo "<identifier>org.fg.$a</identifier>" > "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a/addon-metadata.xml"; done
+for a in landing_rate which-runway mga-logbook mga-lessons mga-gtn mga-lightbar; do mkdir -p "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a"; echo "<identifier>org.fg.$a</identifier>" > "$HOME/.fgfs/FlightGear-2024.1-Addons-MGA/$a/addon-metadata.xml"; done
+mkdir -p "$HOME/.fgfs/fgfs-mga-addons/mga-launcher-extras"
+echo '<identifier>org.cosmicindustries.mga-launcher-extras</identifier>' > "$HOME/.fgfs/fgfs-mga-addons/mga-launcher-extras/addon-metadata.xml"
 mkdir -p "$HOME/.fgfs/FlightGear" "$HOME/.fgfs/Scenery-Addons/Orthophotos"
 printf '[General]\nx=1\n\n[addon-modules]\n1\\enable=true\n1\\path=%s\n2\\enable=false\n2\\path=%s\nsize=2\n' "$HOME/.fgfs/Addons/Logbook-v2.1.0" "$R/Addons/PAR" > "$HOME/.fgfs/FlightGear/FlightGear_2024.1.ini"
 mkdir -p "$R/Addons/RedGriffinATC/trunk"; touch "$R/Addons/RedGriffinATC/trunk/addon-metadata.xml"
@@ -112,6 +114,9 @@ has "$out" "RedGriffinATC/trunk" "nested add-on found"
 has "$out" "Addons/Logbook-v2.1.0" "newer Logbook picked"; hasnt "$out" "fgdata_2024_1/Addons/Logbook" "only one Logbook"
 has "$out" "Addons-MGA/which-runway" "MGA add-on loaded"
 has "$out" "Addons-MGA/mga-lessons" "lessons add-on loaded by default"; hasnt "$out" "mga-lessons/autostart" "no lesson unless asked"
+has "$out" "Addons-MGA/mga-gtn" "GTN nav/com add-on loaded by default"
+has "$out" "Addons-MGA/mga-lightbar" "ag lightbar add-on loaded by default"
+has "$out" "fgfs-mga-addons/mga-launcher-extras" "launcher extras loaded from their separate install root"
 has "$out" "no-event-input=false" "event input on"; has "$out" "photoscenery/enabled=true" "photoscenery on"
 has "$out" "fg-scenery=$HOME/.fgfs/Scenery-Addons:" "photoscenery path first"; hasnt "$out" "sound/device-name=" "no empty device option (fgfs stops at --prop:x=)"
 # student pilot for the Logbook: callsign + property, mga-logbook loads before Logbook

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28 (Complete MGA add-on defaults and search roots)
+- Added the in-repository GTN, agricultural lightbar and launcher-extras add-ons to the default launch list. Existing Board update migration merges missing names into an existing custom ADDONS line.
+- Added the dedicated `~/.fgfs/fgfs-mga-addons` install root to both direct and GUI add-on discovery; this matches the root installer destination for `mga-launcher-extras`.
+- Added direct-launch and GUI regression coverage for GTN, lightbar and launcher-extras discovery, plus Board verification for the GTN and Lightbar menu entries.
+- Regenerated the paste-able launcher installer from the updated sources.
+
 ## 2026-12-27 (FlightGear GUI launcher add-on loading)
 - Fixed `fgfs-mga gui` / `fg-rock5b` dropping the configured `--addon` arguments. The native Qt launcher now receives the same resolved add-on set as a direct `fgfs-mga` flight, including `mga-menu`, `mga-wildlife` and `mga-ambient`.
 - Reuses the launcher add-on search order and identifier de-duplication against the newest `FlightGear_*.ini`; add-ons already enabled in the native launcher's Add-ons page are not loaded twice.

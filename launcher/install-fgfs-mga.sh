@@ -289,10 +289,10 @@ AUDIO_SINK="auto"                   # auto = skip a virtual-surround effect sink
                                     # feeds; "" = system default; or a sink name from `pactl list short sinks`
 OPENAL_DEVICE=""                    # source/system builds: sound device, empty = system default
 ADDON_ROOT=""                       # old setting; if set, the only add-on folder searched
-ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA
+ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA $FG_HOME_DIR/fgfs-mga-addons
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
 # mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
-ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career mga-wildlife mga-ambient mga-airstart mga-menu"
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lessons mga-career mga-wildlife mga-ambient mga-lightbar mga-airstart mga-menu mga-launcher-extras"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -357,7 +357,7 @@ EXTRA_ARGS=()
 [[ -f "$CONF" ]] && . "$CONF"
 [[ -n "${DEFAULT_AUDIO:-}" ]] && DEFAULT_BUILD="$DEFAULT_AUDIO"   # older config name
 if [[ -n "$ADDON_ROOT" ]]; then ADDON_DIRS="$ADDON_ROOT"
-elif [[ -z "$ADDON_DIRS" ]]; then ADDON_DIRS="$FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA"; fi
+elif [[ -z "$ADDON_DIRS" ]]; then ADDON_DIRS="$FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA $FG_HOME_DIR/fgfs-mga-addons"; fi
 if [[ -z "$FG_SCENERY_DIRS" ]]; then
   FG_SCENERY_DIRS="$FG_HOME_DIR/TerraSync:$FG_ROOT_DIR/Scenery"
   [[ -d "$FG_HOME_DIR/Scenery-Addons" ]] && FG_SCENERY_DIRS="$FG_HOME_DIR/Scenery-Addons:$FG_SCENERY_DIRS"
@@ -5585,7 +5585,7 @@ DEFAULT_BUILD="source"                       # source | aeonwave | system
 #FGFS_BIN_SYSTEM="/usr/local/bin/fgfs"
 #FG_ROOT_DIR="\$HOME/.fgfs/fgdata_2024_1"
 #AIRCRAFT_DIRS="\$HOME/.fgfs/Aircraft"
-#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-lessons mga-career mga-wildlife mga-ambient mga-airstart mga-menu"
+#ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lessons mga-career mga-wildlife mga-ambient mga-lightbar mga-airstart mga-menu mga-launcher-extras"
 #TERRASYNC=1
 #INPUT_MODE="event"                         # event | joystick | both | off
 #AUDIO_FIX=1                                # unmute the ES8316 codec and fgfs stream at start
