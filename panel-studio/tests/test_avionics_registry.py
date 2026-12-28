@@ -55,3 +55,27 @@ def test_g5000h_is_a_distinct_rotorcraft_target_not_a_g1000_port():
     assert gra["market_record_ids"] == ["garmin-gra5500"]
     assert gra["panel_studio"]["status"] == "market-reference-only"
     assert gra["panel_trainer"]["status"] == "not-implemented"
+
+
+def test_cross_oem_profiles_have_product_level_layout_only_status():
+    entries = {item["id"]: item for item in build_avionics_registry()["integrations"]}
+    expected = {
+        "honeywell-anthem": ["honeywell-anthem"],
+        "honeywell-primus-epic-pc24": ["honeywell-primus-epic-2"],
+        "honeywell-primus-apex": ["honeywell-primus-apex"],
+        "collins-pro-line-fusion": ["collins-pro-line-fusion"],
+        "universal-insight": ["universal-insight"],
+        "genesys-avionics-suite": [
+            "genesys-avionics-suite", "genesys-idu-1380", "genesys-idu-680", "genesys-idu-450"
+        ],
+        "thales-meghas": ["thales-meghas"],
+        "thales-flytx-guepard": ["thales-flytx"],
+        "astronautics-badger-pro-plus": ["astronautics-badger-pro-plus"],
+    }
+    for integration_id, product_ids in expected.items():
+        item = entries[integration_id]
+        assert item["market_record_ids"] == product_ids
+        assert item["flightgear"]["status"] == "not-yet-audited"
+        assert item["panel_studio"]["status"] == "layout-profile-only"
+        assert item["panel_trainer"]["status"] == "not-implemented"
+        assert "panel-studio/data/display_styles.json" in item["panel_studio"]["evidence_paths"]
