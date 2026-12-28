@@ -259,3 +259,58 @@ def test_g5_live_import_leaves_unavailable_values_unchanged():
     assert merged["slip"] == -0.1
     assert applied == ["pitch"]
     assert "indicated_airspeed" in skipped
+
+
+
+def test_engine_fuel_electrical_fdlas_and_radar_signals_are_optional_channels():
+    keys = {spec.key for spec in FLIGHTGEAR_SIGNAL_SPECS}
+    expected = {
+        "engine0_rpm", "engine0_fuel_flow_gph", "engine0_oil_pressure_psi",
+        "engine0_cht_degf", "engine1_rpm", "fuel_total_gal_us",
+        "electrical_battery_supplier", "electrical_bus_essential",
+        "fdlas_normal_g", "fdlas_phase", "wxradar_mode", "wxradar_status",
+    }
+    assert expected <= keys
+    assert expected <= set(OPTIONAL_TELEMETRY_KEYS)
+    assert len(DEFAULT_TELEMETRY_KEYS) == 17
+
+
+def test_string_channels_are_preserved_without_becoming_numeric():
+    adapter = FlightGearAvionicsAdapter()
+    state = adapter.adapt({
+        _path("wxradar_mode"): "WX",
+        _path("wxradar_source"): "synthetic",
+    })
+    assert state.get("wxradar_mode").value == "WX"
+    assert state.get("wxradar_mode").quality is SignalQuality.VALID
+    assert state.get("wxradar_source").value == "synthetic"
+    assert state.numeric("wxradar_mode") is None
+
+
+def test_packet_parser_supports_exact_string_fields_and_numeric_channels():
+    paths = [
+        _path("airspeed"),
+        _path("wxradar_mode"),
+        _path("wxradar_source"),
+    ]
+    parsed = parse_generic_protocol_packet(
+        "104.5\\tWX\\tlive",
+        paths,
+        required_fields=1,
+        string_fields=paths[1:],
+    )
+    assert parsed[paths[0]] == 104.5
+    assert parsed[paths[1]] == "WX"
+    assert parsed[paths[2]] == "live"
+
+
+def test_packet_parser_keeps_blank_string_fields_unavailable():
+    paths = [_path("wxradar_mode"), _path("wxradar_source")]
+    parsed = parse_generic_protocol_packet(
+        "WX\\t",
+        paths,
+        required_fields=1,
+        string_fields=paths,
+    )
+    assert parsed[paths[0]] == "WX"
+    assert parsed[paths[1]] is None
