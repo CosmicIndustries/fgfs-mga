@@ -76,3 +76,22 @@ def test_adapter_rejects_non_mapping_input_and_invalid_age_threshold():
         FlightGearAvionicsAdapter().adapt([])  # type: ignore[arg-type]
     with pytest.raises(ValueError):
         FlightGearAvionicsAdapter(stale_after=0.0)
+
+
+
+def test_scaled_overflow_is_marked_invalid():
+    import sys
+
+    state = FlightGearAvionicsAdapter().adapt({
+        _path("vertical_speed"): sys.float_info.max,
+    })
+    item = state.get("vertical_speed")
+    assert item.quality is SignalQuality.INVALID
+    assert item.value is None
+
+
+def test_non_finite_monotonic_timestamps_are_rejected():
+    with pytest.raises(ValueError):
+        FlightGearAvionicsAdapter().adapt(
+            {}, received_at=1.0, now=float("inf")
+        )
