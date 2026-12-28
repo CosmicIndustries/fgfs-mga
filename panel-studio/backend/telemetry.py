@@ -9,7 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot, Property, QTimer
 from PySide6.QtNetwork import QUdpSocket, QHostAddress
 
-from .avionics_core import FlightGearAvionicsAdapter
+from .avionics_core import FlightGearAvionicsAdapter, parse_generic_protocol_packet
 
 
 DEFAULT_CHANNELS = [
@@ -33,13 +33,21 @@ DEFAULT_CHANNELS = [
 ]
 
 
+# Optional appended indications preserve compatibility with older 17-field exports.
+OPTIONAL_CHANNELS = [
+    ("Indicated airspeed", "/instrumentation/airspeed-indicator/indicated-speed-kt", "kt"),
+]
+
+REQUIRED_CHANNEL_COUNT = len(DEFAULT_CHANNELS)
+
+
 class FlightGearTelemetry(QObject):
     changed = Signal()
 
     def __init__(self, parent=None, port: int = 5621):
         super().__init__(parent)
         self.port = int(port)
-        self.fields = list(DEFAULT_CHANNELS)
+        self.fields = list(DEFAULT_CHANNELS) + list(OPTIONAL_CHANNELS)
         self.values: dict[str, float | None] = {}
         self.avionics_adapter = FlightGearAvionicsAdapter()
         self.packet_count = 0
@@ -101,18 +109,17 @@ class FlightGearTelemetry(QObject):
             raw = bytes(datagram.data()).decode("utf-8", errors="replace").strip()
             if not raw:
                 continue
-            values = raw.split("\t")
-            if len(values) < len(self.fields):
-                values = raw.split(",")
-            if len(values) < len(self.fields):
-                self.status = f"Rejected short telemetry packet · {len(values)}/{len(self.fields)} fields"
+            field_paths = tuple(path for _name, path, _unit in self.fields)
+            try:
+                self.values = parse_generic_protocol_packet(
+                    raw,
+                    field_paths,
+                    required_fields=REQUIRED_CHANNEL_COUNT,
+                )
+            except (TypeError, ValueError) as exc:
+                self.status = f"Rejected telemetry packet · {exc}"
                 self.changed.emit()
                 continue
-            for (_, path, _), item in zip(self.fields, values):
-                try:
-                    self.values[path] = float(item.strip())
-                except (TypeError, ValueError):
-                    self.values[path] = None
             self.last_packet = time.monotonic()
             self.packet_count += 1
             self.connected = True
