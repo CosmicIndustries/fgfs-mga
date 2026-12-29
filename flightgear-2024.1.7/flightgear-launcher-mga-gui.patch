@@ -546,7 +546,7 @@ index 3ad5fd298e23af7a7b42cd82fe7d2a2891e81d86..cc622d6914b2f9487f38d3099dab47a3
  bool LauncherController::validateMetarString(QString metar)
  {
      if (metar.isEmpty()) {
-@@ -1060,3 +1486,896 @@ void LauncherController::onReachabilityChanged()
+@@ -1060,3 +1486,913 @@ void LauncherController::onReachabilityChanged()
      emit networkAvailableChanged();
  #endif
  }
@@ -8030,7 +8030,7 @@ index 9073e0fad9acfb227a655ed0b31fbbeea9ec259c..41b074bafc45fbf5d3f8c0f1407ca9b4
 diff --git a/src/GUI/AddOnsController.cxx b/src/GUI/AddOnsController.cxx
 --- a/src/GUI/AddOnsController.cxx
 +++ b/src/GUI/AddOnsController.cxx
-@@ -1,6 +1,9 @@
+@@ -1,5 +1,8 @@
  #include "AddOnsController.hxx"
  
 +#include <QDir>
@@ -8039,7 +8039,7 @@ diff --git a/src/GUI/AddOnsController.cxx b/src/GUI/AddOnsController.cxx
  #include <QSettings>
  #include <QFileDialog>
  #include <QMessageBox>
-@@ -27,6 +30,17 @@
+@@ -27,7 +30,18 @@
  #include "SettingsWrapper.hxx"
  
  //////////////////////////////////////////////////////////////////////////
@@ -8058,14 +8058,14 @@ diff --git a/src/GUI/AddOnsController.cxx b/src/GUI/AddOnsController.cxx
  AddOnsController::AddOnsController(LauncherMainWindow *parent, LaunchConfig* config) :
      QObject(parent),
      m_launcher(parent),
-@@ -65,6 +79,7 @@ AddOnsController::AddOnsController(LauncherMainWindow *parent, LaunchConfig* config) :
+@@ -65,5 +79,6 @@ AddOnsController::AddOnsController(LauncherMainWindow *parent, LaunchConfig* config) :
      auto settings = flightgear::getQSettings();
      int size = settings.beginReadArray("addon-modules");
 +    QSet<QString> seenAddonPaths;
      for (int i = 0; i < size; ++i) {
          settings.setArrayIndex(i);
  
-@@ -75,6 +90,11 @@ AddOnsController::AddOnsController(LauncherMainWindow *parent, LaunchConfig* config) :
+@@ -75,5 +90,9 @@ AddOnsController::AddOnsController(LauncherMainWindow *parent, LaunchConfig* config) :
              continue;
          }
  
@@ -8075,7 +8075,7 @@ diff --git a/src/GUI/AddOnsController.cxx b/src/GUI/AddOnsController.cxx
 +
          m_addonModulePaths.push_back( path );
          bool enable = settings.value("enable").toBool();
-@@ -387,6 +407,13 @@ void AddOnsController::collectArgs()
+@@ -387,5 +407,11 @@ void AddOnsController::collectArgs()
      // we could query this directly from AddonsModel, but this is simpler right now
      auto settings = flightgear::getQSettings();
 +    QSet<QString> addonPathsAlreadyQueued;
@@ -8087,7 +8087,7 @@ diff --git a/src/GUI/AddOnsController.cxx b/src/GUI/AddOnsController.cxx
      int size = settings.beginReadArray("addon-modules");
      for (int i = 0; i < size; ++i) {
          settings.setArrayIndex(i);
-@@ -400,8 +427,12 @@ void AddOnsController::collectArgs()
+@@ -400,5 +427,8 @@ void AddOnsController::collectArgs()
  
          bool enable = settings.value("enable").toBool();
          if (enable) {
@@ -8096,4 +8096,3 @@ diff --git a/src/GUI/AddOnsController.cxx b/src/GUI/AddOnsController.cxx
 +            addonPathsAlreadyQueued.insert(pathKey);
              m_config->setArg("addon", path);
          }
-*** End Patch
