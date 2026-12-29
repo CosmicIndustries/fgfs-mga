@@ -5,6 +5,7 @@ import unittest
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
 SOURCE = (REPO / "launcher/addons/mga-launcher-extras/addon-main.nas").read_text()
+LAUNCHER_PATCH = (REPO / "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch").read_text()
 
 
 class LauncherExtrasContractTests(unittest.TestCase):
@@ -28,6 +29,14 @@ class LauncherExtrasContractTests(unittest.TestCase):
         self.assertIn("actual += each;", SOURCE)
         self.assertIn("actual, lb, size(hits)", SOURCE)
         self.assertIn("(station limits applied)", SOURCE)
+
+    def test_launcher_addon_registration_is_idempotent(self):
+        # LaunchConfig::setArg appends. The patched launcher must check pending arguments and
+        # collapse duplicate saved module paths before they reach FlightGear's AddonManager.
+        self.assertIn("m_config->values()", LAUNCHER_PATCH)
+        self.assertIn("normalizedAddonPath", LAUNCHER_PATCH)
+        self.assertIn("seenAddonPaths", LAUNCHER_PATCH)
+        self.assertIn("addonPathsAlreadyQueued", LAUNCHER_PATCH)
 
 
 if __name__ == "__main__":
