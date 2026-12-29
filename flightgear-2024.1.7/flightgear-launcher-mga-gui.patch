@@ -546,7 +546,7 @@ index 3ad5fd298e23af7a7b42cd82fe7d2a2891e81d86..cc622d6914b2f9487f38d3099dab47a3
  bool LauncherController::validateMetarString(QString metar)
  {
      if (metar.isEmpty()) {
-@@ -1060,3 +1486,913 @@ void LauncherController::onReachabilityChanged()
+@@ -1060,3 +1486,896 @@ void LauncherController::onReachabilityChanged()
      emit networkAvailableChanged();
  #endif
  }
@@ -1055,24 +1055,7 @@ index 3ad5fd298e23af7a7b42cd82fe7d2a2891e81d86..cc622d6914b2f9487f38d3099dab47a3
 +QString LauncherController::mgaExtrasAddonPath() const
 +{
 +    const QString p = QDir::homePath() + QStringLiteral("/.fgfs/fgfs-mga-addons/mga-launcher-extras");
-+    if (!QFileInfo::exists(p + QStringLiteral("/addon-metadata.xml"))) return {};
-+
-+    // Settings may be applied more than once. LaunchConfig::setArg appends, so do not queue
-+    // this path again when it is already present in the pending launch arguments.
-+    const QFileInfo addonInfo(p);
-+    const QString canonical = addonInfo.canonicalFilePath();
-+    const QString addonKey = QDir::cleanPath(canonical.isEmpty() ? addonInfo.absoluteFilePath() : canonical);
-+    if (m_config) {
-+        for (const auto& arg : m_config->values()) {
-+            if (arg.arg != QStringLiteral("addon")) continue;
-+            const QFileInfo queuedInfo(arg.value);
-+            const QString queuedCanonical = queuedInfo.canonicalFilePath();
-+            const QString queuedKey = QDir::cleanPath(
-+                queuedCanonical.isEmpty() ? queuedInfo.absoluteFilePath() : queuedCanonical);
-+            if (queuedKey == addonKey) return {};
-+        }
-+    }
-+    return p;
++    return QFileInfo::exists(p + QStringLiteral("/addon-metadata.xml")) ? p : QString();
 +}
 +
 +void LauncherController::requestMapTile(QString layer, int z, int x, int y)
