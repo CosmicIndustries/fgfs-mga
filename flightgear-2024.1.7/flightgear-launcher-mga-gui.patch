@@ -1055,7 +1055,24 @@ index 3ad5fd298e23af7a7b42cd82fe7d2a2891e81d86..cc622d6914b2f9487f38d3099dab47a3
 +QString LauncherController::mgaExtrasAddonPath() const
 +{
 +    const QString p = QDir::homePath() + QStringLiteral("/.fgfs/fgfs-mga-addons/mga-launcher-extras");
-+    return QFileInfo::exists(p + QStringLiteral("/addon-metadata.xml")) ? p : QString();
++    if (!QFileInfo::exists(p + QStringLiteral("/addon-metadata.xml"))) return {};
++
++    // Settings may be applied more than once. LaunchConfig::setArg appends, so do not queue
++    // this path again when it is already present in the pending launch arguments.
++    const QFileInfo addonInfo(p);
++    const QString canonical = addonInfo.canonicalFilePath();
++    const QString addonKey = QDir::cleanPath(canonical.isEmpty() ? addonInfo.absoluteFilePath() : canonical);
++    if (m_config) {
++        for (const auto& arg : m_config->values()) {
++            if (arg.arg != QStringLiteral("addon")) continue;
++            const QFileInfo queuedInfo(arg.value);
++            const QString queuedCanonical = queuedInfo.canonicalFilePath();
++            const QString queuedKey = QDir::cleanPath(
++                queuedCanonical.isEmpty() ? queuedInfo.absoluteFilePath() : queuedCanonical);
++            if (queuedKey == addonKey) return {};
++        }
++    }
++    return p;
 +}
 +
 +void LauncherController::requestMapTile(QString layer, int z, int x, int y)
@@ -8009,3 +8026,74 @@ index 9073e0fad9acfb227a655ed0b31fbbeea9ec259c..41b074bafc45fbf5d3f8c0f1407ca9b4
 +    // change in flight applies to the next tiles loaded and to the ring at the next frame (not only at reinit)
 +    void applyLodRanges();
  };
+
+diff --git a/src/GUI/AddOnsController.cxx b/src/GUI/AddOnsController.cxx
+--- a/src/GUI/AddOnsController.cxx
++++ b/src/GUI/AddOnsController.cxx
+@@ -1,6 +1,9 @@
+ #include "AddOnsController.hxx"
+ 
++#include <QDir>
++#include <QFileInfo>
++#include <QSet>
+ #include <QSettings>
+ #include <QFileDialog>
+ #include <QMessageBox>
+@@ -27,6 +30,17 @@
+ #include "SettingsWrapper.hxx"
+ 
+ //////////////////////////////////////////////////////////////////////////
+ 
++namespace {
++
++QString normalizedAddonPath(const QString& path)
++{
++    const QFileInfo info(path);
++    const QString canonical = info.canonicalFilePath();
++    return QDir::cleanPath(canonical.isEmpty() ? info.absoluteFilePath() : canonical);
++}
++
++} // namespace
++
+ AddOnsController::AddOnsController(LauncherMainWindow *parent, LaunchConfig* config) :
+     QObject(parent),
+     m_launcher(parent),
+@@ -65,6 +79,7 @@ AddOnsController::AddOnsController(LauncherMainWindow *parent, LaunchConfig* config) :
+     auto settings = flightgear::getQSettings();
+     int size = settings.beginReadArray("addon-modules");
++    QSet<QString> seenAddonPaths;
+     for (int i = 0; i < size; ++i) {
+         settings.setArrayIndex(i);
+ 
+@@ -75,6 +90,11 @@ AddOnsController::AddOnsController(LauncherMainWindow *parent, LaunchConfig* config) :
+             continue;
+         }
+ 
++        const QString pathKey = normalizedAddonPath(path);
++        if (seenAddonPaths.contains(pathKey)) continue;
++        seenAddonPaths.insert(pathKey);
++
+         m_addonModulePaths.push_back( path );
+         bool enable = settings.value("enable").toBool();
+@@ -387,6 +407,13 @@ void AddOnsController::collectArgs()
+     // we could query this directly from AddonsModel, but this is simpler right now
+     auto settings = flightgear::getQSettings();
++    QSet<QString> addonPathsAlreadyQueued;
++    for (const auto& arg : m_config->values()) {
++        if (arg.arg == QStringLiteral("addon")) {
++            addonPathsAlreadyQueued.insert(normalizedAddonPath(arg.value));
++        }
++    }
+     int size = settings.beginReadArray("addon-modules");
+     for (int i = 0; i < size; ++i) {
+         settings.setArrayIndex(i);
+@@ -400,8 +427,12 @@ void AddOnsController::collectArgs()
+ 
+         bool enable = settings.value("enable").toBool();
+         if (enable) {
++            const QString pathKey = normalizedAddonPath(path);
++            if (addonPathsAlreadyQueued.contains(pathKey)) continue;
++            addonPathsAlreadyQueued.insert(pathKey);
+             m_config->setArg("addon", path);
+         }
+*** End Patch
