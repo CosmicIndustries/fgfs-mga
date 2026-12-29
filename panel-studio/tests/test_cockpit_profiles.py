@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from backend.cockpit_3d import discover_model_profiles, resolve_fg_path
-from backend.cockpit_profiles import build_profile, check_style, load_styles, suggested_styles
+from backend.cockpit_profiles import build_profile, check_style, load_styles, suggested_styles, display_profile_layout
 
 ENGINE = '<piston_engine name="o360"/>'
 
@@ -97,3 +97,116 @@ def test_style_file_is_honest_about_what_it_is():
         if style["id"].endswith("-style") and style["family"] != "custom":
             assert style["sources"], f"{style['id']} must cite where its capabilities come from"
     assert styles["axis-style"]["onboard_radar"].startswith("not supported")
+
+
+def test_g5000h_rotorcraft_layout_profile_preserves_the_announced_four_display_layout():
+    styles = load_styles()
+    style = styles["g5000h-uh60-style"]
+    assert style["roles"] == ["helicopter"]
+    assert len(style["displays"]) == 4
+    assert all(display["size_in"] == 12 and display["aspect"] == "wide" for display in style["displays"])
+    assert style["implementation_status"] == "layout-profile-only"
+    assert style["sources"]
+    profile = {"role": "helicopter", "engineCount": 2, "displaySuite": "analog"}
+    assert check_style(profile, style)["fits"]
+    assert "aircraft/program-specific" in style["onboard_radar"]
+
+
+def test_cross_oem_display_profiles_preserve_source_scoped_layout_facts():
+    styles = load_styles()
+    expected = {
+        "honeywell-anthem-style",
+        "honeywell-primus-epic-pc24-style",
+        "honeywell-primus-apex-style",
+        "collins-pro-line-fusion-style",
+        "universal-insight-style",
+        "genesys-avionics-suite-style",
+        "thales-meghas-style",
+        "thales-flytx-guepard-style",
+        "astronautics-badger-pro-plus-style",
+    }
+    assert expected <= set(styles)
+    for style_id in expected:
+        style = styles[style_id]
+        assert style["implementation_status"] == "layout-profile-only"
+        assert style["sources"], f"{style_id} must retain manufacturer sources"
+        assert style["roles"] and style["engines"]["min"] <= style["engines"]["max"]
+
+    epic = styles["honeywell-primus-epic-pc24-style"]
+    assert len(epic["displays"]) == 4
+    assert all(display["size_in"] == 12 for display in epic["displays"])
+
+    apex = styles["honeywell-primus-apex-style"]
+    assert sum(display["role"].endswith("PFD") for display in apex["displays"]) == 2
+    assert sum(display["role"].endswith("MFD") for display in apex["displays"]) == 2
+    assert apex["displays"][-1]["optional"] is True
+    assert apex["displays"][0]["size_options_in"] == [10.4, 15]
+
+    fusion = styles["collins-pro-line-fusion-style"]
+    assert len(fusion["displays"]) == 3
+    assert fusion["displays"][0]["size_options_in"] == [14, 15]
+    assert set(fusion["input"]) == {"touchscreen", "trackball / cursor interface"}
+
+    insight = styles["universal-insight-style"]
+    assert insight["displays"][0]["image_size_in"] == {"width": 8.29, "height": 6.21}
+    assert insight["displays"][0]["size_in"] is None
+
+    genesys = styles["genesys-avionics-suite-style"]
+    assert {item["model"] for item in genesys["model_notes"]} == {"IDU-1380", "IDU-680", "IDU-450"}
+
+    meghas = styles["thales-meghas-style"]
+    assert meghas["roles"] == ["helicopter"]
+    assert "VEMD" in meghas["displays"][0]["role"]
+    assert "fixed screen count" in meghas["display_count_note"]
+
+    flytx = styles["thales-flytx-guepard-style"]
+    assert flytx["aircraft_reference"] == "Airbus H160 / French Guépard programme"
+    assert flytx["engines"] == {"min": 2, "max": 2}
+
+    badger = styles["astronautics-badger-pro-plus-style"]
+    assert badger["displays"][0]["physical_format_in"] == {"width": 8, "height": 6}
+    assert "screen count and role assignment vary" in badger["display_count_note"]
+
+
+def test_thales_iesi_is_a_standby_lru_not_a_primary_display_suite():
+    styles = load_styles()
+    style = styles["thales-iesi-helicopter-standby-style"]
+    assert style["roles"] == ["helicopter"]
+    assert len(style["displays"]) == 1
+    display = style["displays"][0]
+    assert display["housing"] == "3-ATI / ARINC 408A"
+    assert display["active_area_in"] == {"width": 2.44, "height": 2.44}
+    assert display["resolution_px"] == {"width": 480, "height": 480}
+    assert "backup attitude / artificial horizon" in style["features"]
+    assert "optional VOR and dual NAV presentation" in style["features"]
+    assert style["implementation_status"] == "layout-profile-only"
+    assert style["sources"]
+
+
+def test_boeing_bfms_profile_keeps_the_optional_tcdu_separate():
+    styles = load_styles()
+    style = styles["boeing-bfms-tcdu-737-style"]
+    assert style["aircraft_reference"] == "Boeing 737 MAX and Next-Generation 737"
+    assert style["displays"][0]["size_in"] is None
+    assert "optional touchscreen TCDU" in style["input"]
+    assert "existing aircraft CDU" in style["displays"][0]["role"]
+    assert style["implementation_status"] == "layout-profile-only"
+    assert len(style["sources"]) == 2
+
+
+def test_oem_display_profile_layout_returns_editable_placeholders_without_inventing_counts():
+    styles = load_styles()
+    four = display_profile_layout(styles["g5000h-uh60-style"], 1120, 720)
+    assert len(four) == 4
+    assert [item["role"] for item in four] == [
+        "Pilot PFD", "Copilot PFD", "Pilot MFD", "Copilot MFD"
+    ]
+    assert all(item["width"] > 0 and item["height"] > 0 for item in four)
+    assert all(0 <= item["x"] and item["x"] + item["width"] <= 1120 for item in four)
+    assert all(0 <= item["y"] and item["y"] + item["height"] <= 720 for item in four)
+    apex = display_profile_layout(styles["honeywell-primus-apex-style"], 1120, 720)
+    assert len(apex) == 4
+    assert apex[-1]["optional"] is True
+    # Family-level profiles which publish no fixed screen count must not get fabricated screens.
+    assert display_profile_layout(styles["honeywell-anthem-style"]) == []
+    assert display_profile_layout(styles["thales-flytx-guepard-style"]) == []

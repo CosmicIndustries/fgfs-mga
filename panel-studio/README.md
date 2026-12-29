@@ -27,6 +27,63 @@ Open it with `fgfs-mga studio [panel|weather|model|hangar|demo|sound]` (or `mga-
 
 Tests: `tests/test_studios.py` (Weather, Model, Demo, Hangar and existing studios); `tests/test_world_studio.py` (local world inventory, safe tool dispatch, offline guard, executable architecture and FG_ROOT routing); `tools/studio_ui_check.py OUT_DIR` opens the whole window offscreen, clicks through every tab including World and saves a picture of each.
 
+## 2026-12-28: manufacturer-wide avionics inventory and integration register
+
+The market catalogue now includes a multi-OEM expansion covering Honeywell Aerospace, Collins Aerospace, Universal Avionics, Moog/Genesys Aerosystems, Thales, Astronautics, Safran and Boeing Global Services. The source-backed records include integrated flight decks, installed-base systems, FMS products, helicopter suites, standby instruments, navigation sensors and flight-control systems.
+
+- `data/market_instruments.json` is the product and instrument-function reference catalogue. It now contains **357 records: 243 named products and 114 generic instrument-function types**. It does not claim every product is available for every aircraft, currently orderable, approved for a given installation, or already ported into FlightGear.
+- `data/avionics_integrations.json` tracks implementation evidence separately across FlightGear, Panel Studio and Panel Trainer. It distinguishes `native-runtime`, `offline-renderer`, `market-reference-only`, `not-yet-audited` and `not-implemented`.
+- `backend/avionics_registry.py` validates registry IDs, surface statuses and references to product records. Unknown integration state remains `not-yet-audited`; it is not treated as proof that upstream FlightGear lacks an implementation.
+- The Market Catalog joins each product record to its integration entry and displays separate FlightGear, Panel Studio and Panel Trainer statuses. Products without a product-specific audit default to `not-yet-audited` / `market-reference-only` / `not-implemented` rather than being presented as ports.
+- The current reference integration is FlightGear FG1000/G1000, with existing G5, GNS 530 and GMA 1347 local trainer/import work recorded separately. Product-level OEM entries now distinguish market references from descriptive layout profiles; neither state implies a FlightGear runtime port or a Panel Trainer course.
+- Validation coverage: `tests/test_market_catalog.py` and `tests/test_avionics_registry.py` check source references, unique IDs, product linkage and the distinction between catalogue presence and runtime integration.
+
+Manufacturer product records are research metadata, not permission to copy proprietary firmware, artwork or databases. Implementations should use documented behavior with original, licensed or independently authored assets, and keep simulator data distinct from operational or certified avionics data.
+
+
+
+### Cross-OEM display architecture profiles (2026-12-28)
+
+The display-style data now includes eleven additional source-backed OEM architecture profiles:
+
+- **Honeywell:** Anthem's configurable architecture is represented without inventing a universal screen count; Primus Epic is scoped to the PC-24 ACE four-display (four 12-inch) arrangement; Primus Apex records two PFDs plus one or two MFDs and the documented 10.4-/15-inch display options.
+- **Collins Aerospace:** Pro Line Fusion captures the three-display, 14-/15-inch family reference and its touch/trackball interaction.
+- **Universal Avionics:** InSight records the EFI-1040 PFD/MFD display area, ECDU interaction, selectable layouts, synthetic vision and federated-system interfaces. Its image area is not misrepresented as a diagonal screen size.
+- **Moog / Genesys:** one profile distinguishes IDU-1380, IDU-680 and IDU-450 capabilities while preserving the family's fixed-wing and rotorcraft flexibility.
+- **Thales:** MEGHAS is represented as a modular helicopter equipment family (VEMD, CAD, SMD45/SMD68 and associated modules), not a fictitious fixed-count cockpit. FlytX is separately scoped to the H160/Guépard programme announcement. IESI is a separate single-LRU 3-ATI helicopter standby instrument, with measured active-area and resolution data from its January 2025 datasheet.
+- **Astronautics:** Badger Pro+ records the 6 × 8-inch display format and PFD/MFD, engine, synoptic, checklist, video and NVG capability set without assuming a universal display count.
+- **Boeing:** BFMS is scoped to the 737 MAX / Next-Generation 737 FMS. Its existing CDU and optional touchscreen TCDU are represented as control interfaces, not mistaken for primary flight displays.
+
+Each profile is marked layout-profile-only. The profile describes published architecture and supported capabilities; it does not reproduce OEM firmware, proprietary artwork, certification data, a live FlightGear renderer or a Panel Trainer lesson. Product-level entries in the avionics integration register keep FlightGear at not-yet-audited and Panel Trainer at not-implemented until those implementations are independently demonstrated. **Safran UCAP/APIRS/SkyNaute/AFCS** is intentionally documented as a systems stack—computing, inertial reference, hybrid navigation and aircraft-specific flight control—not as a cockpit display style. Sources are linked directly from each profile.
+
+### Shared avionics-state foundation (first runtime integration)
+
+- `backend/avionics_core.py` is Qt-free and defines immutable normalized signal values, source-property provenance, and explicit `valid`, `invalid`, `unavailable` and `stale` quality states.
+- `FlightGearAvionicsAdapter` consumes only the exact read-only properties already exported by Panel Studio's generic UDP telemetry listener. It normalizes units and heading, rejects non-finite data, and never maps a missing signal to zero.
+- `FlightGearTelemetry.avionicsState` and `AppBridge.liveAvionicsState` expose the normalized model to QML. Live Preview shows canonical airspeed, position altitude, indicated altitude, vertical speed, heading, engine RPM and manifold pressure alongside the original raw channels. Panel Trainer also shows a read-only live reference for airspeed, indicated altitude, vertical speed and heading when telemetry is connected.
+- Generic airspeed and position altitude are deliberately not relabelled as indicated airspeed or indicated altitude. Those concepts stay separate until an aircraft/device-specific binding proves their relationship.
+- The managed UDP export now appends the distinct FlightGear indicated-airspeed property (`/instrumentation/airspeed-indicator/indicated-speed-kt`). The listener still accepts older 17-channel packets, and blank/missing values remain unavailable rather than being shifted or replaced with zero.
+- The Garmin G1000 PFD trainer has an explicit **Import fresh FlightGear snapshot** action. It copies only valid, fresh pitch, roll, IAS, indicated altitude, vertical speed, indicated heading, barometric setting and groundspeed values into the local trainer state. Missing, stale or invalid indications are skipped; selected bugs, slip, CDI/nav state, TAS and all other unsupported indications remain trainer-owned or unavailable.
+- The Garmin G5 trainer exposes the same one-shot import pattern for pitch, roll, IAS, indicated altitude, indicated heading, groundspeed and barometric setting. Its slip/skid and selected-altitude bug remain manually controlled training values.
+- This is a one-shot read-only snapshot import, not continuous live avionics emulation, not Garmin firmware, and not a path for changing FlightGear aircraft controls, radios or navigation equipment. The G1000 trainer's MFD pages and procedural interactions remain local training simulations.
+- This is a read-only common data foundation, not yet a G1000 runtime renderer or manufacturer-specific avionics port. Panel Trainer has not yet switched its device lessons to consume the live state.
+
+### Mod Integrations workspace (2026-12-28)
+
+The **Mod Integrations** workspace adds four tabs on top of the shared feed:
+
+- **Engine / Electrical** monitors FlightGear's engine[0]/engine[1] properties, including RPM, manifold pressure, fuel volume/mass flow, oil pressure/temperature, EGT/CHT, turbine N1/N2/EPR, propeller RPM/torque, tank quantities, common electrical switch/supplier states and bus outputs. It never derives an oil/fuel/electrical reading from throttle or RPM. Unpublished aircraft-specific values stay unavailable.
+- **FDLAS** reads a summary interface published by `mga-fdlas` under `/sim/fdlas/live`. Live normal/longitudinal/lateral load and rate channels, flight phase, recording/sample count, peak load, last landing and last takeoff are exported. Numeric event metrics are paired with explicit validity flags. The existing FDLAS recorder remains responsible for its configured-rate JSONL file and sidecar.
+- **Weather Radar** mirrors `/instrumentation/mga-wxradar` mode, source, range, tilt, gain, live-region/sweep counts, status and weather-provider metadata. The PPI image, antenna sweep and instructor controls remain in FlightGear; Panel Studio does not synthesize a second radar screen.
+- **Red Griffin ATC** inspects `~/.fgfs/Export/RedGriffinATC-config.xml` for the configured callsign and aircraft type. It can refresh or open that file. This proves only that the configuration file is present/readable; it is not evidence that the external plugin is running or connected.
+
+The UDP protocol keeps the original 17 channels as its required prefix and appends optional numeric and string channels. Old 17-channel exports still parse, empty optional columns remain unavailable, and mode/status strings stay strings. The listener remains read-only; none of these screens can write aircraft controls or add-on properties.
+
+**Rotorcraft avionics target:** Garmin's G5000H UH-60L modernization announcement is catalogued separately from the G1000/G1000 NXi family. The source describes a four-screen, four-touch-controller cockpit with HSVT, HTAWS, multi-pane PFD/MFD presentation, mission/stores interfaces, ADS-B, TCAS II, datalink weather, GWX weather radar and GRA 5500 radar-altimeter options. The GRA 5500 is separately indexed. Both entries are marked manufacturer-announced. Panel Studio also has a descriptive `g5000h-uh60-style` four-display cockpit-layout profile, recorded as `layout-profile-only`; FlightGear remains not-yet-audited and Panel Trainer remains not-implemented. This is a rotorcraft integration target, not a working G5000H renderer or FlightGear port.
+
+**Engine-model lead:** FlightGear's Velocity XL RG (Buckaroo's Hangar) is a useful candidate for aircraft-specific validation because its documentation describes a custom engine model with temperature/fuel-flow monitoring and a fully modeled electrical system. The generic screen can display standard FlightGear engine properties when that aircraft publishes them, but no dedicated Velocity-specific adapter or aircraft package is bundled here. AngeTheGreat's Engine Simulator is a separate standalone combustion/audio simulator, not a FlightGear add-on; no live connection is claimed.
+
+
 ## v0.5.23 (2026-12-17): every aircraft variant, cockpit profiles and display styles
 
 - **Every variant opens.** A variant `-set.xml` that inherits `<sim><model><path>` (and its description) from the file it includes is now offered in the 3D cockpit list; before, such variants were skipped (the stock C172P's six variants all were). `Aircraft/<folder>/...` paths now resolve in any aircraft folder, as FlightGear does, not only one literally called `Aircraft`.
@@ -79,10 +136,22 @@ python -m pip install -r requirements.txt
 - Supports PSIR positioning, geometry edits, duplicate/delete, undo/redo, and JSON save.
 - The Foundry button in the component inspector can generate an editable SVG candidate for a selected XML instrument.
 
+
+
+### OEM cockpit layout profiles
+- Cockpit Studio has a sourced **OEM Display Profile** selector connected to `data/display_styles.json`.
+- When a profile publishes display/module roles, **Place references** adds editable PSIR display placeholders to the canvas. Each placeholder retains its profile ID, role, optional-equipment flag, status and source URLs.
+- The placeholders are explicitly non-operational reference geometry: they are not OEM software, certified artwork, live FlightGear displays or proof of installed equipment. A family profile with no published fixed screen count (such as Anthem or FlytX) does not fabricate a screen arrangement.
+- A local aircraft model profile is checked for aircraft-class and engine-count compatibility. Mismatches are shown rather than silently treated as a fit.
+- **Study** opens the matching OEM Systems Lab curriculum where one exists. Profile sources and trainer source links remain available from their respective workspaces.
+
 ### Panel Trainer
 - Loads six real FlightGear instrument illustrations: airspeed, attitude, altimeter, heading, turn coordinator, and vertical speed.
 - Each visual lesson explains the instrument principle and gives specific features to inspect.
 - Includes an interactive pitch/bank attitude-indicator lab and a knowledge-check reveal.
+- **Garmin Avionics Trainer:** uses installed G5, GNS 530, G1000 PFD/MFD and GMA 1347 artwork with a local procedural curriculum.
+- **OEM Systems Lab:** 18 source-linked familiarization courses / 54 active-recall lessons for G5000H, GRA 5500, Honeywell Anthem / Primus Epic / Primus Apex, Collins Pro Line Fusion, Universal InSight, Genesys IDUs, Thales MEGHAS / FlytX / IESI, Astronautics Badger Pro+, Boeing 737 BFMS, the Safran helicopter systems stack, legacy Honeywell Primus 1000/2000, Collins Pro Line 21/FCS-7000, Universal UNS-1 FMS variants, and Thales FMS200/TopAxyz.
+- OEM courses compare architecture, display roles, data sources and integration limits. They are offline conceptual lessons—not operational device simulations, approved checklists, type-specific procedures or substitutes for current AFM/POH/OEM manuals and instructor guidance.
 - Opens on its own with `./run.sh --page trainer` (or `--page garmin` for the Garmin trainer), or `fgfs-mga trainer [garmin]` from the launcher. `--page` also takes `overview`, `library`, `cockpit`, `catalog`, `systems`, `live` and `livery`.
 
 ### Systems Graph

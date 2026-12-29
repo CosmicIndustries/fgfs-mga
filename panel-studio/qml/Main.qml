@@ -135,6 +135,16 @@ ApplicationWindow {
     property real demoBank: 0
     property bool trainerReveal: false
     property bool garminTrainerReveal: false
+    property bool oemTrainerReveal: false
+    property string modScreen: "Engine"
+    function modScreenIndex() {
+        switch (modScreen) {
+        case "FDLAS": return 1
+        case "Weather Radar": return 2
+        case "Red Griffin ATC": return 3
+        default: return 0
+        }
+    }
 
     function updateG1000Pfd() {
         appBridge.updateG1000PfdState(
@@ -166,6 +176,7 @@ ApplicationWindow {
         case "Systems Graph": return 6
         case "Live Preview": return 7
         case "Livery Studio": return 8
+        case "Mod Integrations": return 9
         default: return 0
         }
     }
@@ -243,6 +254,86 @@ ApplicationWindow {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
+        }
+    }
+
+    component LiveSnapshotImportControl: ColumnLayout {
+        id: liveImportControl
+        property string statusText: ""
+        property bool canImport: false
+        signal importRequested()
+        spacing: 3
+        PrimaryButton {
+            Layout.fillWidth: true
+            text: "IMPORT FRESH FLIGHTGEAR SNAPSHOT"
+            enabled: liveImportControl.canImport
+            accent: true
+            onClicked: liveImportControl.importRequested()
+        }
+        Text {
+            text: liveImportControl.statusText
+            color: "#d3b06d"; font.pixelSize: 8
+            wrapMode: Text.WordWrap; Layout.fillWidth: true
+        }
+    }
+
+    component TelemetryMetricCard: Rectangle {
+        id: telemetryCard
+        required property string signalKey
+        property string titleOverride: ""
+        property int decimals: 1
+        property string validSignalKey: ""
+        property bool boolDisplay: false
+        property var values: appBridge.liveAvionicsState.values || ({})
+        readonly property var sample: values[signalKey] || null
+        readonly property var validSample: validSignalKey !== "" ? (values[validSignalKey] || null) : null
+        readonly property bool available: appBridge.liveConnected && sample !== null &&
+            sample.quality === "valid" && sample.value !== null &&
+            (validSignalKey === "" || (validSample !== null && validSample.quality === "valid" && Number(validSample.value) > 0.5))
+        readonly property string displayValue: {
+            if (!available) return "—"
+            if (boolDisplay) return Number(sample.value) > 0.5 ? "ON" : "OFF"
+            if (typeof sample.value === "string") return sample.value
+            return Number(sample.value).toFixed(decimals)
+        }
+        Layout.fillWidth: true
+        Layout.preferredHeight: 74
+        radius: 7
+        color: "#111f28"
+        border.color: available ? "#35574f" : "#3b4142"
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 9
+            spacing: 4
+            Text {
+                text: telemetryCard.titleOverride !== "" ? telemetryCard.titleOverride :
+                      (telemetryCard.sample ? telemetryCard.sample.label : telemetryCard.signalKey.replace(/_/g, " "))
+                color: "#8ca4ae"
+                font.pixelSize: 8
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 5
+                Text {
+                    text: telemetryCard.displayValue
+                    color: telemetryCard.available ? "#e6f1ed" : "#788892"
+                    font.pixelSize: 17
+                    font.bold: true
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+                Text {
+                    text: telemetryCard.sample ? telemetryCard.sample.unit : ""
+                    color: "#82a99f"; font.pixelSize: 8
+                }
+            }
+            Text {
+                text: telemetryCard.sample ? telemetryCard.sample.quality.toUpperCase() : "UNAVAILABLE"
+                color: telemetryCard.available ? "#82b6a9" : "#c49a76"
+                font.pixelSize: 6
+            }
         }
     }
 
@@ -360,6 +451,7 @@ ApplicationWindow {
                 NavButton { label: "Panel Trainer"; glyph: "✦"; active: activePage === label; onChosen: activePage = label }
                 NavButton { label: "Systems Graph"; glyph: "⌘"; active: activePage === label; onChosen: activePage = label }
                 NavButton { label: "Live Preview"; glyph: "▶"; active: activePage === label; onChosen: activePage = label }
+                NavButton { label: "Mod Integrations"; glyph: "▣"; active: activePage === label; onChosen: activePage = label }
                 NavButton { label: "Livery Studio"; glyph: "✎"; active: activePage === label; onChosen: activePage = label }
                 Item { Layout.fillHeight: true }
                 Rectangle {
@@ -381,7 +473,7 @@ ApplicationWindow {
                         Text { text: appBridge.selectedAircraftName; color: "#8198a6"; font.pixelSize: 9; elide: Text.ElideMiddle; Layout.fillWidth: true }
                     }
                 }
-                Text { text: "PANEL STUDIO  •  v0.6.0"; color: "#506572"; font.pixelSize: 8 }
+                Text { text: "PANEL STUDIO  •  v0.7.0"; color: "#506572"; font.pixelSize: 8 }
             }
         }
 
@@ -491,7 +583,7 @@ ApplicationWindow {
                                     anchors.fill: parent; anchors.margins: 17; spacing: 9
                                     SectionLabel { text: "03  LEARNING" }
                                     Text { text: "Practice the cockpit"; color: "#e4edf2"; font.pixelSize: 17; font.bold: true }
-                                    Text { text: "Panel Trainer is a separate learning workspace. This build includes a starter knowledge check; aircraft-specific curricula come later."; color: "#8ba1af"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                    Text { text: "Panel Trainer includes FlightGear instrument labs, Garmin device trainers, and source-linked OEM avionics familiarization with active-recall lessons. OEM courses are conceptual, not approved aircraft procedures."; color: "#8ba1af"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                                     Item { Layout.fillHeight: true }
                                     PrimaryButton { text: "Open Panel Trainer"; onClicked: activePage = "Panel Trainer" }
                                 }
@@ -767,6 +859,93 @@ ApplicationWindow {
                             Text { text: appBridge.importSummary + "  ·  " + appBridge.renderSummary; color: "#a9bdc5"; font.pixelSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                             BusyIndicator { running: appBridge.panelLoading; visible: appBridge.panelLoading; implicitWidth: 22; implicitHeight: 22 }
                             Text { text: appBridge.panelLoading ? "RENDERING" : appBridge.cockpitSourceSummary; color: appBridge.panelLoading ? "#85c7b8" : "#718d98"; font.pixelSize: 8 }
+                        }
+                    }
+                    Rectangle {
+                        id: oemDisplayProfileRibbon
+                        objectName: "oemDisplayProfileRibbon"
+                        visible: !threeDMode
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 66
+                        color: "#101c25"
+                        border.color: "#2b414d"
+                        radius: 7
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            spacing: 10
+                            ColumnLayout {
+                                Layout.preferredWidth: 126
+                                spacing: 3
+                                SectionLabel { text: "OEM DISPLAY PROFILE" }
+                                Text { text: "Sourced layout reference"; color: "#8299a5"; font.pixelSize: 7 }
+                            }
+                            ComboBox {
+                                id: oemDisplayProfileSelector
+                                objectName: "oemDisplayProfileSelector"
+                                Layout.preferredWidth: 315
+                                model: appBridge.displayStyleOptions
+                                textRole: "name"
+                                currentIndex: {
+                                    var options = appBridge.displayStyleOptions
+                                    for (var i = 0; i < options.length; ++i)
+                                        if (options[i].id === appBridge.selectedDisplayStyle.id) return i
+                                    return 0
+                                }
+                                onActivated: function(index) {
+                                    if (index >= 0 && index < appBridge.displayStyleOptions.length)
+                                        appBridge.selectDisplayStyle(appBridge.displayStyleOptions[index].id)
+                                }
+                                background: Rectangle { color: "#14232d"; radius: 6; border.color: "#304653" }
+                                contentItem: Text {
+                                    leftPadding: 8
+                                    text: oemDisplayProfileSelector.displayText
+                                    color: "#dce7ec"; font.pixelSize: 8
+                                    verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Text {
+                                    text: appBridge.selectedDisplayStyle.display_count > 0
+                                          ? appBridge.selectedDisplayStyle.display_count + " described display / module role(s)"
+                                          : (appBridge.selectedDisplayStyle.display_count_note || "No fixed screen count published")
+                                    color: "#c8d8df"; font.pixelSize: 8
+                                    wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    maximumLineCount: 2; elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: appBridge.selectedDisplayStyle.fit
+                                          ? appBridge.selectedDisplayStyle.fit.label : "Profile information unavailable"
+                                    color: appBridge.selectedDisplayStyle.fit && appBridge.selectedDisplayStyle.fit.fits === false
+                                          ? "#d5aa76" : "#7fb5a8"
+                                    font.pixelSize: 7; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    maximumLineCount: 1; elide: Text.ElideRight
+                                }
+                            }
+                            PrimaryButton {
+                                objectName: "oemDisplayProfileApply"
+                                text: appBridge.selectedDisplayStyle.display_count > 0
+                                      ? "Place " + appBridge.selectedDisplayStyle.display_count + " reference(s)"
+                                      : "No fixed layout"
+                                enabled: appBridge.selectedDisplayStyle.display_count > 0
+                                accent: true
+                                onClicked: appBridge.addSelectedDisplayStyleToCanvas()
+                            }
+                            PrimaryButton {
+                                objectName: "oemDisplayProfileStudy"
+                                text: "Study"
+                                visible: appBridge.selectedDisplayStyle.has_trainer_course
+                                onClicked: {
+                                    if (appBridge.selectOemTrainerCourseForDisplayStyle(appBridge.selectedDisplayStyle.id)) {
+                                        oemTrainerReveal = false
+                                        trainerMode = "oem"
+                                        activePage = "Panel Trainer"
+                                    }
+                                }
+                            }
                         }
                     }
                     RowLayout {
@@ -2101,6 +2280,24 @@ ApplicationWindow {
                                         color: "#728b98"; font.pixelSize: 8
                                         wrapMode: Text.WordWrap; Layout.fillWidth: true
                                     }
+                                    SectionLabel {
+                                        visible: catalogMode === "market"
+                                        text: "IMPLEMENTATION STATUS"
+                                    }
+                                    Text {
+                                        visible: catalogMode === "market"
+                                        text: "FlightGear: " + (activeCatalogSelection.flightgear_status || "not-yet-audited") +
+                                              "\nPanel Studio: " + (activeCatalogSelection.panel_studio_status || "market-reference-only") +
+                                              "\nPanel Trainer: " + (activeCatalogSelection.panel_trainer_status || "not-implemented")
+                                        color: "#c2d2d9"; font.pixelSize: 9
+                                        wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        visible: catalogMode === "market" && activeCatalogSelection.integration_family !== ""
+                                        text: "Tracked family: " + activeCatalogSelection.integration_family
+                                        color: "#728b98"; font.pixelSize: 8
+                                        wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
                                     Item { Layout.fillHeight: true }
                                     PrimaryButton {
                                         Layout.fillWidth: true
@@ -2150,21 +2347,28 @@ ApplicationWindow {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 3
-                            Text { text: trainerMode === "garmin" ? "Garmin Avionics Trainer" : "Panel Trainer"; color: "#e5edf1"; font.pixelSize: 21; font.bold: true }
+                            Text {
+                                text: trainerMode === "garmin" ? "Garmin Avionics Trainer"
+                                      : (trainerMode === "oem" ? "OEM Avionics Systems Lab" : "Panel Trainer")
+                                color: "#e5edf1"; font.pixelSize: 21; font.bold: true
+                            }
                             Text {
                                 text: trainerMode === "garmin"
                                       ? "Study real Garmin panel artwork, controls, navigation pages and audio-panel logic from the installed PA-28 FlightGear models."
-                                      : "Study real FlightGear instrument artwork, inspect its indications, and manipulate a visual attitude model."
+                                      : (trainerMode === "oem"
+                                         ? "Source-linked familiarization for OEM avionics architectures, data paths and integration limits. Offline conceptual training; not an operational device simulator."
+                                         : "Study real FlightGear instrument artwork, inspect its indications, and manipulate a visual attitude model.")
                                 color: "#8198a5"; font.pixelSize: 10
                                 wrapMode: Text.WordWrap
                             }
                         }
                         ComboBox {
                             Layout.preferredWidth: 190
-                            model: ["Flight instrument courses", "Garmin avionics trainers"]
-                            currentIndex: trainerMode === "garmin" ? 1 : 0
+                            objectName: "trainerModeSelector"
+                            model: ["Flight instrument courses", "Garmin avionics trainers", "OEM systems lab"]
+                            currentIndex: trainerMode === "garmin" ? 1 : (trainerMode === "oem" ? 2 : 0)
                             onActivated: function(index) {
-                                trainerMode = index === 1 ? "garmin" : "lessons"
+                                trainerMode = index === 1 ? "garmin" : (index === 2 ? "oem" : "lessons")
                             }
                         }
                         ComboBox {
@@ -2189,6 +2393,69 @@ ApplicationWindow {
                                   ? appBridge.trainerInstruments.length + " course lessons"
                                   : appBridge.trainerStatus
                             color: "#87b9ad"; font.pixelSize: 9
+                        }
+                        ComboBox {
+                            id: oemTrainerCourseSelector
+                            objectName: "oemTrainerCourseSelector"
+                            visible: trainerMode === "oem"
+                            Layout.preferredWidth: 310
+                            model: appBridge.oemTrainerCourses
+                            textRole: "title"
+                            currentIndex: {
+                                var courses = appBridge.oemTrainerCourses
+                                for (var i = 0; i < courses.length; ++i)
+                                    if (courses[i].id === appBridge.selectedOemTrainerCourse.id) return i
+                                return 0
+                            }
+                            onActivated: function(index) {
+                                if (index >= 0 && index < appBridge.oemTrainerCourses.length) {
+                                    oemTrainerReveal = false
+                                    appBridge.selectOemTrainerCourse(appBridge.oemTrainerCourses[index].id)
+                                }
+                            }
+                        }
+                        Text {
+                            visible: trainerMode === "oem"
+                            text: appBridge.selectedOemTrainerCourse.lesson_count
+                                  ? appBridge.selectedOemTrainerCourse.lesson_count + " active-recall lessons"
+                                  : "No lessons loaded"
+                            color: "#87b9ad"; font.pixelSize: 8
+                        }
+                    }
+
+                    Rectangle {
+                        visible: appBridge.liveConnected
+                        Layout.fillWidth: true; Layout.preferredHeight: 64
+                        color: "#101f27"; border.color: "#31564f"; radius: 7
+                        RowLayout {
+                            anchors.fill: parent; anchors.margins: 9; spacing: 10
+                            ColumnLayout {
+                                Layout.preferredWidth: 150; spacing: 3
+                                Text { text: "LIVE FLIGHTGEAR REFERENCE"; color: "#8fc5b8"; font.pixelSize: 8; font.bold: true }
+                                Text { text: "Read-only cross-check"; color: "#718a97"; font.pixelSize: 7 }
+                            }
+                            Repeater {
+                                model: ["indicated_airspeed", "indicated_altitude", "vertical_speed", "indicated_heading"]
+                                delegate: ColumnLayout {
+                                    required property string modelData
+                                    Layout.fillWidth: true; spacing: 2
+                                    property var sample: appBridge.liveAvionicsState.values[modelData]
+                                    Text {
+                                        text: sample ? sample.label : modelData
+                                        color: "#8ca4ae"; font.pixelSize: 7
+                                        elide: Text.ElideRight; Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: sample && sample.value !== null ? Number(sample.value).toFixed(1) : "—"
+                                        color: sample && sample.quality === "valid" ? "#e6f1ed" : "#c49a76"
+                                        font.pixelSize: 12; font.bold: true
+                                    }
+                                    Text {
+                                        text: sample ? sample.unit + " · " + sample.quality : "unavailable"
+                                        color: "#718a97"; font.pixelSize: 6
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -2610,7 +2877,13 @@ ApplicationWindow {
                                         PrimaryButton { text: "Reset"; onClicked: appBridge.resetG5Trainer() }
                                     }
                                     Text {
-                                        text: "The screen uses the installed 320 × 240 PA-28 G5 SVG. Controls below alter the displayed training state; no live aircraft data is connected."
+                                        text: "The screen uses the installed 320 × 240 PA-28 G5 SVG. Import copies a fresh FlightGear snapshot once; it does not stream data or control the aircraft."
+                                    LiveSnapshotImportControl {
+                                        Layout.fillWidth: true
+                                        canImport: appBridge.liveConnected
+                                        statusText: appBridge.garminG5LiveSyncStatus
+                                        onImportRequested: appBridge.syncG5FromLive()
+                                    }
                                         color: "#8ea4af"; font.pixelSize: 8; wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
                                     }
@@ -2834,7 +3107,7 @@ ApplicationWindow {
                                                 anchors.rightMargin: 8
                                                 Text { text: "PFD"; color: "#78d2c6"; font.pixelSize: 13; font.bold: true }
                                                 Item { Layout.fillWidth: true }
-                                                Text { text: "COM1 124.850  ·  NAV1 110.50  ·  XPDR 1200 ALT"; color: "#dce7e9"; font.pixelSize: 11 }
+                                                Text { text: "TRAINER COM1 124.850  ·  NAV1 110.50  ·  XPDR 1200 ALT"; color: "#dce7e9"; font.pixelSize: 10 }
                                             }
                                         }
                                         Image {
@@ -2891,8 +3164,8 @@ ApplicationWindow {
                                                     anchors.rightMargin: 8
                                                     Text { text: "MFD  ·  " + appBridge.garminG1000State.mfd_page; color: "#78d2c6"; font.pixelSize: 13; font.bold: true }
                                                     Item { Layout.fillWidth: true }
-                                                    Text { text: "COM1 124.850  ·  NAV1 110.50"; color: "#dce7e9"; font.pixelSize: 11 }
-                                                    Text { text: "GPS  ·  TRK 274°"; color: "#dce7e9"; font.pixelSize: 11 }
+                                                    Text { text: "TRAINER COM1 124.850  ·  NAV1 110.50"; color: "#dce7e9"; font.pixelSize: 10 }
+                                                    Text { text: "SIM GPS  ·  TRK 274°"; color: "#dce7e9"; font.pixelSize: 10 }
                                                 }
                                             }
                                             Canvas {
@@ -3061,6 +3334,13 @@ ApplicationWindow {
                                     }
 
                                     SectionLabel { visible: appBridge.garminTrainerDevice === "g1000-pfd"; text: "PFD DATA / ATTITUDE TRAINER" }
+                                    LiveSnapshotImportControl {
+                                        visible: appBridge.garminTrainerDevice === "g1000-pfd"
+                                        Layout.fillWidth: true
+                                        canImport: appBridge.liveConnected
+                                        statusText: appBridge.garminG1000PfdLiveSyncStatus
+                                        onImportRequested: appBridge.syncG1000PfdFromLive()
+                                    }
                                     GridLayout {
                                         visible: appBridge.garminTrainerDevice === "g1000-pfd"
                                         Layout.fillWidth: true
@@ -3253,6 +3533,241 @@ ApplicationWindow {
                             text: "TRAINING MODEL · For learning avionics controls and interpreting instrument indications. Not a certified Garmin product or operational flight instrument."
                             color: "#d3b06d"; font.pixelSize: 8; wrapMode: Text.WordWrap
                             Layout.fillWidth: true
+                        }
+                    }
+                }
+
+                // OEM AVIONICS SYSTEMS LAB — source-linked, offline familiarization
+                ColumnLayout {
+                    objectName: "oemTrainerWorkspace"
+                    visible: trainerMode === "oem"
+                    Layout.margins: 18
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 9
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        SectionLabel { text: "COURSE LESSON" }
+                        ComboBox {
+                            id: oemTrainerLessonSelector
+                            objectName: "oemTrainerLessonSelector"
+                            Layout.preferredWidth: 300
+                            model: appBridge.selectedOemTrainerCourse.lessons || []
+                            textRole: "title"
+                            currentIndex: appBridge.oemTrainerLessonIndex
+                            onActivated: function(index) {
+                                oemTrainerReveal = false
+                                appBridge.selectOemTrainerLesson(index)
+                            }
+                        }
+                        PrimaryButton {
+                            text: "‹"
+                            enabled: appBridge.oemTrainerLessonIndex > 0
+                            onClicked: { oemTrainerReveal = false; appBridge.stepOemTrainerLesson(-1) }
+                        }
+                        PrimaryButton {
+                            text: "›"
+                            enabled: appBridge.oemTrainerLessonIndex + 1 < appBridge.oemTrainerLessonCount
+                            onClicked: { oemTrainerReveal = false; appBridge.stepOemTrainerLesson(1) }
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: "LESSON " + (appBridge.oemTrainerLessonIndex + 1) + " / " + appBridge.oemTrainerLessonCount
+                            color: "#8ba4ae"; font.pixelSize: 8
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 78
+                        color: "#101b24"; border.color: "#2a414d"; radius: 7
+                        ColumnLayout {
+                            anchors.fill: parent; anchors.margins: 10; spacing: 4
+                            Text {
+                                text: appBridge.selectedOemTrainerCourse.level || "OEM familiarization"
+                                color: "#81b8ad"; font.pixelSize: 8; font.bold: true
+                            }
+                            Text {
+                                text: appBridge.selectedOemTrainerCourse.description || ""
+                                color: "#dce7ec"; font.pixelSize: 9
+                                wrapMode: Text.WordWrap; Layout.fillWidth: true
+                            }
+                            Text {
+                                text: appBridge.selectedOemTrainerCourse.scope_warning || ""
+                                color: "#d3b06d"; font.pixelSize: 8
+                                wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                maximumLineCount: 2; elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 10
+
+                        Rectangle {
+                            Layout.preferredWidth: 250
+                            Layout.fillHeight: true
+                            color: "#101a23"; border.color: "#263b47"; radius: 8
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.margins: 9; spacing: 6
+                                SectionLabel { text: "FAMILIARIZATION LESSONS" }
+                                ListView {
+                                    id: oemTrainerLessonList
+                                    objectName: "oemTrainerLessonList"
+                                    Layout.fillWidth: true; Layout.fillHeight: true
+                                    clip: true; spacing: 5
+                                    model: appBridge.selectedOemTrainerCourse.lessons || []
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        required property int index
+                                        width: oemTrainerLessonList.width
+                                        height: 66
+                                        radius: 6
+                                        color: appBridge.oemTrainerLessonIndex === index ? "#1c3c42" : "#15242d"
+                                        border.color: appBridge.oemTrainerLessonIndex === index ? "#4a8d83" : "#263b47"
+                                        ColumnLayout {
+                                            anchors.fill: parent; anchors.margins: 8; spacing: 3
+                                            Text {
+                                                text: (index + 1) + ". " + modelData.title
+                                                color: "#e1ecef"; font.pixelSize: 9; font.bold: true
+                                                wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                            Text { text: "Active recall"; color: "#8ba4ae"; font.pixelSize: 7 }
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            onClicked: {
+                                                oemTrainerReveal = false
+                                                appBridge.selectOemTrainerLesson(index)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        ScrollView {
+                            objectName: "oemTrainerLessonContent"
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            clip: true
+                            ColumnLayout {
+                                width: parent.width
+                                spacing: 9
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    color: "#111f28"; border.color: "#2b424e"; radius: 8
+                                    ColumnLayout {
+                                        anchors.fill: parent; anchors.margins: 13; spacing: 7
+                                        SectionLabel { text: "LEARNING OBJECTIVE" }
+                                        Text {
+                                            text: appBridge.selectedOemTrainerLesson.objective || ""
+                                            color: "#e1ecef"; font.pixelSize: 10
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        Rectangle { Layout.fillWidth: true; height: 1; color: "#2a3d48" }
+                                        SectionLabel { text: "SYSTEM BRIEFING" }
+                                        Text {
+                                            text: appBridge.selectedOemTrainerLesson.briefing || ""
+                                            color: "#c8d8df"; font.pixelSize: 9
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        SectionLabel { text: "WHAT TO INSPECT / MAP" }
+                                        Text {
+                                            text: appBridge.selectedOemTrainerLesson.inspect || ""
+                                            color: "#a2b6c0"; font.pixelSize: 9
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    visible: appBridge.selectedOemTrainerCourse.display_style
+                                             && appBridge.selectedOemTrainerCourse.display_style.id
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 78
+                                    color: "#101b24"; border.color: "#2a414d"; radius: 7
+                                    ColumnLayout {
+                                        anchors.fill: parent; anchors.margins: 9; spacing: 5
+                                        Text {
+                                            text: "LAYOUT REFERENCE  ·  " + (appBridge.selectedOemTrainerCourse.display_style.name || "")
+                                            color: "#81b8ad"; font.pixelSize: 8; font.bold: true
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        Flow {
+                                            Layout.fillWidth: true
+                                            spacing: 5
+                                            Repeater {
+                                                model: appBridge.selectedOemTrainerCourse.display_style.displays || []
+                                                delegate: Rectangle {
+                                                    required property var modelData
+                                                    width: Math.max(105, Math.min(205, displayRoleText.implicitWidth + 16))
+                                                    height: 27; radius: 5
+                                                    color: "#172a34"; border.color: "#35515d"
+                                                    Text {
+                                                        id: displayRoleText
+                                                        anchors.centerIn: parent
+                                                        text: modelData.role + (modelData.optional ? " · optional" : "")
+                                                        color: "#c7d8df"; font.pixelSize: 7
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    color: "#14242d"; border.color: "#35504f"; radius: 8
+                                    ColumnLayout {
+                                        anchors.fill: parent; anchors.margins: 13; spacing: 7
+                                        SectionLabel { text: "ACTIVE RECALL" }
+                                        Text {
+                                            text: appBridge.selectedOemTrainerLesson.active_recall || ""
+                                            color: "#e1ecef"; font.pixelSize: 11; font.bold: true
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        PrimaryButton {
+                                            Layout.fillWidth: true
+                                            text: oemTrainerReveal ? "Hide answer" : "Reveal explanation"
+                                            accent: true
+                                            onClicked: oemTrainerReveal = !oemTrainerReveal
+                                        }
+                                        Text {
+                                            visible: oemTrainerReveal
+                                            text: appBridge.selectedOemTrainerLesson.answer || ""
+                                            color: "#e2d4a8"; font.pixelSize: 9
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            visible: oemTrainerReveal
+                                            text: appBridge.selectedOemTrainerLesson.verify || ""
+                                            color: "#8fc5b8"; font.pixelSize: 8
+                                            wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: "TRAINING BOUNDARY · Offline conceptual familiarization. No OEM firmware, aircraft control, certified device behavior or approved operating procedure is simulated."
+                                        color: "#d3b06d"; font.pixelSize: 8; wrapMode: Text.WordWrap
+                                    }
+                                    PrimaryButton {
+                                        text: "Open manufacturer source"
+                                        enabled: (appBridge.selectedOemTrainerCourse.source_urls || []).length > 0
+                                        onClicked: {
+                                            var sources = appBridge.selectedOemTrainerCourse.source_urls || []
+                                            if (sources.length) Qt.openUrlExternally(sources[0])
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -3463,7 +3978,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true; spacing: 3
                                 Text { text: appBridge.liveStatus; color: "#dce7eb"; font.pixelSize: 11; font.bold: true }
                                 Text {
-                                    text: appBridge.livePacketCount + " packets received · 17 core channels · UDP 5621"
+                                    text: appBridge.livePacketCount + " packets received · " + appBridge.liveChannelCount + " channels · UDP 5621"
                                     color: "#849aa5"; font.pixelSize: 8
                                 }
                             }
@@ -3495,6 +4010,66 @@ ApplicationWindow {
                                 wrapMode: Text.WordWrap; Layout.fillWidth: true
                             }
                         }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        SectionLabel { text: "CANONICAL AVIONICS STATE" }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: "Read-only · normalized · quality-aware"
+                            color: "#718a97"; font.pixelSize: 8
+                        }
+                    }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3; columnSpacing: 7; rowSpacing: 7
+                        Repeater {
+                            model: ["airspeed", "altitude", "vertical_speed", "groundspeed",
+                                    "heading", "indicated_heading", "indicated_altitude",
+                                    "engine0_rpm", "engine0_mp_inhg"]
+                            delegate: Rectangle {
+                                required property string modelData
+                                property var signalValue: appBridge.liveAvionicsState.values
+                                                          ? appBridge.liveAvionicsState.values[modelData] : null
+                                Layout.fillWidth: true; Layout.preferredHeight: 54
+                                radius: 6
+                                color: "#111f28"
+                                border.color: signalValue && signalValue.quality === "valid" ? "#35574f" : "#4a3e35"
+                                ColumnLayout {
+                                    anchors.fill: parent; anchors.margins: 7; spacing: 2
+                                    Text {
+                                        text: signalValue ? signalValue.label : modelData.replace("_", " ")
+                                        color: "#8ca4ae"; font.pixelSize: 8
+                                        elide: Text.ElideRight; Layout.fillWidth: true
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true; spacing: 5
+                                        Text {
+                                            text: signalValue && signalValue.value !== null
+                                                  ? Number(signalValue.value).toFixed(1) : "—"
+                                            color: signalValue && signalValue.quality === "valid" ? "#e6f1ed" : "#8f8276"
+                                            font.pixelSize: 14; font.bold: true; Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            text: signalValue ? signalValue.unit : ""
+                                            color: "#82a99f"; font.pixelSize: 7
+                                        }
+                                        Text {
+                                            text: signalValue ? signalValue.quality.toUpperCase() : "UNAVAILABLE"
+                                            color: signalValue && signalValue.quality === "valid" ? "#82b6a9" : "#c49a76"
+                                            font.pixelSize: 6
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        text: appBridge.liveAvionicsState.age_seconds !== null
+                              ? "Snapshot age: " + Number(appBridge.liveAvionicsState.age_seconds).toFixed(2) + " s · FlightGear source properties retained per signal"
+                              : "Waiting for first FlightGear packet · no values are synthesized"
+                        color: "#718a97"; font.pixelSize: 8; Layout.fillWidth: true
                     }
 
                     RowLayout {
@@ -3762,7 +4337,399 @@ ApplicationWindow {
                     }
                 }
 
-            }
+            
+
+                // 9 MOD INTEGRATIONS — shared FlightGear property feeds with one tab per add-on/system.
+                Flickable {
+                    clip: true
+                    contentWidth: width
+                    contentHeight: modIntegrationsColumn.implicitHeight + 44
+                    ColumnLayout {
+                        id: modIntegrationsColumn
+                        x: 24; y: 20
+                        width: parent.width - 48
+                        spacing: 13
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Text { text: "Mod Integrations"; color: "#edf3f6"; font.pixelSize: 22; font.bold: true }
+                            Text {
+                                text: "A shared systems dashboard for FlightGear add-ons. Data is sourced from the running simulator or local add-on configuration; unavailable fields remain blank."
+                                color: "#8da3b1"; font.pixelSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            PrimaryButton { text: "ENGINE / ELECTRICAL"; accent: modScreen === "Engine"; onClicked: modScreen = "Engine" }
+                            PrimaryButton { text: "FDLAS"; accent: modScreen === "FDLAS"; onClicked: modScreen = "FDLAS" }
+                            PrimaryButton { text: "WEATHER RADAR"; accent: modScreen === "Weather Radar"; onClicked: modScreen = "Weather Radar" }
+                            PrimaryButton { text: "RED GRIFFIN ATC"; accent: modScreen === "Red Griffin ATC"; onClicked: { modScreen = "Red Griffin ATC"; appBridge.refreshRedGriffinStatus() } }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                radius: 5
+                                color: appBridge.liveConnected ? "#183c32" : "#3a3020"
+                                border.color: appBridge.liveConnected ? "#3e8b72" : "#8e7041"
+                                implicitWidth: 112; implicitHeight: 26
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: appBridge.liveConnected ? "TELEMETRY LIVE" : "NO LIVE FEED"
+                                    color: "#e1e9e8"; font.pixelSize: 7; font.bold: true
+                                }
+                            }
+                        }
+
+                        StackLayout {
+                            objectName: "modIntegrationScreens"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 560
+                            currentIndex: window.modScreenIndex()
+
+                            // ENGINE / FUEL / ELECTRICAL
+                            Flickable {
+                                objectName: "modScreenEngine"
+                                clip: true
+                                contentWidth: width
+                                contentHeight: engineSystemsColumn.implicitHeight + 24
+                                ColumnLayout {
+                                    id: engineSystemsColumn
+                                    width: parent.width
+                                    spacing: 10
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "Engine, fuel & electrical flow"; color: "#dfe9ed"; font.pixelSize: 17; font.bold: true }
+                                            Text {
+                                                text: "FlightGear engine[0] / engine[1], fuel tanks, and the common electrical property tree. The actual aircraft model decides which channels exist."
+                                                color: "#8198a6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                        PrimaryButton { text: "PREPARE TELEMETRY"; accent: true; onClicked: appBridge.prepareLiveProtocol() }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 8
+                                        color: "#101b24"
+                                        border.color: "#2b414d"
+                                        ColumnLayout {
+                                            anchors.fill: parent
+                                            anchors.margins: 10
+                                            spacing: 7
+                                            SectionLabel { text: "SYSTEM FLOW · LIVE INDICATIONS" }
+                                            Text {
+                                                text: "Generic energy path · actual fuel, engine, propeller and electrical connections depend on the selected aircraft model."
+                                                color: "#8da3b1"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 5
+                                                TelemetryMetricCard { signalKey: "fuel_total_gal_us"; titleOverride: "FUEL"; decimals: 1 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "engine0_fuel_flow_gph"; titleOverride: "METERED FLOW"; decimals: 1 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "engine0_rpm"; titleOverride: "ENGINE"; decimals: 0 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "engine0_prop_rpm"; titleOverride: "PROP RPM"; decimals: 0 }
+                                            }
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 5
+                                                TelemetryMetricCard { signalKey: "electrical_battery_supplier"; titleOverride: "BATTERY SUPPLIER"; decimals: 2 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "electrical_alternator_supplier"; titleOverride: "ALTERNATOR"; decimals: 2 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "electrical_bus_essential"; titleOverride: "ESSENTIAL BUS"; decimals: 2 }
+                                                Text { text: "→"; color: "#83b7aa"; font.pixelSize: 16 }
+                                                TelemetryMetricCard { signalKey: "electrical_bus_avionics"; titleOverride: "AVIONICS BUS"; decimals: 2 }
+                                            }
+                                        }
+                                    }
+
+                                    SectionLabel { text: "ENGINE 1 · PISTON / TURBINE / PROPULSION" }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "engine0_rpm"; titleOverride: "Engine 1 RPM"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_mp_inhg"; titleOverride: "Manifold pressure"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_fuel_flow_gph"; titleOverride: "Fuel flow"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "engine0_fuel_flow_pph"; titleOverride: "Fuel mass flow"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_oil_pressure_psi"; titleOverride: "Oil pressure"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_oil_temp_degf"; titleOverride: "Oil temperature"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_cht_degf"; titleOverride: "Cylinder head temp"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_egt_degf"; titleOverride: "Exhaust gas temp"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_n1"; titleOverride: "N1"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_n2"; titleOverride: "N2"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine0_epr"; titleOverride: "Engine pressure ratio"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "engine0_running"; titleOverride: "Engine running"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "engine0_starter"; titleOverride: "Starter"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "engine0_cranking"; titleOverride: "Cranking"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "engine0_prop_rpm"; titleOverride: "Propeller RPM"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine0_prop_torque"; titleOverride: "Propeller torque"; decimals: 1 }
+                                    }
+
+                                    SectionLabel { text: "ENGINE 2 · MULTI-ENGINE AIRCRAFT" }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "engine1_rpm"; titleOverride: "Engine 2 RPM"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_mp_inhg"; titleOverride: "Manifold pressure"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine1_fuel_flow_gph"; titleOverride: "Fuel flow"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "engine1_oil_pressure_psi"; titleOverride: "Oil pressure"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine1_oil_temp_degf"; titleOverride: "Oil temperature"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_cht_degf"; titleOverride: "Cylinder head temp"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_egt_degf"; titleOverride: "Exhaust gas temp"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_n1"; titleOverride: "N1"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine1_n2"; titleOverride: "N2"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "engine1_running"; titleOverride: "Engine running"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "engine1_prop_rpm"; titleOverride: "Propeller RPM"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "engine1_prop_torque"; titleOverride: "Propeller torque"; decimals: 1 }
+                                    }
+
+                                    SectionLabel { text: "FUEL QUANTITY" }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 3; columnSpacing: 7
+                                        TelemetryMetricCard { signalKey: "fuel_total_gal_us"; titleOverride: "Total fuel"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "fuel_tank0_gal_us"; titleOverride: "Fuel tank 1"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "fuel_tank1_gal_us"; titleOverride: "Fuel tank 2"; decimals: 2 }
+                                    }
+
+                                    SectionLabel { text: "ELECTRICAL · SUPPLIERS, BUS LOADS & SWITCH STATES" }
+                                    Text {
+                                        text: "FlightGear's electrical graph reports propagated bus/output state. The built-in model does not provide a universal, detailed battery-voltage or amp-hour model; this dashboard does not invent one."
+                                        color: "#a89175"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "electrical_battery_switch"; titleOverride: "Battery master"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "electrical_generator0_switch"; titleOverride: "Generator switch"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "electrical_avionics_switch"; titleOverride: "Avionics master"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "electrical_battery_supplier"; titleOverride: "Battery supplier state"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "electrical_alternator_supplier"; titleOverride: "Alternator supplier state"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "electrical_bus_essential"; titleOverride: "Essential bus"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "electrical_bus_avionics"; titleOverride: "Avionics bus"; decimals: 2 }
+                                        TelemetryMetricCard { signalKey: "electrical_starter_output"; titleOverride: "Starter output"; decimals: 2 }
+                                    }
+                                    Text {
+                                        text: "Property provenance: /engines/engine[n], /consumables/fuel, /controls/electric, /systems/electrical. A displayed dash means the selected aircraft does not expose that channel, the protocol is not prepared, or the feed is not connected."
+                                        color: "#718a97"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            // FDLAS
+                            Flickable {
+                                objectName: "modScreenFdlas"
+                                clip: true
+                                contentWidth: width
+                                contentHeight: fdlasColumn.implicitHeight + 24
+                                ColumnLayout {
+                                    id: fdlasColumn
+                                    width: parent.width
+                                    spacing: 10
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "Flight Dynamics & Loads Analysis"; color: "#dfe9ed"; font.pixelSize: 17; font.bold: true }
+                                            Text {
+                                                text: "Live FDLAS detector summary from the installed mga-fdlas add-on, plus the last recorded landing and takeoff."
+                                                color: "#8198a6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                        PrimaryButton { text: "OPEN RECORDINGS"; onClicked: appBridge.openFdlasRecordings() }
+                                        PrimaryButton { text: "FDLAS README"; onClicked: appBridge.openModDocumentation("fdlas") }
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "fdlas_phase"; titleOverride: "Flight phase" }
+                                        TelemetryMetricCard { signalKey: "fdlas_recording"; titleOverride: "Recording"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "fdlas_samples"; titleOverride: "Samples written"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "fdlas_peak_normal_g"; titleOverride: "Peak normal load"; decimals: 2; validSignalKey: "fdlas_peak_normal_g_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_normal_g"; titleOverride: "Normal load"; decimals: 2; validSignalKey: "fdlas_normal_g_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_longitudinal_g"; titleOverride: "Longitudinal load"; decimals: 2; validSignalKey: "fdlas_longitudinal_g_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_lateral_g"; titleOverride: "Lateral load"; decimals: 2; validSignalKey: "fdlas_lateral_g_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_roll_rate_dps"; titleOverride: "Roll rate"; decimals: 1; validSignalKey: "fdlas_roll_rate_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_pitch_rate_dps"; titleOverride: "Pitch rate"; decimals: 1; validSignalKey: "fdlas_pitch_rate_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_yaw_rate_dps"; titleOverride: "Yaw rate"; decimals: 1; validSignalKey: "fdlas_yaw_rate_valid" }
+                                    }
+                                    SectionLabel { text: "LAST LANDING" }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 4; columnSpacing: 7
+                                        TelemetryMetricCard { signalKey: "fdlas_landing_valid"; titleOverride: "Landing captured"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "fdlas_landing_peak_g"; titleOverride: "Peak normal G"; decimals: 2; validSignalKey: "fdlas_landing_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_landing_sink_fpm"; titleOverride: "Touchdown sink"; decimals: 0; validSignalKey: "fdlas_landing_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_landing_bounces"; titleOverride: "Bounces"; decimals: 0; validSignalKey: "fdlas_landing_valid" }
+                                    }
+                                    SectionLabel { text: "LAST TAKEOFF" }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 3; columnSpacing: 7
+                                        TelemetryMetricCard { signalKey: "fdlas_takeoff_valid"; titleOverride: "Takeoff captured"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "fdlas_takeoff_distance_ft"; titleOverride: "Ground roll"; decimals: 0; validSignalKey: "fdlas_takeoff_valid" }
+                                        TelemetryMetricCard { signalKey: "fdlas_takeoff_liftoff_kt"; titleOverride: "Lift-off IAS"; decimals: 1; validSignalKey: "fdlas_takeoff_valid" }
+                                    }
+                                    Text {
+                                        text: "FDLAS records at its configured rate to ~/.fgfs/Export/fdlas. Panel Studio receives only the summary over the 10 Hz read-only UDP feed. A missing valid flag is shown as unavailable, never as zero."
+                                        color: "#718a97"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            // WEATHER RADAR
+                            Flickable {
+                                objectName: "modScreenRadar"
+                                clip: true
+                                contentWidth: width
+                                contentHeight: radarColumn.implicitHeight + 24
+                                ColumnLayout {
+                                    id: radarColumn
+                                    width: parent.width
+                                    spacing: 10
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "MGA Weather Radar"; color: "#dfe9ed"; font.pixelSize: 17; font.bold: true }
+                                            Text {
+                                                text: "Mirrors the running mga-wxradar add-on state. The radar PPI and its sweep controls remain rendered inside FlightGear."
+                                                color: "#8198a6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                        PrimaryButton { text: "RADAR README"; onClicked: appBridge.openModDocumentation("weather-radar") }
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 4; columnSpacing: 7; rowSpacing: 7
+                                        TelemetryMetricCard { signalKey: "wxradar_mode"; titleOverride: "Mode" }
+                                        TelemetryMetricCard { signalKey: "wxradar_source"; titleOverride: "Weather source type" }
+                                        TelemetryMetricCard { signalKey: "wxradar_range_nm"; titleOverride: "Range"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "wxradar_tilt_deg"; titleOverride: "Tilt"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "wxradar_gain_db"; titleOverride: "Gain"; decimals: 1 }
+                                        TelemetryMetricCard { signalKey: "wxradar_live_regions"; titleOverride: "Live weather regions"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "wxradar_sweeps"; titleOverride: "Completed sweeps"; decimals: 0 }
+                                        TelemetryMetricCard { signalKey: "wxradar_visible"; titleOverride: "Radar window visible"; boolDisplay: true }
+                                        TelemetryMetricCard { signalKey: "wxradar_bad_cells"; titleOverride: "Rejected instructor cells"; decimals: 0 }
+                                    }
+                                    Rectangle {
+                                        Layout.fillWidth: true; radius: 7; color: "#111f28"; border.color: "#2d424d"
+                                        implicitHeight: 62
+                                        ColumnLayout {
+                                            anchors.fill: parent; anchors.margins: 10; spacing: 3
+                                            SectionLabel { text: "LIVE RADAR STATUS" }
+                                            Text {
+                                                text: {
+                                                    var v = appBridge.liveAvionicsState.values || ({})
+                                                    var st = v.wxradar_status
+                                                    return st && st.quality === "valid" ? String(st.value) : "No radar status property received."
+                                                }
+                                                color: "#d5e0e4"; font.pixelSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                text: {
+                                                    var v = appBridge.liveAvionicsState.values || ({})
+                                                    var st = v.wxradar_weather_source
+                                                    return st && st.quality === "valid" ? "Weather provider: " + String(st.value) : "Weather provider not reported."
+                                                }
+                                                color: "#879ba6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: "A green/live FlightGear source and an amber synthetic instructor-cell source are different data classes. Panel Studio displays the add-on state; it does not claim the instructor cells are real weather."
+                                        color: "#a89175"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            // RED GRIFFIN ATC
+                            Flickable {
+                                objectName: "modScreenRedGriffin"
+                                clip: true
+                                contentWidth: width
+                                contentHeight: griffinColumn.implicitHeight + 24
+                                ColumnLayout {
+                                    id: griffinColumn
+                                    width: parent.width
+                                    spacing: 10
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "Red Griffin ATC integration"; color: "#dfe9ed"; font.pixelSize: 17; font.bold: true }
+                                            Text {
+                                                text: "Reads the local RedGriffinATC-config.xml created/maintained by the launcher. Configuration is not proof that the external ATC plugin is running."
+                                                color: "#8198a6"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                            }
+                                        }
+                                        PrimaryButton { text: "REFRESH"; onClicked: appBridge.refreshRedGriffinStatus() }
+                                        PrimaryButton { text: "OPEN CONFIG"; enabled: appBridge.redGriffinStatus.found; onClicked: appBridge.openRedGriffinConfig() }
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true; columns: 2; columnSpacing: 8; rowSpacing: 8
+                                        Rectangle {
+                                            Layout.fillWidth: true; Layout.preferredHeight: 82
+                                            color: "#111f28"; border.color: appBridge.redGriffinStatus.readable ? "#35574f" : "#4a3e35"; radius: 7
+                                            ColumnLayout {
+                                                anchors.fill: parent; anchors.margins: 11; spacing: 5
+                                                SectionLabel { text: "CONFIGURATION" }
+                                                Text {
+                                                    text: appBridge.redGriffinStatus.status || "UNKNOWN"
+                                                    color: appBridge.redGriffinStatus.readable ? "#82b6a9" : "#c49a76"
+                                                    font.pixelSize: 17; font.bold: true
+                                                }
+                                                Text { text: appBridge.redGriffinStatus.message || ""; color: "#9aabb3"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                            }
+                                        }
+                                        Rectangle {
+                                            Layout.fillWidth: true; Layout.preferredHeight: 82
+                                            color: "#111f28"; border.color: "#2d424d"; radius: 7
+                                            ColumnLayout {
+                                                anchors.fill: parent; anchors.margins: 11; spacing: 5
+                                                SectionLabel { text: "CONFIG FILE" }
+                                                Text {
+                                                    text: appBridge.redGriffinStatus.path || "—"
+                                                    color: "#c6d3d9"; font.pixelSize: 8; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true
+                                                }
+                                                Text { text: appBridge.redGriffinStatus.modified || "Not found"; color: "#8299a5"; font.pixelSize: 8 }
+                                            }
+                                        }
+                                        TelemetryMetricCard { signalKey: "fdlas_phase"; titleOverride: "Flight phase (FlightGear feed)" }
+                                        Rectangle {
+                                            Layout.fillWidth: true; Layout.preferredHeight: 74
+                                            color: "#111f28"; border.color: "#2d424d"; radius: 7
+                                            ColumnLayout {
+                                                anchors.fill: parent; anchors.margins: 9; spacing: 3
+                                                SectionLabel { text: "CALLSIGN" }
+                                                Text { text: appBridge.redGriffinStatus.callsign || "—"; color: "#e6f1ed"; font.pixelSize: 18; font.bold: true }
+                                                Text { text: "Configured value"; color: "#8299a5"; font.pixelSize: 7 }
+                                            }
+                                        }
+                                        Rectangle {
+                                            Layout.fillWidth: true; Layout.preferredHeight: 74
+                                            color: "#111f28"; border.color: "#2d424d"; radius: 7
+                                            ColumnLayout {
+                                                anchors.fill: parent; anchors.margins: 9; spacing: 3
+                                                SectionLabel { text: "AIRCRAFT TYPE" }
+                                                Text { text: appBridge.redGriffinStatus.aircraft_type || "—"; color: "#e6f1ed"; font.pixelSize: 14; font.bold: true; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                                Text { text: "Configured value · not runtime telemetry"; color: "#8299a5"; font.pixelSize: 7 }
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: "Red Griffin ATC's configuration file is the only integration surface found in this repository. Live controller state, radio traffic, and voice/network status are not claimed until an API or simulator property contract is identified."
+                                        color: "#a89175"; font.pixelSize: 8; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+}
 
             Rectangle {
                 Layout.fillWidth: true; height: 29

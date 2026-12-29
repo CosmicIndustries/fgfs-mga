@@ -104,6 +104,25 @@ def main():
             studio.setTab(t)
         return go
 
+    def mod_tab(name, index, object_name, shot_name):
+        def select():
+            win.setProperty("activePage", "Mod Integrations")
+            win.setProperty("modScreen", name)
+
+        def verify():
+            stack = find("modIntegrationScreens")
+            screen = find(object_name)
+            if stack is None:
+                problems.append("Mod Integrations stack did not load")
+            elif int(stack.property("currentIndex")) != index:
+                problems.append("Mod Integrations %s selected index %r, expected %d" %
+                                (name, stack.property("currentIndex"), index))
+            if screen is None:
+                problems.append("Mod Integrations screen %s did not load" % name)
+            else:
+                shot(shot_name)
+        return select, verify
+
     def text_of(obj_name):
         o = find(obj_name)
         return o.property("text") if o is not None else None
@@ -118,6 +137,43 @@ def main():
         steps += [tab("model"), lambda: None, lambda: shot("model")]
     steps += [tab("hangar"), lambda: None, lambda: shot("hangar"), tab("demo"), lambda: None, lambda: shot("demo"),
               tab("sound"), lambda: None, lambda: shot("sound"), tab("world"), lambda: None, lambda: shot("world"), tab("panel"), lambda: shot("panel-again")]
+
+    for mod_name, mod_index, object_name, image_name in (
+        ("Engine", 0, "modScreenEngine", "mod-engine"),
+        ("FDLAS", 1, "modScreenFdlas", "mod-fdlas"),
+        ("Weather Radar", 2, "modScreenRadar", "mod-radar"),
+        ("Red Griffin ATC", 3, "modScreenRedGriffin", "mod-red-griffin"),
+    ):
+        select, verify = mod_tab(mod_name, mod_index, object_name, image_name)
+        steps += [select, verify]
+
+    def prepare_oem_layout():
+        win.setProperty("activePage", "Cockpit Studio")
+        bridge.selectDisplayStyle("g5000h-uh60-style")
+        bridge.addSelectedDisplayStyleToCanvas()
+        if bridge.componentCount != 4:
+            raise RuntimeError("G5000H profile did not create four editable PSIR display placeholders")
+
+    def verify_oem_layout():
+        if find("oemDisplayProfileRibbon") is None or find("oemDisplayProfileSelector") is None:
+            raise RuntimeError("Panel Studio OEM display profile selector did not load")
+        shot("oem-display-profile")
+
+    def prepare_oem_trainer():
+        if not bridge.selectOemTrainerCourseForDisplayStyle("g5000h-uh60-style"):
+            raise RuntimeError("G5000H familiarization course was not linked to its display profile")
+        win.setProperty("trainerMode", "oem")
+        win.setProperty("activePage", "Panel Trainer")
+
+    def verify_oem_trainer():
+        if find("oemTrainerWorkspace") is None or find("oemTrainerLessonList") is None:
+            raise RuntimeError("OEM Systems Lab did not load")
+        if bridge.oemTrainerLessonCount != 3:
+            raise RuntimeError("G5000H trainer course did not load its three lessons")
+        shot("oem-trainer")
+
+    steps += [prepare_oem_layout, verify_oem_layout, prepare_oem_trainer, verify_oem_trainer,
+              lambda: win.setProperty("activePage", "Mod Integrations")]
 
     def check():
         for t in ("weather", "model", "hangar", "demo", "sound", "world"):
@@ -135,7 +191,11 @@ def main():
         print("builder:", built)
         print("model:", text_of("modelStatus"))
         print("demo preview:", prev)
+        if win.property("activePage") != "Mod Integrations":
+            problems.append("Mod Integrations workspace is not the final active page")
         print("sound:", text_of("soundText"))
+        print("mod screens:", ", ".join(name for name in ("mod-engine", "mod-fdlas", "mod-radar", "mod-red-griffin") if name in results))
+        print("OEM profile/trainer:", ", ".join(name for name in ("oem-display-profile", "oem-trainer") if name in results))
         print("pictures:", ", ".join(sorted(results.values())))
         app.exit(1 if problems else 0)
 

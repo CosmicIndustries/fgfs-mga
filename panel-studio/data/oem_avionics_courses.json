@@ -1,0 +1,908 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Offline conceptual OEM avionics familiarization for Panel Trainer. These are not type-specific operating procedures, approved checklists, certified avionics models or a substitute for current AFM/POH/OEM manuals and instructor guidance.",
+  "courses": [
+    {
+      "id": "garmin-g5000h-uh60",
+      "title": "Garmin G5000H · UH-60L Integrated Flight Deck",
+      "manufacturer": "Garmin",
+      "family": "Rotorcraft integrated flight deck",
+      "level": "OEM familiarization · Rotorcraft",
+      "display_style_id": "g5000h-uh60-style",
+      "market_record_ids": [
+        "garmin-g5000h"
+      ],
+      "description": "The announced installation uses four 12-inch wide displays: pilot and copilot PFDs plus pilot and copilot MFDs. Four touchscreen controllers are part of this programme-specific cockpit.",
+      "objective": "Build a source-aware mental model of rotorcraft integrated flight deck, its role, information sources and implementation boundaries.",
+      "scope_warning": "The cited G5000H configuration is a Brazilian Air Force UH-60L modernization programme. It is not a generic G1000 trainer or an approved UH-60 procedure set.",
+      "source_urls": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/"
+      ],
+      "lessons": [
+        {
+          "id": "garmin-g5000h-uh60-1",
+          "title": "Four-display crew architecture",
+          "objective": "The announced installation uses four 12-inch wide displays: pilot and copilot PFDs plus pilot and copilot MFDs. Four touchscreen controllers are part of this programme-specific cockpit.",
+          "briefing": "The announced installation uses four 12-inch wide displays: pilot and copilot PFDs plus pilot and copilot MFDs. Four touchscreen controllers are part of this programme-specific cockpit.\n\nIdentify the two crew stations and distinguish the PFD flight-reference role from the MFD information/workspace role. Note that multi-pane display capability does not mean every pane is an independent certified instrument.",
+          "inspect": "Identify the two crew stations and distinguish the PFD flight-reference role from the MFD information/workspace role. Note that multi-pane display capability does not mean every pane is an independent certified instrument.",
+          "active_recall": "Why should the four-display layout be treated as a UH-60L programme configuration rather than the universal G5000H layout?",
+          "answer": "The cited announcement describes that particular UH-60L modernization package. Display count, controller arrangement and interfaces depend on the approved aircraft programme configuration.",
+          "verify": "Correct check: four 12-inch displays and four controllers belong to the cited UH-60L configuration; do not generalize to other G5000H installations."
+        },
+        {
+          "id": "garmin-g5000h-uh60-2",
+          "title": "Flight, terrain and mission information",
+          "objective": "The source identifies helicopter synthetic vision (HSVT), HTAWS, georeferenced charts, ADS-B, WAAS/SBAS, TCAS II and mission/stores integration. These are related information sources, not interchangeable sensors.",
+          "briefing": "The source identifies helicopter synthetic vision (HSVT), HTAWS, georeferenced charts, ADS-B, WAAS/SBAS, TCAS II and mission/stores integration. These are related information sources, not interchangeable sensors.\n\nSeparate attitude/navigation reference, terrain-warning functions, traffic surveillance, chart data and mission/stores information. Ask which source and validity state should support each displayed item.",
+          "inspect": "Separate attitude/navigation reference, terrain-warning functions, traffic surveillance, chart data and mission/stores information. Ask which source and validity state should support each displayed item.",
+          "active_recall": "Why is an HTAWS alert not interchangeable with a synthetic-vision depiction?",
+          "answer": "Synthetic vision is a visualized representation of aircraft/environment information. HTAWS is a warning function with its own inputs, alerting logic and limitations; one should not be used as proof that the other is functioning.",
+          "verify": "Correct check: identify the function and source behind each indication; a rendered terrain image does not prove warning-system availability."
+        },
+        {
+          "id": "garmin-g5000h-uh60-3",
+          "title": "Weather, radar-altimeter and external interfaces",
+          "objective": "The announcement lists datalink weather, GWX weather-radar integration, a GRA 5500 radar-altimeter option and third-party radio/sensor integration. The exact models and data paths are programme-specific.",
+          "briefing": "The announcement lists datalink weather, GWX weather-radar integration, a GRA 5500 radar-altimeter option and third-party radio/sensor integration. The exact models and data paths are programme-specific.\n\nTrace weather data versus onboard radar returns and radio-altimeter AGL data. Identify that integration presence alone does not prove sensor health, alignment, freshness or active configuration.",
+          "inspect": "Trace weather data versus onboard radar returns and radio-altimeter AGL data. Identify that integration presence alone does not prove sensor health, alignment, freshness or active configuration.",
+          "active_recall": "What is the operationally important difference between datalink weather and onboard weather radar?",
+          "answer": "Datalink weather is received weather information with latency and coverage constraints; onboard radar senses precipitation/targets in the aircraft's local environment. Neither substitutes for visual/approved weather assessment.",
+          "verify": "Correct check: distinguish remote weather products, onboard radar sensing, and radio-altimeter height above terrain. Verify equipment-specific status in approved documentation."
+        }
+      ]
+    },
+    {
+      "id": "garmin-gra5500",
+      "title": "Garmin GRA 5500 · Radar Altimeter Familiarization",
+      "manufacturer": "Garmin",
+      "family": "Radar altimeter",
+      "level": "OEM familiarization · Height sensing",
+      "display_style_id": "",
+      "market_record_ids": [
+        "garmin-gra5500"
+      ],
+      "description": "A radar altimeter estimates height above the terrain directly below the aircraft using radio-wave reflection. It is not the same reference as pressure altitude or indicated altitude.",
+      "objective": "Build a source-aware mental model of radar altimeter, its role, information sources and implementation boundaries.",
+      "scope_warning": "The GRA 5500 appears as an available feature in the cited G5000H UH-60L upgrade announcement. This curriculum is conceptual and does not define operating minima or callout procedures.",
+      "source_urls": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/"
+      ],
+      "lessons": [
+        {
+          "id": "garmin-gra5500-1",
+          "title": "Radio altitude versus barometric altitude",
+          "objective": "A radar altimeter estimates height above the terrain directly below the aircraft using radio-wave reflection. It is not the same reference as pressure altitude or indicated altitude.",
+          "briefing": "A radar altimeter estimates height above the terrain directly below the aircraft using radio-wave reflection. It is not the same reference as pressure altitude or indicated altitude.\n\nCompare AGL radio-altitude information with barometric altitude. Discuss why terrain directly under the aircraft and local pressure are different references.",
+          "inspect": "Compare AGL radio-altitude information with barometric altitude. Discuss why terrain directly under the aircraft and local pressure are different references.",
+          "active_recall": "Why can radio altitude and barometric altitude differ substantially at the same moment?",
+          "answer": "They measure different things: radio altitude references terrain below the aircraft, while barometric altitude derives from atmospheric pressure and a selected pressure datum.",
+          "verify": "Correct check: label the reference datum before comparing or interpreting altitude indications."
+        },
+        {
+          "id": "garmin-gra5500-2",
+          "title": "Signal quality and terrain response",
+          "objective": "Radio-altimeter performance depends on the return signal and installation geometry. Surface type, attitude, terrain slope, vegetation, water and clutter can affect the return.",
+          "briefing": "Radio-altimeter performance depends on the return signal and installation geometry. Surface type, attitude, terrain slope, vegetation, water and clutter can affect the return.\n\nIdentify the selected sensor, displayed quality/status, operating range and any inhibit/invalid state in the aircraft-specific interface. Do not assume every cockpit uses identical callouts or alert thresholds.",
+          "inspect": "Identify the selected sensor, displayed quality/status, operating range and any inhibit/invalid state in the aircraft-specific interface. Do not assume every cockpit uses identical callouts or alert thresholds.",
+          "active_recall": "Why should an AGL value be treated as unavailable when its validity/status is invalid?",
+          "answer": "A numeric value without a valid return can be misleading. The indication must be qualified by equipment status, installation limitations and approved system logic.",
+          "verify": "Correct check: no valid signal means do not treat a stale or invalid display as a measured height."
+        },
+        {
+          "id": "garmin-gra5500-3",
+          "title": "Integration and alert boundaries",
+          "objective": "A radar altimeter may feed other systems such as height callouts, terrain-warning functions or flight-control modes, depending on the installation. The G5000H announcement does not establish every downstream consumer or threshold.",
+          "briefing": "A radar altimeter may feed other systems such as height callouts, terrain-warning functions or flight-control modes, depending on the installation. The G5000H announcement does not establish every downstream consumer or threshold.\n\nMap the sensor to downstream consumers only when the aircraft wiring/interface documentation identifies them. Keep sensor, display, alerting and control functions separate.",
+          "inspect": "Map the sensor to downstream consumers only when the aircraft wiring/interface documentation identifies them. Keep sensor, display, alerting and control functions separate.",
+          "active_recall": "Does listing a GRA 5500 option prove that a specific HTAWS mode or callout is configured to use it?",
+          "answer": "No. The approved aircraft/system configuration and interface documentation establish which functions consume the radio-altitude data.",
+          "verify": "Correct check: treat downstream use as unknown until documented for the aircraft variant."
+        }
+      ]
+    },
+    {
+      "id": "honeywell-anthem",
+      "title": "Honeywell Anthem · Connected Flight Deck Architecture",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Configurable connected flight deck",
+      "level": "OEM familiarization · Integrated systems",
+      "display_style_id": "honeywell-anthem-style",
+      "market_record_ids": [
+        "honeywell-anthem"
+      ],
+      "description": "Honeywell describes Anthem as a connected, customizable integrated cockpit platform for several aircraft classes. The family page does not establish one universal screen arrangement.",
+      "objective": "Build a source-aware mental model of configurable connected flight deck, its role, information sources and implementation boundaries.",
+      "scope_warning": "Anthem is a configurable family spanning multiple aircraft categories. This course does not assign a generic display count, aircraft wiring scheme or operating procedure.",
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/anthem"
+      ],
+      "lessons": [
+        {
+          "id": "honeywell-anthem-1",
+          "title": "Configurable architecture",
+          "objective": "Honeywell describes Anthem as a connected, customizable integrated cockpit platform for several aircraft classes. The family page does not establish one universal screen arrangement.",
+          "briefing": "Honeywell describes Anthem as a connected, customizable integrated cockpit platform for several aircraft classes. The family page does not establish one universal screen arrangement.\n\nSeparate family-level capabilities from a specific type-design configuration. Identify which display, compute, network and third-party elements belong to the selected aircraft.",
+          "inspect": "Separate family-level capabilities from a specific type-design configuration. Identify which display, compute, network and third-party elements belong to the selected aircraft.",
+          "active_recall": "Why is it incorrect to define one universal Anthem cockpit layout?",
+          "answer": "The published family spans different aircraft and mission categories; screen count, physical controls, avionics interfaces and approved functions are tailored to each programme.",
+          "verify": "Correct check: record the aircraft type and installed configuration before describing layout or function."
+        },
+        {
+          "id": "honeywell-anthem-2",
+          "title": "Connected applications and data sources",
+          "objective": "The platform description includes real-time operational data, third-party applications and connected maintenance workflows. These functions have separate data permissions and dependencies.",
+          "briefing": "The platform description includes real-time operational data, third-party applications and connected maintenance workflows. These functions have separate data permissions and dependencies.\n\nIdentify the difference between avionics indications, maintenance data, aircraft connectivity and an external application. Consider freshness, data provenance and loss-of-link behavior.",
+          "inspect": "Identify the difference between avionics indications, maintenance data, aircraft connectivity and an external application. Consider freshness, data provenance and loss-of-link behavior.",
+          "active_recall": "Does a connected maintenance workflow automatically become a certified source for a flight indication?",
+          "answer": "No. Data authority and approval depend on the defined interface and installation. Connectivity alone does not grant an application authority to drive a flight display.",
+          "verify": "Correct check: trace each value to its approved source and intended use."
+        },
+        {
+          "id": "honeywell-anthem-3",
+          "title": "Human factors and configuration control",
+          "objective": "A customizable display can change information grouping and workflow. Configuration control, alert prioritization and crew consistency remain central human-factors concerns.",
+          "briefing": "A customizable display can change information grouping and workflow. Configuration control, alert prioritization and crew consistency remain central human-factors concerns.\n\nCompare stable primary flight references with configurable secondary workspaces. Identify what must remain obvious during high workload and what must be confirmed after a configuration change.",
+          "inspect": "Compare stable primary flight references with configurable secondary workspaces. Identify what must remain obvious during high workload and what must be confirmed after a configuration change.",
+          "active_recall": "What should be checked after an aircraft-specific display configuration is changed?",
+          "answer": "Approved configuration, display-role mapping, database/software state, crew procedures and interface dependencies must be verified using the aircraft's controlled documentation.",
+          "verify": "Correct check: never infer system approval or crew procedure from a generic family description."
+        }
+      ]
+    },
+    {
+      "id": "honeywell-primus-epic-pc24",
+      "title": "Honeywell Primus Epic 2.0 · PC-24 ACE Reference",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Integrated flight deck · PC-24 configuration",
+      "level": "OEM familiarization · Business jet",
+      "display_style_id": "honeywell-primus-epic-pc24-style",
+      "market_record_ids": [
+        "honeywell-primus-epic-2"
+      ],
+      "description": "The reference layout has four 12-inch wide displays: two PFDs and two MFDs. The displays support a scalable multi-pane workspace and the aircraft integrates engine/system information.",
+      "objective": "Build a source-aware mental model of integrated flight deck · pc-24 configuration, its role, information sources and implementation boundaries.",
+      "scope_warning": "The four 12-inch display arrangement described here is scoped to the Pilatus PC-24 Advanced Cockpit Environment (ACE), not all Primus Epic installations.",
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/primus-epic-2-0-integrated-avionics-system-for-pilatus-pc-24"
+      ],
+      "lessons": [
+        {
+          "id": "honeywell-primus-epic-pc24-1",
+          "title": "PC-24 ACE display roles",
+          "objective": "The reference layout has four 12-inch wide displays: two PFDs and two MFDs. The displays support a scalable multi-pane workspace and the aircraft integrates engine/system information.",
+          "briefing": "The reference layout has four 12-inch wide displays: two PFDs and two MFDs. The displays support a scalable multi-pane workspace and the aircraft integrates engine/system information.\n\nIdentify pilot/coplan PFD roles and the two MFD workspaces. Explain the difference between a display unit and the page or pane it presents.",
+          "inspect": "Identify pilot/coplan PFD roles and the two MFD workspaces. Explain the difference between a display unit and the page or pane it presents.",
+          "active_recall": "Does the published PC-24 ACE four-display arrangement define every Primus Epic installation?",
+          "answer": "No. It describes the PC-24 ACE configuration; other aircraft and Primus Epic versions can differ.",
+          "verify": "Correct check: associate each claimed display count and size with the PC-24 ACE source."
+        },
+        {
+          "id": "honeywell-primus-epic-pc24-2",
+          "title": "SmartView and Interactive Navigation",
+          "objective": "The PC-24 ACE material identifies SmartView synthetic vision and Interactive Navigation (INAV), along with airport moving maps and chart/map capabilities.",
+          "briefing": "The PC-24 ACE material identifies SmartView synthetic vision and Interactive Navigation (INAV), along with airport moving maps and chart/map capabilities.\n\nDistinguish synthetic visual depiction, moving-map navigation context and the authoritative navigation solution. Identify the source validity and database currency needed by each.",
+          "inspect": "Distinguish synthetic visual depiction, moving-map navigation context and the authoritative navigation solution. Identify the source validity and database currency needed by each.",
+          "active_recall": "Can a synthetic-vision scene replace outside visual references or approved navigation sources?",
+          "answer": "No. It is a supplemental depiction whose interpretation depends on validated sensor/navigation inputs and installation limitations.",
+          "verify": "Correct check: synthetic imagery supports awareness but does not replace approved references."
+        },
+        {
+          "id": "honeywell-primus-epic-pc24-3",
+          "title": "Aircraft-specific synoptics",
+          "objective": "Integrated system synoptics present aircraft-specific equipment and status. Their page logic, alerts and data sources depend on the certified PC-24 system configuration.",
+          "briefing": "Integrated system synoptics present aircraft-specific equipment and status. Their page logic, alerts and data sources depend on the certified PC-24 system configuration.\n\nTrace each synoptic value to the underlying aircraft system and distinguish commanded state from sensed feedback. Identify stale, invalid or failed inputs.",
+          "inspect": "Trace each synoptic value to the underlying aircraft system and distinguish commanded state from sensed feedback. Identify stale, invalid or failed inputs.",
+          "active_recall": "Why should a displayed switch command not be treated as proof that the associated system changed state?",
+          "answer": "The command is an input request; independent sensing or feedback is needed to confirm the resulting state.",
+          "verify": "Correct check: distinguish command, sensed state, fault state and display presentation."
+        }
+      ]
+    },
+    {
+      "id": "honeywell-primus-apex",
+      "title": "Honeywell Primus Apex · PFD / MFD Architecture",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Configurable integrated flight deck",
+      "level": "OEM familiarization · Integrated displays",
+      "display_style_id": "honeywell-primus-apex-style",
+      "market_record_ids": [
+        "honeywell-primus-apex"
+      ],
+      "description": "The published architecture describes two PFDs and one or two MFDs. KDU-1080 and KDU-1500 display options are 10.4 and 15 inches diagonally.",
+      "objective": "Build a source-aware mental model of configurable integrated flight deck, its role, information sources and implementation boundaries.",
+      "scope_warning": "Primus Apex display count, screen size, sensor and system options vary by installation. This is a capability study, not a type-specific procedure.",
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/primus-apex-integrated-flight-deck",
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/cockpit-and-flight-displays/kdu-1080-cockpit-display.view-all"
+      ],
+      "lessons": [
+        {
+          "id": "honeywell-primus-apex-1",
+          "title": "PFD and MFD configuration",
+          "objective": "The published architecture describes two PFDs and one or two MFDs. KDU-1080 and KDU-1500 display options are 10.4 and 15 inches diagonally.",
+          "briefing": "The published architecture describes two PFDs and one or two MFDs. KDU-1080 and KDU-1500 display options are 10.4 and 15 inches diagonally.\n\nIdentify primary flight-reference roles versus multifunction workspaces. Record optional displays separately rather than assuming the second MFD is installed.",
+          "inspect": "Identify primary flight-reference roles versus multifunction workspaces. Record optional displays separately rather than assuming the second MFD is installed.",
+          "active_recall": "How many MFDs should a generic Primus Apex layout assume?",
+          "answer": "One or two, depending on the installation; the two PFDs are the consistent published arrangement for this profile.",
+          "verify": "Correct check: optional equipment must remain marked optional until the aircraft installation is confirmed."
+        },
+        {
+          "id": "honeywell-primus-apex-2",
+          "title": "Navigation and situational-awareness pages",
+          "objective": "Primus Apex material describes synthetic vision, digital charts, moving maps, coupled VNAV and graphical flight planning.",
+          "briefing": "Primus Apex material describes synthetic vision, digital charts, moving maps, coupled VNAV and graphical flight planning.\n\nSeparate navigation computer output, display page selection, coupled guidance and underlying sensors. Identify which elements are presentation versus guidance.",
+          "inspect": "Separate navigation computer output, display page selection, coupled guidance and underlying sensors. Identify which elements are presentation versus guidance.",
+          "active_recall": "Does a displayed VNAV target prove that the aircraft is coupled to follow it?",
+          "answer": "No. A target or profile can be displayed without the guidance mode being armed, active or valid.",
+          "verify": "Correct check: distinguish displayed intent, mode annunciation and actual coupled system state."
+        },
+        {
+          "id": "honeywell-primus-apex-3",
+          "title": "System interfaces and options",
+          "objective": "Radio/sensor integration and aircraft-system synoptics depend on the exact installation. Weather radar should not be presumed from the existence of an MFD.",
+          "briefing": "Radio/sensor integration and aircraft-system synoptics depend on the exact installation. Weather radar should not be presumed from the existence of an MFD.\n\nList the installed sensors, radios, flight-management and autopilot interfaces for a specific airframe. Identify which features are optional or restricted.",
+          "inspect": "List the installed sensors, radios, flight-management and autopilot interfaces for a specific airframe. Identify which features are optional or restricted.",
+          "active_recall": "Why is an MFD alone insufficient evidence that onboard radar is installed?",
+          "answer": "A multifunction display is a presentation device; radar hardware, antenna, control interface, wiring and approval are separate equipment elements.",
+          "verify": "Correct check: verify hardware fit and supported interface independently."
+        }
+      ]
+    },
+    {
+      "id": "collins-pro-line-fusion",
+      "title": "Collins Pro Line Fusion · Display and Control Architecture",
+      "manufacturer": "Collins Aerospace",
+      "family": "Integrated flight deck",
+      "level": "OEM familiarization · Touch / cursor interface",
+      "display_style_id": "collins-pro-line-fusion-style",
+      "market_record_ids": [
+        "collins-pro-line-fusion"
+      ],
+      "description": "Representative Pro Line Fusion installations use three widescreen displays with configurable PFD/MFD workspaces. The family includes 14- and 15-inch options.",
+      "objective": "Build a source-aware mental model of integrated flight deck, its role, information sources and implementation boundaries.",
+      "scope_warning": "Display size, number, window assignment and equipment differ by aircraft; this course describes the representative three-display profile only.",
+      "source_urls": [
+        "https://www.rtx.com/collinsaerospace/what-we-do/industries/business-aviation/flight-deck/pro-line-fusion",
+        "https://beechcraft.txtav.com/pro-line-fusion/"
+      ],
+      "lessons": [
+        {
+          "id": "collins-pro-line-fusion-1",
+          "title": "Display workspaces",
+          "objective": "Representative Pro Line Fusion installations use three widescreen displays with configurable PFD/MFD workspaces. The family includes 14- and 15-inch options.",
+          "briefing": "Representative Pro Line Fusion installations use three widescreen displays with configurable PFD/MFD workspaces. The family includes 14- and 15-inch options.\n\nIdentify the display roles in the selected aircraft and how window arrangement can change without changing the underlying sensor sources.",
+          "inspect": "Identify the display roles in the selected aircraft and how window arrangement can change without changing the underlying sensor sources.",
+          "active_recall": "Why should the same information source be distinguished from the particular display pane showing it?",
+          "answer": "Because pages and windows can be reassigned while the source system remains the same; confusing presentation with source obscures failures and authority.",
+          "verify": "Correct check: map data source, display page and crew station separately."
+        },
+        {
+          "id": "collins-pro-line-fusion-2",
+          "title": "Touchscreen and trackball interaction",
+          "objective": "Pro Line Fusion supports touch and trackball/cursor interaction, depending on the installation and crew workflow.",
+          "briefing": "Pro Line Fusion supports touch and trackball/cursor interaction, depending on the installation and crew workflow.\n\nCompare direct touch selection with cursor-based selection. Consider turbulence, reach, tactile feedback and mode awareness. Use the selected aircraft's actual interface documentation.",
+          "inspect": "Compare direct touch selection with cursor-based selection. Consider turbulence, reach, tactile feedback and mode awareness. Use the selected aircraft's actual interface documentation.",
+          "active_recall": "What human-factors issue appears when a display offers several interaction methods?",
+          "answer": "The crew must understand which control has focus, what item is selected and whether an input changes data, a page or an active system mode.",
+          "verify": "Correct check: identify focus/selection feedback before assuming a command has taken effect."
+        },
+        {
+          "id": "collins-pro-line-fusion-3",
+          "title": "Flight planning and synthetic vision",
+          "objective": "The family material identifies synthetic vision and graphical flight planning. These features share data but serve different purposes.",
+          "briefing": "The family material identifies synthetic vision and graphical flight planning. These features share data but serve different purposes.\n\nSeparate the active route database and flight plan from the graphical preview and synthetic scene. Identify conditions where a display could be present but stale or not valid.",
+          "inspect": "Separate the active route database and flight plan from the graphical preview and synthetic scene. Identify conditions where a display could be present but stale or not valid.",
+          "active_recall": "Does a graphical route preview itself activate or verify the active flight plan?",
+          "answer": "No. The active flight-management state must be confirmed through the system's own status and approved procedure.",
+          "verify": "Correct check: separate planning preview, active route and navigation guidance."
+        }
+      ]
+    },
+    {
+      "id": "universal-insight",
+      "title": "Universal Avionics InSight · Federated Display System",
+      "manufacturer": "Universal Avionics",
+      "family": "PFD / MFD · EFI-1040 and ECDU",
+      "level": "OEM familiarization · Federated systems",
+      "display_style_id": "universal-insight-style",
+      "market_record_ids": [
+        "universal-insight"
+      ],
+      "description": "InSight uses the EFI-1040 flight display with an electronic control/display unit (ECDU) and configurable PFD/MFD presentation. The cited display image area is 8.29 by 6.21 inches.",
+      "objective": "Build a source-aware mental model of pfd / mfd · efi-1040 and ecdu, its role, information sources and implementation boundaries.",
+      "scope_warning": "Exact display count, ECDU arrangement, sensor fit and software functions depend on the aircraft integration.",
+      "source_urls": [
+        "https://universalavionics.com/home/products/insight-flight-display-system",
+        "https://universalavionics.com/docs/default-source/ua/resources/products/flight-displays/ua_insight_brochure_2024_spreads.pdf"
+      ],
+      "lessons": [
+        {
+          "id": "universal-insight-1",
+          "title": "EFI-1040 and ECDU roles",
+          "objective": "InSight uses the EFI-1040 flight display with an electronic control/display unit (ECDU) and configurable PFD/MFD presentation. The cited display image area is 8.29 by 6.21 inches.",
+          "briefing": "InSight uses the EFI-1040 flight display with an electronic control/display unit (ECDU) and configurable PFD/MFD presentation. The cited display image area is 8.29 by 6.21 inches.\n\nIdentify display presentation versus control-entry roles. Do not convert image-area dimensions into a diagonal display size.",
+          "inspect": "Identify display presentation versus control-entry roles. Do not convert image-area dimensions into a diagonal display size.",
+          "active_recall": "Why must image-area width and height not be described as a diagonal size?",
+          "answer": "They are separate linear measurements of the display image area. A diagonal would be a derived value and is not stated by the source.",
+          "verify": "Correct check: preserve the manufacturer's measured quantity and units."
+        },
+        {
+          "id": "universal-insight-2",
+          "title": "Federated sensors and systems",
+          "objective": "InSight interfaces with air data, attitude, radar, traffic, radios, autopilots and engine information, depending on aircraft fit.",
+          "briefing": "InSight interfaces with air data, attitude, radar, traffic, radios, autopilots and engine information, depending on aircraft fit.\n\nBuild a data-source map. For each indication identify the sensor or federated LRU, interface, validity state and consuming display or system.",
+          "inspect": "Build a data-source map. For each indication identify the sensor or federated LRU, interface, validity state and consuming display or system.",
+          "active_recall": "If the display is powered but an attitude source fails, what should happen conceptually?",
+          "answer": "Attitude-dependent functions should show an invalid/unavailable state or applicable caution; they should not silently retain a stale value as valid.",
+          "verify": "Correct check: display availability is not the same as sensor availability."
+        },
+        {
+          "id": "universal-insight-3",
+          "title": "Synthetic vision and charts",
+          "objective": "Embedded synthetic vision, electronic charts, interactive maps and selectable layouts are documented capabilities.",
+          "briefing": "Embedded synthetic vision, electronic charts, interactive maps and selectable layouts are documented capabilities.\n\nSeparate map/chart databases from position and attitude sensors. Identify how database age and sensor validity affect the interpretation of a displayed scene.",
+          "inspect": "Separate map/chart databases from position and attitude sensors. Identify how database age and sensor validity affect the interpretation of a displayed scene.",
+          "active_recall": "Can an accurate chart compensate for an invalid position source?",
+          "answer": "No. The chart may be correct while ownship position or orientation is wrong or unavailable.",
+          "verify": "Correct check: inspect database currency and live sensor quality independently."
+        }
+      ]
+    },
+    {
+      "id": "genesys-avionics-suite",
+      "title": "Moog Genesys · IDU Family and Integrated Systems",
+      "manufacturer": "Moog / Genesys Aerosystems",
+      "family": "IDU-1380 / IDU-680 / IDU-450",
+      "level": "OEM familiarization · Fixed-wing / rotorcraft",
+      "display_style_id": "genesys-avionics-suite-style",
+      "market_record_ids": [
+        "genesys-avionics-suite",
+        "genesys-idu-1380",
+        "genesys-idu-680",
+        "genesys-idu-450"
+      ],
+      "description": "IDU-1380 is a wide-format touchscreen/mission-computing display; IDU-680 and IDU-450 offer configurable PFD/MFD presentation with different published functions.",
+      "objective": "Build a source-aware mental model of idu-1380 / idu-680 / idu-450, its role, information sources and implementation boundaries.",
+      "scope_warning": "The IDU-1380, IDU-680 and IDU-450 have different capabilities and configurations. This course compares published family functions; it does not implement autopilot control laws.",
+      "source_urls": [
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite.html",
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite/idu-1380-efis-display.html",
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite/idu-680-efis-display.html",
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite/idu-450-efis-display.html"
+      ],
+      "lessons": [
+        {
+          "id": "genesys-avionics-suite-1",
+          "title": "Separate the IDU models",
+          "objective": "IDU-1380 is a wide-format touchscreen/mission-computing display; IDU-680 and IDU-450 offer configurable PFD/MFD presentation with different published functions.",
+          "briefing": "IDU-1380 is a wide-format touchscreen/mission-computing display; IDU-680 and IDU-450 offer configurable PFD/MFD presentation with different published functions.\n\nCompare each model's display roles and published interfaces. Mark weather, video, FMS, TAWS and EICAS features only where the source identifies support.",
+          "inspect": "Compare each model's display roles and published interfaces. Mark weather, video, FMS, TAWS and EICAS features only where the source identifies support.",
+          "active_recall": "Why should IDU-1380, IDU-680 and IDU-450 not be represented as interchangeable display units?",
+          "answer": "Their published functions and compute/display roles differ. The IDU model and aircraft-specific system configuration define the actual capability set.",
+          "verify": "Correct check: associate each feature with the correct model and installation."
+        },
+        {
+          "id": "genesys-avionics-suite-2",
+          "title": "Synthetic vision, HITS and terrain awareness",
+          "objective": "The Genesys family includes synthetic vision, highway-in-the-sky concepts and TAWS/HTAWS functions in applicable configurations.",
+          "briefing": "The Genesys family includes synthetic vision, highway-in-the-sky concepts and TAWS/HTAWS functions in applicable configurations.\n\nSeparate 3D visual guidance cues from alerting and terrain-warning logic. Identify underlying navigation, attitude and terrain data sources.",
+          "inspect": "Separate 3D visual guidance cues from alerting and terrain-warning logic. Identify underlying navigation, attitude and terrain data sources.",
+          "active_recall": "Does a HITS pathway mean the aircraft is being automatically guided along it?",
+          "answer": "No. It is a visual cue; actual guidance and autopilot coupling are separate modes and system functions.",
+          "verify": "Correct check: distinguish display cues, flight director guidance and autopilot control."
+        },
+        {
+          "id": "genesys-avionics-suite-3",
+          "title": "AFCS and engine-data boundaries",
+          "objective": "The suite can integrate fixed-wing or rotorcraft autopilot functions and engine/system indications. Aircraft-specific hardware and control-law integration remain separate.",
+          "briefing": "The suite can integrate fixed-wing or rotorcraft autopilot functions and engine/system indications. Aircraft-specific hardware and control-law integration remain separate.\n\nMap pilot controls, sensors, AFCS computer, actuators and feedback. Distinguish EICAS/data pages from the automatic flight-control chain.",
+          "inspect": "Map pilot controls, sensors, AFCS computer, actuators and feedback. Distinguish EICAS/data pages from the automatic flight-control chain.",
+          "active_recall": "Why must an autopilot display page not be treated as evidence that the servos or control channels are healthy?",
+          "answer": "A display can show selected modes while an actuator, servo, sensor or control channel is degraded or failed. The aircraft's own status indications and approved procedures govern.",
+          "verify": "Correct check: trace command, controller, actuator and feedback separately."
+        }
+      ]
+    },
+    {
+      "id": "thales-meghas",
+      "title": "Thales MEGHAS · Modular Helicopter Avionics",
+      "manufacturer": "Thales",
+      "family": "VEMD / CAD / SMD / control modules",
+      "level": "OEM familiarization · Rotorcraft",
+      "display_style_id": "thales-meghas-style",
+      "market_record_ids": [
+        "thales-meghas"
+      ],
+      "description": "The MEGHAS handbook describes vehicle/engine management, caution/advisory and smart multifunction display modules, along with air-data and control elements.",
+      "objective": "Build a source-aware mental model of vemd / cad / smd / control modules, its role, information sources and implementation boundaries.",
+      "scope_warning": "MEGHAS equipment fit varies by helicopter model and options. The modules listed are not a universal cockpit screen count.",
+      "source_urls": [
+        "https://www.thalesgroup.com/sites/default/files/2025-10/MEGHAS_%202023_WEB_B.pdf"
+      ],
+      "lessons": [
+        {
+          "id": "thales-meghas-1",
+          "title": "VEMD, CAD and SMD functions",
+          "objective": "The MEGHAS handbook describes vehicle/engine management, caution/advisory and smart multifunction display modules, along with air-data and control elements.",
+          "briefing": "The MEGHAS handbook describes vehicle/engine management, caution/advisory and smart multifunction display modules, along with air-data and control elements.\n\nSeparate engine/vehicle indications from caution/advisory presentation and multifunction navigation pages. Verify which module is fitted to the aircraft.",
+          "inspect": "Separate engine/vehicle indications from caution/advisory presentation and multifunction navigation pages. Verify which module is fitted to the aircraft.",
+          "active_recall": "Why should a caution/advisory display not be assumed to own every aircraft warning?",
+          "answer": "Alert generation and data sources can be distributed among aircraft systems; the CAD is a presentation component in a particular architecture.",
+          "verify": "Correct check: identify the generating system, alert logic and display destination."
+        },
+        {
+          "id": "thales-meghas-2",
+          "title": "Control panels and reconfiguration",
+          "objective": "The handbook identifies an instrument control panel and reconfiguration control unit, alongside display and sensor modules.",
+          "briefing": "The handbook identifies an instrument control panel and reconfiguration control unit, alongside display and sensor modules.\n\nTrace pilot inputs to the selected page or mode and identify the distinction between changing a display presentation and changing aircraft system state.",
+          "inspect": "Trace pilot inputs to the selected page or mode and identify the distinction between changing a display presentation and changing aircraft system state.",
+          "active_recall": "Does reconfiguring a display prove that the source sensor has changed?",
+          "answer": "No. Display reconfiguration changes presentation or assignment; the sensor or aircraft system remains the source of the underlying data.",
+          "verify": "Correct check: distinguish display control from system control."
+        },
+        {
+          "id": "thales-meghas-3",
+          "title": "Aircraft and option matrix",
+          "objective": "The MEGHAS equipment matrix is associated with specific helicopter types and optional equipment. A module name alone does not establish the fitted variant.",
+          "briefing": "The MEGHAS equipment matrix is associated with specific helicopter types and optional equipment. A module name alone does not establish the fitted variant.\n\nFor a selected type, list installed modules, software standard, external sensors and interfaces using the approved aircraft documents.",
+          "inspect": "For a selected type, list installed modules, software standard, external sensors and interfaces using the approved aircraft documents.",
+          "active_recall": "What is the risk of assuming all MEGHAS-equipped helicopters share identical pages and warning logic?",
+          "answer": "It could misstate equipment fit, alert semantics, system limitations and crew procedures across different type designs.",
+          "verify": "Correct check: keep aircraft model, option and software standard attached to each claim."
+        }
+      ]
+    },
+    {
+      "id": "thales-flytx-guepard",
+      "title": "Thales FlytX · H160 / Guépard Programme Familiarization",
+      "manufacturer": "Thales",
+      "family": "Rotorcraft mission and touchscreen avionics",
+      "level": "OEM familiarization · Programme specific",
+      "display_style_id": "thales-flytx-guepard-style",
+      "market_record_ids": [
+        "thales-flytx"
+      ],
+      "description": "Thales selected FlytX for the H160/Guépard programme. The announcement describes a compact, customizable touchscreen cockpit but does not establish a universal display count.",
+      "objective": "Build a source-aware mental model of rotorcraft mission and touchscreen avionics, its role, information sources and implementation boundaries.",
+      "scope_warning": "The source is a French Guépard/H160 programme announcement. The profile does not define a generic FlytX display count or a retrofit configuration.",
+      "source_urls": [
+        "https://www.thalesgroup.com/en/news-centre/press-releases/thales-board-frances-169-guepard-helicopters"
+      ],
+      "lessons": [
+        {
+          "id": "thales-flytx-guepard-1",
+          "title": "Programme-scoped architecture",
+          "objective": "Thales selected FlytX for the H160/Guépard programme. The announcement describes a compact, customizable touchscreen cockpit but does not establish a universal display count.",
+          "briefing": "Thales selected FlytX for the H160/Guépard programme. The announcement describes a compact, customizable touchscreen cockpit but does not establish a universal display count.\n\nRecord the named programme and distinguish cockpit avionics from associated aircraft mission equipment and helmet-mounted systems.",
+          "inspect": "Record the named programme and distinguish cockpit avionics from associated aircraft mission equipment and helmet-mounted systems.",
+          "active_recall": "Why should the Guépard reference not be applied automatically to every H160 or other helicopter?",
+          "answer": "The cited equipment selection belongs to a programme-specific configuration; other variants and deliveries can have different equipment or software standards.",
+          "verify": "Correct check: maintain programme and variant context."
+        },
+        {
+          "id": "thales-flytx-guepard-2",
+          "title": "Touchscreen workflow and mission information",
+          "objective": "The announcement emphasizes connected, customizable helicopter avionics and mission-related information. Exact page assignments and physical controls are aircraft-specific.",
+          "briefing": "The announcement emphasizes connected, customizable helicopter avionics and mission-related information. Exact page assignments and physical controls are aircraft-specific.\n\nIdentify which information supports navigation, communications, aircraft state and mission tasking. Consider crew workload and the consequences of mode or page changes.",
+          "inspect": "Identify which information supports navigation, communications, aircraft state and mission tasking. Consider crew workload and the consequences of mode or page changes.",
+          "active_recall": "Why should essential flight references remain clearly distinguishable from mission-management pages?",
+          "answer": "Crew members must preserve rapid access to aircraft state and flight guidance under high workload; mission information must not obscure those tasks.",
+          "verify": "Correct check: distinguish primary flight information, mission planning and control inputs."
+        },
+        {
+          "id": "thales-flytx-guepard-3",
+          "title": "Separate cockpit and helmet systems",
+          "objective": "The wider programme names TopOwl helmet-mounted display equipment separately from the cockpit suite, as well as other sensors and mission systems.",
+          "briefing": "The wider programme names TopOwl helmet-mounted display equipment separately from the cockpit suite, as well as other sensors and mission systems.\n\nCreate a block diagram with the cockpit avionics, helmet-mounted display, sensors and mission equipment shown as distinct subsystems.",
+          "inspect": "Create a block diagram with the cockpit avionics, helmet-mounted display, sensors and mission equipment shown as distinct subsystems.",
+          "active_recall": "Does a helmet-mounted display form part of the same screen count as the cockpit FlytX display?",
+          "answer": "No. It is a separate helmet-mounted subsystem with its own sensors, alignment and interface requirements.",
+          "verify": "Correct check: maintain subsystem boundaries when drawing an architecture."
+        }
+      ]
+    },
+    {
+      "id": "thales-iesi",
+      "title": "Thales IESI · Helicopter Standby Instrument",
+      "manufacturer": "Thales",
+      "family": "3-ATI / ARINC 408A standby LRU",
+      "level": "OEM familiarization · Standby instruments",
+      "display_style_id": "thales-iesi-helicopter-standby-style",
+      "market_record_ids": [
+        "thales-iesi"
+      ],
+      "description": "The IESI combines backup attitude, altitude, airspeed and heading indications in a compact 3-ATI instrument. Optional navigation indications are available on applicable variants.",
+      "objective": "Build a source-aware mental model of 3-ati / arinc 408a standby lru, its role, information sources and implementation boundaries.",
+      "scope_warning": "The IESI is a standby instrument, not a complete primary flight display suite. Optional navigation and wiring vary by part number and installation.",
+      "source_urls": [
+        "https://www.thalesgroup.com/sites/default/files/2025-10/Thales%20AVS%20FLX%20navigation%20IESI%20Helico%20Jan25%20A.pdf"
+      ],
+      "lessons": [
+        {
+          "id": "thales-iesi-1",
+          "title": "Standby instrument purpose",
+          "objective": "The IESI combines backup attitude, altitude, airspeed and heading indications in a compact 3-ATI instrument. Optional navigation indications are available on applicable variants.",
+          "briefing": "The IESI combines backup attitude, altitude, airspeed and heading indications in a compact 3-ATI instrument. Optional navigation indications are available on applicable variants.\n\nIdentify each standby indication and compare its intended role with the primary flight-display system in the aircraft.",
+          "inspect": "Identify each standby indication and compare its intended role with the primary flight-display system in the aircraft.",
+          "active_recall": "Why does a standby instrument have to be understood as an independent reference rather than just a smaller primary display?",
+          "answer": "It is intended to provide backup information and may have separate sensors, power and interfaces; its availability and limitations must be evaluated independently.",
+          "verify": "Correct check: identify which references are provided by the installed standby LRU."
+        },
+        {
+          "id": "thales-iesi-2",
+          "title": "Measured display and packaging",
+          "objective": "The January 2025 datasheet describes a 480 × 480 pixel display with a 2.44 × 2.44-inch active area in a 3-ATI/ARINC 408A housing.",
+          "briefing": "The January 2025 datasheet describes a 480 × 480 pixel display with a 2.44 × 2.44-inch active area in a 3-ATI/ARINC 408A housing.\n\nDifferentiate active-area size, housing standard and image resolution. Identify why the active display dimensions do not describe the full installed instrument envelope.",
+          "inspect": "Differentiate active-area size, housing standard and image resolution. Identify why the active display dimensions do not describe the full installed instrument envelope.",
+          "active_recall": "What does the 3-ATI / ARINC 408A designation describe?",
+          "answer": "It identifies the instrument packaging/form-factor standard, not the display's operational accuracy or data-source independence.",
+          "verify": "Correct check: keep packaging, image resolution and measurement performance as separate specifications."
+        },
+        {
+          "id": "thales-iesi-3",
+          "title": "Variants and interface boundaries",
+          "objective": "IESI variants can include optional VOR/NAV presentation and radio-control features, with ARINC 429 and discrete interfaces varying by variant.",
+          "briefing": "IESI variants can include optional VOR/NAV presentation and radio-control features, with ARINC 429 and discrete interfaces varying by variant.\n\nInspect the exact part number, installed option set, bus count and approved wiring documents before describing connectivity.",
+          "inspect": "Inspect the exact part number, installed option set, bus count and approved wiring documents before describing connectivity.",
+          "active_recall": "Can the optional dual NAV presentation be assumed on every IESI?",
+          "answer": "No. It is an optional capability and exact fit depends on variant and installation.",
+          "verify": "Correct check: identify the installed part number and approved options."
+        }
+      ]
+    },
+    {
+      "id": "astronautics-badger-pro-plus",
+      "title": "Astronautics Badger Pro+ · Helicopter Display Systems",
+      "manufacturer": "Astronautics Corporation of America",
+      "family": "Primary / multifunction helicopter display",
+      "level": "OEM familiarization · Rotorcraft",
+      "display_style_id": "astronautics-badger-pro-plus-style",
+      "market_record_ids": [
+        "astronautics-badger-pro-plus"
+      ],
+      "description": "Badger Pro+ is described with PFD/MFD capability and a 6 × 8-inch display format. Aircraft integration determines the actual number and roles of units.",
+      "objective": "Build a source-aware mental model of primary / multifunction helicopter display, its role, information sources and implementation boundaries.",
+      "scope_warning": "Display count and assignment differ by helicopter integration. The 6 × 8-inch format and feature set do not define one universal cockpit.",
+      "source_urls": [
+        "https://www.astronautics.com/products/avionics-solutions/primary-flight-displays/badger-pro-plus/",
+        "https://www.astronautics.com/astronautics-provides-badger-pro-integrated-flight-display-system-for-bell-412epx-and-bell-429-new-production-rotorcraft/"
+      ],
+      "lessons": [
+        {
+          "id": "astronautics-badger-pro-plus-1",
+          "title": "Primary and multifunction roles",
+          "objective": "Badger Pro+ is described with PFD/MFD capability and a 6 × 8-inch display format. Aircraft integration determines the actual number and roles of units.",
+          "briefing": "Badger Pro+ is described with PFD/MFD capability and a 6 × 8-inch display format. Aircraft integration determines the actual number and roles of units.\n\nSeparate primary flight and navigation information from engine/system synoptics, weight and balance, checklists and video presentation.",
+          "inspect": "Separate primary flight and navigation information from engine/system synoptics, weight and balance, checklists and video presentation.",
+          "active_recall": "Why is the profile not labelled as a fixed two-display cockpit?",
+          "answer": "The manufacturer documents the display format and capabilities, but the number and assignment of units vary by aircraft.",
+          "verify": "Correct check: distinguish display capability from aircraft-specific unit count."
+        },
+        {
+          "id": "astronautics-badger-pro-plus-2",
+          "title": "Engine, system and video information",
+          "objective": "The family can present engine data, system synoptics, checklists and multiple high-definition video sources including split-screen video.",
+          "briefing": "The family can present engine data, system synoptics, checklists and multiple high-definition video sources including split-screen video.\n\nMap each source to the display page and identify whether it is a flight-critical sensor, aircraft-system indication or external video feed.",
+          "inspect": "Map each source to the display page and identify whether it is a flight-critical sensor, aircraft-system indication or external video feed.",
+          "active_recall": "Why should an external camera feed not be treated like an aircraft attitude or navigation sensor?",
+          "answer": "Video is a visual sensor stream with its own coverage, quality and limitations; it is not a validated aircraft navigation/attitude reference.",
+          "verify": "Correct check: classify data by purpose, source and integrity."
+        },
+        {
+          "id": "astronautics-badger-pro-plus-3",
+          "title": "HTAWS and NVG capability",
+          "objective": "The product references HTAWS presentation and night-vision-goggle compatibility, depending on the installation and approved equipment configuration.",
+          "briefing": "The product references HTAWS presentation and night-vision-goggle compatibility, depending on the installation and approved equipment configuration.\n\nSeparate terrain-warning generation from display presentation and NVG-readable display characteristics. Identify the need for aircraft-specific alert and lighting checks.",
+          "inspect": "Separate terrain-warning generation from display presentation and NVG-readable display characteristics. Identify the need for aircraft-specific alert and lighting checks.",
+          "active_recall": "Does NVG compatibility prove that all pages and annunciations are configured or approved for a particular aircraft?",
+          "answer": "No. Approval and exact display behavior are defined by the aircraft installation and applicable equipment/lighting configuration.",
+          "verify": "Correct check: verify the airframe's approved configuration."
+        }
+      ]
+    },
+    {
+      "id": "boeing-bfms-737",
+      "title": "Boeing 737 BFMS · CDU / TCDU Flight-Management Familiarization",
+      "manufacturer": "Boeing Global Services",
+      "family": "737 NG / MAX flight management system",
+      "level": "OEM familiarization · Transport-category FMS",
+      "display_style_id": "boeing-bfms-tcdu-737-style",
+      "market_record_ids": [
+        "boeing-bfms-737"
+      ],
+      "description": "BFMS is a flight-management computer for the 737 family. Pilots interact with it through the existing aircraft CDU; the optional TCDU is a complementary touchscreen control interface.",
+      "objective": "Build a source-aware mental model of 737 ng / max flight management system, its role, information sources and implementation boundaries.",
+      "scope_warning": "BFMS is a 737-family flight-management computer retrofit/production product. This lesson does not simulate Boeing FMC software or provide 737 operating procedures.",
+      "source_urls": [
+        "https://services.boeing.com/modifications/avionics/boeing-flight-management-system",
+        "https://services.boeing.com/modifications/avionics/touchscreen-control-display-unit"
+      ],
+      "lessons": [
+        {
+          "id": "boeing-bfms-737-1",
+          "title": "Flight-management computer versus display",
+          "objective": "BFMS is a flight-management computer for the 737 family. Pilots interact with it through the existing aircraft CDU; the optional TCDU is a complementary touchscreen control interface.",
+          "briefing": "BFMS is a flight-management computer for the 737 family. Pilots interact with it through the existing aircraft CDU; the optional TCDU is a complementary touchscreen control interface.\n\nSeparate the FMS compute/navigation role from the CDU/TCDU input and presentation role and from the primary flight displays.",
+          "inspect": "Separate the FMS compute/navigation role from the CDU/TCDU input and presentation role and from the primary flight displays.",
+          "active_recall": "Is the TCDU itself the flight-management computer?",
+          "answer": "No. It is an optional control/display unit interface; the BFMS computer performs the flight-management functions.",
+          "verify": "Correct check: separate compute, crew input, display and guidance functions."
+        },
+        {
+          "id": "boeing-bfms-737-2",
+          "title": "CDU and TCDU interface concepts",
+          "objective": "Boeing describes an optional touchscreen TCDU with software-configurable CDU, MCDU and FANS MCDU keyboard layouts.",
+          "briefing": "Boeing describes an optional touchscreen TCDU with software-configurable CDU, MCDU and FANS MCDU keyboard layouts.\n\nIdentify how a configurable interface can present different input conventions while connecting to the same aircraft-specific system. Consider cursor/focus and mode awareness.",
+          "inspect": "Identify how a configurable interface can present different input conventions while connecting to the same aircraft-specific system. Consider cursor/focus and mode awareness.",
+          "active_recall": "Does changing the TCDU keyboard layout change the approved FMS function set by itself?",
+          "answer": "No. The interface presentation does not independently establish what software capabilities are enabled in the aircraft.",
+          "verify": "Correct check: confirm installed BFMS software and approved functions separately from interface layout."
+        },
+        {
+          "id": "boeing-bfms-737-3",
+          "title": "Route database and system-state verification",
+          "objective": "The BFMS material references route management, larger navigation database capacity, connectivity and fuel optimization capabilities.",
+          "briefing": "The BFMS material references route management, larger navigation database capacity, connectivity and fuel optimization capabilities.\n\nSeparate database contents, entered route, active route and navigation guidance. Identify database revision and aircraft configuration as independent verification items.",
+          "inspect": "Separate database contents, entered route, active route and navigation guidance. Identify database revision and aircraft configuration as independent verification items.",
+          "active_recall": "Why should a route entered on an FMS be distinguished from an active, verified route?",
+          "answer": "Entry is only one step in the system workflow. The active route and guidance state must be checked using the approved 737 procedures and current database.",
+          "verify": "Correct check: do not infer active navigation guidance from a page showing route entries."
+        }
+      ]
+    },
+    {
+      "id": "safran-systems-stack",
+      "title": "Safran Helicopter Avionics · UCAP / APIRS / SkyNaute / AFCS",
+      "manufacturer": "Safran Electronics & Defense",
+      "family": "Computing · Inertial sensing · Navigation · Flight control",
+      "level": "OEM familiarization · Systems architecture",
+      "display_style_id": "",
+      "market_record_ids": [
+        "safran-ucap",
+        "safran-apirs",
+        "safran-skynaute",
+        "safran-helicopter-afcs"
+      ],
+      "description": "UCAP is a modular avionics computer platform, APIRS an attitude/heading reference, SkyNaute a hybrid GNSS/inertial navigation system and AFCS the aircraft-specific automatic flight-control system.",
+      "objective": "Build a source-aware mental model of computing · inertial sensing · navigation · flight control, its role, information sources and implementation boundaries.",
+      "scope_warning": "These are separate complementary system layers, not one cockpit display suite. Exact architecture and control laws are aircraft-specific and not represented here.",
+      "source_urls": [
+        "https://www.safran-group.com/products-services/afcs-automatic-flight-control-systems-helicopters"
+      ],
+      "lessons": [
+        {
+          "id": "safran-systems-stack-1",
+          "title": "Separate the four system layers",
+          "objective": "UCAP is a modular avionics computer platform, APIRS an attitude/heading reference, SkyNaute a hybrid GNSS/inertial navigation system and AFCS the aircraft-specific automatic flight-control system.",
+          "briefing": "UCAP is a modular avionics computer platform, APIRS an attitude/heading reference, SkyNaute a hybrid GNSS/inertial navigation system and AFCS the aircraft-specific automatic flight-control system.\n\nPlace compute, attitude sensing, navigation solution, control computer and actuation on distinct blocks. Identify which products provide processing versus sensed reference data.",
+          "inspect": "Place compute, attitude sensing, navigation solution, control computer and actuation on distinct blocks. Identify which products provide processing versus sensed reference data.",
+          "active_recall": "Why should APIRS and SkyNaute not be described as interchangeable sensors?",
+          "answer": "They represent different navigation/reference layers: APIRS provides attitude/heading reference while SkyNaute is a hybrid GNSS/inertial navigation system.",
+          "verify": "Correct check: classify each unit by its primary system function."
+        },
+        {
+          "id": "safran-systems-stack-2",
+          "title": "Data flow and independence",
+          "objective": "Sensor, navigation and avionics-compute units exchange data over aircraft-specific interfaces. Redundancy and voting cannot be inferred from a product-family overview.",
+          "briefing": "Sensor, navigation and avionics-compute units exchange data over aircraft-specific interfaces. Redundancy and voting cannot be inferred from a product-family overview.\n\nTrace an example path from inertial sensing and GNSS input through navigation processing to display or control consumers. Mark every unverified interface as unknown.",
+          "inspect": "Trace an example path from inertial sensing and GNSS input through navigation processing to display or control consumers. Mark every unverified interface as unknown.",
+          "active_recall": "Does the presence of two sensor products prove that an AFCS has independent redundant sources?",
+          "answer": "No. Independence depends on wiring, power, compute partitioning, sensor alignment, software and aircraft-level design.",
+          "verify": "Correct check: redundancy must be demonstrated from the aircraft architecture, not guessed from a product list."
+        },
+        {
+          "id": "safran-systems-stack-3",
+          "title": "AFCS control and actuation boundary",
+          "objective": "The helicopter AFCS portfolio includes control computers, control laws and electromechanical actuation. This is separate from cockpit presentation and sensor equipment.",
+          "briefing": "The helicopter AFCS portfolio includes control computers, control laws and electromechanical actuation. This is separate from cockpit presentation and sensor equipment.\n\nMap pilot command, mode logic, sensor feedback, controller outputs and actuators. Keep the training simulator from issuing commands to actual controls.",
+          "inspect": "Map pilot command, mode logic, sensor feedback, controller outputs and actuators. Keep the training simulator from issuing commands to actual controls.",
+          "active_recall": "Why must an AFCS familiarization lesson avoid treating a mode label as proof of control authority or actuator health?",
+          "answer": "The annunciated mode and the actual control/actuator response are separate states. Faults, inhibits and feedback conditions determine what the system is doing.",
+          "verify": "Correct check: distinguish selection, engagement, controller status and physical response."
+        }
+      ]
+    },
+    {
+      "id": "honeywell-primus-legacy-1000-2000",
+      "title": "Honeywell Primus 1000 / 2000 · Legacy Guidance and Display",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Primus 1000 / Primus 2000",
+      "level": "OEM familiarization · Honeywell Aerospace",
+      "display_style_id": "",
+      "market_record_ids": [
+        "honeywell-primus-1000",
+        "honeywell-primus-2000"
+      ],
+      "description": "Separate flight director guidance, autopilot computation, servos and display presentation.",
+      "objective": "Understand system roles, information sources and aircraft-specific integration boundaries.",
+      "scope_warning": "The family catalogue does not define a universal layout, aircraft fit, operating procedure or interface contract.",
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks"
+      ],
+      "lessons": [
+        {
+          "id": "honeywell-primus-legacy-1000-2000-1",
+          "title": "Primus 1000 · Guidance chain",
+          "objective": "Separate flight director guidance, autopilot computation, servos and display presentation.",
+          "briefing": "Primus 1000 is described as a fail-passive autopilot / flight-director and display system with horizontal and vertical guidance modes. Exact channels and mode annunciations are aircraft-specific.",
+          "inspect": "Map inputs, flight director computation, autopilot computer, servo outputs, feedback and display annunciations. Mark unknown interfaces unresolved.",
+          "active_recall": "Why is a flight-director command not proof that the autopilot is engaged and responding?",
+          "answer": "The flight director presents guidance cues; autopilot engagement and servo actuation are separate functions.",
+          "verify": "Trace inputs → guidance computation → flight director / autopilot → servos → sensed response using aircraft documentation."
+        },
+        {
+          "id": "honeywell-primus-legacy-1000-2000-2",
+          "title": "Primus 2000 · FMS and display separation",
+          "objective": "Distinguish flight-management data, guidance modes and display pages.",
+          "briefing": "Primus 2000 is described as a digital flight-guidance, flight-management and electronic-display system. Exact display count, CDU models, buses and mode logic are not established by the family record.",
+          "inspect": "Separate route/database data, active flight plan, guidance targets, autopilot state and display pages. Tie each to a verified aircraft/software standard.",
+          "active_recall": "Does a route displayed on Primus prove the FMS is the active source or the autopilot is coupled?",
+          "answer": "No. Route presentation, active source, selected guidance mode and autopilot coupling are distinct states.",
+          "verify": "Identify the active FMS source, active leg, guidance mode and autopilot engagement using aircraft-approved indications."
+        },
+        {
+          "id": "honeywell-primus-legacy-1000-2000-3",
+          "title": "Configuration and mode verification",
+          "objective": "Understand why a product-family label does not establish exact aircraft capabilities.",
+          "briefing": "Honeywell states that exact aircraft configuration and options must be identified. A family catalogue is not an installation drawing or approved procedure.",
+          "inspect": "Record airframe, LRU part numbers, software standard, sensors, autopilot options, display units and applicable supplement.",
+          "active_recall": "Why is a generic Primus capability list not a substitute for the installed equipment list?",
+          "answer": "Equipment, software, interfaces, modes and approvals vary by type design and installation.",
+          "verify": "Tie each claim to aircraft model, installed part number and software standard."
+        }
+      ]
+    },
+    {
+      "id": "collins-pro-line21-fcs7000",
+      "title": "Collins Pro Line 21 / FCS-7000 · Displays and Flight-Control Chain",
+      "manufacturer": "Collins Aerospace",
+      "family": "Pro Line 21 / FCS-7000",
+      "level": "OEM familiarization · Collins Aerospace",
+      "display_style_id": "",
+      "market_record_ids": [
+        "collins-pro-line-21",
+        "collins-fcs-7000"
+      ],
+      "description": "Identify integrated display and flight-management roles.",
+      "objective": "Understand system roles, information sources and aircraft-specific integration boundaries.",
+      "scope_warning": "Aircraft-specific. The sources do not define a universal display or autopilot installation. This course does not model control laws or approach approvals.",
+      "source_urls": [
+        "https://www.collinsaerospace.com/-/media/CA/product-assets/marketing/p/pro-line-21/pl21-modernization-datasheet.pdf?rev=977c00027a9a4010b1fd6ed9d690c354",
+        "https://www.collinsaerospace.com/-/media/CA/product-assets/Files/public/products/product-brochures/controls/flight-controls/fcs-7000-data-sheet?lastupdate=20150622085834"
+      ],
+      "lessons": [
+        {
+          "id": "collins-pro-line21-fcs7000-1",
+          "title": "Pro Line 21 · Display and FMS",
+          "objective": "Identify integrated display and flight-management roles.",
+          "briefing": "The modernization datasheet identifies flight displays, FMS, synthetic vision, WAAS/SBAS approach capability and ADS-B Out annunciations. Retrofit standard and options depend on the aircraft.",
+          "inspect": "Map display units, FMS, navigation sensors, approach status and ADS-B Out source for a specific upgrade standard.",
+          "active_recall": "Does an MFD prove a particular WAAS/SBAS or ADS-B configuration is fitted?",
+          "answer": "No. Installed hardware/software options and approved retrofit determine which capabilities are present.",
+          "verify": "Validate the aircraft modification standard, equipment list, software/database state and supplements."
+        },
+        {
+          "id": "collins-pro-line21-fcs7000-2",
+          "title": "FCS-7000 · Flight director, autopilot and servos",
+          "objective": "Separate guidance computation, control computers and actuator response.",
+          "briefing": "FCS-7000 is described with flight director, autopilot computers and smart servos. Coupled VNAV, RNP and CAT II are installation/approval dependent.",
+          "inspect": "Trace selected mode and guidance source through flight-control computer and servo to sensed response. Separate armed, active, available and fault states.",
+          "active_recall": "Why is a flight director cue not proof an autopilot servo is engaged and healthy?",
+          "answer": "Flight director cues can exist without autopilot engagement. Servo status, feedback, disconnect logic and aircraft response are separate.",
+          "verify": "Confirm aircraft mode annunciations and servo status. Do not infer CAT II or RNP approval from family name."
+        },
+        {
+          "id": "collins-pro-line21-fcs7000-3",
+          "title": "Coupled navigation and approach modes",
+          "objective": "Distinguish supported capability from an approved, active aircraft mode.",
+          "briefing": "FCS-7000 references coupled VNAV, RNP guidance and CAT II capability. Actual coupling and approval depend on aircraft configuration.",
+          "inspect": "Trace active FMS route, navigation-source validity, selected FD mode, autopilot mode, required equipment and approach authorization.",
+          "active_recall": "Does a family reference to RNP or CAT II mean every aircraft with these systems may fly that operation?",
+          "answer": "No. Aircraft installation, authorization, equipment status, training and approved procedures govern.",
+          "verify": "Confirm current AFM/POH, supplements, MEL and authorization."
+        }
+      ]
+    },
+    {
+      "id": "universal-uns1-fms",
+      "title": "Universal Avionics UNS-1 FMS · SBAS Variants and Interfaces",
+      "manufacturer": "Universal Avionics",
+      "family": "UNS-1Fw / UNS-1Ew / UNS-1Espw / UNS-1Lw",
+      "level": "OEM familiarization · Universal Avionics",
+      "display_style_id": "",
+      "market_record_ids": [
+        "universal-uns-1fw",
+        "universal-uns-1ew",
+        "universal-uns-1lw"
+      ],
+      "description": "Identify documented differences across UNS-1 variants.",
+      "objective": "Understand system roles, information sources and aircraft-specific integration boundaries.",
+      "scope_warning": "I/O figures and CDU/NCU packaging are variant-specific. Confirm exact part/software and approved installation.",
+      "source_urls": [
+        "https://universalavionics.com/home/products/flight-management/"
+      ],
+      "lessons": [
+        {
+          "id": "universal-uns1-fms-1",
+          "title": "UNS-1 variants · Compare without conflating",
+          "objective": "Identify documented differences across UNS-1 variants.",
+          "briefing": "UNS-1Fw is listed with 16 inputs/8 outputs; UNS-1Lw with 8 inputs/5 outputs; UNS-1Ew/1Espw as embedded SBAS FMS variants with combined CDU/NCU.",
+          "inspect": "Compare FMS role, packaging, documented I/O, software standard, airframe interface and approved options.",
+          "active_recall": "Can UNS-1Fw's I/O count be assigned to UNS-1Lw or UNS-1Ew/1Espw?",
+          "answer": "No. Figures belong to named variants. Confirm each unit's exact hardware/software standard.",
+          "verify": "Apply interface figures only to the matching variant."
+        },
+        {
+          "id": "universal-uns1-fms-2",
+          "title": "SBAS navigation and route-management chain",
+          "objective": "Separate augmentation input, FMS computation, navigation database and guidance output.",
+          "briefing": "The UNS-1 family is listed for SBAS navigation and flight management; full sensor inputs and coupling options are aircraft-specific.",
+          "inspect": "Map GNSS/SBAS validity, navigation solution, database cycle, route sequencing, outputs and coupled guidance. Mark unknown interfaces unresolved.",
+          "active_recall": "Why is a valid SBAS solution not proof that the autopilot follows the active route?",
+          "answer": "The FMS solution can be valid while selected nav source, flight director or autopilot coupling differs or is unavailable.",
+          "verify": "Confirm integrity, active leg, nav-source selection, mode annunciations and downstream guidance separately."
+        },
+        {
+          "id": "universal-uns1-fms-3",
+          "title": "CDU/NCU and aircraft interface contracts",
+          "objective": "Understand combined CDU/NCU packaging and separate crew interface from navigation-computer interfaces.",
+          "briefing": "UNS-1Ew/1Espw notes combined CDU/NCU packaging; other variants have different I/O counts. No universal display geometry or wiring contract is established.",
+          "inspect": "Record actual control/display arrangement, connectors/buses, sensors, software standard and aircraft-specific procedure from approved documents.",
+          "active_recall": "Why is it wrong to invent a common CDU/NCU layout or I/O set for all UNS-1 variants?",
+          "answer": "Packaging and interfaces differ by variant; exact LRU and airframe integration define the connections.",
+          "verify": "Keep packaging, I/O contract, software and aircraft fit variant-specific."
+        }
+      ]
+    },
+    {
+      "id": "thales-fms200-topaxyz",
+      "title": "Thales FMS200 / TopAxyz · Demonstrated Navigation Equipment",
+      "manufacturer": "Thales",
+      "family": "FMS200 / TopAxyz",
+      "level": "OEM familiarization · Thales",
+      "display_style_id": "",
+      "market_record_ids": [
+        "thales-fms200",
+        "thales-topaxyz"
+      ],
+      "description": "Identify basic FMS role without inventing CDU, bus or route-management detail.",
+      "objective": "Understand system roles, information sources and aircraft-specific integration boundaries.",
+      "scope_warning": "The source is an event/product demonstration listing. It names FMS200 and TopAxyz but provides no detailed interface manual, part-number applicability, cockpit layout or complete performance specification.",
+      "source_urls": [
+        "https://lp.thalesgroup.com/bookaflight25"
+      ],
+      "lessons": [
+        {
+          "id": "thales-fms200-topaxyz-1",
+          "title": "FMS200 · Role and evidence limits",
+          "objective": "Identify basic FMS role without inventing CDU, bus or route-management detail.",
+          "briefing": "Thales demo material names FMS200 in a helicopter avionics context. The catalogue categorizes it as an FMS with navigation/mission-route support; detailed interface data require further documents.",
+          "inspect": "Record product name, publisher, source context and category. Keep CDU/NCU, databases, sensors, buses and supported aircraft as open questions.",
+          "active_recall": "What can be reliably claimed from a demonstration listing that names FMS200?",
+          "answer": "Thales publicly named FMS200 in helicopter avionics demonstration material. The listing does not establish detailed interfaces, screen design or aircraft fit.",
+          "verify": "Mark detailed behavior unverified until a primary datasheet or installation/interface manual is found."
+        },
+        {
+          "id": "thales-fms200-topaxyz-2",
+          "title": "TopAxyz · Inertial-reference role",
+          "objective": "Distinguish an inertial reference from an FMS and its displayed navigation solution.",
+          "briefing": "Thales demo material names TopAxyz; catalogue categorizes it as an inertial-reference system for attitude, heading and navigation reference. Exact part-number/interfaces need review.",
+          "inspect": "Separate sensor/reference unit from FMS computation, display, GNSS augmentation and AFCS control. Record missing details instead of guessing architecture/performance.",
+          "active_recall": "Why should TopAxyz not be treated as the same system as FMS200?",
+          "answer": "TopAxyz is categorized as an inertial reference; FMS200 is an FMS. They have different roles and failure modes.",
+          "verify": "Preserve separate system blocks and use only documented aircraft interfaces."
+        },
+        {
+          "id": "thales-fms200-topaxyz-3",
+          "title": "Evidence discipline and integration boundary",
+          "objective": "Practice a structured source audit before modelling a niche avionics product.",
+          "briefing": "Available Thales evidence names the products in demonstration material but does not establish detailed behavior for a faithful simulator model.",
+          "inspect": "Seek datasheet, installation manual, part-number applicability, software standard, electrical/bus data, approved aircraft types and training manual.",
+          "active_recall": "Should Panel Studio show a guessed TopAxyz interface to make the product appear complete?",
+          "answer": "No. Show the known category and unresolved details. Guessing creates false confidence.",
+          "verify": "Record the evidence gap as a finding, not a default."
+        }
+      ]
+    }
+  ]
+}

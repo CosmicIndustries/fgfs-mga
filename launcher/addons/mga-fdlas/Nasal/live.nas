@@ -25,9 +25,45 @@ var live = {
         me.phase = "WAITING";
         me.peakNz = nil;
         if (!contains(me, "landings")) { me.landings = []; me.lastLanding = nil; me.lastTakeoff = nil; }
+        me.publish();
     },
 
     resetPeaks: func { me.peakNz = nil; },
+
+    # Publish a compact read-only telemetry view for Panel Studio and other
+    # consumers. Numeric sentinels are paired with explicit validity flags;
+    # consumers must never display an invalid value as a measured zero.
+    publish: func {
+        var n = fdlasN.getNode("live", 1);
+        var put = func(key, value) {
+            n.setBoolValue(key ~ "-valid", value != nil);
+            n.setDoubleValue(key, value == nil ? 0 : value);
+        };
+        put("normal-g", me.cur.nz);
+        put("longitudinal-g", me.cur.nx);
+        put("lateral-g", me.cur.ny);
+        put("roll-rate-dps", me.cur.p == nil ? nil : me.cur.p * R2D);
+        put("pitch-rate-dps", me.cur.q == nil ? nil : me.cur.q * R2D);
+        put("yaw-rate-dps", me.cur.r == nil ? nil : me.cur.r * R2D);
+        put("groundspeed-kt", me.cur.gs == nil ? nil : me.cur.gs * MPS2KT);
+        put("indicated-airspeed-kt", me.cur.ias == nil ? nil : me.cur.ias * MPS2KT);
+        put("peak-normal-g", me.peakNz);
+        n.setValue("phase", me.phase);
+        n.setBoolValue("recording", recordingOn());
+        n.setDoubleValue("samples", fdlasN.getValue("samples") or 0);
+
+        var landing = me.lastLanding;
+        n.setBoolValue("landing-valid", landing != nil);
+        put("landing-peak-g", landing == nil ? nil : landing.peakNz);
+        put("landing-sink-fpm", landing == nil or landing.sink == nil ? nil : landing.sink * FPM);
+        put("landing-bounces", landing == nil ? nil : landing.bounces);
+        n.setBoolValue("landing-touch-and-go", landing == nil ? 0 : landing.touchAndGo ? 1 : 0);
+
+        var takeoff = me.lastTakeoff;
+        n.setBoolValue("takeoff-valid", takeoff != nil);
+        put("takeoff-distance-ft", takeoff == nil ? nil : takeoff.dist * M2FT);
+        put("takeoff-liftoff-kt", takeoff == nil or takeoff.lofIas == nil ? nil : takeoff.lofIas * MPS2KT);
+    },
 
     cfg: func(name, dflt) { return setting(name, dflt); },
 
@@ -44,7 +80,7 @@ var live = {
 
         # ground contact = any wheel loaded (a nose-wheel-only touch is a touchdown too)
         var c = s.onGround;
-        if (c == nil) { me.phase = "NO GEAR DATA"; return; }
+        if (c == nil) { me.phase = "NO GEAR DATA"; me.publish(); return; }
         var minAir = me.cfg("min-airborne-s", 5.0);
         var bounceWin = me.cfg("bounce-window-s", 6.0);
         var thr = me.cfg("takeoff-throttle", 0.6);
@@ -99,6 +135,7 @@ var live = {
             }
             if (s.t > me.ld.td + bounceWin) me.ld.closed = 1;
         }
+        me.publish();
     },
 
     touchdown: func(s) {

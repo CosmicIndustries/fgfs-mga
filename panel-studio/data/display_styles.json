@@ -1,6 +1,6 @@
 {
   "schema": "panel-studio-display-styles/1",
-  "note": "Layout and capability profiles for Panel Studio. They describe what each display family does so a cockpit can be laid out and checked; they are not Garmin software, artwork or trade dress, and nothing here makes a FlightGear screen a certified or exact Garmin unit. Sources are Garmin's public product pages, listed per style.",
+  "note": "Layout and capability profiles for Panel Studio. They describe what each display family or instrument does so a cockpit can be laid out and checked; they are not OEM software, firmware, artwork or trade dress, and nothing here makes a FlightGear screen a certified or exact OEM unit. Product/program configurations are scoped by each profile's sources and notes.",
   "styles": [
     {
       "id": "steam",
@@ -250,6 +250,658 @@
       ],
       "fg_implementation": "aircraft/next-gen/tools/cockpit.py -> Nasal/cockpit-displays.nas",
       "sources": []
+    },
+    {
+      "id": "g5000h-uh60-style",
+      "name": "G5000H-style four-display rotorcraft flight deck (UH-60 reference)",
+      "family": "rotorcraft-integrated-touch",
+      "aircraft_reference": "UH-60L",
+      "displays": [
+        {
+          "role": "Pilot PFD",
+          "size_in": 12,
+          "aspect": "wide"
+        },
+        {
+          "role": "Copilot PFD",
+          "size_in": 12,
+          "aspect": "wide"
+        },
+        {
+          "role": "Pilot MFD",
+          "size_in": 12,
+          "aspect": "wide",
+          "windows": "multi-pane"
+        },
+        {
+          "role": "Copilot MFD",
+          "size_in": 12,
+          "aspect": "wide",
+          "windows": "multi-pane"
+        }
+      ],
+      "input": [
+        "four touchscreen controllers",
+        "gloved touchscreen operation",
+        "aircraft-specific physical controls"
+      ],
+      "roles": [
+        "helicopter"
+      ],
+      "engines": {
+        "min": 2,
+        "max": 2
+      },
+      "engine_indication": "Twin-turbine engine, fuel and electrical indications are aircraft/mission configuration dependent; exact synoptic pages and source buses must be defined per airframe.",
+      "onboard_radar": "GWX weather-radar integration is available in the announced UH-60 upgrade; exact radar model, controls and interface are aircraft/program-specific.",
+      "features": [
+        "dual PFD / dual MFD",
+        "multi-pane display windows",
+        "georeferenced charts",
+        "helicopter synthetic vision (HSVT)",
+        "helicopter terrain awareness and warning (HTAWS)",
+        "ADS-B In/Out",
+        "WAAS/SBAS navigation",
+        "TCAS II",
+        "datalink weather",
+        "GWX weather radar integration",
+        "GRA 5500 radar altimeter option",
+        "mission management integration",
+        "stores management integration",
+        "third-party sensors and radios"
+      ],
+      "implementation_status": "layout-profile-only",
+      "profile_note": "Descriptive cockpit layout for the publicly announced UH-60L configuration. This is not Garmin G5000H artwork, software, an exact trade-dress recreation, a FlightGear implementation or a certification claim.",
+      "sources": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/"
+      ]
+    },
+    {
+      "id": "honeywell-anthem-style",
+      "name": "Honeywell Anthem configurable connected flight deck",
+      "family": "connected-modular",
+      "displays": [],
+      "input": [
+        "aircraft-specific flight-deck interface"
+      ],
+      "roles": [
+        "jet"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 8
+      },
+      "engine_indication": "Engine and aircraft-system pages are configured for the selected airframe; this family profile does not prescribe a universal EICAS, synoptic or bus layout.",
+      "onboard_radar": "Aircraft- and equipment-specific; no universal radar display or control arrangement is claimed.",
+      "features": [
+        "connected flight deck",
+        "customizable interface",
+        "real-time operational data",
+        "third-party application support",
+        "connected maintenance workflows",
+        "configurable aircraft-class deployments"
+      ],
+      "aircraft_reference": "Honeywell describes Anthem as configurable for large passenger/cargo aircraft, business jets and advanced air-mobility (AAM) vehicles.",
+      "display_count_note": "No common display count, diagonal size or crew-station arrangement is inferred from the family-level product page.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "Architecture/capability profile only. No exact Anthem screen design, artwork, software behavior, FlightGear implementation or certification claim is represented.",
+      "sources": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/anthem"
+      ]
+    },
+    {
+      "id": "honeywell-primus-epic-pc24-style",
+      "name": "Honeywell Primus Epic 2.0 — Pilatus PC-24 ACE four-display layout",
+      "family": "integrated-four-display",
+      "aircraft_reference": "Pilatus PC-24 Advanced Cockpit Environment (ACE)",
+      "displays": [
+        {
+          "role": "Pilot PFD",
+          "size_in": 12,
+          "aspect": "wide"
+        },
+        {
+          "role": "Copilot PFD",
+          "size_in": 12,
+          "aspect": "wide"
+        },
+        {
+          "role": "Left MFD",
+          "size_in": 12,
+          "aspect": "wide",
+          "windows": "scalable / multi-pane"
+        },
+        {
+          "role": "Right MFD",
+          "size_in": 12,
+          "aspect": "wide",
+          "windows": "scalable / multi-pane"
+        }
+      ],
+      "input": [
+        "aircraft-specific physical controls"
+      ],
+      "roles": [
+        "jet"
+      ],
+      "engines": {
+        "min": 2,
+        "max": 2
+      },
+      "engine_indication": "Aircraft-system synoptics and engine indications are integrated in the PC-24 ACE configuration; exact pages and signals remain aircraft-specific.",
+      "onboard_radar": "Aircraft equipment and radar integration are configuration-specific; the profile does not assume an installed radar model.",
+      "features": [
+        "dual PFD / dual MFD",
+        "SmartView synthetic vision",
+        "Interactive Navigation (INAV)",
+        "airport moving maps",
+        "charts and maps",
+        "traffic and terrain information",
+        "aircraft-system synoptics"
+      ],
+      "implementation_status": "layout-profile-only",
+      "profile_note": "Four 12-inch displays are documented for the PC-24 ACE installation. This profile is not a generic Primus Epic panel count and is not a renderer, software port or certification claim.",
+      "sources": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/primus-epic-2-0-integrated-avionics-system-for-pilatus-pc-24"
+      ]
+    },
+    {
+      "id": "honeywell-primus-apex-style",
+      "name": "Honeywell Primus Apex configurable PFD / MFD flight deck",
+      "family": "modular-integrated",
+      "displays": [
+        {
+          "role": "Pilot PFD",
+          "size_in": null,
+          "size_options_in": [
+            10.4,
+            15
+          ],
+          "aspect": "landscape"
+        },
+        {
+          "role": "Copilot PFD",
+          "size_in": null,
+          "size_options_in": [
+            10.4,
+            15
+          ],
+          "aspect": "landscape"
+        },
+        {
+          "role": "Primary MFD",
+          "size_in": null,
+          "size_options_in": [
+            10.4,
+            15
+          ],
+          "aspect": "landscape"
+        },
+        {
+          "role": "Second MFD",
+          "size_in": null,
+          "size_options_in": [
+            10.4,
+            15
+          ],
+          "aspect": "landscape",
+          "optional": true
+        }
+      ],
+      "input": [
+        "cursor-control device on supported installations",
+        "aircraft-specific physical controls"
+      ],
+      "roles": [
+        "piston-single",
+        "piston-twin",
+        "turboprop",
+        "jet",
+        "helicopter"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 2
+      },
+      "engine_indication": "Aircraft-system synoptics and engine indications are installation-dependent; display assignment and redundancy vary by aircraft.",
+      "onboard_radar": "Weather-radar presentation is an installation option; the profile does not imply radar hardware is fitted.",
+      "features": [
+        "two PFDs",
+        "one or two MFDs",
+        "SmartView synthetic vision option",
+        "Interactive Navigation (INAV)",
+        "digital charts and maps",
+        "graphical flight planning",
+        "aircraft-system synoptics",
+        "configurable display windows"
+      ],
+      "display_count_note": "The published architecture is two PFDs plus one or two MFDs. KDU-1080 and KDU-1500 display options are 10.4-inch and 15-inch diagonal, respectively.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "Descriptive Primus Apex arrangement only. It does not render Honeywell software or establish an approved configuration on any particular aircraft.",
+      "sources": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/primus-apex-integrated-flight-deck",
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/cockpit-and-flight-displays/kdu-1080-cockpit-display.view-all"
+      ]
+    },
+    {
+      "id": "collins-pro-line-fusion-style",
+      "name": "Collins Aerospace Pro Line Fusion three-display flight deck",
+      "family": "touch-trackball-integrated",
+      "displays": [
+        {
+          "role": "Flight display 1 (PFD/MFD workspace)",
+          "size_in": null,
+          "size_options_in": [
+            14,
+            15
+          ],
+          "aspect": "wide"
+        },
+        {
+          "role": "Flight display 2 (PFD/MFD workspace)",
+          "size_in": null,
+          "size_options_in": [
+            14,
+            15
+          ],
+          "aspect": "wide"
+        },
+        {
+          "role": "Flight display 3 (PFD/MFD workspace)",
+          "size_in": null,
+          "size_options_in": [
+            14,
+            15
+          ],
+          "aspect": "wide"
+        }
+      ],
+      "input": [
+        "touchscreen",
+        "trackball / cursor interface"
+      ],
+      "roles": [
+        "turboprop",
+        "jet"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 4
+      },
+      "engine_indication": "Aircraft-specific engine and system pages; display role assignment varies by type design and installed options.",
+      "onboard_radar": "Weather-radar display depends on the aircraft's installed radar and interface; no universal radar model is assumed.",
+      "features": [
+        "three configurable widescreen displays",
+        "14- or 15-inch display options",
+        "touch and trackball interaction",
+        "synthetic vision",
+        "graphical flight planning",
+        "multi-sensor flight management",
+        "integrated checklists",
+        "display presets",
+        "open scalable architecture"
+      ],
+      "display_count_note": "The three-display arrangement is documented for representative Pro Line Fusion installations; screen size and display role vary by aircraft.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "A descriptive Pro Line Fusion display family profile, not a Collins renderer, exact OEM artwork, FlightGear port or approved retrofit configuration.",
+      "sources": [
+        "https://www.rtx.com/collinsaerospace/what-we-do/industries/business-aviation/flight-deck/pro-line-fusion",
+        "https://beechcraft.txtav.com/pro-line-fusion/"
+      ]
+    },
+    {
+      "id": "universal-insight-style",
+      "name": "Universal Avionics InSight integrated flight display system",
+      "family": "integrated-configurable",
+      "displays": [
+        {
+          "role": "EFI-1040 PFD / MFD display",
+          "size_in": null,
+          "aspect": "landscape",
+          "image_size_in": {
+            "width": 8.29,
+            "height": 6.21
+          },
+          "size_note": "Manufacturer lists an 8.29 × 6.21-inch image area; no diagonal size is inferred."
+        }
+      ],
+      "input": [
+        "ECDU",
+        "touchscreen and cursor control on applicable ECDU configurations"
+      ],
+      "roles": [
+        "piston-single",
+        "piston-twin",
+        "turboprop",
+        "jet"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 4
+      },
+      "engine_indication": "Full engine integration is a published capability; installed engine pages and sensor interfaces depend on the aircraft configuration.",
+      "onboard_radar": "Radar is one of the federated systems InSight can interface with; the display profile does not imply radar equipment is fitted.",
+      "features": [
+        "PFD and MFD presentation",
+        "embedded synthetic vision",
+        "interactive digital maps",
+        "electronic charts",
+        "radio control",
+        "pilot-selectable screen layouts",
+        "engine integration",
+        "interfaces for air data, attitude, radar, traffic, radios and autopilots"
+      ],
+      "implementation_status": "layout-profile-only",
+      "profile_note": "The EFI-1040 and ECDU are documented system elements. Exact display count, format assignment and fitted federated equipment are aircraft-specific.",
+      "sources": [
+        "https://universalavionics.com/home/products/insight-flight-display-system",
+        "https://universalavionics.com/docs/default-source/ua/resources/products/flight-displays/ua_insight_brochure_2024_spreads.pdf"
+      ]
+    },
+    {
+      "id": "genesys-avionics-suite-style",
+      "name": "Moog Genesys modular fixed-wing / rotorcraft avionics suite",
+      "family": "open-architecture-modular",
+      "displays": [
+        {
+          "role": "PFD / EFIS display",
+          "size_in": null,
+          "aspect": "configuration-dependent"
+        },
+        {
+          "role": "MFD / mission display",
+          "size_in": null,
+          "aspect": "configuration-dependent",
+          "optional": true
+        }
+      ],
+      "input": [
+        "touchscreen on IDU-1380",
+        "model- and aircraft-specific controls"
+      ],
+      "roles": [
+        "piston-single",
+        "piston-twin",
+        "turboprop",
+        "jet",
+        "helicopter"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 4
+      },
+      "engine_indication": "EICAS and custom engine-indication pages are supported capabilities; exact indications and alerting are configured by aircraft and mission.",
+      "onboard_radar": "Weather-radar display support is available on applicable IDU configurations; installed radar and interface remain aircraft-specific.",
+      "features": [
+        "PFD and MFD smart displays",
+        "3D synthetic vision",
+        "highway-in-the-sky navigation",
+        "TAWS / HTAWS",
+        "EICAS",
+        "fixed-wing or rotorcraft autopilot integration",
+        "integrated radio options",
+        "mission-specific display customization",
+        "NVG compatibility"
+      ],
+      "model_notes": [
+        {
+          "model": "IDU-1380",
+          "description": "Wide-format touchscreen display with embedded mission-computing capability; published functions include EHSI, moving map, traffic, datalink weather, video, radar interface, TAWS, FMS, EICAS and recording."
+        },
+        {
+          "model": "IDU-680",
+          "description": "Configurable PFD/MFD formats with moving map, HSI, flight planning, traffic, terrain, weather radar, datalink, video, radio/audio and engine pages."
+        },
+        {
+          "model": "IDU-450",
+          "description": "Configurable PFD/MFD suite with moving map, HSI, flight planning, traffic, terrain, weather radar, datalink, built-in FMS and Class-A TAWS."
+        }
+      ],
+      "implementation_status": "layout-profile-only",
+      "profile_note": "One profile represents the shared Genesys architecture; IDU model capabilities are listed separately. It is not an implementation of any IDU display software or autopilot.",
+      "sources": [
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite.html",
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite/idu-1380-efis-display.html",
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite/idu-680-efis-display.html",
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite/idu-450-efis-display.html"
+      ]
+    },
+    {
+      "id": "thales-meghas-style",
+      "name": "Thales MEGHAS modular helicopter glass cockpit",
+      "family": "rotorcraft-modular",
+      "aircraft_reference": "MEGHAS-equipped Airbus Helicopters platforms; exact equipment matrix is aircraft-specific",
+      "displays": [
+        {
+          "role": "VEMD — vehicle and engine management display",
+          "size_in": null
+        },
+        {
+          "role": "CAD — caution and advisory display",
+          "size_in": null
+        },
+        {
+          "role": "SMD45 / SMD68 smart multifunction display family",
+          "size_in": null
+        }
+      ],
+      "input": [
+        "instrument control panel (ICP)",
+        "reconfiguration control unit (RCU)"
+      ],
+      "roles": [
+        "helicopter"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 2
+      },
+      "engine_indication": "The VEMD and associated airframe modules provide aircraft-specific vehicle/engine indications; do not infer a universal engine page or alert mapping.",
+      "onboard_radar": "No universal radar fit is implied by the MEGHAS equipment list; sensor/radar availability depends on the aircraft.",
+      "features": [
+        "color AMLCD glass cockpit",
+        "open scalable architecture",
+        "vehicle and engine management display",
+        "caution and advisory display",
+        "SMD45 / SMD68 multifunction displays",
+        "flight control display module",
+        "air-data and temperature sensors",
+        "mission-dependent equipment fit"
+      ],
+      "display_count_note": "VEMD, CAD and SMD45/SMD68 are module families, not a fixed screen count. The Thales handbook lists fitment by helicopter type and option.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "Module-family profile only. It intentionally does not invent a universal MEGHAS cockpit arrangement or replicate proprietary display artwork/software.",
+      "sources": [
+        "https://www.thalesgroup.com/sites/default/files/2025-10/MEGHAS_%202023_WEB_B.pdf"
+      ]
+    },
+    {
+      "id": "thales-flytx-guepard-style",
+      "name": "Thales FlytX connected touchscreen rotorcraft cockpit — Guépard reference",
+      "family": "connected-rotorcraft-mission",
+      "aircraft_reference": "Airbus H160 / French Guépard programme",
+      "displays": [],
+      "input": [
+        "direct touchscreen interface"
+      ],
+      "roles": [
+        "helicopter"
+      ],
+      "engines": {
+        "min": 2,
+        "max": 2
+      },
+      "engine_indication": "Mission and aircraft-system presentation is airframe/programme-specific; no engine page or sensor mapping is inferred.",
+      "onboard_radar": "AirMaster C is separately named in the Guépard programme announcement; its integration and controls are not modelled by this cockpit profile.",
+      "features": [
+        "connected customizable helicopter avionics",
+        "direct touchscreen interaction",
+        "mission-oriented cockpit workflow",
+        "navigation and communications integration",
+        "crew situational-awareness support",
+        "TopOwl digital display is a separate helmet-mounted system"
+      ],
+      "display_count_note": "Thales describes FlytX as a compact customizable helicopter suite but the cited programme release does not state a generic display count or diagonal size.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "The FlytX record is tied to the announced French Guépard/H160 programme. The 2021 programme announcement is not evidence of a generic retrofit, current orderability, or a FlightGear implementation.",
+      "sources": [
+        "https://www.thalesgroup.com/en/news-centre/press-releases/thales-board-frances-169-guepard-helicopters"
+      ]
+    },
+    {
+      "id": "astronautics-badger-pro-plus-style",
+      "name": "Astronautics Badger Pro+ helicopter primary / multifunction display system",
+      "family": "rotorcraft-integrated-display",
+      "aircraft_reference": "Representative Bell 429, Subaru Bell 412EPX and Huey II programme references",
+      "displays": [
+        {
+          "role": "Primary flight / navigation display",
+          "size_in": null,
+          "physical_format_in": {
+            "width": 8,
+            "height": 6
+          }
+        },
+        {
+          "role": "Multifunction / engine / system display",
+          "size_in": null,
+          "physical_format_in": {
+            "width": 8,
+            "height": 6
+          },
+          "optional": true
+        }
+      ],
+      "input": [
+        "aircraft-specific controls and autopilot mode-select interface"
+      ],
+      "roles": [
+        "helicopter"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 2
+      },
+      "engine_indication": "Engine data and aircraft synoptics are displayed when provided by the installed aircraft interfaces; channel set is airframe-specific.",
+      "onboard_radar": "No universal weather-radar fit is claimed; the system can display supported aircraft video sources such as FLIR/cameras.",
+      "features": [
+        "6 × 8-inch high-resolution display format",
+        "primary flight and navigation data",
+        "engine data",
+        "system synoptics",
+        "weight and balance",
+        "checklists",
+        "multiple high-definition video inputs",
+        "split-screen video",
+        "HTAWS presentation",
+        "night-vision-goggle compatibility"
+      ],
+      "display_count_note": "The manufacturer identifies 6 × 8-inch displays but screen count and role assignment vary by aircraft integration; the array lists display roles, not a fixed count.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "Descriptive Badger Pro+ capability profile only. No proprietary graphics, exact aircraft panel count, live sensor integration or FlightGear renderer is implemented.",
+      "sources": [
+        "https://www.astronautics.com/products/avionics-solutions/primary-flight-displays/badger-pro-plus/",
+        "https://www.astronautics.com/astronautics-provides-badger-pro-integrated-flight-display-system-for-bell-412epx-and-bell-429-new-production-rotorcraft/"
+      ]
+    },
+    {
+      "id": "thales-iesi-helicopter-standby-style",
+      "name": "Thales IESI 3-ATI helicopter standby instrument",
+      "family": "standby-instrument",
+      "aircraft_reference": "Civil and military helicopter installations; selected examples include Sikorsky S-76D and Airbus Helicopters types listed in the 2025 product sheet.",
+      "displays": [
+        {
+          "role": "Integrated electronic standby instrument",
+          "size_in": null,
+          "housing": "3-ATI / ARINC 408A",
+          "active_area_in": {
+            "width": 2.44,
+            "height": 2.44
+          },
+          "resolution_px": {
+            "width": 480,
+            "height": 480
+          },
+          "depth_in": 9.6,
+          "aspect": "square"
+        }
+      ],
+      "input": [
+        "integrated backup radio control (optional)"
+      ],
+      "roles": [
+        "helicopter"
+      ],
+      "engines": {
+        "min": 1,
+        "max": 2
+      },
+      "engine_indication": "Standby instrument only; it is not an engine display or replacement primary cockpit suite.",
+      "onboard_radar": "Not a weather-radar display.",
+      "features": [
+        "backup attitude / artificial horizon",
+        "backup altitude",
+        "backup airspeed with helicopter low-speed accuracy and VNE",
+        "digital true / magnetic heading",
+        "ILS and backcourse",
+        "slip / skid",
+        "dual barometric scales",
+        "optional VOR and dual NAV presentation",
+        "optional backup radio control",
+        "embedded sensors",
+        "sunlight-readable colour display",
+        "night-vision-goggle compatibility",
+        "5 or 6 ARINC 429 buses and 15 discretes depending on variant"
+      ],
+      "display_count_note": "One self-contained standby instrument is described per installed LRU; aircraft-specific part number, optional navigation features and wiring variant must be selected from approved installation data.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "A source-backed standalone standby-instrument profile. It is not a full primary flight display, Thales software replica, certified data source or FlightGear device renderer.",
+      "sources": [
+        "https://www.thalesgroup.com/sites/default/files/2025-10/Thales%20AVS%20FLX%20navigation%20IESI%20Helico%20Jan25%20A.pdf"
+      ]
+    },
+    {
+      "id": "boeing-bfms-tcdu-737-style",
+      "name": "Boeing 737 BFMS control and display architecture",
+      "family": "flight-management-control",
+      "aircraft_reference": "Boeing 737 MAX and Next-Generation 737",
+      "displays": [
+        {
+          "role": "existing aircraft CDU / flight management interface",
+          "size_in": null,
+          "format": "Existing aircraft CDU; optional touchscreen control display unit (TCDU) complement"
+        }
+      ],
+      "input": [
+        "conventional CDU keyboard / line-select keys",
+        "optional touchscreen TCDU"
+      ],
+      "roles": [
+        "jet"
+      ],
+      "engines": {
+        "min": 2,
+        "max": 2
+      },
+      "engine_indication": "FMS control only; engine indications remain on the aircraft's separate engine display system.",
+      "onboard_radar": "Not a weather-radar display or radar controller.",
+      "features": [
+        "737-family flight management computer",
+        "route and navigation management",
+        "larger navigation database capacity",
+        "connectivity and future software feature capacity",
+        "fuel-efficiency and performance optimization options",
+        "optional TCDU touchscreen interface",
+        "TCDU can emulate CDU, MCDU and FANS MCDU keyboard layouts",
+        "TCDU software-configurable interface"
+      ],
+      "display_count_note": "Boeing's BFMS page does not prescribe a universal CDU screen size or number. The TCDU is a complementary retrofit control interface, not proof of a new primary flight display.",
+      "implementation_status": "layout-profile-only",
+      "profile_note": "737-family FMS control/display architecture reference only. It is not Boeing FMC software, navigation database, exact CDU artwork, FlightGear implementation or an approved modification design.",
+      "sources": [
+        "https://services.boeing.com/modifications/avionics/boeing-flight-management-system",
+        "https://services.boeing.com/modifications/avionics/touchscreen-control-display-unit"
+      ]
     }
   ]
 }

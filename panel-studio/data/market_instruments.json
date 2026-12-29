@@ -2,16 +2,17 @@
   "schema_version": "1.0",
   "catalogue_name": "Panel Studio Aviation Instrument & Avionics Market Database",
   "description": "Source-backed aviation equipment and instrument-function catalogue. Includes current/manufacturer-listed products, forthcoming announcements, legacy/installed-base devices, experimental-only products and generic indicator types. Not an exhaustive global SKU inventory; verify exact part number, current orderability, certification scope and aircraft eligibility before procurement or installation.",
-  "generated_on": "2026-12-07",
-  "record_count": 328,
-  "product_record_count": 214,
+  "generated_on": "2026-12-28",
+  "record_count": 357,
+  "product_record_count": 243,
   "indicator_type_count": 114,
   "status_legend": {
     "manufacturer-listed": "Listed in an accessible manufacturer catalogue/product/support page at verification time.",
     "legacy-installed-base": "Legacy equipment retained for existing-aircraft compatibility/restoration; current production is not asserted.",
     "discontinued": "Manufacturer source explicitly identifies the model as discontinued.",
     "market-function-category": "A reusable instrument function/type record, not a named purchasable product.",
-    "manufacturer-listed-verify-variant": "Manufacturer listing found, but exact variant, part number, or aircraft eligibility must be checked."
+    "manufacturer-listed-verify-variant": "Manufacturer listing found, but exact variant, part number, or aircraft eligibility must be checked.",
+    "manufacturer-announced": "Manufacturer press announcement or programme reference; confirms a named system/selection but not broad orderability or universal production availability."
   },
   "sources": [
     {
@@ -445,6 +446,166 @@
       "publisher": "Electronics International",
       "source_type": "manufacturer_support_catalogue",
       "scope": "AV-17 voice annunciator, AP-7 annunciator panel, AL-1 remote warning light, BC-5R data recorder, MUX-8A legacy recorder and transducers"
+    },
+    {
+      "id": "honeywell-integrated-decks-2026",
+      "name": "Honeywell Aerospace integrated flight decks",
+      "url": "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks",
+      "publisher": "Honeywell Aerospace",
+      "source_type": "manufacturer_product_catalogue",
+      "scope": "Anthem, Primus Epic, Primus Apex and legacy integrated flight deck families"
+    },
+    {
+      "id": "honeywell-anthem-2026",
+      "name": "Honeywell Anthem integrated flight deck",
+      "url": "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/anthem",
+      "publisher": "Honeywell Aerospace",
+      "source_type": "manufacturer_product_page",
+      "scope": "Connected, customizable integrated cockpit system and supported aircraft classes"
+    },
+    {
+      "id": "honeywell-primus-epic-2026",
+      "name": "Honeywell Primus Epic integrated flight deck",
+      "url": "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/primus-epic-integrated-flight-deck",
+      "publisher": "Honeywell Aerospace",
+      "source_type": "manufacturer_product_page",
+      "scope": "Primus Epic 2.0/2.0+ integrated avionics and situational-awareness capabilities"
+    },
+    {
+      "id": "honeywell-primus-apex-2026",
+      "name": "Honeywell Primus Apex integrated flight deck",
+      "url": "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/primus-apex-integrated-flight-deck",
+      "publisher": "Honeywell Aerospace",
+      "source_type": "manufacturer_product_page",
+      "scope": "Primus Apex synthetic vision, charts, maps, coupled VNAV and graphical flight planning"
+    },
+    {
+      "id": "collins-pro-line-fusion-2026",
+      "name": "Collins Aerospace Pro Line Fusion integrated avionics",
+      "url": "https://www.rockwellcollins.com/~/media/Files/Unsecure/Products/Product%20Brochures/Integrated%20Systems/Flight%20Deck/Pro%20Line%20Fusion/Pro%20Line%20Fusion.aspx",
+      "publisher": "Collins Aerospace (legacy Rockwell Collins product material)",
+      "source_type": "manufacturer_product_brochure",
+      "scope": "Pro Line Fusion display architecture, touch/trackball interaction, synthetic vision and graphical flight planning"
+    },
+    {
+      "id": "collins-pro-line-21-2026",
+      "name": "Collins Aerospace Pro Line 21 modernization",
+      "url": "https://www.collinsaerospace.com/-/media/CA/product-assets/marketing/p/pro-line-21/pl21-modernization-datasheet.pdf?rev=977c00027a9a4010b1fd6ed9d690c354",
+      "publisher": "Collins Aerospace",
+      "source_type": "manufacturer_product_datasheet",
+      "scope": "Pro Line 21 displays, FMS, synthetic vision, SBAS/WAAS and ADS-B Out"
+    },
+    {
+      "id": "collins-fcs7000-2026",
+      "name": "Collins Aerospace FCS-7000 Flight Control System",
+      "url": "https://www.collinsaerospace.com/-/media/CA/product-assets/Files/public/products/product-brochures/controls/flight-controls/fcs-7000-data-sheet?lastupdate=20150622085834",
+      "publisher": "Collins Aerospace",
+      "source_type": "manufacturer_product_datasheet",
+      "scope": "Flight director, autopilot computers, servos and coupled vertical/lateral guidance"
+    },
+    {
+      "id": "universal-insight-2026",
+      "name": "Universal Avionics InSight Flight Display System",
+      "url": "https://universalavionics.com/home/products/insight-flight-display-system",
+      "publisher": "Universal Avionics",
+      "source_type": "manufacturer_product_page",
+      "scope": "Integrated display suite, synthetic vision, maps, charts, radio control and federated interfaces"
+    },
+    {
+      "id": "universal-fms-2026",
+      "name": "Universal Avionics Flight Management Systems",
+      "url": "https://universalavionics.com/home/products/flight-management/",
+      "publisher": "Universal Avionics",
+      "source_type": "manufacturer_product_catalogue",
+      "scope": "UNS-1Fw, UNS-1Ew/1Espw and UNS-1Lw SBAS flight management systems"
+    },
+    {
+      "id": "genesys-suite-2026",
+      "name": "Moog Genesys Avionics Suite",
+      "url": "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite.html",
+      "publisher": "Moog / Genesys Aerosystems",
+      "source_type": "manufacturer_product_catalogue",
+      "scope": "Fixed-wing and rotary-wing PFD/MFD, SVS, HITS, TAWS/HTAWS, EICAS and autopilot suite"
+    },
+    {
+      "id": "genesys-idu680-2026",
+      "name": "Genesys IDU-680 EFIS Display",
+      "url": "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite/idu-680-efis-display.html",
+      "publisher": "Moog / Genesys Aerosystems",
+      "source_type": "manufacturer_product_page",
+      "scope": "Configurable PFD/MFD, navigation, traffic, terrain, weather radar, radio/audio and engine pages"
+    },
+    {
+      "id": "thales-meghas-2026",
+      "name": "Thales MEGHAS Avionics Suite customer handbook",
+      "url": "https://www.thalesgroup.com/sites/default/files/2025-10/MEGHAS_%202023_WEB_B.pdf",
+      "publisher": "Thales",
+      "source_type": "manufacturer_customer_handbook",
+      "scope": "Rotorcraft glass-cockpit suite, display modules, control panels, sensor units and aircraft fitments"
+    },
+    {
+      "id": "thales-iesi-2025",
+      "name": "Thales Integrated Electronic Standby Instrument for helicopters",
+      "url": "https://www.thalesgroup.com/sites/default/files/2025-10/Thales%20AVS%20FLX%20navigation%20IESI%20Helico%20Jan25%20A.pdf",
+      "publisher": "Thales",
+      "source_type": "manufacturer_product_datasheet",
+      "scope": "Integrated standby attitude, altitude, airspeed, heading and optional navigation indications"
+    },
+    {
+      "id": "thales-flytX-2026",
+      "name": "Thales FlytX helicopter avionics references",
+      "url": "https://www.thalesgroup.com/en/print/pdf/node/9941",
+      "publisher": "Thales",
+      "source_type": "manufacturer_press_release",
+      "scope": "FlytX cockpit avionics selection for the H160/Guépard programme; programme and delivery context"
+    },
+    {
+      "id": "thales-fms200-2026",
+      "name": "Thales helicopter avionics demonstration equipment",
+      "url": "https://lp.thalesgroup.com/bookaflight25",
+      "publisher": "Thales",
+      "source_type": "manufacturer_event_product_listing",
+      "scope": "Demonstrated FlytX, FMS200, Compact AutoPilot Control System and TopAxyz products"
+    },
+    {
+      "id": "astronautics-badger-proplus-2026",
+      "name": "Astronautics Badger Pro+ integrated flight display",
+      "url": "https://www.astronautics.com/products/avionics-solutions/primary-flight-displays/badger-pro-plus/",
+      "publisher": "Astronautics Corporation of America",
+      "source_type": "manufacturer_product_page",
+      "scope": "PFD/MFD, engine data, system synoptics, weight and balance, checklists, video and NVG compatibility"
+    },
+    {
+      "id": "safran-avionics-2026",
+      "name": "Safran Electronics & Defense Avionics USA",
+      "url": "https://www.safran-group.com/companies/safran-electronics-defense-avionics",
+      "publisher": "Safran",
+      "source_type": "manufacturer_product_catalogue",
+      "scope": "Cockpit solutions, pilot controls, navigation, flight-data analysis and support portfolio"
+    },
+    {
+      "id": "safran-afcs-2026",
+      "name": "Safran helicopter Automatic Flight Control Systems",
+      "url": "https://www.safran-group.com/products-services/afcs-automatic-flight-control-systems-helicopters",
+      "publisher": "Safran Electronics & Defense",
+      "source_type": "manufacturer_product_catalogue",
+      "scope": "Helicopter autopilot, multifunction avionics, AHRS, VMS and actuation systems"
+    },
+    {
+      "id": "boeing-bfms-2026",
+      "name": "Boeing Flight Management System",
+      "url": "https://services.boeing.com/modifications/avionics/boeing-flight-management-system",
+      "publisher": "Boeing Global Services",
+      "source_type": "manufacturer_product_page",
+      "scope": "737-family flight management computer and retrofit/new-production availability"
+    },
+    {
+      "id": "garmin-g5000h-uh60-brazil-2025",
+      "name": "Garmin G5000H selected for Brazilian Air Force UH-60 Black Hawk helicopters",
+      "url": "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/",
+      "publisher": "Garmin",
+      "source_type": "manufacturer_press_release",
+      "scope": "December 2, 2025 announcement of a G5000H modernization for 24 Brazilian Air Force UH-60L helicopters via Ace Aeronautics; four 12-inch displays and touchscreen controllers, HSVT, HTAWS, CNS/ATM, ADS-B, TCAS II, datalink weather, GWX radar and GRA 5500 radar altimeter capabilities as announced."
     }
   ],
   "records": [
@@ -11066,6 +11227,1058 @@
       ],
       "verified_on": "2026-12-07",
       "search_text": "fuel flow and fuel planning computer multi-vendor / generic  fuel / flight planning computes fuel flow, fuel used, fuel remaining, endurance, fuel-to-destination and optionally horsepower using transducer/gps inputs. fuel flow and fuel planning computer fuel computer fuel scan fp-5l fuel management computer market-function-category"
+    },
+    {
+      "id": "honeywell-anthem",
+      "record_kind": "product",
+      "name": "Honeywell Anthem Integrated Flight Deck",
+      "manufacturer": "Honeywell Aerospace",
+      "model": "Anthem",
+      "category": "Integrated flight deck",
+      "functions": [
+        "integrated flight displays",
+        "connected cockpit",
+        "customizable interface",
+        "connected maintenance",
+        "third-party applications"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Connected, customizable integrated cockpit platform for passenger/cargo aircraft, business jets, helicopters, general aviation and advanced air mobility.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "honeywell-anthem-2026"
+      ],
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/anthem"
+      ],
+      "search_tags": [
+        "honeywell aerospace",
+        "anthem",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "honeywell anthem integrated flight deck honeywell aerospace anthem integrated flight deck integrated flight displays connected cockpit customizable interface connected maintenance third-party applications connected, customizable integrated cockpit platform for passenger/cargo aircraft, business jets, helicopters, general aviation and advanced air mobility."
+    },
+    {
+      "id": "honeywell-primus-epic-2",
+      "record_kind": "product",
+      "name": "Honeywell Primus Epic 2.0 / 2.0+",
+      "manufacturer": "Honeywell Aerospace",
+      "model": "Primus Epic 2.0 / 2.0+",
+      "category": "Integrated flight deck",
+      "functions": [
+        "integrated flight displays",
+        "flight management",
+        "synthetic vision",
+        "airport moving maps",
+        "digital charts",
+        "situational awareness"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Current Primus Epic family evolution; manufacturer describes INAV, SmartView synthetic vision, moving maps and DynaCharts.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "honeywell-primus-epic-2026"
+      ],
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/primus-epic-integrated-flight-deck"
+      ],
+      "search_tags": [
+        "honeywell aerospace",
+        "primus epic 2.0 / 2.0+",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "honeywell primus epic 2.0 / 2.0+ honeywell aerospace primus epic 2.0 / 2.0+ integrated flight deck integrated flight displays flight management synthetic vision airport moving maps digital charts situational awareness current primus epic family evolution; manufacturer describes inav, smartview synthetic vision, moving maps and dynacharts."
+    },
+    {
+      "id": "honeywell-primus-apex",
+      "record_kind": "product",
+      "name": "Honeywell Primus Apex Integrated Flight Deck",
+      "manufacturer": "Honeywell Aerospace",
+      "model": "Primus Apex",
+      "category": "Integrated flight deck",
+      "functions": [
+        "synthetic vision",
+        "digital charts",
+        "moving maps",
+        "coupled VNAV",
+        "graphical flight planning",
+        "radio/sensor integration"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Integrated display and system architecture based on the Primus Epic core, configured for turboprops and light-to-mid-size business aircraft.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "honeywell-primus-apex-2026"
+      ],
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks/primus-apex-integrated-flight-deck"
+      ],
+      "search_tags": [
+        "honeywell aerospace",
+        "primus apex",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "honeywell primus apex integrated flight deck honeywell aerospace primus apex integrated flight deck synthetic vision digital charts moving maps coupled vnav graphical flight planning radio/sensor integration integrated display and system architecture based on the primus epic core, configured for turboprops and light-to-mid-size business aircraft."
+    },
+    {
+      "id": "honeywell-primus-1000",
+      "record_kind": "product",
+      "name": "Honeywell Primus 1000 Integrated Avionics System",
+      "manufacturer": "Honeywell Aerospace",
+      "model": "Primus 1000",
+      "category": "Integrated flight guidance/display system",
+      "functions": [
+        "autopilot",
+        "flight director",
+        "horizontal guidance modes",
+        "vertical guidance modes",
+        "electronic displays"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Fail-passive autopilot/flight-director and display system; aircraft-specific equipment configurations must be identified.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "honeywell-integrated-decks-2026"
+      ],
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks"
+      ],
+      "search_tags": [
+        "honeywell aerospace",
+        "primus 1000",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "honeywell primus 1000 integrated avionics system honeywell aerospace primus 1000 integrated flight guidance/display system autopilot flight director horizontal guidance modes vertical guidance modes electronic displays fail-passive autopilot/flight-director and display system; aircraft-specific equipment configurations must be identified."
+    },
+    {
+      "id": "honeywell-primus-2000",
+      "record_kind": "product",
+      "name": "Honeywell Primus 2000 Integrated Avionics System",
+      "manufacturer": "Honeywell Aerospace",
+      "model": "Primus 2000",
+      "category": "Integrated flight guidance/display system",
+      "functions": [
+        "digital flight guidance",
+        "flight management",
+        "electronic displays"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Digital flight-guidance, flight-management and electronic-display system in the Primus family.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "honeywell-integrated-decks-2026"
+      ],
+      "source_urls": [
+        "https://www.honeywellaerospace.com/us/en/products-and-services/products/cabin-and-cockpit/avionics/integrated-flight-decks"
+      ],
+      "search_tags": [
+        "honeywell aerospace",
+        "primus 2000",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "honeywell primus 2000 integrated avionics system honeywell aerospace primus 2000 integrated flight guidance/display system digital flight guidance flight management electronic displays digital flight-guidance, flight-management and electronic-display system in the primus family."
+    },
+    {
+      "id": "collins-pro-line-fusion",
+      "record_kind": "product",
+      "name": "Collins Aerospace Pro Line Fusion",
+      "manufacturer": "Collins Aerospace",
+      "model": "Pro Line Fusion",
+      "category": "Integrated flight deck",
+      "functions": [
+        "PFD",
+        "MFD",
+        "synthetic vision",
+        "graphical flight planning",
+        "touchscreen controls",
+        "trackball controls",
+        "configurable display windows"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Scalable integrated flight deck with 14- or 15-inch displays and touch or trackball interaction; exact airframe fit is configuration-specific.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "collins-pro-line-fusion-2026"
+      ],
+      "source_urls": [
+        "https://www.rockwellcollins.com/~/media/Files/Unsecure/Products/Product%20Brochures/Integrated%20Systems/Flight%20Deck/Pro%20Line%20Fusion/Pro%20Line%20Fusion.aspx"
+      ],
+      "search_tags": [
+        "collins aerospace",
+        "pro line fusion",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "collins aerospace pro line fusion collins aerospace pro line fusion integrated flight deck pfd mfd synthetic vision graphical flight planning touchscreen controls trackball controls configurable display windows scalable integrated flight deck with 14- or 15-inch displays and touch or trackball interaction; exact airframe fit is configuration-specific."
+    },
+    {
+      "id": "collins-pro-line-21",
+      "record_kind": "product",
+      "name": "Collins Aerospace Pro Line 21",
+      "manufacturer": "Collins Aerospace",
+      "model": "Pro Line 21",
+      "category": "Integrated flight deck",
+      "functions": [
+        "flight displays",
+        "flight management",
+        "synthetic vision",
+        "WAAS/SBAS approaches",
+        "ADS-B Out annunciations"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Installed-base and modernization family with FMS and synthetic-vision options; verify specific aircraft configuration and upgrade standard.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "collins-pro-line-21-2026"
+      ],
+      "source_urls": [
+        "https://www.collinsaerospace.com/-/media/CA/product-assets/marketing/p/pro-line-21/pl21-modernization-datasheet.pdf?rev=977c00027a9a4010b1fd6ed9d690c354"
+      ],
+      "search_tags": [
+        "collins aerospace",
+        "pro line 21",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "collins aerospace pro line 21 collins aerospace pro line 21 integrated flight deck flight displays flight management synthetic vision waas/sbas approaches ads-b out annunciations installed-base and modernization family with fms and synthetic-vision options; verify specific aircraft configuration and upgrade standard."
+    },
+    {
+      "id": "collins-fcs-7000",
+      "record_kind": "product",
+      "name": "Collins Aerospace FCS-7000 Flight Control System",
+      "manufacturer": "Collins Aerospace",
+      "model": "FCS-7000",
+      "category": "Flight control / autopilot system",
+      "functions": [
+        "flight director",
+        "autopilot computers",
+        "flight control servos",
+        "coupled VNAV",
+        "RNP guidance",
+        "CAT II approach capability"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Fail-passive flight-control system with flight director, autopilot computers and smart servos; configuration depends on airframe and mission.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "collins-fcs7000-2026"
+      ],
+      "source_urls": [
+        "https://www.collinsaerospace.com/-/media/CA/product-assets/Files/public/products/product-brochures/controls/flight-controls/fcs-7000-data-sheet?lastupdate=20150622085834"
+      ],
+      "search_tags": [
+        "collins aerospace",
+        "fcs-7000",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "collins aerospace fcs-7000 flight control system collins aerospace fcs-7000 flight control / autopilot system flight director autopilot computers flight control servos coupled vnav rnp guidance cat ii approach capability fail-passive flight-control system with flight director, autopilot computers and smart servos; configuration depends on airframe and mission."
+    },
+    {
+      "id": "universal-insight",
+      "record_kind": "product",
+      "name": "Universal Avionics InSight Flight Display System",
+      "manufacturer": "Universal Avionics",
+      "model": "InSight",
+      "category": "Integrated flight display system",
+      "functions": [
+        "PFD",
+        "MFD",
+        "synthetic vision",
+        "electronic charts",
+        "interactive maps",
+        "radio control",
+        "engine integration",
+        "federated avionics interfaces"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Integrated flight display family with embedded synthetic vision and configurable layouts; interfaces with air-data, attitude, radar, traffic, radios and autopilots.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "universal-insight-2026"
+      ],
+      "source_urls": [
+        "https://universalavionics.com/home/products/insight-flight-display-system"
+      ],
+      "search_tags": [
+        "universal avionics",
+        "insight",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "universal avionics insight flight display system universal avionics insight integrated flight display system pfd mfd synthetic vision electronic charts interactive maps radio control engine integration federated avionics interfaces integrated flight display family with embedded synthetic vision and configurable layouts; interfaces with air-data, attitude, radar, traffic, radios and autopilots."
+    },
+    {
+      "id": "universal-uns-1fw",
+      "record_kind": "product",
+      "name": "Universal Avionics UNS-1Fw FMS",
+      "manufacturer": "Universal Avionics",
+      "model": "UNS-1Fw",
+      "category": "Flight management system",
+      "functions": [
+        "SBAS navigation",
+        "flight management",
+        "16 inputs",
+        "8 outputs",
+        "system integration"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Extended SBAS flight management system; exact hardware/software and aircraft interface set require verification.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "universal-fms-2026"
+      ],
+      "source_urls": [
+        "https://universalavionics.com/home/products/flight-management/"
+      ],
+      "search_tags": [
+        "universal avionics",
+        "uns-1fw",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "universal avionics uns-1fw fms universal avionics uns-1fw flight management system sbas navigation flight management 16 inputs 8 outputs system integration extended sbas flight management system; exact hardware/software and aircraft interface set require verification."
+    },
+    {
+      "id": "universal-uns-1ew",
+      "record_kind": "product",
+      "name": "Universal Avionics UNS-1Ew / UNS-1Espw FMS",
+      "manufacturer": "Universal Avionics",
+      "model": "UNS-1Ew / UNS-1Espw",
+      "category": "Flight management system",
+      "functions": [
+        "SBAS navigation",
+        "flight management",
+        "combined CDU/NCU"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Embedded SBAS flight management system family with combined control/display and navigation computer variants.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "universal-fms-2026"
+      ],
+      "source_urls": [
+        "https://universalavionics.com/home/products/flight-management/"
+      ],
+      "search_tags": [
+        "universal avionics",
+        "uns-1ew / uns-1espw",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "universal avionics uns-1ew / uns-1espw fms universal avionics uns-1ew / uns-1espw flight management system sbas navigation flight management combined cdu/ncu embedded sbas flight management system family with combined control/display and navigation computer variants."
+    },
+    {
+      "id": "universal-uns-1lw",
+      "record_kind": "product",
+      "name": "Universal Avionics UNS-1Lw FMS",
+      "manufacturer": "Universal Avionics",
+      "model": "UNS-1Lw",
+      "category": "Flight management system",
+      "functions": [
+        "SBAS navigation",
+        "flight management",
+        "8 inputs",
+        "5 outputs"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Standard SBAS flight management system; verify exact aircraft interface and approved installation.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "universal-fms-2026"
+      ],
+      "source_urls": [
+        "https://universalavionics.com/home/products/flight-management/"
+      ],
+      "search_tags": [
+        "universal avionics",
+        "uns-1lw",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "universal avionics uns-1lw fms universal avionics uns-1lw flight management system sbas navigation flight management 8 inputs 5 outputs standard sbas flight management system; verify exact aircraft interface and approved installation."
+    },
+    {
+      "id": "genesys-avionics-suite",
+      "record_kind": "product",
+      "name": "Moog Genesys Avionics Suite",
+      "manufacturer": "Moog / Genesys Aerosystems",
+      "model": "Genesys Avionics Suite",
+      "category": "Integrated fixed-wing / rotorcraft avionics suite",
+      "functions": [
+        "PFD",
+        "MFD",
+        "synthetic vision",
+        "HITS",
+        "TAWS",
+        "HTAWS",
+        "EICAS",
+        "fixed-wing autopilot",
+        "rotorcraft autopilot",
+        "integrated radios"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Modular glass-cockpit retrofit suite for fixed-wing and rotary-wing aircraft; includes display, navigation, alerting and autopilot capabilities.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "genesys-suite-2026"
+      ],
+      "source_urls": [
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite.html"
+      ],
+      "search_tags": [
+        "moog / genesys aerosystems",
+        "genesys avionics suite",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "moog genesys avionics suite moog / genesys aerosystems genesys avionics suite integrated fixed-wing / rotorcraft avionics suite pfd mfd synthetic vision hits taws htaws eicas fixed-wing autopilot rotorcraft autopilot integrated radios modular glass-cockpit retrofit suite for fixed-wing and rotary-wing aircraft; includes display, navigation, alerting and autopilot capabilities."
+    },
+    {
+      "id": "genesys-idu-1380",
+      "record_kind": "product",
+      "name": "Genesys IDU-1380 EFIS Display",
+      "manufacturer": "Moog / Genesys Aerosystems",
+      "model": "IDU-1380",
+      "category": "Multifunction EFIS display",
+      "functions": [
+        "flight instrumentation",
+        "navigation",
+        "mission computing",
+        "touchscreen"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Wide-format touchscreen display with embedded mission-computing capability in the Genesys Avionics Suite.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "genesys-suite-2026"
+      ],
+      "source_urls": [
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite.html"
+      ],
+      "search_tags": [
+        "moog / genesys aerosystems",
+        "idu-1380",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "genesys idu-1380 efis display moog / genesys aerosystems idu-1380 multifunction efis display flight instrumentation navigation mission computing touchscreen wide-format touchscreen display with embedded mission-computing capability in the genesys avionics suite."
+    },
+    {
+      "id": "genesys-idu-680",
+      "record_kind": "product",
+      "name": "Genesys IDU-680 EFIS Display",
+      "manufacturer": "Moog / Genesys Aerosystems",
+      "model": "IDU-680",
+      "category": "Multifunction EFIS display",
+      "functions": [
+        "PFD",
+        "MFD",
+        "moving map",
+        "HSI",
+        "flight planning",
+        "traffic",
+        "terrain",
+        "weather radar",
+        "radio/audio management",
+        "engine displays"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Configurable EFIS display formats for fixed-wing and rotorcraft applications; system options vary by installation.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "genesys-idu680-2026"
+      ],
+      "source_urls": [
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite/idu-680-efis-display.html"
+      ],
+      "search_tags": [
+        "moog / genesys aerosystems",
+        "idu-680",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "genesys idu-680 efis display moog / genesys aerosystems idu-680 multifunction efis display pfd mfd moving map hsi flight planning traffic terrain weather radar radio/audio management engine displays configurable efis display formats for fixed-wing and rotorcraft applications; system options vary by installation."
+    },
+    {
+      "id": "genesys-idu-450",
+      "record_kind": "product",
+      "name": "Genesys IDU-450 EFIS Display",
+      "manufacturer": "Moog / Genesys Aerosystems",
+      "model": "IDU-450",
+      "category": "Multifunction EFIS display",
+      "functions": [
+        "PFD",
+        "MFD",
+        "moving map",
+        "HSI",
+        "flight planning",
+        "traffic",
+        "terrain",
+        "weather radar",
+        "datalink"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Configurable PFD/MFD suite for aircraft modernization and new-build installations.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "genesys-suite-2026"
+      ],
+      "source_urls": [
+        "https://www.moog.com/products/avionics/aircraft-avionics/genesys-avionics-suite.html"
+      ],
+      "search_tags": [
+        "moog / genesys aerosystems",
+        "idu-450",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "genesys idu-450 efis display moog / genesys aerosystems idu-450 multifunction efis display pfd mfd moving map hsi flight planning traffic terrain weather radar datalink configurable pfd/mfd suite for aircraft modernization and new-build installations."
+    },
+    {
+      "id": "thales-meghas",
+      "record_kind": "product",
+      "name": "Thales MEGHAS Helicopter Avionics Suite",
+      "manufacturer": "Thales",
+      "model": "MEGHAS",
+      "category": "Integrated rotorcraft avionics suite",
+      "functions": [
+        "glass cockpit",
+        "multifunction displays",
+        "caution/advisory display",
+        "air-data units",
+        "flight control display module",
+        "control panels"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Rotorcraft suite documented for multiple Airbus Helicopters platforms, with VEMD, CAD, SMD45/SMD68, FCDM, ICP, RCU and air-data modules.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "thales-meghas-2026"
+      ],
+      "source_urls": [
+        "https://www.thalesgroup.com/sites/default/files/2025-10/MEGHAS_%202023_WEB_B.pdf"
+      ],
+      "search_tags": [
+        "thales",
+        "meghas",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "thales meghas helicopter avionics suite thales meghas integrated rotorcraft avionics suite glass cockpit multifunction displays caution/advisory display air-data units flight control display module control panels rotorcraft suite documented for multiple airbus helicopters platforms, with vemd, cad, smd45/smd68, fcdm, icp, rcu and air-data modules."
+    },
+    {
+      "id": "thales-flytx",
+      "record_kind": "product",
+      "name": "Thales FlytX Avionics Suite",
+      "manufacturer": "Thales",
+      "model": "FlytX",
+      "category": "Integrated rotorcraft / mission avionics suite",
+      "functions": [
+        "touchscreen cockpit avionics",
+        "mission management",
+        "navigation",
+        "communications integration"
+      ],
+      "market_status": "manufacturer-announced",
+      "status_basis": "Manufacturer press announcement or programme reference; not a statement of universal orderability or production availability.",
+      "detail": "Thales announced FlytX cockpit avionics for the H160/Guépard programme; this record captures the named family and programme context, not a generic downloadable configuration.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "thales-flytX-2026"
+      ],
+      "source_urls": [
+        "https://www.thalesgroup.com/en/print/pdf/node/9941"
+      ],
+      "search_tags": [
+        "thales",
+        "flytx",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "thales flytx avionics suite thales flytx integrated rotorcraft / mission avionics suite touchscreen cockpit avionics mission management navigation communications integration thales announced flytx cockpit avionics for the h160/guépard programme; this record captures the named family and programme context, not a generic downloadable configuration."
+    },
+    {
+      "id": "thales-iesi",
+      "record_kind": "product",
+      "name": "Thales Integrated Electronic Standby Instrument (IESI)",
+      "manufacturer": "Thales",
+      "model": "IESI",
+      "category": "Integrated electronic standby instrument",
+      "functions": [
+        "standby attitude",
+        "altitude",
+        "airspeed",
+        "heading",
+        "slip/skid",
+        "optional VOR",
+        "optional NAV display"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Compact helicopter standby instrument combining attitude, altitude and airspeed with optional navigation features; exact options vary by part number.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "thales-iesi-2025"
+      ],
+      "source_urls": [
+        "https://www.thalesgroup.com/sites/default/files/2025-10/Thales%20AVS%20FLX%20navigation%20IESI%20Helico%20Jan25%20A.pdf"
+      ],
+      "search_tags": [
+        "thales",
+        "iesi",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "thales integrated electronic standby instrument (iesi) thales iesi integrated electronic standby instrument standby attitude altitude airspeed heading slip/skid optional vor optional nav display compact helicopter standby instrument combining attitude, altitude and airspeed with optional navigation features; exact options vary by part number."
+    },
+    {
+      "id": "thales-fms200",
+      "record_kind": "product",
+      "name": "Thales FMS200 Flight Management System",
+      "manufacturer": "Thales",
+      "model": "FMS200",
+      "category": "Flight management system",
+      "functions": [
+        "flight management",
+        "helicopter navigation",
+        "mission route support"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Named in Thales helicopter avionics demonstration material; detailed interface and variant data require further source documentation.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "thales-fms200-2026"
+      ],
+      "source_urls": [
+        "https://lp.thalesgroup.com/bookaflight25"
+      ],
+      "search_tags": [
+        "thales",
+        "fms200",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "thales fms200 flight management system thales fms200 flight management system flight management helicopter navigation mission route support named in thales helicopter avionics demonstration material; detailed interface and variant data require further source documentation."
+    },
+    {
+      "id": "thales-topaxyz",
+      "record_kind": "product",
+      "name": "Thales TopAxyz Precision Inertial Reference",
+      "manufacturer": "Thales",
+      "model": "TopAxyz",
+      "category": "Inertial reference system",
+      "functions": [
+        "inertial reference",
+        "attitude reference",
+        "heading reference",
+        "navigation reference"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Named in Thales helicopter avionics demonstration material; detailed part-number and interface documentation requires further source review.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "thales-fms200-2026"
+      ],
+      "source_urls": [
+        "https://lp.thalesgroup.com/bookaflight25"
+      ],
+      "search_tags": [
+        "thales",
+        "topaxyz",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "thales topaxyz precision inertial reference thales topaxyz inertial reference system inertial reference attitude reference heading reference navigation reference named in thales helicopter avionics demonstration material; detailed part-number and interface documentation requires further source review."
+    },
+    {
+      "id": "astronautics-badger-pro-plus",
+      "record_kind": "product",
+      "name": "Astronautics Badger Pro+ Integrated Flight Display System",
+      "manufacturer": "Astronautics Corporation of America",
+      "model": "Badger Pro+",
+      "category": "Integrated flight display system",
+      "functions": [
+        "PFD",
+        "MFD",
+        "navigation",
+        "engine data",
+        "system synoptics",
+        "weight and balance",
+        "checklists",
+        "high-definition video",
+        "HTAWS presentation",
+        "NVG compatibility"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Badger display family for civil and military rotorcraft and other aircraft; aircraft-specific integration must be established.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "astronautics-badger-proplus-2026"
+      ],
+      "source_urls": [
+        "https://www.astronautics.com/products/avionics-solutions/primary-flight-displays/badger-pro-plus/"
+      ],
+      "search_tags": [
+        "astronautics corporation of america",
+        "badger pro+",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "astronautics badger pro+ integrated flight display system astronautics corporation of america badger pro+ integrated flight display system pfd mfd navigation engine data system synoptics weight and balance checklists high-definition video htaws presentation nvg compatibility badger display family for civil and military rotorcraft and other aircraft; aircraft-specific integration must be established."
+    },
+    {
+      "id": "safran-ucap",
+      "record_kind": "product",
+      "name": "Safran UCAP Ultra-compact Multifunction Avionics Platform",
+      "manufacturer": "Safran Electronics & Defense",
+      "model": "UCAP",
+      "category": "Multifunction avionics computer",
+      "functions": [
+        "autopilot functions",
+        "vehicle management system",
+        "AHRS",
+        "health monitoring",
+        "usage monitoring",
+        "sense and avoid"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Modular helicopter avionics computer platform combining multiple aircraft functions in a compact unit.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "safran-afcs-2026"
+      ],
+      "source_urls": [
+        "https://www.safran-group.com/products-services/afcs-automatic-flight-control-systems-helicopters"
+      ],
+      "search_tags": [
+        "safran electronics & defense",
+        "ucap",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "safran ucap ultra-compact multifunction avionics platform safran electronics & defense ucap multifunction avionics computer autopilot functions vehicle management system ahrs health monitoring usage monitoring sense and avoid modular helicopter avionics computer platform combining multiple aircraft functions in a compact unit."
+    },
+    {
+      "id": "safran-apirs",
+      "record_kind": "product",
+      "name": "Safran APIRS Attitude and Heading Reference Unit",
+      "manufacturer": "Safran Electronics & Defense",
+      "model": "APIRS",
+      "category": "Navigation and attitude sensor",
+      "functions": [
+        "attitude reference",
+        "heading reference",
+        "inertial sensing"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Safran navigation and sensor product family referenced in its helicopter AFCS portfolio; exact variant and interfaces require verification.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "safran-afcs-2026"
+      ],
+      "source_urls": [
+        "https://www.safran-group.com/products-services/afcs-automatic-flight-control-systems-helicopters"
+      ],
+      "search_tags": [
+        "safran electronics & defense",
+        "apirs",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "safran apirs attitude and heading reference unit safran electronics & defense apirs navigation and attitude sensor attitude reference heading reference inertial sensing safran navigation and sensor product family referenced in its helicopter afcs portfolio; exact variant and interfaces require verification."
+    },
+    {
+      "id": "safran-skynaute",
+      "record_kind": "product",
+      "name": "Safran SkyNaute GNSS Hybrid Navigation System",
+      "manufacturer": "Safran Electronics & Defense",
+      "model": "SkyNaute",
+      "category": "Hybrid GNSS/inertial navigation system",
+      "functions": [
+        "GNSS navigation",
+        "hybrid navigation",
+        "position reference"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Safran hybrid navigation product family referenced in its helicopter AFCS portfolio; exact variant and interfaces require verification.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "safran-afcs-2026"
+      ],
+      "source_urls": [
+        "https://www.safran-group.com/products-services/afcs-automatic-flight-control-systems-helicopters"
+      ],
+      "search_tags": [
+        "safran electronics & defense",
+        "skynaute",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "safran skynaute gnss hybrid navigation system safran electronics & defense skynaute hybrid gnss/inertial navigation system gnss navigation hybrid navigation position reference safran hybrid navigation product family referenced in its helicopter afcs portfolio; exact variant and interfaces require verification."
+    },
+    {
+      "id": "safran-helicopter-afcs",
+      "record_kind": "product",
+      "name": "Safran Automatic Flight Control System (AFCS)",
+      "manufacturer": "Safran Electronics & Defense",
+      "model": "Helicopter AFCS",
+      "category": "Automatic flight control system",
+      "functions": [
+        "autopilot",
+        "flight control",
+        "electromechanical actuation",
+        "inertial sensors",
+        "multifunction avionics platform"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Helicopter flight-control and autopilot portfolio spanning control computers, actuation, inertial sensors and multifunction avionics.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "safran-afcs-2026"
+      ],
+      "source_urls": [
+        "https://www.safran-group.com/products-services/afcs-automatic-flight-control-systems-helicopters"
+      ],
+      "search_tags": [
+        "safran electronics & defense",
+        "helicopter afcs",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "safran automatic flight control system (afcs) safran electronics & defense helicopter afcs automatic flight control system autopilot flight control electromechanical actuation inertial sensors multifunction avionics platform helicopter flight-control and autopilot portfolio spanning control computers, actuation, inertial sensors and multifunction avionics."
+    },
+    {
+      "id": "boeing-bfms-737",
+      "record_kind": "product",
+      "name": "Boeing Flight Management System (BFMS) for 737",
+      "manufacturer": "Boeing Global Services",
+      "model": "BFMS",
+      "category": "Commercial transport flight management system",
+      "functions": [
+        "flight management computer",
+        "route management",
+        "fuel optimization",
+        "connectivity",
+        "737 NG/737 MAX retrofit"
+      ],
+      "market_status": "manufacturer-listed-verify-variant",
+      "status_basis": "Manufacturer product page, catalogue, or datasheet; exact configuration and current orderability may vary.",
+      "detail": "Boeing describes BFMS as a new 737-family flight management computer available for retrofit and standard on in-line 737 MAX production.",
+      "display": "Varies by aircraft configuration and system options",
+      "mounting": "Integrated flight deck or panel/avionics-rack installation; verify exact configuration",
+      "certification_scope": "OEM-/aircraft-specific configuration; verify approved aircraft eligibility and exact software/hardware standard",
+      "source_ids": [
+        "boeing-bfms-2026"
+      ],
+      "source_urls": [
+        "https://services.boeing.com/modifications/avionics/boeing-flight-management-system"
+      ],
+      "search_tags": [
+        "boeing global services",
+        "bfms",
+        "avionics",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "search_text": "boeing flight management system (bfms) for 737 boeing global services bfms commercial transport flight management system flight management computer route management fuel optimization connectivity 737 ng/737 max retrofit boeing describes bfms as a new 737-family flight management computer available for retrofit and standard on in-line 737 max production."
+    },
+    {
+      "id": "garmin-g5000h",
+      "record_kind": "product",
+      "name": "Garmin G5000H Integrated Flight Deck",
+      "manufacturer": "Garmin",
+      "model": "G5000H",
+      "category": "Helicopter integrated flight deck",
+      "functions": [
+        "dual PFD / dual MFD architecture",
+        "four-display multi-pane cockpit",
+        "touchscreen pilot and crew controllers",
+        "helicopter synthetic vision (HSVT)",
+        "helicopter terrain awareness and warning (HTAWS)",
+        "CNS/ATM communications, navigation and surveillance",
+        "mission management integration",
+        "stores management integration",
+        "ADS-B In/Out",
+        "WAAS/SBAS navigation",
+        "TCAS II traffic resolution advisories",
+        "datalink weather",
+        "GWX weather radar integration",
+        "radar-altimeter integration",
+        "third-party mission sensor and radio integration"
+      ],
+      "market_status": "manufacturer-announced",
+      "status_basis": "Garmin press release dated December 2, 2025 announcing selection for a 24-aircraft Brazilian Air Force UH-60L modernization via Ace Aeronautics. This confirms a named program and published capability set, not universal orderability or a generic retrofit approval.",
+      "detail": "Rotorcraft integrated flight deck with a manufacturer-announced UH-60L configuration using four 12-inch widescreen displays and four touchscreen controllers. Garmin describes multi-pane PFD/MFD views, georeferenced charts, HSVT, HTAWS, CNS/ATM, mission/stores management integration and links to supported third-party systems. Capabilities, options and approved interfaces are aircraft/program-specific.",
+      "display": "Four 12-inch high-resolution widescreen displays in the cited UH-60 configuration; four touchscreen controllers",
+      "mounting": "Aircraft-specific rotorcraft flight deck modernization",
+      "certification_scope": "Garmin describes the G5000H as IFR certified; the cited capability list and equipment options remain UH-60/program/configuration-specific. Do not generalize this approval to other airframes.",
+      "source_ids": [
+        "garmin-g5000h-uh60-brazil-2025"
+      ],
+      "search_tags": [
+        "garmin",
+        "g5000h",
+        "helicopter",
+        "rotorcraft",
+        "uh-60",
+        "black hawk",
+        "uh-60l",
+        "brazilian air force",
+        "mission systems",
+        "hsvt",
+        "htaws",
+        "flightgear port candidate"
+      ],
+      "verified_on": "2026-12-28",
+      "source_urls": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/"
+      ],
+      "search_text": "Garmin G5000H Integrated Flight Deck Garmin G5000H helicopter integrated flight deck rotorcraft UH-60L Black Hawk Brazilian Air Force Ace Aeronautics four 12-inch displays touchscreen controllers PFD MFD HSVT HTAWS mission management stores management ADS-B TCAS II WAAS SBAS weather radar GRA 5500 radar altimeter manufacturer announced"
+    },
+    {
+      "id": "garmin-gra5500",
+      "record_kind": "product",
+      "name": "Garmin GRA 5500 Radar Altimeter",
+      "manufacturer": "Garmin",
+      "model": "GRA 5500",
+      "category": "Radar altimeter",
+      "functions": [
+        "AGL altitude",
+        "radar altitude readout",
+        "terrain clearance awareness",
+        "helicopter/rotorcraft integration"
+      ],
+      "market_status": "manufacturer-announced",
+      "status_basis": "Named as an additional feature available with the G5000H UH-60 upgrade in Garmin's December 2, 2025 press release. Exact standalone orderability and aircraft configuration are not established by this source.",
+      "detail": "Radar altimeter identified by Garmin as an available part of the G5000H UH-60 upgrade. Garmin describes a smooth above-ground-level readout over rough terrain, tree canopies, sand and choppy water. Installation and display integration are aircraft/program-specific.",
+      "display": "Integrated radar-altitude readout",
+      "mounting": "Aircraft-specific radar-altimeter installation",
+      "certification_scope": "UH-60 G5000H upgrade option as announced; verify exact part number, installation approval and system interface for other airframes.",
+      "source_ids": [
+        "garmin-g5000h-uh60-brazil-2025"
+      ],
+      "search_tags": [
+        "garmin",
+        "gra5500",
+        "radar altimeter",
+        "AGL",
+        "rotorcraft",
+        "UH-60",
+        "G5000H"
+      ],
+      "verified_on": "2026-12-28",
+      "source_urls": [
+        "https://www.garmin.com/en-US/newsroom/press-release/aviation/garmin-g5000h-selected-for-brazilian-air-force-uh-60-black-hawk-helicopters/"
+      ],
+      "search_text": "Garmin GRA 5500 Radar Altimeter GRA5500 GRA 5500 AGL altitude above ground level terrain clearance rotorcraft helicopter UH-60 G5000H manufacturer announced"
     }
   ]
 }

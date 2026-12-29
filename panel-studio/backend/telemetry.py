@@ -9,26 +9,31 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot, Property, QTimer
 from PySide6.QtNetwork import QUdpSocket, QHostAddress
 
+from .avionics_core import (
+    DEFAULT_TELEMETRY_KEYS,
+    FLIGHTGEAR_SIGNAL_SPECS,
+    OPTIONAL_TELEMETRY_KEYS,
+    FlightGearAvionicsAdapter,
+    flightgear_protocol_type_and_format,
+    parse_generic_protocol_packet,
+)
 
-DEFAULT_CHANNELS = [
-    ("Airspeed", "/velocities/airspeed-kt", "kt"),
-    ("Altitude", "/position/altitude-ft", "ft"),
-    ("Vertical speed", "/velocities/vertical-speed-fps", "ft/s"),
-    ("Groundspeed", "/velocities/groundspeed-kt", "kt"),
-    ("Heading", "/orientation/heading-deg", "deg"),
-    ("Pitch", "/orientation/pitch-deg", "deg"),
-    ("Roll", "/orientation/roll-deg", "deg"),
-    ("Indicated heading", "/instrumentation/heading-indicator/indicated-heading-deg", "deg"),
-    ("Indicated altitude", "/instrumentation/altimeter/indicated-altitude-ft", "ft"),
-    ("Altimeter setting", "/instrumentation/altimeter/setting-inhg", "inHg"),
-    ("Engine RPM", "/engines/engine/rpm", "rpm"),
-    ("Manifold pressure", "/engines/engine/manifold-pressure-inhg", "inHg"),
-    ("Throttle", "/controls/engines/engine[0]/throttle", "ratio"),
-    ("Aileron", "/controls/flight/aileron", "ratio"),
-    ("Elevator", "/controls/flight/elevator", "ratio"),
-    ("Rudder", "/controls/flight/rudder", "ratio"),
-    ("Elapsed time", "/sim/time/elapsed-sec", "s"),
-]
+
+_SIGNAL_SPECS_BY_KEY = {spec.key: spec for spec in FLIGHTGEAR_SIGNAL_SPECS}
+_SIGNAL_VALUE_TYPES_BY_PATH = {spec.property_path: spec.value_type for spec in FLIGHTGEAR_SIGNAL_SPECS}
+_STRING_CHANNEL_PATHS = tuple(
+    path for path, value_type in _SIGNAL_VALUE_TYPES_BY_PATH.items() if value_type == "string"
+)
+
+
+def _protocol_channel(key: str) -> tuple[str, str, str]:
+    spec = _SIGNAL_SPECS_BY_KEY[key]
+    return spec.label, spec.property_path, spec.source_unit
+
+
+DEFAULT_CHANNELS = [_protocol_channel(key) for key in DEFAULT_TELEMETRY_KEYS]
+OPTIONAL_CHANNELS = [_protocol_channel(key) for key in OPTIONAL_TELEMETRY_KEYS]
+REQUIRED_CHANNEL_COUNT = len(DEFAULT_CHANNELS)
 
 
 class FlightGearTelemetry(QObject):
@@ -37,8 +42,9 @@ class FlightGearTelemetry(QObject):
     def __init__(self, parent=None, port: int = 5621):
         super().__init__(parent)
         self.port = int(port)
-        self.fields = list(DEFAULT_CHANNELS)
-        self.values: dict[str, float | None] = {}
+        self.fields = list(DEFAULT_CHANNELS) + list(OPTIONAL_CHANNELS)
+        self.values: dict[str, float | str | None] = {}
+        self.avionics_adapter = FlightGearAvionicsAdapter()
         self.packet_count = 0
         self.last_packet = 0.0
         self.connected = False
@@ -75,10 +81,19 @@ class FlightGearTelemetry(QObject):
                 "path": path,
                 "unit": unit,
                 "value": value if value is not None else "—",
-                "display": f"{value:.2f}" if isinstance(value, (int, float)) else "—",
+                "display": (f"{value:.2f}" if isinstance(value, (int, float)) else str(value))
+                           if value is not None else "—",
                 "available": value is not None,
             })
         return rows
+
+    @Property("QVariantMap", notify=changed)
+    def avionicsState(self):
+        """Canonical read-only state for cockpit displays and trainer consumers."""
+        timing = {}
+        if self.last_packet:
+            timing = {"received_at": self.last_packet, "now": time.monotonic()}
+        return self.avionics_adapter.adapt(self.values, **timing).to_dict()
 
     @Property(str, constant=True)
     def launchArgument(self):
@@ -87,21 +102,21 @@ class FlightGearTelemetry(QObject):
     def _read_pending(self):
         while self.socket.hasPendingDatagrams():
             datagram = self.socket.receiveDatagram()
-            raw = bytes(datagram.data()).decode("utf-8", errors="replace").strip()
-            if not raw:
+            raw = bytes(datagram.data()).decode("utf-8", errors="replace").rstrip("\r\n")
+            if not raw.strip():
                 continue
-            values = raw.split("\t")
-            if len(values) < len(self.fields):
-                values = raw.split(",")
-            if len(values) < len(self.fields):
-                self.status = f"Rejected short telemetry packet · {len(values)}/{len(self.fields)} fields"
+            field_paths = tuple(path for _name, path, _unit in self.fields)
+            try:
+                self.values = parse_generic_protocol_packet(
+                    raw,
+                    field_paths,
+                    required_fields=REQUIRED_CHANNEL_COUNT,
+                    string_fields=_STRING_CHANNEL_PATHS,
+                )
+            except (TypeError, ValueError) as exc:
+                self.status = f"Rejected telemetry packet · {exc}"
                 self.changed.emit()
                 continue
-            for (_, path, _), item in zip(self.fields, values):
-                try:
-                    self.values[path] = float(item.strip())
-                except (TypeError, ValueError):
-                    self.values[path] = None
             self.last_packet = time.monotonic()
             self.packet_count += 1
             self.connected = True
@@ -142,8 +157,10 @@ class FlightGearTelemetry(QObject):
             chunk = ET.SubElement(output, "chunk")
             ET.SubElement(chunk, "name").text = name
             ET.SubElement(chunk, "node").text = path
-            ET.SubElement(chunk, "type").text = "double"
-            ET.SubElement(chunk, "format").text = "%.6f"
+            value_type = _SIGNAL_VALUE_TYPES_BY_PATH.get(path, "float")
+            protocol_type, ascii_format = flightgear_protocol_type_and_format(value_type)
+            ET.SubElement(chunk, "type").text = protocol_type
+            ET.SubElement(chunk, "format").text = ascii_format
 
         payload = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'

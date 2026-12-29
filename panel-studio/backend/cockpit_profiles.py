@@ -193,3 +193,69 @@ def profiles_for_aircraft(aircraft_dir: str | Path, fg_root: str | None = None) 
 
 def suggested_styles(profile: dict, styles: dict, want_radar: bool = False) -> list[str]:
     return [sid for sid, style in styles.items() if check_style(profile, style, want_radar)["fits"]]
+
+
+
+def display_profile_layout(style: dict, panel_width: int = 1120, panel_height: int = 720) -> list[dict]:
+    """Return editable PSIR placeholder rectangles for a sourced OEM display profile.
+
+    The output represents display roles only. It is not a renderer, approved panel
+    geometry, OEM software or evidence that the selected system is installed.
+    Profiles with no published fixed display arrangement intentionally return no
+    placeholders instead of inventing a screen count.
+    """
+    displays = list(style.get("displays") or [])
+    if not displays:
+        return []
+    count = len(displays)
+    columns = 1 if count == 1 else (3 if count == 3 else 2)
+    rows = (count + columns - 1) // columns
+    margin, gap = 28.0, 22.0
+    usable_width = max(160.0, float(panel_width) - 2 * margin - gap * (columns - 1))
+    usable_height = max(140.0, float(panel_height) - 2 * margin - gap * (rows - 1))
+    cell_width = usable_width / columns
+    cell_height = usable_height / rows
+    result = []
+    for index, display in enumerate(displays):
+        aspect = str(display.get("aspect", "wide")).lower()
+        if aspect in {"portrait"}:
+            ratio = 0.72
+        elif aspect in {"square"}:
+            ratio = 1.0
+        elif aspect in {"4:3", "4/3"}:
+            ratio = 4.0 / 3.0
+        else:
+            ratio = 1.55
+        width = min(cell_width, cell_height * ratio)
+        height = min(cell_height, width / ratio)
+        column, row = index % columns, index // columns
+        x = margin + column * (cell_width + gap) + (cell_width - width) / 2
+        y = margin + row * (cell_height + gap) + (cell_height - height) / 2
+        role = str(display.get("role", f"Display {index + 1}"))
+        size_in = display.get("size_in")
+        size_options = display.get("size_options_in", [])
+        size_note = display.get("size_note", "")
+        if size_in is not None:
+            size_label = f"{size_in:g} in"
+        elif size_options:
+            size_label = " / ".join(f"{value:g} in" for value in size_options)
+        elif size_note:
+            size_label = str(size_note)
+        else:
+            size_label = "size / fit varies by installation"
+        optional = bool(display.get("optional", False))
+        result.append({
+            "role": role,
+            "name": role + (" · Optional" if optional else ""),
+            "x": round(x, 1),
+            "y": round(y, 1),
+            "width": round(width, 1),
+            "height": round(height, 1),
+            "aspect": aspect,
+            "size_label": size_label,
+            "optional": optional,
+            "physical_format_in": display.get("physical_format_in"),
+            "active_area_in": display.get("active_area_in"),
+            "implementation_status": style.get("implementation_status", "layout-profile-only"),
+        })
+    return result

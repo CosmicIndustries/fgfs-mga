@@ -1,0 +1,922 @@
+{
+  "schema_version": "1.0",
+  "registry_name": "FlightGear / Panel Studio / Panel Trainer Avionics Integration Register",
+  "generated_on": "2026-12-28",
+  "description": "Evidence-led implementation status for named avionics families. Market catalogue presence is not evidence of a simulator port. 'not-yet-audited' means this repository pass has not established an implementation; it does not prove upstream FlightGear lacks one.",
+  "status_legend": {
+    "native-runtime": "A native FlightGear runtime implementation is identified in the cited source/data path.",
+    "partial-static-import": "Panel Studio can inspect/import static cockpit assets or render selected display artwork, but does not execute the complete avionics runtime.",
+    "offline-renderer": "Panel Studio can render a locally simulated device state; it is not connected to the live FlightGear avionics data path.",
+    "offline-curriculum": "Panel Trainer has offline learning content and simulated state, not certified equipment emulation or live aircraft-avionics control.",
+    "static-model-import": "Static geometry/artwork and selected pick interactions are imported; the original aircraft runtime remains authoritative.",
+    "offline-interactive-model": "Panel Trainer contains a locally simulated interaction model and does not control live aircraft avionics.",
+    "prototype-runtime": "A project-owned prototype runtime exists; coverage and aircraft validation remain incomplete.",
+    "layout-profile-only": "A descriptive display/layout capability profile exists; it is not a manufacturer implementation.",
+    "market-reference-only": "Products are searchable in the market catalogue only; no product-specific runtime adapter is verified.",
+    "not-yet-audited": "This project pass has not completed a code-level audit for this surface. Do not interpret as proof that FlightGear upstream lacks the system.",
+    "not-implemented": "No product-specific Panel Trainer lesson/adapter is currently recorded."
+  },
+  "integrations": [
+    {
+      "id": "garmin-fg1000",
+      "manufacturer": "Garmin / FlightGear FG1000",
+      "family": "FG1000 / G1000-style PFD and MFD",
+      "market_record_ids": [
+        "garmin-g1000-nxi"
+      ],
+      "flightgear": {
+        "status": "native-runtime",
+        "evidence_paths": [
+          "$FG_ROOT/Aircraft/Instruments-3d/FG1000/",
+          "$FG_ROOT/Nasal/glass.nas"
+        ],
+        "notes": "Existing FlightGear FG1000 implementation is already used as the reference runtime. Exact feature coverage remains aircraft/configuration dependent."
+      },
+      "panel_studio": {
+        "status": "partial-static-import",
+        "evidence_paths": [
+          "panel-studio/backend/cockpit_3d.py",
+          "panel-studio/backend/garmin_trainer.py",
+          "panel-studio/backend/bridge.py",
+          "panel-studio/backend/avionics_core.py",
+          "panel-studio/backend/telemetry.py",
+          "panel-studio/backend/bridge.py",
+          "panel-studio/qml/Main.qml"
+        ],
+        "notes": "Static 3D cockpit import and selected native FG1000 SVG display rendering exist. The offline 3D viewport does not execute runtime Nasal animations, live avionics state or every interactive control. A quality-aware FlightGearAvionicsAdapter exposes normalized read-only state; the G1000 trainer can import a one-shot snapshot of valid IAS, indicated altitude, vertical speed, indicated heading, barometric setting, pitch, roll and groundspeed. Missing/stale fields are skipped. This is not a continuous device binding, a G1000 runtime renderer, or an aircraft-control path."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/garmin_courses.json",
+          "panel-studio/backend/garmin_trainer.py",
+          "panel-studio/backend/avionics_core.py",
+          "panel-studio/backend/telemetry.py",
+          "panel-studio/backend/bridge.py",
+          "panel-studio/qml/Main.qml"
+        ],
+        "notes": "G1000 PFD/MFD lessons and locally simulated display state exist. A one-shot import action copies only fresh, valid FlightGear indications into the local PFD trainer and discloses fields skipped; all remaining bugs, slip, CDI/navigation selection and page state remain trainer-owned. This is not continuous live avionics emulation, Garmin firmware, a current navigation database, or live aircraft control."
+      }
+    },
+    {
+      "id": "garmin-g5",
+      "manufacturer": "Garmin",
+      "family": "G5 electronic flight instrument",
+      "market_record_ids": [
+        "garmin-g5"
+      ],
+      "flightgear": {
+        "status": "native-runtime",
+        "evidence_paths": [
+          "PA28/Models/Instruments/G5/G5.svg",
+          "PA28/Models/Instruments/G5/G5.nas"
+        ],
+        "notes": "The installed PA-28 G5 SVG and Canvas script are referenced by the existing local renderer; verify each aircraft variant before claiming fleet-wide support."
+      },
+      "panel_studio": {
+        "status": "offline-renderer",
+        "evidence_paths": [
+          "panel-studio/backend/garmin_trainer.py",
+          "panel-studio/backend/bridge.py"
+        ],
+        "notes": "A local state renderer updates the installed G5 SVG. The trainer can import a one-shot snapshot of valid FlightGear pitch, roll, IAS, indicated altitude, indicated heading, groundspeed and barometric setting. This is not a continuous live device bridge."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/garmin_courses.json",
+          "panel-studio/backend/garmin_trainer.py",
+          "panel-studio/backend/avionics_core.py",
+          "panel-studio/backend/telemetry.py",
+          "panel-studio/backend/bridge.py",
+          "panel-studio/qml/Main.qml"
+        ],
+        "notes": "G5 familiarization and abnormal/limitations lessons exist using simulated state. A one-shot FlightGear snapshot import updates only valid mapped indications; slip/skid and selected altitude remain trainer-owned. No live aircraft avionics controls or certified equipment emulation are implemented."
+      }
+    },
+    {
+      "id": "garmin-gns530",
+      "manufacturer": "Garmin",
+      "family": "GNS 530 / GNS 530W navigator",
+      "market_record_ids": [
+        "garmin-gns530w"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [
+          "PA28/Models/Instruments/GNS530/"
+        ],
+        "notes": "A bezel asset is discovered by Panel Studio. A complete native runtime control/data-path audit is still required."
+      },
+      "panel_studio": {
+        "status": "offline-renderer",
+        "evidence_paths": [
+          "panel-studio/backend/garmin_trainer.py",
+          "panel-studio/backend/bridge.py"
+        ],
+        "notes": "Locally generated GNS 530-style screen and simulated knobs/pages exist; the renderer explicitly does not connect to FlightGear, radios or GPS."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/garmin_courses.json",
+          "panel-studio/backend/avionics_core.py",
+          "panel-studio/backend/telemetry.py",
+          "panel-studio/backend/bridge.py",
+          "panel-studio/qml/Main.qml"
+        ],
+        "notes": "GNS 530 controls, frequency-management and flight-planning familiarization courses exist with a local training waypoint set. Panel Trainer now displays the shared canonical FlightGear state as a read-only live reference when connected; its device lesson state and curriculum remain locally simulated."
+      }
+    },
+    {
+      "id": "garmin-gma1347",
+      "manufacturer": "Garmin",
+      "family": "GMA 1347 audio panel",
+      "market_record_ids": [],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [
+          "$FG_ROOT/Aircraft/Instruments-3d/FG1000/GMA1347/"
+        ],
+        "notes": "The Panel Studio discovers the source AC3D model, XML and bezel; end-to-end audio routing and aircraft-specific runtime behavior still need auditing."
+      },
+      "panel_studio": {
+        "status": "static-model-import",
+        "evidence_paths": [
+          "panel-studio/backend/garmin_trainer.py",
+          "panel-studio/backend/bridge.py"
+        ],
+        "notes": "AC3D model import, local pickable mesh generation and local control-state representation exist."
+      },
+      "panel_trainer": {
+        "status": "offline-interactive-model",
+        "evidence_paths": [
+          "panel-studio/backend/garmin_trainer.py",
+          "panel-studio/backend/bridge.py"
+        ],
+        "notes": "Interactive model/state preview is local; it is not an active aircraft audio-management or intercom control path."
+      }
+    },
+    {
+      "id": "cosmic-canvas",
+      "manufacturer": "Cosmic Industries",
+      "family": "Cosmic next-generation Canvas display suite",
+      "market_record_ids": [],
+      "flightgear": {
+        "status": "prototype-runtime",
+        "evidence_paths": [
+          "aircraft/next-gen/tools/cockpit.py",
+          "aircraft/next-gen/Nasal/cockpit-displays.nas"
+        ],
+        "notes": "Project-owned Canvas display prototype is scoped to the next-generation aircraft group; requires interface, performance and per-aircraft validation."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/backend/cockpit_profiles.py"
+        ],
+        "notes": "The Canvas suite is represented as a display style/profile; the profile is not a complete editable/runtime avionics adapter."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [
+          "panel-studio/data/garmin_courses.json"
+        ],
+        "notes": "No equivalent Canvas-suite training curriculum is recorded yet."
+      }
+    },
+    {
+      "id": "honeywell-aerospace",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Anthem / Primus Epic / Primus Apex / Primus 1000 / Primus 2000",
+      "market_record_ids": [
+        "honeywell-anthem",
+        "honeywell-primus-epic-2",
+        "honeywell-primus-apex",
+        "honeywell-primus-1000",
+        "honeywell-primus-2000"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The new market records do not establish that this specific system has a native FlightGear implementation. Audit upstream aircraft/FGData and available protocol definitions before implementation planning."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/backend/market_catalog.py"
+        ],
+        "notes": "Product records are searchable in the market reference catalogue; no product-specific importer, runtime adapter or editable display model is claimed."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific trainer course or device-state adapter is recorded yet."
+      }
+    },
+    {
+      "id": "collins-aerospace",
+      "manufacturer": "Collins Aerospace",
+      "family": "Pro Line Fusion / Pro Line 21 / FCS-7000",
+      "market_record_ids": [
+        "collins-pro-line-fusion",
+        "collins-pro-line-21",
+        "collins-fcs-7000"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The new market records do not establish that this specific system has a native FlightGear implementation. Audit upstream aircraft/FGData and available protocol definitions before implementation planning."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/backend/market_catalog.py"
+        ],
+        "notes": "Product records are searchable in the market reference catalogue; no product-specific importer, runtime adapter or editable display model is claimed."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific trainer course or device-state adapter is recorded yet."
+      }
+    },
+    {
+      "id": "universal-avionics",
+      "manufacturer": "Universal Avionics",
+      "family": "InSight / UNS-1 FMS family",
+      "market_record_ids": [
+        "universal-insight",
+        "universal-uns-1fw",
+        "universal-uns-1ew",
+        "universal-uns-1lw"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The new market records do not establish that this specific system has a native FlightGear implementation. Audit upstream aircraft/FGData and available protocol definitions before implementation planning."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/backend/market_catalog.py"
+        ],
+        "notes": "Product records are searchable in the market reference catalogue; no product-specific importer, runtime adapter or editable display model is claimed."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific trainer course or device-state adapter is recorded yet."
+      }
+    },
+    {
+      "id": "moog-genesys-aerosystems",
+      "manufacturer": "Moog / Genesys Aerosystems",
+      "family": "Genesys Suite / IDU-1380 / IDU-680 / IDU-450",
+      "market_record_ids": [
+        "genesys-avionics-suite",
+        "genesys-idu-1380",
+        "genesys-idu-680",
+        "genesys-idu-450"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The new market records do not establish that this specific system has a native FlightGear implementation. Audit upstream aircraft/FGData and available protocol definitions before implementation planning."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/backend/market_catalog.py"
+        ],
+        "notes": "Product records are searchable in the market reference catalogue; no product-specific importer, runtime adapter or editable display model is claimed."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific trainer course or device-state adapter is recorded yet."
+      }
+    },
+    {
+      "id": "thales",
+      "manufacturer": "Thales",
+      "family": "MEGHAS / FlytX / IESI / FMS200 / TopAxyz",
+      "market_record_ids": [
+        "thales-meghas",
+        "thales-flytx",
+        "thales-iesi",
+        "thales-fms200",
+        "thales-topaxyz"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The new market records do not establish that this specific system has a native FlightGear implementation. Audit upstream aircraft/FGData and available protocol definitions before implementation planning."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/backend/market_catalog.py"
+        ],
+        "notes": "Product records are searchable in the market reference catalogue; no product-specific importer, runtime adapter or editable display model is claimed."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific trainer course or device-state adapter is recorded yet."
+      }
+    },
+    {
+      "id": "astronautics-corporation-of-america",
+      "manufacturer": "Astronautics Corporation of America",
+      "family": "Badger Pro+",
+      "market_record_ids": [
+        "astronautics-badger-pro-plus"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The new market records do not establish that this specific system has a native FlightGear implementation. Audit upstream aircraft/FGData and available protocol definitions before implementation planning."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/backend/market_catalog.py"
+        ],
+        "notes": "Product records are searchable in the market reference catalogue; no product-specific importer, runtime adapter or editable display model is claimed."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific trainer course or device-state adapter is recorded yet."
+      }
+    },
+    {
+      "id": "safran-electronics-defense",
+      "manufacturer": "Safran Electronics & Defense",
+      "family": "UCAP / APIRS / SkyNaute / helicopter AFCS",
+      "market_record_ids": [
+        "safran-ucap",
+        "safran-apirs",
+        "safran-skynaute",
+        "safran-helicopter-afcs"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The new market records do not establish that this specific system has a native FlightGear implementation. Audit upstream aircraft/FGData and available protocol definitions before implementation planning."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "The four records are complementary systems layers, not a cockpit-display family: UCAP is a modular multifunction avionics computer (including multi-core computing and distributed Ethernet/A664 switching); APIRS is an attitude/heading reference using fiber-optic gyros and MEMS accelerometers; SkyNaute is a hybrid inertial/GNSS navigation system; and the helicopter AFCS covers aircraft-specific control computers, control laws and actuation. They remain searchable market references, not Panel Studio display profiles or live adapters."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "boeing-global-services",
+      "manufacturer": "Boeing Global Services",
+      "family": "737-family BFMS",
+      "market_record_ids": [
+        "boeing-bfms-737"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The new market records do not establish that this specific system has a native FlightGear implementation. Audit upstream aircraft/FGData and available protocol definitions before implementation planning."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/backend/market_catalog.py"
+        ],
+        "notes": "Product records are searchable in the market reference catalogue; no product-specific importer, runtime adapter or editable display model is claimed."
+      },
+      "panel_trainer": {
+        "status": "not-implemented",
+        "evidence_paths": [],
+        "notes": "No product-specific trainer course or device-state adapter is recorded yet."
+      }
+    },
+    {
+      "id": "garmin-g5000h-uh60",
+      "manufacturer": "Garmin",
+      "family": "G5000H integrated helicopter flight deck / UH-60L modernization",
+      "market_record_ids": [
+        "garmin-g5000h"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "This repository pass has not audited a native FlightGear G5000H model/runtime implementation. The market record is a manufacturer-announced UH-60L modernization reference, not evidence of a FlightGear port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Panel Studio contains a descriptive four-display UH-60 rotorcraft layout/capability profile and market records only. There is no operational G5000H display renderer, HSVT/HTAWS implementation, mission-system adapter, or live helicopter avionics bridge."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "garmin-gra5500",
+      "manufacturer": "Garmin",
+      "family": "GRA 5500 radar altimeter",
+      "market_record_ids": [
+        "garmin-gra5500"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "The cited Garmin source names the GRA 5500 as an available G5000H UH-60 upgrade feature; no FlightGear property/model audit has been performed for this device."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Catalogued as an announced radar-altimeter product reference; no GRA 5500 display renderer or live AGL binding is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "honeywell-anthem",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Anthem configurable connected flight deck",
+      "market_record_ids": [
+        "honeywell-anthem"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Honeywell describes Anthem as a configurable multi-aircraft flight-deck family, but publishes no generic screen count or diagonal size on the cited family page. Profile: honeywell-anthem-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "honeywell-primus-epic-pc24",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Primus Epic 2.0 / Pilatus PC-24 ACE",
+      "market_record_ids": [
+        "honeywell-primus-epic-2"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive PC-24 ACE four-display layout only; no Primus Epic renderer, FlightGear port or simulator property adapter is implemented. Profile: honeywell-primus-epic-pc24-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "honeywell-primus-apex",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Primus Apex PFD / MFD flight deck",
+      "market_record_ids": [
+        "honeywell-primus-apex"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive two-PFD plus one-or-two-MFD option profile only; no Honeywell software renderer or live aircraft-system adapter is implemented. Profile: honeywell-primus-apex-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "collins-pro-line-fusion",
+      "manufacturer": "Collins Aerospace",
+      "family": "Pro Line Fusion integrated flight deck",
+      "market_record_ids": [
+        "collins-pro-line-fusion"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive touch/trackball flight-deck layout only; it is not a Collins renderer, FlightGear implementation or aircraft-approved retrofit specification. Profile: collins-pro-line-fusion-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "universal-insight",
+      "manufacturer": "Universal Avionics",
+      "family": "InSight Flight Display System",
+      "market_record_ids": [
+        "universal-insight"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive EFI-1040 / ECDU capability profile only; exact cockpit count and federated hardware fit remain airframe-specific. Profile: universal-insight-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "genesys-avionics-suite",
+      "manufacturer": "Moog / Genesys Aerosystems",
+      "family": "Genesys suite / IDU-1380 / IDU-680 / IDU-450",
+      "market_record_ids": [
+        "genesys-avionics-suite",
+        "genesys-idu-1380",
+        "genesys-idu-680",
+        "genesys-idu-450"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Shared architecture profile with IDU model capabilities separated; no IDU display renderer, autopilot adapter or FlightGear implementation is claimed. Profile: genesys-avionics-suite-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "thales-meghas",
+      "manufacturer": "Thales",
+      "family": "MEGHAS helicopter avionics suite",
+      "market_record_ids": [
+        "thales-meghas"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Module-family profile only; the aircraft/option equipment matrix determines the installed VEMD, CAD, SMD, control-panel and sensor set. Profile: thales-meghas-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "thales-flytx-guepard",
+      "manufacturer": "Thales",
+      "family": "FlytX / H160 Guépard programme cockpit",
+      "market_record_ids": [
+        "thales-flytx"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Programme-scoped descriptive profile based on Thales's Guépard announcement; not a generic retrofit or simulator implementation. Profile: thales-flytx-guepard-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "astronautics-badger-pro-plus",
+      "manufacturer": "Astronautics Corporation of America",
+      "family": "Badger Pro+ helicopter display system",
+      "market_record_ids": [
+        "astronautics-badger-pro-plus"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No native FlightGear property/model audit is established by this source-backed layout profile. Audit the exact aircraft variant and available upstream systems before planning a port."
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Descriptive 6 × 8-inch display-capability profile only; number and roles of displays vary by helicopter installation. Profile: astronautics-badger-pro-plus-style. No product-specific renderer, firmware, live device adapter or certified output is implemented."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance."
+      }
+    },
+    {
+      "id": "thales-iesi",
+      "manufacturer": "Thales",
+      "family": "IESI integrated electronic standby instrument",
+      "market_record_ids": [
+        "thales-iesi"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "notes": "The referenced manufacturer equipment does not establish a native FlightGear property/model implementation; audit the exact aircraft and upstream model before port planning.",
+        "evidence_paths": []
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "notes": "A source-backed Thales 3-ATI helicopter standby-instrument profile is available. It describes the documented single LRU, standby indications, 2.44 × 2.44-inch active display area and optional navigation functions; it is not a primary display suite or live renderer.",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ]
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance.",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ]
+      }
+    },
+    {
+      "id": "boeing-bfms-737",
+      "manufacturer": "Boeing Global Services",
+      "family": "737-family Flight Management System / CDU interface",
+      "market_record_ids": [
+        "boeing-bfms-737"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "notes": "The referenced manufacturer equipment does not establish a native FlightGear property/model implementation; audit the exact aircraft and upstream model before port planning.",
+        "evidence_paths": []
+      },
+      "panel_studio": {
+        "status": "layout-profile-only",
+        "notes": "A source-backed 737 BFMS control/display architecture profile records the existing CDU and optional TCDU touchscreen complement. It does not implement FMC software, a navigation database or the aircraft-specific interface.",
+        "evidence_paths": [
+          "panel-studio/data/display_styles.json",
+          "panel-studio/data/avionics_integrations.json"
+        ]
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "notes": "Offline source-linked OEM familiarization curriculum is available in Panel Trainer. It includes architecture, data-source and integration-boundary active-recall lessons; it is not a certified device model, approved operating procedure or substitute for current AFM/POH/OEM manuals and instructor guidance.",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ]
+      }
+    },
+    {
+      "id": "honeywell-primus-legacy-1000-2000",
+      "manufacturer": "Honeywell Aerospace",
+      "family": "Primus 1000 / Primus 2000 legacy guidance and display systems",
+      "market_record_ids": [
+        "honeywell-primus-1000",
+        "honeywell-primus-2000"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No product-specific FlightGear aircraft/property audit is established. Audit the exact aircraft type and model before planning a port."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Products are searchable in the market reference catalogue. No fixed cockpit display profile, product-specific renderer or live aircraft adapter is claimed."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked familiarization course is available. It teaches published architecture and evidence limits; it is not an OEM device simulator, certified model or approved operating procedure."
+      }
+    },
+    {
+      "id": "collins-pro-line21-fcs7000",
+      "manufacturer": "Collins Aerospace",
+      "family": "Pro Line 21 / FCS-7000 displays and flight-control system",
+      "market_record_ids": [
+        "collins-pro-line-21",
+        "collins-fcs-7000"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No product-specific FlightGear aircraft/property audit is established. Audit the exact aircraft type and model before planning a port."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Products are searchable in the market reference catalogue. No fixed cockpit display profile, product-specific renderer or live aircraft adapter is claimed."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked familiarization course is available. It teaches published architecture and evidence limits; it is not an OEM device simulator, certified model or approved operating procedure."
+      }
+    },
+    {
+      "id": "universal-uns1-fms",
+      "manufacturer": "Universal Avionics",
+      "family": "UNS-1Fw / UNS-1Ew / UNS-1Espw / UNS-1Lw FMS family",
+      "market_record_ids": [
+        "universal-uns-1fw",
+        "universal-uns-1ew",
+        "universal-uns-1lw"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No product-specific FlightGear aircraft/property audit is established. Audit the exact aircraft type and model before planning a port."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Products are searchable in the market reference catalogue. No fixed cockpit display profile, product-specific renderer or live aircraft adapter is claimed."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked familiarization course is available. It teaches published architecture and evidence limits; it is not an OEM device simulator, certified model or approved operating procedure."
+      }
+    },
+    {
+      "id": "thales-fms200-topaxyz",
+      "manufacturer": "Thales",
+      "family": "FMS200 / TopAxyz demonstrated navigation equipment",
+      "market_record_ids": [
+        "thales-fms200",
+        "thales-topaxyz"
+      ],
+      "flightgear": {
+        "status": "not-yet-audited",
+        "evidence_paths": [],
+        "notes": "No product-specific FlightGear aircraft/property audit is established. Audit the exact aircraft type and model before planning a port."
+      },
+      "panel_studio": {
+        "status": "market-reference-only",
+        "evidence_paths": [
+          "panel-studio/data/market_instruments.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Products are searchable in the market reference catalogue. No fixed cockpit display profile, product-specific renderer or live aircraft adapter is claimed."
+      },
+      "panel_trainer": {
+        "status": "offline-curriculum",
+        "evidence_paths": [
+          "panel-studio/data/oem_avionics_courses.json",
+          "panel-studio/data/avionics_integrations.json"
+        ],
+        "notes": "Offline source-linked familiarization course is available. It teaches published architecture and evidence limits; it is not an OEM device simulator, certified model or approved operating procedure."
+      }
+    }
+  ]
+}
