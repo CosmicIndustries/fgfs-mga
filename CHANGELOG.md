@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31 (FlightGear next build: find c-ares on Debian 12)
+Rollback point: `187e4d1`. Board run: FlightGear's cmake step stopped with "Could not find a package configuration file provided by c-ares". SimGear next's installed config asks for c-ares, and Debian 12's libc-ares-dev ships no CMake config for it (Ubuntu 24.04's does, which is why the cloud build passed).
+- `build-next.sh` fg stage passes `-DCMAKE_MODULE_PATH=<SimGear source>/CMakeModules`, so FlightGear uses SimGear's own `Findc-ares.cmake` (FlightGear's own modules still come first).
+- Tests: cloud with c-ares' CMake config moved aside (as on Debian 12): without the change, the same error as the board; with it, c-ares is found and fgfs builds, links and installs (gcc 12).
+- Rollback: `git revert` this commit.
+
 ## 2026-12-31 (FlightGear next build: show why a stage failed)
 Rollback point: `0eb993b`. Board run: FlightGear's cmake step failed, and the screen only said "see build.log", so the reason took another round trip.
 - `build-next.sh`: a failed stage now prints the CMake errors from that stage (or the log's last lines) on the screen. Tested: a CMakeLists with a missing package shows its "CMake Error" lines and not an older stage's; the full cloud build still ends `ALL DONE`.

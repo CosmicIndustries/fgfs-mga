@@ -95,7 +95,9 @@ stage() {
   fg)
     st "start fg"; fetch "$W/src/flightgear" https://gitlab.com/flightgear/flightgear.git $FG_C || fail "fetch fg"
     # BUILD_TESTING=OFF: test_positionedQueryNasal.cxx (a raw string inside a #define) does not compile with gcc 12
-    cmake_build fg "$W/src/flightgear" "$W/src/flightgear/build" -DENABLE_QT=OFF -DBUILD_TESTING=OFF -DENABLE_SWIFT=OFF -DENABLE_SENTRY=OFF \
+    # CMAKE_MODULE_PATH: SimGear's installed config asks for c-ares, and Debian 12's libc-ares-dev ships no CMake
+    # config for it, so FlightGear borrows SimGear's own Findc-ares.cmake (board, Dec 31 2026)
+    cmake_build fg "$W/src/flightgear" "$W/src/flightgear/build" "-DCMAKE_MODULE_PATH=$W/src/simgear/CMakeModules" -DENABLE_QT=OFF -DBUILD_TESTING=OFF -DENABLE_SWIFT=OFF -DENABLE_SENTRY=OFF \
       -DENABLE_VR=OFF -DFG_DATA_DIR="$W/fgdata"
     st "done fg" ;;
   data)
