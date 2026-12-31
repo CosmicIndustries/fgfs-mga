@@ -28,7 +28,7 @@ if [[ -z "$LAUNCHER" && -f "$HERE/../../launcher/src/fgfs-mga" ]]; then LAUNCHER
 LAUNCHER="${LAUNCHER:-$BENCH/fgfs-mga/launcher/src/fgfs-mga}"
 ADDON="$HERE/addons/bench-pattern"
 OUT="$BH/.fgfs/Export/bench"
-for f in "$LAUNCHER" "$BH/builds/flightgear-2024.1.7/build/src/Main/fgfs" "$BH/.fgfs/fgdata_2024_1/version"; do
+for f in "$LAUNCHER" "$BH/builds/flightgear-${FG_TAG:-2024.1.7}/build/src/Main/fgfs" "$BH/.fgfs/fgdata_2024_1/version"; do
   [[ -e "$f" ]] || { echo "missing $f: run setup-fg-bench.sh first" >&2; exit 2; }
 done
 for t in xvfb-run dbus-run-session; do command -v "$t" >/dev/null || { echo "missing $t" >&2; exit 2; }; done

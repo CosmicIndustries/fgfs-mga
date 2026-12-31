@@ -32,11 +32,20 @@ set -Eeuo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BENCH="${BENCH:-$HOME/fgbench}"
 JOBS="${JOBS:-$(nproc)}"
-TAG=2024.1.7
-SG_COMMIT=c903a7b790473f14e196fbec91d5ecd828f7d386
-FG_COMMIT=7241807173248abd838e2ab11337fbc5b2ae20b0
-FGDATA_URL="https://sourceforge.net/projects/flightgear/files/release-2024.1/FlightGear-2024.1.7-data.txz/download"
-FGDATA_SHA256=46e831109911a067f34b7b14d01f8a2fce8a783c84738e8e203760ceb3406ac4
+# FG_TAG=2024.1.8 builds the 2024.1.8 port (flightgear-2024.1.8/, with its whole launcher stack) instead of 2024.1.7.
+TAG="${FG_TAG:-2024.1.7}"
+case "$TAG" in
+  2024.1.7)
+    SG_COMMIT=c903a7b790473f14e196fbec91d5ecd828f7d386
+    FG_COMMIT=7241807173248abd838e2ab11337fbc5b2ae20b0
+    FGDATA_SHA256=46e831109911a067f34b7b14d01f8a2fce8a783c84738e8e203760ceb3406ac4 ;;
+  2024.1.8)
+    SG_COMMIT=8833cf192dbf30a853499ca12014113db3852c49
+    FG_COMMIT=8d633054a15089fd2dbe8f6034f36942815185eb
+    FGDATA_SHA256=82f9e66f66c276ffc131e6a45f257007fb638b6990938d1cf56a93156c19e182 ;;
+  *) echo "ERROR: FG_TAG must be 2024.1.7 or 2024.1.8" >&2; exit 64 ;;
+esac
+FGDATA_URL="https://sourceforge.net/projects/flightgear/files/release-2024.1/FlightGear-$TAG-data.txz/download"
 # FGAddon PA28 at a fixed revision. svn.code.sf.net is often unreachable from sandboxes, so this takes
 # SourceForge's snapshot zip of the same path. PA28_ZIP=/path/PA28.zip uses a copy you already have.
 PA28_REV="${PA28_REV:-21935}"
@@ -53,7 +62,7 @@ if [[ -z "${FGFS_MGA_SRC:-}" && -f "$HERE/../../flightgear-2024.1.7/UPSTREAM.txt
   FGFS_MGA_SRC="$(cd "$HERE/../.." && pwd)"
 fi
 REPO="${FGFS_MGA_SRC:-$BENCH/fgfs-mga}"
-P="$REPO/flightgear-2024.1.7"
+P="$REPO/flightgear-$TAG"
 
 step_deps() {
   log "apt packages"
@@ -75,7 +84,7 @@ step_sources() {
   if [[ -z "${FGFS_MGA_SRC:-}" && ! -d "$REPO/.git" ]]; then
     log "clone fgfs-mga"; git clone --depth 1 "$REPO_URL" "$REPO"
   fi
-  [[ -f "$P/flightgear-mga-on-2024.1.7.patch" ]] || die "no patch stack in $P"
+  [[ -f "$P/flightgear-mga-on-$TAG.patch" ]] || die "no patch stack in $P"
   for pair in "simgear $SG_COMMIT" "flightgear $FG_COMMIT"; do
     set -- $pair
     local d="$BENCH/$1-$TAG"
@@ -92,17 +101,21 @@ step_patch() {
   if ! git -C "$sg" rev-parse -q --verify refs/heads/mga-$TAG >/dev/null; then
     log "patch SimGear"
     git -C "$sg" switch -q -c "mga-$TAG"
-    git -C "$sg" apply "$P/simgear-mga-on-2024.1.7.patch" "$P/simgear-sky-sun-color.patch" "$P/simgear-sky-moon-place.patch"
+    git -C "$sg" apply "$P/simgear-mga-on-$TAG.patch" "$P/simgear-sky-sun-color.patch" "$P/simgear-sky-moon-place.patch"
     git -C "$sg" -c user.name=bench -c user.email=bench@localhost commit -qam "fgfs-mga patch stack"
   fi
   if ! git -C "$fg" rev-parse -q --verify refs/heads/mga-$TAG >/dev/null; then
     log "patch FlightGear"
     git -C "$fg" switch -q -c "mga-$TAG"
-    git -C "$fg" apply "$P/flightgear-mga-on-2024.1.7.patch"
+    git -C "$fg" apply "$P/flightgear-mga-on-$TAG.patch"
     tar -xzf "$P/flightgear-new-files.tgz" -C "$fg"
     git -C "$fg" apply "$P/flightgear-sky-sun-moon-distance.patch"
     git -C "$fg" apply "$P/flightgear-sky-texture-path.patch"
-    (cd "$fg" && patch -p1 -s --forward < "$P/flightgear-launcher-carrier-search.patch")
+    if [[ "$TAG" == 2024.1.7 ]]; then
+      (cd "$fg" && patch -p1 -s --forward < "$P/flightgear-launcher-carrier-search.patch")
+    else   # the 2024.1.8 port is built whole on the board, so the bench takes the whole launcher stack too
+      FG="$fg" BACKUPS="$BENCH/launcher-backups" bash "$P/apply-launcher-menu.sh"
+    fi
     # Patches that are in the repo but not yet built on the board stay out unless asked for, so the
     # bench matches the board. A package testing a new patch names it: EXTRA_PATCHES="a.patch b.patch"
     # (file names in flightgear-2024.1.7/, applied with patch -p1 in the FlightGear tree, in order).
@@ -137,8 +150,8 @@ step_flightgear() {
 
 step_fgdata() {
   [[ -f "$BENCH/fgdata_2024_1/version" ]] && { log "fgdata already there ($(cat "$BENCH/fgdata_2024_1/version"))"; return; }
-  local arc="$BENCH/dl/FlightGear-2024.1.7-data.txz"
-  log "download fgdata 2024.1.7 (1.9 GB)"
+  local arc="$BENCH/dl/FlightGear-$TAG-data.txz"
+  log "download fgdata $TAG (1.9 GB)"
   curl -fL --retry 8 --retry-all-errors -C - -s -o "$arc" "$FGDATA_URL"
   bash "$P/install-fgdata-safe.sh" "$arc" "$BENCH/fgdata_2024_1" "$FGDATA_SHA256"
 }
@@ -195,6 +208,9 @@ TERRASYNC=0
 AUDIO_QUANTUM=0
 DEFAULT_AIRPORT=PHNL
 EOF
+  if [[ "$TAG" != 2024.1.7 ]]; then   # fgfs-mga flies the 2024.1.7 build unless the config points elsewhere
+    printf 'FGFS_BIN_NEW="$HOME/builds/flightgear-%s/build/src/Main/fgfs"\n' "$TAG" >> "$home/.config/fgfs-mga/config"
+  fi
   if [[ ! -x "$BENCH/venv/bin/python" ]]; then python3 -m venv "$BENCH/venv"; fi
   "$BENCH/venv/bin/pip" install -q matplotlib || echo "matplotlib not installed: flights run, plots are skipped"
   local scratch; scratch="$(mktemp -d)"   # a throwaway home, so the version check leaves no lock file
