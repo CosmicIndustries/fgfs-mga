@@ -956,14 +956,14 @@
     },
     {
       "id": "career-page",
-      "rev": 2,
+      "rev": 3,
       "title": "Launcher Career page: missions in order with a briefing and Fly",
       "args": [
         "gui"
       ],
       "look": [
-        "First the rebuild: Board window > Update, then bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh and the build.sh line it prints (about as long as the last FlightGear build)",
-        "The terminal's first line names the FlightGear it opens (~/builds/flightgear-2024.1.7/build-aeonwave/...). If it says this FlightGear was built before the launcher menus or the Career page, the rebuild hasn't happened yet; the line after it is the command",
+        "FlightGear 2024.1.8 on the board: its launcher bundle (flightgear-2024.1.8/apply-launcher-menu.sh, then build.sh) already has the Career page, so no extra step once that build is the one in ~/.config/fgfs-mga/config. Still on 2024.1.7: Board window > Update, then bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh and the build.sh line it prints",
+        "The terminal's first line names the FlightGear it opens (.../flightgear-2024.1.8/build-aeonwave/... on 2024.1.8). If it says this FlightGear was built before the launcher menus or the Career page, the line after it is the command, for that version's folder",
         "No 'config file not found: Path --prop:...' line any more",
         "Left bar: Career with a trophy under ACTIVITIES. The menu bar's Career drop-down has Career missions, which opens the same page",
         "The page: a big CAREER title over the Warrior's own picture, faded; four tiles (Balance, Hobbs, Home field, Missions done) and Owned underneath",
@@ -976,7 +976,9 @@
         "flightgear-2024.1.7/flightgear-launcher-career-page.patch",
         "launcher/tools/fgfs-mga-career",
         "launcher/tools/fg-rock5b",
-        "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch"
+        "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch",
+        "flightgear-2024.1.8/flightgear-launcher-career-page.patch",
+        "flightgear-2024.1.8/flightgear-launcher-mga-gui.patch"
       ]
     },
     {

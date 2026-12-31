@@ -76,6 +76,14 @@ Mandatory Change Documentation Protocol record. Rollback point before this work:
 
 _Started 2026-12-16 under the Mandatory Change Documentation Protocol. Entries before that date were reconstructed from the git history and pull requests; anything marked **(inferred)** was not stated in a commit or PR and should be checked._
 
+## 2026-12-31 (Career page on a 2024.1.8 board: check and gui note)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `06db8f6` (`main`). The board now runs FlightGear 2024.1.8 (its log shows the launcher starting on 2024.1.8).
+- **Checked:** the 2024.1.8 launcher bundle (`flightgear-2024.1.8/flightgear-launcher-mga-gui.patch`) carries the same Career.qml as the bench-tested page (byte for byte) and the LauncherController career calls, so a 2024.1.8 build from that folder has the Career page with no extra step. `fgfs-mga gui` (`fg-rock5b`) already opens the build named by `FGFS_BIN_AEONWAVE_NEW` / `FGFS_BIN_NEW` in `~/.config/fgfs-mga/config`, which the 2024.1.8 README's paste sets.
+- **`launcher/tools/fg-rock5b`:** its "built before the launcher menus / Career page" note named the 2024.1.7 folder; it now names the folder of the build it opens (`flightgear-2024.1.8` for a 2024.1.8 build, the newest when the path has no version).
+- **Board check `career-page`** rev 3: says what to do on 2024.1.8 and on 2024.1.7; covers the 2024.1.8 career and bundle patches.
+- **Tests:** `launcher/tools/tests/test-fg-rock5b.sh` 26 passed (3 new: 2024.1.8 build from the config and its folder in the note, newest folder by default, 2024.1.7 kept); launcher, Board tool and career suites.
+- **Rollback:** `git revert` the commit.
+
 ## 2026-12-27 (Engine sound: EnGen in the launcher's Settings > Sound)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `a7c092a` (`main`). Asked for by the owner ("put both into the sound panel", "aalso no sounnd panel button", "they should be in a drop down", Dec 26).
 - **New patch `flightgear-2024.1.7/flightgear-launcher-engen-sound.patch`** (last stage after the menu bar; folded into `flightgear-launcher-mga-gui.patch` with `make-launcher-bundle.sh`, so the one `apply-launcher-menu.sh` rebuild carries it): Settings > Sound gets an **Engine sound** drop-down under Test sound: Preset, Plane's own, EnGen. EnGen passes `--prop:/sim/sound/path=Aircraft/<folder>/<id>-engen-sound.xml`, the same as `fgfs-mga --engen` (`LauncherController::mgaEngenSoundPath`); a plane without that file keeps its own sound and the launcher logs why. Reached from the menu bar's Sound > Sound settings.
