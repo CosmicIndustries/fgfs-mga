@@ -52,6 +52,7 @@ static GLenum stage_of(const char *s) {
   if (!strcmp(s,"tesc")) return GL_TESS_CONTROL_SHADER; if (!strcmp(s,"tese")) return GL_TESS_EVALUATION_SHADER; return 0;
 }
 int main(int argc, char **argv) {
+  setvbuf(stdout, NULL, _IOLBF, 0);  /* one line per program, so a hang or crash still shows where it stopped */
   if (argc < 3) { fprintf(stderr, "usage: %s FGROOT LIST [glsl-version-line]\n", argv[0]); return 2; }
   if (argc > 3) glsl_version = argv[3];
   EGLDisplay dpy = eglGetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, NULL);
@@ -60,7 +61,10 @@ int main(int argc, char **argv) {
   EGLint ca[] = { EGL_CONTEXT_MAJOR_VERSION, 4, EGL_CONTEXT_MINOR_VERSION, 3,
                   EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT, EGL_NONE };
   EGLContext ctx = eglCreateContext(dpy, EGL_NO_CONFIG_KHR, EGL_NO_CONTEXT, ca);
-  if (ctx == EGL_NO_CONTEXT) { printf("FATAL no 4.3 core context (EGL error 0x%x)\n", eglGetError()); return 1; }
+  if (ctx == EGL_NO_CONTEXT) {
+    printf("FATAL no 4.3 core context (EGL error 0x%x) on %s\n", eglGetError(), eglQueryString(dpy, EGL_VENDOR));
+    return 1;
+  }
   eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, ctx);
 #define L(n,s) n = (void*)eglGetProcAddress(s)
   L(pCreateShader,"glCreateShader"); L(pShaderSource,"glShaderSource"); L(pCompileShader,"glCompileShader");
@@ -86,7 +90,7 @@ int main(int argc, char **argv) {
       }
       if (!got) break; continue;
     }
-    if (line[0] == '#') { char *bar = strchr(line, '|'); *bar = 0; snprintf(name, sizeof name, "%s", line + 1); snprintf(defs, sizeof defs, "%s", bar + 1); prog = pCreateProgram(); continue; }
+    if (line[0] == '#') { printf("...  %s\n", line + 1); char *bar = strchr(line, '|'); *bar = 0; snprintf(name, sizeof name, "%s", line + 1); snprintf(defs, sizeof defs, "%s", bar + 1); prog = pCreateProgram(); continue; }
     char st[16], path[1500]; sscanf(line, "%15s %1499s", st, path);
     if (bad) continue;
     char full[2048]; snprintf(full, sizeof full, "%s/%s", argv[1], path);
