@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-31 (AeonWave: Red Griffin ATC voices no longer slow)
+Mandatory Change Documentation Protocol record. Rollback point: `9b975ff` (`main`). Board report: the slowed ATC voice is back with the launcher's AeonWave sound (FlightGear 2024.1.8).
+- Cause (AeonWave `src/aax_buffer.c`, `AAX_FREQUENCY`): `aaxBufferCreate` tags a new buffer's ring buffer 20000 Hz and `AAX_FREQUENCY` only retagged it while the rate was 0, which it never is. AeonWave hides this while it converts buffers to the mixer format, which it only does with more than 500 MB of memory free; on the board while flying it doesn't, so a 48 kHz Flite voice plays at 20 kHz (2.4x slow and low), a 16 kHz voice 1.25x fast and Morse idents (22050 Hz) 1.1x slow. That is why the slow voice comes and goes.
+- **New `aeonwave/aeonwave-rate-fix.py`**: the ring buffer takes the new rate while it holds no data yet (one test changed). The C++ header is untouched (the Nov 21 attempt also changed its buffer ownership and left FlightGear silent). Added to `aeonwave-fixed-build.sh`, which now also refuses to run while FlightGear runs and puts the new library in place as a new file.
+- **New `aeonwave/tests/testrate.c`** (in `run-arm64-checks.sh` and `run-test.sh`): 48000, 22050 and 16000 Hz in-memory buffers with conversion off must keep their sample count.
+- **Board check `aeonwave-atc-voice`**.
+- Tests: cloud AeonWave at the board's commit with all repo fixes, SimGear 2024.1.x's own `soundmgr_aeonwave.cxx` making a Flite-style voice with conversion off: before 2.40 s at 417 Hz for a 1.00 s 1000 Hz tone, after 0.99 s at 1003 Hz; 16 kHz and 22050 Hz the same; conversion on unchanged (0.99 s); jet.wav file sound unchanged (rms 2668 before and after); engine loop plus 8 ATC voices replaced while playing keeps sounding to the end (rms 2297 both). `testrate` fails on the unfixed build and passes on the fixed one, x86 and ARM64 under qemu; `run-arm64-checks.sh` all pass. Seen before and after, not changed here: "aaxBufferDestroy: Invalid or NULL handle type at release buffer" once per replaced voice.
+- Rollback: `git revert` this commit; on the board the library it replaced is kept as `~/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu/libaax.so.4.0.0.before-<time>`: copy it back over `libaax.so.4.0.0` (FlightGear closed).
+
 ## 2026-12-31 (menu check log lines show on the board, branch `menu-log-lines`)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `0eb993ba` (`main`).
 - The user's board run of "MGA in-flight menu groups the World add-ons" (FlightGear 2024.1.8) had neither `mga-menu:` nor `mga-wildlife: ready` in the log, though the check looks for both. Both were written with `logprint(LOG_INFO, ...)`, which FlightGear hides at its default log level (the cloud bench's log missed them too, while the menus were grouped); `print()` lines such as `mga-seasons: ready` show.

@@ -1025,6 +1025,27 @@
         "flightgear-next/UPSTREAM.txt",
         "gpu-gl/fgdata-next-hdr-256-invocations.patch"
       ]
+    },
+    {
+      "id": "aeonwave-atc-voice",
+      "rev": 1,
+      "title": "AeonWave sound: Red Griffin ATC voices at normal speed",
+      "args": [
+        "warrior",
+        "--aeonwave",
+        "--ramp"
+      ],
+      "look": [
+        "Only after `bash ~/builds/fgfs-mga-repo/aeonwave/aeonwave-fixed-build.sh` ends with BUILT (tail -3 ~/builds/aeonwave-fixed-build.log)",
+        "Make one Red Griffin radio call (its ATC dialog, tower on COM1 124.55): your voice and the tower's reply sound at normal speed and pitch, not slow and deep",
+        "The engine and other sounds play as before (no silence after the voice)",
+        "Same in the launcher window: pick the AeonWave sound, Fly!, one radio call"
+      ],
+      "from": "AeonWave rate fix (Dec 31 2026)",
+      "covers": [
+        "aeonwave/aeonwave-rate-fix.py",
+        "aeonwave/aeonwave-fixed-build.sh"
+      ]
     }
   ],
   "confirmed": [

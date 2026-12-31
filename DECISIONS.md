@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-31: slow ATC voices fixed in AeonWave, not by a SimGear pitch boost
+The fault is AeonWave's rate tag, so it is fixed there, in one test: the tag follows the rate while the buffer is still empty, and AAX_FREQUENCY keeps its upstream meaning once data is in. The SimGear pitch boost tried Nov 21 (multiply the emitter pitch by the measured error) was dropped: it would be wrong whenever AeonWave did convert the buffer, and AeonWave caps pitch at 4. The header ownership change from Nov 21 stays out, because that attempt left FlightGear silent and the silence was never explained. Tested with SimGear's own sound manager first ("tests over guesses"). Small enough to offer upstream (adalinbv/aax) if the owner wants.
+
 
 ## 2026-12-31: FlightGear next as a separate, add-on-free `--next` build
 Built beside 2024.1.x with its own FGData, so a broken next never touches the builds that fly the MGA fleet. No MGA add-ons or patches yet: they are 2024.1 code, and porting them before next is shown to run on the Mali would be work on a guess ("tests over guesses"). The GL raise is on by default for `--next` only, because Panfrost reports 3.1 and FlightGear next needs 4.1+; the board probe showed the HDR shaders compile on the Mali that way. Test suite off on gcc 12 rather than patching an upstream test file.

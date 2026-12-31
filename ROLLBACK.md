@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| 2026-12-31 AeonWave in-memory sound rate fix (slow ATC voices) | `9b975ff` | `git revert` the commit; board (FlightGear closed): copy the newest `~/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu/libaax.so.4.0.0.before-<time>` back over `libaax.so.4.0.0` |
 | Before the menu check log lines | `0eb993ba` | `main` before branch `menu-log-lines`; undo with `git revert -m 1 <merge>` |
 | 2026-12-31 FlightGear next build and `fgfs-mga --next` (launcher 1.16.0) | `b556126` | `git revert` the commit, then `bash install.sh` on the board; `rm -r ~/builds/fg-next` |
 | 2026-12-31 add-on given twice loads once (2024.1.8) | `fac8bb7` | `git revert` the commit; board: `git -C ~/builds/flightgear-2024.1.8 apply -R ~/builds/fgfs-mga-repo/flightgear-2024.1.8/flightgear-addon-once.patch`, then `bash build.sh fg-openal fg-aw` |
