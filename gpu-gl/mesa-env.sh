@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Source this to run one program on the Mesa in ~/opt (nothing system-wide changes):
 #   . ~/builds/fgfs-mga-repo/gpu-gl/mesa-env.sh            # Mesa from the prefix, normal GL version
 #   MESA_RAISE_GL=1 . ~/builds/fgfs-mga-repo/gpu-gl/mesa-env.sh   # also raise GL to 4.3 core + compute (FlightGear next)
