@@ -192,7 +192,7 @@ prepare_worktree() {
   local -a patches=()
   case "$project" in
     simgear) patches=(simgear-mga-on-2024.1.8.patch simgear-sky-sun-color.patch simgear-sky-moon-place.patch) ;;
-    flightgear) patches=(flightgear-mga-on-2024.1.8.patch flightgear-sky-sun-moon-distance.patch flightgear-sky-texture-path.patch) ;;
+    flightgear) patches=(flightgear-mga-on-2024.1.8.patch flightgear-sky-sun-moon-distance.patch flightgear-sky-texture-path.patch flightgear-addon-once.patch) ;;
   esac
   local p
   for p in "${patches[@]}"; do

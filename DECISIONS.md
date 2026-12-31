@@ -1,6 +1,9 @@
 # Decisions
 
 
+## 2026-12-31: a repeated add-on folder loads once instead of stopping FlightGear
+Fixed where FlightGear reads `--addon` (`options.cxx`), not in each launcher page that adds one, so any page or config that repeats an add-on is covered. Only an exact repeat (same real path) is skipped; two folders with one id still stop FlightGear, because that is a real conflict. Small enough (10 lines) to offer upstream later if the owner wants.
+
 ## 2026-12-31: OpenGL route for FlightGear next on the Mali-G610
 - Raise Panfrost's reported version (env vars, per program) instead of Zink or software GL. Zink on PanVK gives GL 2.1; llvmpipe gives 3-4 fps on 4 x86 cores, less on the board. The probe shows FlightGear next's HDR path needs neither geometry nor tessellation once compute groups fit 256 threads.
 - Keep any newer Mesa in `~/opt`, never system-wide (owner rule: never touch working drivers unverified). The board probe is the next real test; a full FlightGear next build on the board waits on it.

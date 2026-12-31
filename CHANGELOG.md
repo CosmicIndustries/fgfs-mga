@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-31 (2024.1.8: an add-on given twice loads once)
+Mandatory Change Documentation Protocol record. Rollback point: `fac8bb7` (`main`). Board report: FlightGear 2024.1.8 stopped with "Unable to register an add-on ... org.cosmicindustries.mga-launcher-extras ... already registered with base path" (same path both times).
+- Cause: two `--addon` options with the same folder. The Dec 29 de-dupe (`flightgear-launcher-addon-dedupe.patch`) only covers the launcher's add-on list; the Fuel & payload page adds mga-launcher-extras again, and FlightGear's `fgOptAddon` treats any repeat as fatal.
+- **New `flightgear-2024.1.8/flightgear-addon-once.patch`** (10 lines, `src/Main/options.cxx`): a repeat whose real path matches an add-on already registered is logged and skipped. Two different folders with the same add-on id still stop FlightGear, as upstream does.
+- **New `apply-addon-once.sh`**: puts the patch into the existing board tree (safe to run again); `prep.sh` applies it to new trees; `tests/test-stack.sh` checks both.
+- Tests: cloud fgfs 2024.1.8 with `--addon=X --addon=X` before (stops with the same error as the board) and after (one "loading it once" line, add-on loaded, FDM starts); FG test suite AddonManagementTests OK; `tests/test-stack.sh` all PASS; shellcheck.
+- Rollback: `git revert` this commit; on the board `git -C ~/builds/flightgear-2024.1.8 apply -R ~/builds/fgfs-mga-repo/flightgear-2024.1.8/flightgear-addon-once.patch` and `bash build.sh fg-openal fg-aw`.
+
 ## 2026-12-31 (OpenGL for FlightGear next on the Mali: `gpu-gl/`)
 Mandatory Change Documentation Protocol record. Rollback point: `bc0bd6b` (`main`). Asked for by the owner ("figure out how to get opengl working").
 - **New `gpu-gl/`**, nothing system-wide: `build-mesa-prefix.sh` (Mesa 26.2.8 into `~/opt/mesa-26.2.8`, sha256-checked, never sudo), `mesa-env.sh` (start one program on that Mesa; `MESA_RAISE_GL=1` raises GL to 4.3 core + `GL_ARB_compute_shader`), `gl-probe/` (2-minute headless check: compile and link all FGData-next shader programs), `fgdata-next-hdr-256-invocations.patch` (two HDR compute shaders down to 256 threads per group, the Mali limit), `llvmpipe-speed.txt`.

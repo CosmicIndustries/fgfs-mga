@@ -30,6 +30,7 @@ Vulkan/VSG is not in any FlightGear branch. Details: DECISIONS.md, 2026-12-31.
 | `flightgear-launcher-mga-gui.patch` | the bundle: every launcher change from plain 2024.1.8 (made by `make-launcher-bundle.sh`) |
 | `apply-launcher-menu.sh` | puts the launcher bundle into the tree, merges hand edits, backs up first (`--check` writes nothing) |
 | `build.sh` | builds OpenAL and AeonWave variants into `~/builds/fg-2024.1.8/prefix-*` and the tree's `build*/` folders |
+| `flightgear-addon-once.patch`, `apply-addon-once.sh` | the same add-on given twice is loaded once instead of stopping FlightGear ("Unable to register an add-on"); `prep.sh` applies it to new trees, `apply-addon-once.sh` to the existing one |
 | `tests/test-stack.sh` | checks the stack against upstream 2024.1.8 (run in CI) |
 
 ## Board steps
@@ -46,6 +47,12 @@ f=~/.config/fgfs-mga/config; [ -x ~/builds/flightgear-2024.1.8/build/src/Main/fg
 ```
 Then fly the 2-minute check through `fgfs-mga`. Your FGData 2024.1.7 (`~/.fgfs/fgdata_2024_1`) works with the
 2024.1.8 binary: FlightGear only compares the major and minor version (`options.cxx`).
+
+Already built before Dec 31 2026 and FlightGear stops with "Unable to register an add-on ... mga-launcher-extras"? One paste
+puts the fix in and rebuilds FlightGear only (`tail -3 ~/builds/fg-2024.1.8/status` until `done fg-aw`):
+```
+cd ~/builds/fgfs-mga-repo && git pull --ff-only && cd flightgear-2024.1.8 && bash apply-addon-once.sh && bash build.sh fg-openal fg-aw
+```
 
 Undo: `sed -i '/^FGFS_BIN_NEW=/d;/^FGFS_BIN_AEONWAVE_NEW=/d' ~/.config/fgfs-mga/config`; the 2024.1.7 build is untouched. The new folders can be removed with
 `git -C ~/builds/flightgear worktree remove ~/builds/flightgear-2024.1.8` (and the same for simgear) when you no

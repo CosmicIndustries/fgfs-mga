@@ -1,0 +1,21 @@
+diff --git a/src/Main/options.cxx b/src/Main/options.cxx
+index 276d3db3c..2efab6ec0 100644
+--- a/src/Main/options.cxx
++++ b/src/Main/options.cxx
+@@ -715,6 +715,16 @@ fgOptAddon(const char *arg)
+   const SGPath addonPath = SGPath::fromUtf8(arg);
+   const auto& addonManager = addons::AddonManager::instance();
+ 
++  // The same add-on folder given twice (e.g. by the launcher and a settings page) is loaded once,
++  // rather than stopping with a duplicate-registration error.
++  const SGPath addonRealPath = addonPath.realpath();
++  for (const auto& addon : addonManager->registeredAddons()) {
++    if (addon->getBasePath() == addonRealPath) {
++      SG_LOG(SG_GENERAL, SG_INFO, "Add-on '" << addon->getId() << "' given twice with the same path; loading it once");
++      return FG_OPTIONS_OK;
++    }
++  }
++
+   try {
+     addonManager->registerAddon(addonPath);
+   } catch (const sg_exception &e) {
