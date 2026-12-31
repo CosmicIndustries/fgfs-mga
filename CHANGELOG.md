@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31 (FlightGear next build: FGData downloads a folder at a time)
+Rollback point: `46de8be`. Board run: FlightGear next built; FGData's checkout then broke off (`GnuTLS recv error`, `could not fetch ... from promisor remote`), because a partial clone downloads all its files (about 2 GB) at checkout in one piece.
+- `build-next.sh` data stage first fetches the missing files a folder at a time (AI, Models and Textures a sub-folder at a time, 124 pieces), each tried 5 times; a rerun asks only for what is still missing; then checks out. The status file shows `fgdata N of 124 folders`. Checkout itself is tried 3 times.
+- Tests: cloud run cut off at 40 s, then rerun: it picked up the rest and finished in about a minute; the result matches the earlier one-piece checkout file for file (patch applied, UFO there).
+- Rollback: `git revert` this commit.
+
 ## 2026-12-31 (Warrior cockpit and walkaround items, `aircraft/warrior-cockpit`)
 Mandatory Change Documentation Protocol record. Rollback point: `46de8be` (`main`). Asked for by the owner after walking the Warrior checklist to takeoff (breakers and stall horn, belts, seat backs, door, light switches, cockpit lighting, drains and storm window, unlinked checklist lines, panel readability, a ramp start with chocks and tie-downs, frost).
 - **New `aircraft/warrior-cockpit/`**: `patch_warrior.py install|undo|check` edits the FGAddon PA28 (backups in `~/cosmic-fleet/backups`): `PA28-main.xml` (loads `Nasal/mga-cockpit.nas`, Utilities > Walkaround and cabin), `Systems/pa28-fcs.xml` (seat belt around the control wheel holds the yoke; chocks and tie-downs hold the main wheels), `Sounds/sound.xml` (stall horn on the lifted vane, master on), glass effects (frost and fog follow the new glass model, were fixed at 0), hover names on about 35 cockpit controls. Adds the walkaround dialog and the chock and rope models (`tools/make_ramp_models.py`).
