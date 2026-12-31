@@ -41,17 +41,25 @@ cmake_build() {  # name src build [cmake args...]
 stage() {
   case "$1" in
   deps)
-    local need=() p
-    for c in git cmake ninja c++ pkg-config; do command -v $c >/dev/null || need+=("$c"); done
-    for p in gl x11 libpng zlib freetype2 libcurl expat liblzma libcares pango cairo harfbuzz openal; do
-      pkg-config --exists $p 2>/dev/null || need+=("$p")
-    done
-    [[ -f /usr/include/nlohmann/json.hpp ]] || need+=("nlohmann-json")
-    [[ -d /usr/include/boost ]] || need+=("boost")
+    # Name only the Debian packages that are missing: a long apt line also pulls in -dev packages whose runtime
+    # library the board holds at an older version, and apt then refuses the whole line (board, Dec 31 2026).
+    local need=() p c
+    declare -A CMD=([git]=git [cmake]=cmake [ninja]=ninja-build [c++]=g++ [pkg-config]=pkg-config)
+    declare -A PC=([gl]=libgl-dev [x11]=libx11-dev [libpng]=libpng-dev [zlib]=zlib1g-dev [freetype2]=libfreetype-dev
+      [libcurl]=libcurl4-openssl-dev [expat]=libexpat1-dev [liblzma]=liblzma-dev [libcares]=libc-ares-dev
+      [pango]=libpango1.0-dev [cairo]=libcairo2-dev [harfbuzz]=libharfbuzz-dev [openal]=libopenal-dev)
+    for c in git cmake ninja c++ pkg-config; do command -v "$c" >/dev/null || need+=("${CMD[$c]}"); done
+    if command -v pkg-config >/dev/null; then
+      for p in gl x11 libpng zlib freetype2 libcurl expat liblzma libcares pango cairo harfbuzz openal; do
+        pkg-config --exists "$p" 2>/dev/null || need+=("${PC[$p]}")
+      done
+    fi
+    [[ -f /usr/include/nlohmann/json.hpp ]] || need+=(nlohmann-json3-dev)
+    [[ -d /usr/include/boost ]] || need+=(libboost-dev)
     if [[ ${#need[@]} -gt 0 ]]; then
       echo "Missing: ${need[*]}"
       echo "On Debian this installs them (you run it; this script never uses sudo):"
-      echo "  sudo apt install git cmake ninja-build g++ pkg-config libgl-dev libx11-dev libpng-dev libjpeg-dev zlib1g-dev libfreetype-dev libcurl4-openssl-dev libexpat1-dev liblzma-dev libc-ares-dev libpango1.0-dev libcairo2-dev libharfbuzz-dev libopenal-dev nlohmann-json3-dev libboost-dev libudev-dev libdbus-1-dev libspeex-dev libspeexdsp-dev libgsm1-dev libsqlite3-dev"
+      echo "  sudo apt install ${need[*]}"
       exit 2
     fi
     local free; free=$(df -Pk "$W" | awk 'NR==2 {print int($4/1048576)}')

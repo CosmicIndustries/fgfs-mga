@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 (FlightGear next build: name only the missing packages)
+Rollback point: `a447f4b`. Board run: `build-next.sh` listed every build package and apt refused the line (held runtime libraries at older versions: zlib1g, libexpat1, libpng16-16, liblzma5, libdbus-1-3, libc-ares2). Only `libc-ares-dev` and `nlohmann-json3-dev` were missing.
+- `flightgear-next/build-next.sh` deps stage now prints `sudo apt install` with only the packages it found missing. Tested with a stand-in pkg-config that hides c-ares (prints `libc-ares-dev` alone) and on the full cloud system (deps ok).
+- Rollback: `git revert` this commit.
+
 ## 2026-12-31 (FlightGear next board build and `fgfs-mga --next`, launcher 1.16.0)
 Mandatory Change Documentation Protocol record. Rollback point: `b556126` (`main`). Asked for by the owner ("yes" to building FlightGear next for the board with a `--next` launch option).
 - **New `flightgear-next/`**: `build-next.sh` builds FlightGear's OpenSceneGraph fork, SimGear and FlightGear (branch next, pinned in `UPSTREAM.txt`) into `~/builds/fg-next/prefix`, and FGData next (sparse, most aircraft left out, UFO kept) into `~/builds/fg-next/fgdata` with `gpu-gl/fgdata-next-hdr-256-invocations.patch`. No sudo; missing packages give one apt line; needs about 10 GB; rerun keeps finished parts. FlightGear's test suite is off there (`BUILD_TESTING=OFF`): `test_positionedQueryNasal.cxx` does not compile with gcc 12.
