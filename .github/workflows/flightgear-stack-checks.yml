@@ -1,0 +1,38 @@
+name: FlightGear patch stack checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'flightgear-2024.1.7/**'
+      - 'flightgear-2024.1.8/**'
+      - '.github/workflows/flightgear-stack-checks.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'flightgear-2024.1.7/**'
+      - 'flightgear-2024.1.8/**'
+      - '.github/workflows/flightgear-stack-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    name: Patches stack on upstream ${{ matrix.tag }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ['2024.1.7', '2024.1.8']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: |
+          for f in flightgear-${{ matrix.tag }}/*.sh flightgear-${{ matrix.tag }}/tests/test-stack.sh; do bash -n "$f"; done
+      - name: Hunk line counts
+        run: python3 flightgear-${{ matrix.tag }}/test_patch_hunks.py
+      - name: Stack on plain upstream, launcher bundle matches its stages
+        run: bash flightgear-${{ matrix.tag }}/tests/test-stack.sh
