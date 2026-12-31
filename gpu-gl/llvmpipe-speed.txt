@@ -1,0 +1,12 @@
+FlightGear next (flightgear c8b30c2a, simgear 537a61d7, OSG fork next 9090931, FGData 7cf02761) on llvmpipe,
+Mesa 26.2.8, cloud, 4 x86-64 cores (LP_NUM_THREADS=4), 1280x720, UFO on the ground at PHNL 08L, noon, 2026-12-31.
+/sim/frame-rate every 5 s after start-up (seconds since start, fps, sim time, worst frame ms):
+115 4.0 76.6 333.0
+120 4.0 81.8 306.1
+125 4.0 86.9 296.2
+130 4.0 92.1 290.2
+135 4.0 97.1 297.3
+140 4.0 102.3 285.5
+145 3.0 107.4 349.1
+150 3.0 112.2 368.5
+The board's four Cortex-A76 cores are slower than these, so expect 1 to 3 fps there: software GL is not flyable.

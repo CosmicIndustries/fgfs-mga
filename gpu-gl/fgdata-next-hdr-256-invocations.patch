@@ -1,0 +1,49 @@
+diff --git a/Compositor/HDR/hdr.xml b/Compositor/HDR/hdr.xml
+index 6979f9af..db6123cc 100644
+--- a/Compositor/HDR/hdr.xml
++++ b/Compositor/HDR/hdr.xml
+@@ -481,7 +481,7 @@
+     <workgroup-size>
+       <x>8</x>
+       <y>8</y>
+-      <z>8</z>
++      <z>4</z>
+     </workgroup-size>
+     <global-size>
+       <x>64</x>
+@@ -1437,7 +1437,7 @@
+     <multiview>multipass</multiview>
+     <workgroup-size>
+       <x>256</x>
+-      <y>2</y>
++      <y>1</y>
+     </workgroup-size>
+     <global-size>
+       <x>screen</x>
+diff --git a/Shaders/HDR/atmos_aerial_perspective.comp b/Shaders/HDR/atmos_aerial_perspective.comp
+index 453c286b..cb1dc4c3 100644
+--- a/Shaders/HDR/atmos_aerial_perspective.comp
++++ b/Shaders/HDR/atmos_aerial_perspective.comp
+@@ -7,7 +7,8 @@
+  * This is the compute shader based version.
+  */
+ 
+-layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
++// 8x8x4 = 256 invocations, the most Mali (Panfrost) and the GLES 3.1 minimum allow; must match pass/workgroup-size
++layout(local_size_x = 8, local_size_y = 8, local_size_z = 4) in;
+ 
+ uniform sampler2D transmittance_tex;
+ uniform sampler2D ms_tex;
+diff --git a/Shaders/HDR/histogram.comp b/Shaders/HDR/histogram.comp
+index 8476f8af..7a6839dc 100644
+--- a/Shaders/HDR/histogram.comp
++++ b/Shaders/HDR/histogram.comp
+@@ -6,7 +6,7 @@
+ // Size of work group (must produce at least 256 invocations)
+ // Must match pass/workgroup-size
+ #define LOCAL_SIZEX     256
+-#define LOCAL_SIZEY     2
++#define LOCAL_SIZEY     1
+ // Number of rows of image to read per invocation
+ // Must match inverse of pass/global-size/y-screen-scale) in compositor pass
+ #define INVOC_ROWS      16

@@ -1,0 +1,25 @@
+name: GPU GL probe checks
+on:
+  push:
+    paths: ['gpu-gl/**', '.github/workflows/gpu-gl-checks.yml']
+  pull_request:
+    paths: ['gpu-gl/**', '.github/workflows/gpu-gl-checks.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: bash -n gpu-gl/build-mesa-prefix.sh gpu-gl/gl-probe/run-gl-probe.sh gpu-gl/mesa-env.sh
+      - name: Install EGL and llvmpipe
+        run: sudo apt-get update -q && sudo apt-get install -y -q libegl-dev libgl-dev libegl-mesa0 libgl1-mesa-dri
+      - name: Every FlightGear next HDR program compiles and links on llvmpipe (patched FGData)
+        run: |
+          GL_PROBE_DIR=$RUNNER_TEMP/glp bash gpu-gl/gl-probe/run-gl-probe.sh | tee $RUNNER_TEMP/probe.txt
+          # Allowed: 6 effects that inherit their program from a parent (the probe doesn't assemble those) and the
+          # layered geometry fallback, which older Mesa won't link across stages. Anything else failing is a regression.
+          allowed='building|model-pbr-canopy|model-pbr-chute|model-pbr-hud|model-pbr-instancing|model-pbr-wingflex|atmos-aerial-perspective-layered'
+          bad=$(grep '^FAIL' $RUNNER_TEMP/glp/last.txt | grep -Evc "Effects/(HDR/)?($allowed)\.eff" || true)
+          ok=$(grep -c '^OK' $RUNNER_TEMP/glp/last.txt || true)
+          echo "OK: $ok, unexpected fails: $bad"
+          test "$bad" -eq 0 && test "$ok" -ge 66
