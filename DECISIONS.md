@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-31: the double free fixed in SimGear, not in AeonWave's C++ header
+The header's cache is right for file sounds; the fault is SimGear handing an in-memory sample the cache's Buffer and then making it own a second handle. So SimGear keeps in-memory buffers itself (12 lines in `soundmgr_aeonwave.cxx`) and the header stays as upstream ships it (the Nov 21 header change left FlightGear silent). Checked with AddressSanitizer before and after, not by reading the error count alone.
+
 ## 2026-12-31: slow ATC voices fixed in AeonWave, not by a SimGear pitch boost
 The fault is AeonWave's rate tag, so it is fixed there, in one test: the tag follows the rate while the buffer is still empty, and AAX_FREQUENCY keeps its upstream meaning once data is in. The SimGear pitch boost tried Nov 21 (multiply the emitter pitch by the measured error) was dropped: it would be wrong whenever AeonWave did convert the buffer, and AeonWave caps pitch at 4. The header ownership change from Nov 21 stays out, because that attempt left FlightGear silent and the silence was never explained. Tested with SimGear's own sound manager first ("tests over guesses"). Small enough to offer upstream (adalinbv/aax) if the owner wants.
 
