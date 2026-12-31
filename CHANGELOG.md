@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 (FlightGear next build: show why a stage failed)
+Rollback point: `0eb993b`. Board run: FlightGear's cmake step failed, and the screen only said "see build.log", so the reason took another round trip.
+- `build-next.sh`: a failed stage now prints the CMake errors from that stage (or the log's last lines) on the screen. Tested: a CMakeLists with a missing package shows its "CMake Error" lines and not an older stage's; the full cloud build still ends `ALL DONE`.
+- Rollback: `git revert` this commit.
 ## 2026-12-31 (AeonWave: Red Griffin ATC voices no longer slow)
 Mandatory Change Documentation Protocol record. Rollback point: `9b975ff` (`main`). Board report: the slowed ATC voice is back with the launcher's AeonWave sound (FlightGear 2024.1.8).
 - Cause (AeonWave `src/aax_buffer.c`, `AAX_FREQUENCY`): `aaxBufferCreate` tags a new buffer's ring buffer 20000 Hz and `AAX_FREQUENCY` only retagged it while the rate was 0, which it never is. AeonWave hides this while it converts buffers to the mixer format, which it only does with more than 500 MB of memory free; on the board while flying it doesn't, so a 48 kHz Flite voice plays at 20 kHz (2.4x slow and low), a 16 kHz voice 1.25x fast and Morse idents (22050 Hz) 1.1x slow. That is why the slow voice comes and goes.

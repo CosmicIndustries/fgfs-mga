@@ -18,7 +18,14 @@ DATA_C=7cf0276172b54ae1a3daf7570fdcc770550697e1
 mkdir -p "$W/src"
 LOG=$W/build.log
 st() { echo "$1 $(date '+%F %T')" >> "$W/status"; echo "######## $1 $(date +%T)" >> "$LOG"; }
-fail() { st "FAILED $1 (see $LOG)"; echo "FAILED $1 (see $LOG)" >&2; exit 1; }
+fail() {  # also shows why on the screen, so one paste back is enough
+  st "FAILED $1 (see $LOG)"
+  { echo "FAILED $1. The reason, from $LOG:"
+    local last; last=$(awk '/^######## start /{b=""} {b=b $0 "\n"} END{printf "%s", b}' "$LOG")   # this stage only
+    if grep -q "CMake Error" <<<"$last"; then grep -A8 "CMake Error" <<<"$last" | head -40; else tail -15 <<<"$last"; fi
+  } >&2
+  exit 1
+}
 fetch() {  # dir url commit [sparse patterns...]
   local d=$1 u=$2 c=$3; shift 3
   local try
