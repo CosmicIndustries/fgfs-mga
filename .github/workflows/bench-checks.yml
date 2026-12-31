@@ -37,7 +37,8 @@ jobs:
                    flightgear-new-files.tgz flightgear-sky-sun-moon-distance.patch flightgear-sky-texture-path.patch \
                    flightgear-launcher-carrier-search.patch; do
             test -f "flightgear-2024.1.7/$p" || { echo "missing $p"; exit 1; }
-            grep -q "$p" tests/bench/setup-fg-bench.sh || { echo "setup-fg-bench.sh does not apply $p"; exit 1; }
+            q="${p//2024.1.7/\$TAG}"
+            grep -qF -e "$p" -e "$q" tests/bench/setup-fg-bench.sh || { echo "setup-fg-bench.sh does not apply $p"; exit 1; }
           done
           grep -q c903a7b790473f14e196fbec91d5ecd828f7d386 flightgear-2024.1.7/UPSTREAM.txt
           grep -q 7241807173248abd838e2ab11337fbc5b2ae20b0 flightgear-2024.1.7/UPSTREAM.txt
