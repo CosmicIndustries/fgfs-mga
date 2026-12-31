@@ -2,7 +2,7 @@
 
 ## 2026-12-31 (board kernel: survey, mainline 7.4 test kernel with the Evo Force in tree)
 Mandatory Change Documentation Protocol record. Rollback point: `0eb993b` (`main`). Asked for by the owner ("check on updating the kernel and porting our modifications"). Board not touched (offline).
-- **New `board-kernel/`**: read-only `kernel-survey.sh`; `build-cosmic-7.4.sh` (no sudo, `~/linux-7.4`); `patches-7.4/` (Evo Force `06a3:ffb5` in the in-tree `hid-universal-pidff`); `cosmic-7.4.config`; `install-cosmic-kernel.sh` v3 (adds one boot entry, default unchanged; `DTB=`; `ttyS2` console for non-BSP kernels); own CHANGELOG/SYSTEM_STATE/DECISIONS/ROLLBACK.
+- **New `board-kernel/`**: read-only `kernel-survey.sh`; `build-cosmic-7.4.sh` (no sudo, `~/linux-7.4`); `patches-7.4/` (Evo Force `06a3:ffb5` in the in-tree `hid-universal-pidff`; RK3588 gamma LUT updates keep the other `LUT_PORT_SEL` fields); `cosmic-7.4.config`; `install-cosmic-kernel.sh` v3 (adds one boot entry, default unchanged; `DTB=`; `ttyS2` console for non-BSP kernels); own CHANGELOG/SYSTEM_STATE/DECISIONS/ROLLBACK.
 - **`ffb-driver/patch-evo-cyborg-mainline.py`**: cyborg v2 as `hid_cyborg_evo_ff`, Evo Force only, for kernels with their own `hid_universal_pidff`; `test-source-bootstrap.sh` checks it.
 - Tests: see `board-kernel/CHANGELOG.md` (7.4 build, board script end to end, emulator boot with both drivers loaded, BSP 6.1.84-11 driver builds, installer mock 12/12).
 - IP check before push: every changed file checked against the IP Ledger and the user's ideas: nothing from the ledger is in these files.

@@ -27,9 +27,11 @@ else
   git clone --depth 1 --branch "$TAG" https://github.com/torvalds/linux "$SRC"
 fi
 cd "$SRC"
-if ! git log --oneline -5 | grep -q "Saitek Cyborg Evo Force"; then
-  git -c user.name="Cosmic board build" -c user.email=board@localhost am "$HERE"/patches-7.4/*.patch
-fi
+for p in "$HERE"/patches-7.4/*.patch; do
+  subj="$(sed -n 's/^Subject: \[PATCH[^]]*\] //p' "$p" | head -1)"
+  if git log --format=%s -20 | grep -qF "$subj"; then echo "already applied: $subj"; continue; fi
+  git -c user.name="Cosmic board build" -c user.email=board@localhost am "$p"
+done
 git log --oneline -2
 
 say "config: arm64 defconfig + cosmic-7.4.config"

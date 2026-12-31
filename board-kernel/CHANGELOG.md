@@ -4,6 +4,7 @@
 Mandatory Change Documentation Protocol record. Rollback point: `0eb993b` (`main` before this branch). Asked for by the owner ("check on updating the kernel and porting our modifications"). Nothing on the board changed; the board was offline.
 - New `kernel-survey.sh` (read-only): lists kernels, boot menus, drivers and every kernel source tree in the home folder with commits since its tag and its uncommitted diff, into `~/cosmic-kernel-docs/survey-*`.
 - New `patches-7.4/0001-...patch`: Saitek Cyborg Evo Force `06a3:ffb5` in the in-tree `hid-universal-pidff` (mainline has carried that driver since 6.15).
+- New `patches-7.4/0002-...patch`: RK3588 gamma LUT write select set with a read-modify-write, so the rest of `LUT_PORT_SEL` is kept (7.4 wrote the whole register). Asked for by the screen-alignment work. 7.4 gives every RK3588 video port `GAMMA_LUT` with 1024 entries and no `CTM` (from the source). Compiles; not tested on a screen.
 - New `cosmic-7.4.config`, `build-cosmic-7.4.sh` (no sudo, builds in `~/linux-7.4`, never touches `~/linux`).
 - `install-cosmic-kernel.sh` v3 (from the Dec 16 v2 in project files): `DTB=` override; `console=ttyFIQ0` becomes `console=ttyS2` in the new entry for non-BSP kernels.
 - `../ffb-driver/patch-evo-cyborg-mainline.py`: cyborg v2 renamed `hid_cyborg_evo_ff` for kernels that ship their own `hid_universal_pidff`.

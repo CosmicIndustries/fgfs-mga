@@ -6,3 +6,4 @@
 - **Evo Force on 7.4: in-tree driver first.** Same device ID and quirk as our `evo-universal` build, so no out-of-tree module is needed. The cyborg v2 build is kept as a fallback under a new module name so the two never load for the same stick.
 - **Build on the board, not in the cloud.** Kernel and modules are too big for the repo and publishing binaries is a separate decision; the board script repeats the cloud steps exactly.
 - **The Dec 16 7.2 tree (`~/linux`) is not touched.** What it changes is unknown until the survey runs; it gets ported onto 7.4 after that, as its own commits.
+- **Gamma LUT write as read-modify-write (0002).** The screen-alignment work named an upstream fix that isn't in 7.4 and that I couldn't find to copy, so 0002 does the same job in the smallest way: only the gamma write-select bits change. If the upstream fix lands, drop 0002 and take theirs.
