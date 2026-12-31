@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-12-31: keep FlightGear's own menus through a reset, and log the reset instead of guessing its cause
+FlightGear keeps the menu bar through its reset on purpose (an old bug fix), so mga-menu reuses what it made rather than rebuilding the bar. The two board resets had no cause in the log, so the cause is not guessed ("tests over guesses"): mga-launcher-extras now writes one line at each reset that says whether its own crash reset asked for it, and the crash and ground state at that moment.
+
 ## 2026-12-31: slow ATC voices fixed in AeonWave, not by a SimGear pitch boost
 The fault is AeonWave's rate tag, so it is fixed there, in one test: the tag follows the rate while the buffer is still empty, and AAX_FREQUENCY keeps its upstream meaning once data is in. The SimGear pitch boost tried Nov 21 (multiply the emitter pitch by the measured error) was dropped: it would be wrong whenever AeonWave did convert the buffer, and AeonWave caps pitch at 4. The header ownership change from Nov 21 stays out, because that attempt left FlightGear silent and the silence was never explained. Tested with SimGear's own sound manager first ("tests over guesses"). Small enough to offer upstream (adalinbv/aax) if the owner wants.
 

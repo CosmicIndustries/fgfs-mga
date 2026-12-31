@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-31 (menus after FlightGear's own reset, and a log line for every reset; branch `menu-after-reset`)
+Rollback point: `af53f52` (`main`). Board run (2024.1.8 AeonWave): FlightGear reset itself at 876 s, then mga-menu logged "0 add-on menus grouped under 0 menus" (same kind of reset as the earlier run at ~1925 s, cause not in the log).
+- Cause, reproduced on the cloud bench (2024.1.7, `fgcommand("reset")`): FlightGear's full reset keeps `/sim/menubar` (NewGUI marks it PRESERVE) and does not add the add-on menus again, so the grouped menus were still there and mga-menu found none to move, then added a second MGA menu.
+- **mga-menu 1.0.1**: the MGA and group menus carry a `mga-menu-group` marker and are reused; after a reset it logs "menus already grouped before FlightGear's reset, kept as they are (N group menus, plus MGA > Back to menu)". Never a second MGA menu.
+- **mga-launcher-extras**: one line at every reset or move ("FlightGear reset or move of the flight; this add-on's crash reset asked for it / not ...; /sim/crashed; damaged parts; on the ground or in the air"), a line when its crash reset fires, and its other notes now print (they used LOG_INFO, hidden at the default level).
+- Tests: bench: reset by `fgcommand("reset")` -> one MGA menu, 3 group menus kept, line says not ours; crash reset (`/sim/crashed`) -> line says ours; MGA > Back to menu after the reset closes the sim. `test_menu_contract` 6 OK, `test-board.sh` 63 passed, launcher `test.sh` all passed.
+- Rollback: `git revert -m 1 <merge>`.
+
 ## 2026-12-31 (FlightGear next build: FGData downloads a folder at a time)
 Rollback point: `46de8be`. Board run: FlightGear next built; FGData's checkout then broke off (`GnuTLS recv error`, `could not fetch ... from promisor remote`), because a partial clone downloads all its files (about 2 GB) at checkout in one piece.
 - `build-next.sh` data stage first fetches the missing files a folder at a time (AI, Models and Textures a sub-folder at a time, 124 pieces), each tried 5 times; a rerun asks only for what is still missing; then checks out. The status file shows `fgdata N of 124 folders`. Checkout itself is tried 3 times.

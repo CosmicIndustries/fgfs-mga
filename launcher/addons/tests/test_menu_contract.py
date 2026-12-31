@@ -52,6 +52,15 @@ class MenuContract(unittest.TestCase):
         self.assertIn('path ~ "/addon-menubar-items.xml"', SRC)
         self.assertIn('fgcommand("gui-redraw")', SRC)
 
+    def test_kept_through_reset(self):
+        # FlightGear's reset keeps /sim/menubar (PRESERVE) and adds no add-on menus again: the MGA and group menus
+        # are found by their marker and reused, so a reset never makes a second MGA menu (board log 2026-12-31)
+        body = SRC[SRC.index("var group_menu"):SRC.index("var regroup")]
+        self.assertIn('m.getValue("mga-menu-group") == label', body)
+        self.assertIn('m.setValue("mga-menu-group", label);', body)
+        self.assertNotIn('bar.addChild("menu")', SRC[SRC.index("var regroup"):])
+        self.assertIn('if (!kept) item(mga[0], "Back to menu (ends this flight)"', SRC)
+
 
 if __name__ == "__main__":
     unittest.main()
