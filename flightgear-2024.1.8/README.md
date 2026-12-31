@@ -38,15 +38,15 @@ cd ~/builds/fgfs-mga-repo && git pull --ff-only
 cd flightgear-2024.1.8
 bash prep.sh && bash apply-launcher-menu.sh && bash build.sh
 ```
-`build.sh` prints nothing; follow it in `~/builds/fg-2024.1.8/status`. Then point the launcher at the new build by
-adding these two lines to `~/.config/fgfs-mga/config`:
+`build.sh` prints nothing; follow it with `tail -3 ~/builds/fg-2024.1.8/status` until it says `ALL DONE`. Then this one paste
+points the launcher at the new build (backs up `~/.config/fgfs-mga/config`, replaces any old `_NEW` lines, refuses
+while the build isn't finished):
 ```
-FGFS_BIN_NEW="$HOME/builds/flightgear-2024.1.8/build/src/Main/fgfs"
-FGFS_BIN_AEONWAVE_NEW="$HOME/builds/flightgear-2024.1.8/build-aeonwave/src/Main/fgfs"
+f=~/.config/fgfs-mga/config; [ -x ~/builds/flightgear-2024.1.8/build/src/Main/fgfs ] || { echo "build not finished yet: tail -3 ~/builds/fg-2024.1.8/status"; false; } && { mkdir -p "${f%/*}"; touch "$f"; cp "$f" "$f.bak-$(date +%Y%m%d-%H%M%S)"; sed -i '/^FGFS_BIN_NEW=/d;/^FGFS_BIN_AEONWAVE_NEW=/d' "$f"; printf '%s\n' 'FGFS_BIN_NEW="$HOME/builds/flightgear-2024.1.8/build/src/Main/fgfs"' 'FGFS_BIN_AEONWAVE_NEW="$HOME/builds/flightgear-2024.1.8/build-aeonwave/src/Main/fgfs"' >> "$f"; grep -n "" "$f"; }
 ```
-and fly the 2-minute check through `fgfs-mga`. Your FGData 2024.1.7 (`~/.fgfs/fgdata_2024_1`) works with the
+Then fly the 2-minute check through `fgfs-mga`. Your FGData 2024.1.7 (`~/.fgfs/fgdata_2024_1`) works with the
 2024.1.8 binary: FlightGear only compares the major and minor version (`options.cxx`).
 
-Undo: delete those two config lines; the 2024.1.7 build is untouched. The new folders can be removed with
+Undo: `sed -i '/^FGFS_BIN_NEW=/d;/^FGFS_BIN_AEONWAVE_NEW=/d' ~/.config/fgfs-mga/config`; the 2024.1.7 build is untouched. The new folders can be removed with
 `git -C ~/builds/flightgear worktree remove ~/builds/flightgear-2024.1.8` (and the same for simgear) when you no
 longer want them.
