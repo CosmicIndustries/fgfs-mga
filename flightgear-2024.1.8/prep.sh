@@ -191,7 +191,7 @@ prepare_worktree() {
   # The fgfs-mga patch stack for this tag, then one commit, so apply-launcher-menu.sh and git diff see it.
   local -a patches=()
   case "$project" in
-    simgear) patches=(simgear-mga-on-2024.1.8.patch simgear-sky-sun-color.patch simgear-sky-moon-place.patch) ;;
+    simgear) patches=(simgear-mga-on-2024.1.8.patch simgear-sky-sun-color.patch simgear-sky-moon-place.patch simgear-aeonwave-buffer-once.patch) ;;
     flightgear) patches=(flightgear-mga-on-2024.1.8.patch flightgear-sky-sun-moon-distance.patch flightgear-sky-texture-path.patch flightgear-addon-once.patch) ;;
   esac
   local p

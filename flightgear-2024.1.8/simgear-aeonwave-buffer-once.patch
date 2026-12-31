@@ -1,0 +1,50 @@
+diff --git a/simgear/sound/soundmgr_aeonwave.cxx b/simgear/sound/soundmgr_aeonwave.cxx
+index 7de4f6c..46a3210 100644
+--- a/simgear/sound/soundmgr_aeonwave.cxx
++++ b/simgear/sound/soundmgr_aeonwave.cxx
+@@ -99,6 +99,13 @@ public:
+ 
+     unsigned int _buffer_id = 0;
+     buffer_map _buffers;
++    // In-memory samples (ATC voices, Morse, beacons) own their AeonWave buffer here, one per sample.
++    // The name cache's entry would be destroyed twice: once by the cache, once by the Buffer itself.
++    std::map<unsigned int, aax::Buffer> _mem_buffers;
++    aax::Buffer& mem_buffer(unsigned int id) {
++        return _mem_buffers.emplace(std::piecewise_construct, std::forward_as_tuple(id),
++                       std::forward_as_tuple(static_cast<aaxBuffer>(nullptr), false)).first->second;
++    }
+     aax::Buffer nullBuffer;
+     aax::Buffer& get_buffer(unsigned int id) {
+         auto buffer_it = _buffers.find(id);
+@@ -245,6 +252,7 @@ void SGSoundMgr::stop()
+ 
+     d->_buffer_id = 0;
+     d->_buffers.clear();
++    d->_mem_buffers.clear();
+ 
+     d->_source_id = 0;
+     d->_sources.clear();
+@@ -447,7 +455,8 @@ unsigned int  SGSoundMgr::request_buffer(SGSoundSample *sample)
+         // sample was not yet loaded or removed again
+         std::string sample_name = sample->get_sample_name();
+ 
+-        aax::Buffer& buf = d->_aax.buffer(sample_name);
++        aax::Buffer& buf = sample->is_file() ? d->_aax.buffer(sample_name)
++                                             : d->mem_buffer(d->_buffer_id);
+         if (sample->is_file() && !buf) {
+             SG_LOG(SG_SOUND, SG_ALERT,
+                    "Unable to create buffer: " << sample_name);
+@@ -523,10 +532,11 @@ void SGSoundMgr::release_buffer(SGSoundSample *sample)
+         {
+             sample->no_valid_buffer();
+ #ifdef ENABLE_SOUND
+-            aax::Buffer& buffer = buffer_it->second;
+-            d->_aax.destroy(buffer);
++            aax::Buffer& buffer_ref = buffer_it->second;
++            d->_aax.destroy(buffer_ref);    // file samples: drops the name cache's reference
+ #endif
+             d->_buffers.erase(buffer_it);
++            d->_mem_buffers.erase(buffer);  // in-memory samples: destroys their own buffer, once
+             testForError("release buffer");
+         }
+     }
