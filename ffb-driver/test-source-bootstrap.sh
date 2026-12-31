@@ -5,7 +5,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 bash "$SCRIPT_DIR/bootstrap-driver-sources.sh"
 bash -n "$SCRIPT_DIR/bootstrap-driver-sources.sh"
-python3 -m py_compile "$SCRIPT_DIR/patch-evo.py" "$SCRIPT_DIR/patch-evo-cyborg-v2.py"
+python3 -m py_compile "$SCRIPT_DIR/patch-evo.py" "$SCRIPT_DIR/patch-evo-cyborg-v2.py" "$SCRIPT_DIR/patch-evo-cyborg-mainline.py"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
@@ -19,6 +19,7 @@ git -C "$SCRIPT_DIR/cyborg-hid-pidff" archive HEAD | tar -x -C "$tmp/cyborg-hid-
   python3 "$SCRIPT_DIR/patch-evo.py"
   cp -a evo-cyborg evo-cyborg-v2
   python3 "$SCRIPT_DIR/patch-evo-cyborg-v2.py"
+  python3 "$SCRIPT_DIR/patch-evo-cyborg-mainline.py"
 
   python3 - <<'PY'
 from pathlib import Path
@@ -43,6 +44,18 @@ if "int hid_pidff_init_with_quirks(struct hid_device *hid, u32 initial_quirks)" 
 v2 = Path("evo-cyborg-v2", "hid-universal-pidff.c").read_text()
 if v2.count("goto err_stop;") != 1 or v2.count("hid_hw_stop(hdev);") != 1:
     sys.exit("v2 probe-failure cleanup patch is missing or duplicated")
+m = Path("evo-cyborg-v2-mainline")
+kb = (m / "Kbuild").read_text()
+src = (m / "hid-universal-pidff.c").read_text()
+if "obj-m := hid_cyborg_evo_ff.o" not in kb or "hid_cyborg_evo_ff-y :=" not in kb:
+    sys.exit("mainline variant: module not renamed")
+if '.name = "hid-cyborg-evo-ff",' not in src:
+    sys.exit("mainline variant: driver not renamed")
+table = src.split("universal_pidff_devices[] = {", 1)[1].split("};", 1)[0]
+if table.count("HID_USB_DEVICE(") != 1 or device not in table:
+    sys.exit("mainline variant: device table must hold the Evo Force only")
+if src.replace(table, "") .count("goto err_stop;") != 1:
+    sys.exit("mainline variant lost the v2 cleanup")
 print("PASS  pinned sources and all local patch transformations")
 PY
 )
