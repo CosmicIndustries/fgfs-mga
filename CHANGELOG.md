@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-31 (FlightGear next board build and `fgfs-mga --next`, launcher 1.16.0)
+Mandatory Change Documentation Protocol record. Rollback point: `b556126` (`main`). Asked for by the owner ("yes" to building FlightGear next for the board with a `--next` launch option).
+- **New `flightgear-next/`**: `build-next.sh` builds FlightGear's OpenSceneGraph fork, SimGear and FlightGear (branch next, pinned in `UPSTREAM.txt`) into `~/builds/fg-next/prefix`, and FGData next (sparse, most aircraft left out, UFO kept) into `~/builds/fg-next/fgdata` with `gpu-gl/fgdata-next-hdr-256-invocations.patch`. No sudo; missing packages give one apt line; needs about 10 GB; rerun keeps finished parts. FlightGear's test suite is off there (`BUILD_TESTING=OFF`): `test_positionedQueryNasal.cxx` does not compile with gcc 12.
+- **Launcher 1.16.0 `--next`**: runs that build with FGData next, flies the UFO unless an aircraft is named, loads no add-ons, no sky overlay, source sound; exports Mesa's GL 4.3 core + compute shader overrides (`NEXT_RAISE_GL=1`, 0 turns it off); says how to build it if missing. New config keys `FGFS_BIN_NEXT`, `FG_ROOT_NEXT`, `NEXT_RAISE_GL`. Every launch without `--next` is unchanged.
+- **Board check `fg-next-hdr`** (Board window).
+- Tests: `build-next.sh` end to end in the cloud with gcc 12 (Debian 12's compiler), rerun ends `ALL DONE` in seconds; `fgfs-mga --next` flew the UFO at PHNL under Xvfb on llvmpipe at 3 fps (same as plain fgfs next); Mesa variables set with `NEXT_RAISE_GL=1` and absent with 0; launcher tests 336 pass (6 new for `--next`); shellcheck. Seen in plain FlightGear next too, not ours: a startup dialog error in `Nasal/gui/XMLWidgets.nas:376`.
+- Rollback: `git revert` this commit; on the board `rm -r ~/builds/fg-next`.
+
 ## 2026-12-31 (2024.1.8: an add-on given twice loads once)
 Mandatory Change Documentation Protocol record. Rollback point: `fac8bb7` (`main`). Board report: FlightGear 2024.1.8 stopped with "Unable to register an add-on ... org.cosmicindustries.mga-launcher-extras ... already registered with base path" (same path both times).
 - Cause: two `--addon` options with the same folder. The Dec 29 de-dupe (`flightgear-launcher-addon-dedupe.patch`) only covers the launcher's add-on list; the Fuel & payload page adds mga-launcher-extras again, and FlightGear's `fgOptAddon` treats any repeat as fatal.

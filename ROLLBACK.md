@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| 2026-12-31 FlightGear next build and `fgfs-mga --next` (launcher 1.16.0) | `b556126` | `git revert` the commit, then `bash install.sh` on the board; `rm -r ~/builds/fg-next` |
 | 2026-12-31 add-on given twice loads once (2024.1.8) | `fac8bb7` | `git revert` the commit; board: `git -C ~/builds/flightgear-2024.1.8 apply -R ~/builds/fgfs-mga-repo/flightgear-2024.1.8/flightgear-addon-once.patch`, then `bash build.sh fg-openal fg-aw` |
 | 2026-12-31 `gpu-gl/` (OpenGL probe, Mesa prefix) | `bc0bd6b` | `git revert` the commit; board: `rm -r ~/builds/gl-probe ~/opt/mesa-26.2.8 ~/builds/mesa-26.2.8` (only what exists) |
 | Before the FlightGear 2024.1.8 port and the add-on de-dupe stage | `f52da68` | `main`; undo with `git revert <commit>`. On the board: take the two `FGFS_BIN_*_NEW` lines out of `~/.config/fgfs-mga/config` to fly 2024.1.7 again; `git -C ~/builds/flightgear worktree remove ~/builds/flightgear-2024.1.8` (and simgear) removes the new trees; `~/builds/fg-2024.1.8/` holds its build and backups |

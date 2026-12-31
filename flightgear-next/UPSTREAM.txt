@@ -1,0 +1,5 @@
+FlightGear next as built by build-next.sh (2026-12-31; upstream next branches, not a release)
+openscenegraph (FlightGear fork, branch next) 9090931c7753db996744d5d94dc00c9928a1d509  https://gitlab.com/flightgear/openscenegraph.git
+simgear next  537a61d728bc20911b7883a8a195f39cb24eb3e6  https://gitlab.com/flightgear/simgear.git
+flightgear next c8b30c2a8641c68742fc1ae26a5d6180d1970995  https://gitlab.com/flightgear/flightgear.git
+fgdata next   7cf0276172b54ae1a3daf7570fdcc770550697e1  https://gitlab.com/flightgear/fgdata.git

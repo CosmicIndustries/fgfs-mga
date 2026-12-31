@@ -1,6 +1,9 @@
 # Decisions
 
 
+## 2026-12-31: FlightGear next as a separate, add-on-free `--next` build
+Built beside 2024.1.x with its own FGData, so a broken next never touches the builds that fly the MGA fleet. No MGA add-ons or patches yet: they are 2024.1 code, and porting them before next is shown to run on the Mali would be work on a guess ("tests over guesses"). The GL raise is on by default for `--next` only, because Panfrost reports 3.1 and FlightGear next needs 4.1+; the board probe showed the HDR shaders compile on the Mali that way. Test suite off on gcc 12 rather than patching an upstream test file.
+
 ## 2026-12-31: a repeated add-on folder loads once instead of stopping FlightGear
 Fixed where FlightGear reads `--addon` (`options.cxx`), not in each launcher page that adds one, so any page or config that repeats an add-on is covered. Only an exact repeat (same real path) is skipped; two folders with one id still stop FlightGear, because that is a real conflict. Small enough (10 lines) to offer upstream later if the owner wants.
 

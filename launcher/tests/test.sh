@@ -248,6 +248,14 @@ out="$(fgfs-mga -n 2>&1)"; has "$out" "flightgear-2024.1.7/build/src/Main/fgfs" 
 out="$(fgfs-mga --aeonwave -n 2>&1)"; has "$out" "flightgear-2024.1.7/build-aeonwave/src/Main/fgfs" "2024.1.7 AeonWave is the default AeonWave build"
 out="$(fgfs-mga --aeonwave --old -n 2>&1)"; has "$out" "flightgear-aeonwave-prefix/bin/fgfs" "--old goes back to the older AeonWave build"
 out="$(fgfs-mga --old -n 2>&1)"; has "$out" "flightgear/build/src/Main/fgfs" "--old goes back to the older build"
+# --next: plain FlightGear next with its own FGData, no add-ons, GL raised for the Mali (flightgear-next/)
+out="$(fgfs-mga --next -n 2>&1)"; has "$out" "no FlightGear next build" "--next without the build: says how to build it"
+NX="$HOME/builds/fg-next"; mk_fgfs "$NX/prefix/bin/fgfs" next; mkdir -p "$NX/fgdata/Aircraft/ufo"; echo 2024.2.0 > "$NX/fgdata/version"; touch "$NX/fgdata/Aircraft/ufo/ufo-set.xml"
+out="$(fgfs-mga --next -n 2>&1)"
+has "$out" "fg-next/prefix/bin/fgfs" "--next runs the FlightGear next build"; has "$out" "--fg-root=$NX/fgdata" "--next uses FGData next"
+has "$out" "--aircraft=ufo" "--next flies the UFO by default"; hasnt "$out" "--addon=" "--next loads no add-ons"
+out="$(fgfs-mga --next warrior -n 2>&1)"; has "$out" "--aircraft=PA28-161-160" "--next keeps a named aircraft"
+out="$(fgfs-mga --next 2>&1)"; has "$out" "FGFS(next)" "--next starts the next build"
 
 # ---- radios tuned from apt.dat (Red Griffin ATC needs a station on COM1/COM2) ----
 printf '%s\n' "1000 Version" "1      304 0 1 KEZM HEART OF GEORGIA RGNL" "50 11942 AWOS 3" "51 12300 CTAF/UNICOM" \

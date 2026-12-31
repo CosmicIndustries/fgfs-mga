@@ -1,0 +1,89 @@
+#!/bin/bash
+# Build plain FlightGear next (the HDR renderer) next to your 2024.1.x builds, which stay as they are:
+# FlightGear's OpenSceneGraph fork, SimGear and FlightGear into ~/builds/fg-next/prefix, FGData next into
+# ~/builds/fg-next/fgdata (with gpu-gl's 256-thread compute fix). No fgfs-mga patches or add-ons yet.
+# Fly it with `fgfs-mga --next` (2-minute check). Nothing outside ~/builds/fg-next changes; never uses sudo.
+# Usage: build-next.sh [stage...]  stages: deps osg sg fg data (default: all). Follow: tail -3 ~/builds/fg-next/status
+# Undo: rm -r ~/builds/fg-next
+set -u
+HERE=$(cd "$(dirname "$0")" && pwd)
+W=${NEXT_WORK:-$HOME/builds/fg-next}
+P=$W/prefix
+JOBS=${JOBS:-3}            # the board is short on memory; more jobs swap
+FLAGS=${NEXT_FLAGS:-"-O3 -march=armv8.2-a+fp16+dotprod -mtune=cortex-a76"}
+OSG_C=9090931c7753db996744d5d94dc00c9928a1d509
+SG_C=537a61d728bc20911b7883a8a195f39cb24eb3e6
+FG_C=c8b30c2a8641c68742fc1ae26a5d6180d1970995
+DATA_C=7cf0276172b54ae1a3daf7570fdcc770550697e1
+mkdir -p "$W/src"
+LOG=$W/build.log
+st() { echo "$1 $(date '+%F %T')" >> "$W/status"; echo "######## $1 $(date +%T)" >> "$LOG"; }
+fail() { st "FAILED $1 (see $LOG)"; echo "FAILED $1 (see $LOG)" >&2; exit 1; }
+fetch() {  # dir url commit [sparse patterns...]
+  local d=$1 u=$2 c=$3; shift 3
+  if [[ ! -d "$d/.git" ]]; then
+    git clone -q --filter=blob:none --no-checkout "$u" "$d" >> "$LOG" 2>&1 || return 1
+    [[ $# -gt 0 ]] && { git -C "$d" sparse-checkout set --no-cone "$@" >> "$LOG" 2>&1 || return 1; }
+  fi
+  if ! git -C "$d" cat-file -e "$c^{commit}" 2>/dev/null; then
+    git -C "$d" fetch -q origin "$c" >> "$LOG" 2>&1 || git -C "$d" fetch -q origin >> "$LOG" 2>&1 || return 1
+  fi
+  git -C "$d" checkout -q --detach "$c" >> "$LOG" 2>&1 || return 1
+}
+cmake_build() {  # name src build [cmake args...]
+  local n=$1 s=$2 b=$3; shift 3
+  cmake -S "$s" -B "$b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" -DCMAKE_PREFIX_PATH="$P" \
+    "-DCMAKE_C_FLAGS=$FLAGS" "-DCMAKE_CXX_FLAGS=$FLAGS" "-DCMAKE_INSTALL_RPATH=$P/lib" \
+    "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--no-as-needed" "$@" >> "$LOG" 2>&1 || fail "cmake $n"
+  nice -n 10 ninja -C "$b" -j "$JOBS" -l 7 >> "$LOG" 2>&1 || fail "ninja $n"
+  ninja -C "$b" install >> "$LOG" 2>&1 || fail "install $n"
+}
+stage() {
+  case "$1" in
+  deps)
+    local need=() p
+    for c in git cmake ninja c++ pkg-config; do command -v $c >/dev/null || need+=("$c"); done
+    for p in gl x11 libpng zlib freetype2 libcurl expat liblzma libcares pango cairo harfbuzz openal; do
+      pkg-config --exists $p 2>/dev/null || need+=("$p")
+    done
+    [[ -f /usr/include/nlohmann/json.hpp ]] || need+=("nlohmann-json")
+    [[ -d /usr/include/boost ]] || need+=("boost")
+    if [[ ${#need[@]} -gt 0 ]]; then
+      echo "Missing: ${need[*]}"
+      echo "On Debian this installs them (you run it; this script never uses sudo):"
+      echo "  sudo apt install git cmake ninja-build g++ pkg-config libgl-dev libx11-dev libpng-dev libjpeg-dev zlib1g-dev libfreetype-dev libcurl4-openssl-dev libexpat1-dev liblzma-dev libc-ares-dev libpango1.0-dev libcairo2-dev libharfbuzz-dev libopenal-dev nlohmann-json3-dev libboost-dev libudev-dev libdbus-1-dev libspeex-dev libspeexdsp-dev libgsm1-dev libsqlite3-dev"
+      exit 2
+    fi
+    local free; free=$(df -Pk "$W" | awk 'NR==2 {print int($4/1048576)}')
+    (( free >= 10 )) || { echo "Need about 10 GB free in $W (sources, builds, 3.6 GB FGData); $free GB free."; exit 2; }
+    st "deps ok" ;;
+  osg)
+    st "start osg"; fetch "$W/src/openscenegraph" https://gitlab.com/flightgear/openscenegraph.git $OSG_C || fail "fetch osg"
+    cmake_build osg "$W/src/openscenegraph" "$W/src/openscenegraph/build" -DBUILD_OSG_APPLICATIONS=OFF -DBUILD_OSG_EXAMPLES=OFF
+    st "done osg" ;;
+  sg)
+    st "start sg"; fetch "$W/src/simgear" https://gitlab.com/flightgear/simgear.git $SG_C || fail "fetch sg"
+    cmake_build sg "$W/src/simgear" "$W/src/simgear/build" -DENABLE_TESTS=OFF -DENABLE_GDAL=OFF -DENABLE_VIDEO_RECORD=OFF
+    st "done sg" ;;
+  fg)
+    st "start fg"; fetch "$W/src/flightgear" https://gitlab.com/flightgear/flightgear.git $FG_C || fail "fetch fg"
+    # BUILD_TESTING=OFF: test_positionedQueryNasal.cxx (a raw string inside a #define) does not compile with gcc 12
+    cmake_build fg "$W/src/flightgear" "$W/src/flightgear/build" -DENABLE_QT=OFF -DBUILD_TESTING=OFF -DENABLE_SWIFT=OFF -DENABLE_SENTRY=OFF \
+      -DENABLE_VR=OFF -DFG_DATA_DIR="$W/fgdata"
+    st "done fg" ;;
+  data)
+    st "start data"
+    fetch "$W/fgdata" https://gitlab.com/flightgear/fgdata.git $DATA_C '/*' '!/Aircraft/*' '/Aircraft/ufo/' '/Aircraft/Generic/' \
+      '/Aircraft/Instruments/' '/Aircraft/Instruments-3d/' || fail "fetch fgdata"
+    git -C "$W/fgdata" reset -q --hard && git -C "$W/fgdata" apply "$HERE/../gpu-gl/fgdata-next-hdr-256-invocations.patch" \
+      || fail "fgdata patch"
+    st "done data" ;;
+  *) fail "unknown stage $1" ;;
+  esac
+}
+ALL=0; [[ $# -eq 0 ]] && { ALL=1; set -- deps osg sg fg data; }
+for s in "$@"; do stage "$s"; done
+if (( ALL )); then
+  st "ALL DONE"
+  echo "FlightGear next is in $P (FGData $W/fgdata). Fly it: fgfs-mga --next"
+fi

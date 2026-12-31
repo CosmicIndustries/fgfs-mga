@@ -73,6 +73,7 @@
 #       --no-tune           leave the radios where the aircraft starts them (default: COM_TUNE setting)
 #       --no-memprotect     don't ask the kernel to keep FlightGear's memory in RAM (default: MEM_PROTECT setting)
 #       --new / --old       FlightGear 2024.1.7 build / the older 2024.1.1 build (default: NEW_BUILD setting)
+#       --next              plain FlightGear next (new HDR renderer, UFO unless an aircraft is named), no add-ons yet
 #       --no-addons         don't load the add-ons
 #       --addons "A B"      load only these add-ons (folder names or full paths)
 #       --input MODE        event (default: Saitek sticks on this kernel) | joystick | both | off
@@ -126,7 +127,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.15.0"
+VERSION="1.16.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -145,6 +146,10 @@ FGFS_BIN_SYSTEM="/usr/local/bin/fgfs"
 NEW_BUILD=1                         # 1 = FlightGear 2024.1.7 builds below, 0 = the older 2024.1.1 build (--new / --old per flight)
 FGFS_BIN_NEW="$HOME/builds/flightgear-2024.1.7/build/src/Main/fgfs"
 FGFS_BIN_AEONWAVE_NEW="$HOME/builds/flightgear-2024.1.7/build-aeonwave/src/Main/fgfs"
+FGFS_BIN_NEXT="$HOME/builds/fg-next/prefix/bin/fgfs"   # --next: plain FlightGear next (HDR renderer), built by
+FG_ROOT_NEXT="$HOME/builds/fg-next/fgdata"             #   flightgear-next/build-next.sh; no MGA add-ons or pages yet
+NEXT_RAISE_GL=1                     # --next: tell Mesa to offer GL 4.3 core + compute shaders (the Mali's Panfrost
+                                    #   says 3.1; FGData next's shaders were checked on it, gpu-gl/README.md). 0 = off
 AEONWAVE_BINS="$HOME/builds/flightgear-aeonwave-prefix/bin/fgfs $HOME/builds/flightgear/build-aeonwave/src/Main/fgfs $HOME/builds/flightgear/build-aeonwave-3124/src/Main/fgfs"
 AEONWAVE_LIBS="$HOME/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu $HOME/builds/aeonwave-prefix/lib/aarch64-linux-gnu $HOME/builds/flightgear-aeonwave-prefix/lib $HOME/builds/aeonwave-prefix/lib $HOME/builds/aeonwave-3.12.4-prefix/lib"
 AEONWAVE_DEVICE="PulseAudio on default"
@@ -1162,7 +1167,7 @@ case "${1:-}" in
 esac
 [[ "$MODE" == list ]] && { do_list; exit 0; }
 
-AUDIO="$DEFAULT_BUILD"; USE_ADDONS=1; ADDON_LIST="$ADDONS"; PASS=(); ENGEN=0
+AUDIO="$DEFAULT_BUILD"; USE_ADDONS=1; ADDON_LIST="$ADDONS"; PASS=(); ENGEN=0; NEXT=0
 
 if [[ "$MODE" == raw ]]; then
   # Only these options are read; everything else goes to fgfs untouched.
@@ -1171,6 +1176,7 @@ if [[ "$MODE" == raw ]]; then
       --audio|--build) [[ -n "${2:-}" ]] || die "$1 needs a value"; AUDIO="$2"; shift ;;
       --aeonwave) AUDIO=aeonwave ;;
       --new|--fg2024) NEW_BUILD=1 ;;
+      --next) NEXT=1 ;;
       --old) NEW_BUILD=0 ;;
       --no-addons) USE_ADDONS=0 ;;
       --addons) [[ -n "${2:-}" ]] || die "--addons needs a value"; ADDON_LIST="$2"; shift ;;
@@ -1218,6 +1224,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
     --engen)       ENGEN=1 ;;
     --aeonwave)    AUDIO=aeonwave ;;
     --new|--fg2024) NEW_BUILD=1 ;;
+    --next)        NEXT=1 ;;
     --old)         NEW_BUILD=0 ;;
     --no-addons)   USE_ADDONS=0 ;;
     --addons)      need "$@"; ADDON_LIST="$2"; shift ;;
@@ -1271,7 +1278,21 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
   shift
 done
 
-pick_binary "$AUDIO"
+if (( NEXT )); then   # plain FlightGear next with its own FGData; the MGA add-ons and sky overlay are 2024.1 only
+  BIN="$FGFS_BIN_NEXT"; FG_ROOT_DIR="$FG_ROOT_NEXT"; USE_ADDONS=0; SKY=0; AUDIO=source
+  [[ -n "$AIRCRAFT" ]] || AIRCRAFT=ufo
+  if [[ ! -x "$BIN" || ! -f "$FG_ROOT_DIR/version" ]]; then
+    m="no FlightGear next build at $BIN (build it: bash ~/builds/fgfs-mga-repo/flightgear-next/build-next.sh)"
+    if (( DRY )); then warn "$m"; else die "$m"; fi
+  fi
+  if [[ "$NEXT_RAISE_GL" == 1 ]]; then
+    export MESA_GL_VERSION_OVERRIDE=4.3FC MESA_GLSL_VERSION_OVERRIDE=430
+    export MESA_EXTENSION_OVERRIDE="+GL_ARB_compute_shader${MESA_EXTENSION_OVERRIDE:+ $MESA_EXTENSION_OVERRIDE}"
+  fi
+  warn "FlightGear next (HDR renderer): no MGA add-ons, sky overlay or launcher pages yet"
+else
+  pick_binary "$AUDIO"
+fi
 export FG_HOME="$FG_HOME_DIR"     # fgfs reads FG_HOME only from the environment
 run_fgfs() {   # exec fgfs, inside a memory-protected user scope when we can (same pid, so FFB/audio fix keep it)
   # fgfs overwrites fgfs.log on every start: keep the last two flights' logs (fgfs.log.1, fgfs.log.2)
