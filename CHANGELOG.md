@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-31 (FlightGear 2024.1.8 port; launcher add-on de-dupe stage)
+Mandatory Change Documentation Protocol record. Rollback point before this work: `f52da68` (`main`). Asked for by the owner ("Yes, port it", Dec 31, after the Dec 27 ask to look at the updated FlightGear and its new renderer).
+- **New `flightgear-2024.1.8/`**: the whole patch stack rebased on FlightGear/SimGear 2024.1.8 (released Dec 14). Each 1.7 stage was carried over by a three-way merge (base plain 2024.1.7, ours the 1.7 stage, theirs plain 2024.1.8). Hand resolutions, the same at every stage: `LauncherController.cxx` keeps the MGA includes; `UpdateChecker.cxx` takes upstream's own fix for the no-network-backend crash (the MGA fix is dropped, same effect for the crash); `Settings.qml` keeps the MGA layout and gets upstream's Language setting, the Custom DNS validator removal and the empty custom window size guard. SimGear's patches apply unchanged.
+- `prep.sh` (2024.1.8): makes `~/builds/{simgear,flightgear}-2024.1.8` worktrees and applies only this folder's patches (no carry-over of the old 2024.1.1 trees' local edits). `apply-launcher-menu.sh`, `make-launcher-bundle.sh`, `build.sh`, `pause-while-flying.sh` point at 2024.1.8 paths; the `-v1` Career stage is gone (no 2024.1.8 tree ever had it).
+- **Fix for 2024.1.7**: `f52da68` put the add-on de-dupe into `flightgear-launcher-mga-gui.patch` only, so `apply-launcher-menu.sh` refused every run ("doesn't match the patches beside it") and the board update stopped before the rebuild. The change is now its own `flightgear-launcher-addon-dedupe.patch` and the last stage in both apply scripts; the bundle itself is unchanged.
+- `tests/bench/setup-fg-bench.sh`: `FG_TAG=2024.1.8` builds a 2024.1.8 bench with the whole launcher stack.
+- Tests: new `flightgear-2024.1.{7,8}/tests/test-stack.sh` (tags match UPSTREAM.txt, base and sky patches apply, launcher stages stack and match the bundle, second run idempotent) and `test_patch_hunks.py` for 1.8; CI workflow `flightgear-stack-checks.yml` runs both versions. See SYSTEM_STATE.md for the cloud build and launcher results.
+- Not changed: the board, the 2024.1.7 build, FGData, the launcher's default build (still 2024.1.7 until the two config lines in `flightgear-2024.1.8/README.md` are added).
+
 ## 2026-12-28 (Complete MGA add-on defaults and search roots)
 - Added the in-repository GTN, agricultural lightbar and launcher-extras add-ons to the default launch list. Existing Board update migration merges missing names into an existing custom ADDONS line.
 - Added the dedicated `~/.fgfs/fgfs-mga-addons` install root to both direct and GUI add-on discovery; this matches the root installer destination for `mga-launcher-extras`.

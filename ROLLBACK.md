@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| Before the FlightGear 2024.1.8 port and the add-on de-dupe stage | `f52da68` | `main`; undo with `git revert <commit>`. On the board: take the two `FGFS_BIN_*_NEW` lines out of `~/.config/fgfs-mga/config` to fly 2024.1.7 again; `git -C ~/builds/flightgear worktree remove ~/builds/flightgear-2024.1.8` (and simgear) removes the new trees; `~/builds/fg-2024.1.8/` holds its build and backups |
 | Before the Engine sound EnGen choice in the launcher | `a7c092a` | `main`; undo with `git revert <commit>`; after a board rebuild, the launcher backup folder's `restore.sh` from that rebuild puts the files back, then `build.sh fg-openal fg-aw` |
 | Before MGA Studio 0.6.0 (Weather, Model, Hangar, Demo, Sound tabs; fgfs-mga 1.15.0) | `d69ade0` | `main`; undo with `git revert <commit>`; then remove `~/.local/bin/mga-studio` and `~/.config/fgfs-mga/launcher-tools.d/mga-studio.json`; `STUDIO_WX=0` in `~/.config/fgfs-mga/config` turns the weather plan off without a revert |
 | Before the launcher menu bar, artwork and the merging apply script | `8b473bb` | `main`; undo with `git revert <commit>`; in the FlightGear tree run the newest `~/builds/fg-2024.1.7/launcher-backups/<time>/restore.sh`, then `build.sh fg-openal fg-aw` |

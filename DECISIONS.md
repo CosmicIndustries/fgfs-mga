@@ -1,6 +1,14 @@
 # Decisions
 
 
+## 2026-12-31: port to FlightGear 2024.1.8 now; leave next (the HDR renderer) for later
+- The "new render engine" is the HDR/PBR compositor on FlightGear's unreleased next branch. There it is the only pipeline (fgdata 787d8db0 "GLcore: Remove the Classic Compositor pipeline", e501e11f "GLcore: Remove ALS Effects and shaders", Nov 2024) and flightgear next requires an OpenGL 4.1 core-profile context (e730ac42, 42a439c4 "We now require the OpenGL core profile"). Its shaders are GLSL 330/430 with compute, geometry and tessellation stages.
+- Mesa's Panfrost documentation lists the Mali-G610 at OpenGL 3.1 (OpenGL ES 3.1, Vulkan 1.4), so next can't make its context on the board. Not tested on the board itself (it was offline); a check there would be `glxinfo -B` for the core profile version.
+- Our patches also clash in 17 files on next (6 of 10 FlightGear patches, 2 of 3 SimGear), next has no release date, and the fleet-detail effects inherit the ALS `model-combined-deferred` effect, which next removed. Vulkan/VulkanSceneGraph is not in any FlightGear branch (wiki stub; one developer's private plan on the devel list, Jul 2025).
+- 2024.1.8 is on the same 2024.1 line, takes the 2024.1.7 FGData (FlightGear compares only major.minor), and brings real fixes (TerraSync shared objects, DDS-cache startup, threading crashes). It builds next to 2024.1.7 so the board keeps a working fallback.
+- The launcher's UpdateChecker takes upstream's fix instead of ours: same crash fixed upstream, one fewer MGA change to carry.
+- OpenGL 4.1 on the board (checked Dec 31): no Linux driver gives the Mali-G610 desktop OpenGL 4.x today. Panfrost: OpenGL 3.1. Zink over upstream PanVK: Zink needs Vulkan geometryShader for GL 3.2 and tessellationShader for GL 4.0, and PanVK on this Mali family reported both false (Mesa 26.2.4, Nov 2026); geometry-shader work for PanVK (libpoly) was presented at FOSDEM 2026 but no upstream release has it. Out-of-tree PanVK forks reach GL 3.2/3.3 through Zink on Android, and a Windows-only RK3588 driver claims GL 4.6 with emulated tessellation and no conformance results. `MESA_GL_VERSION_OVERRIDE` only changes the reported number; HDR's geometry, tessellation and compute shaders still need the hardware path. Software (llvmpipe) gives GL 4.5 on the CPU, far too slow to fly: the x86 bench draws ALS at about 3 fps.
+
 ## 2026-12-27: the launcher's EnGen choice copies fgfs-mga --engen
 - "Engine sound: EnGen" sets the same `/sim/sound/path=Aircraft/<folder>/<id>-engen-sound.xml` as `fgfs-mga --engen`, so the two can't disagree, and the plane's -set.xml is never changed. A plane with no EnGen file keeps its own sound instead of failing.
 - It lives in Settings > Sound as a drop-down (the owner asked for drop-downs), reached from the menu bar's Sound menu.
