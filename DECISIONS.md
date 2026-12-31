@@ -1,5 +1,7 @@
 # Decisions
 
+## 2026-12-31: keep FlightGear's own menus through a reset, and log the reset instead of guessing its cause
+FlightGear keeps the menu bar through its reset on purpose (an old bug fix), so mga-menu reuses what it made rather than rebuilding the bar. The two board resets had no cause in the log, so the cause is not guessed ("tests over guesses"): mga-launcher-extras now writes one line at each reset that says whether its own crash reset asked for it, and the crash and ground state at that moment.
 ## 2026-12-31: the double free fixed in SimGear, not in AeonWave's C++ header
 The header's cache is right for file sounds; the fault is SimGear handing an in-memory sample the cache's Buffer and then making it own a second handle. So SimGear keeps in-memory buffers itself (12 lines in `soundmgr_aeonwave.cxx`) and the header stays as upstream ships it (the Nov 21 header change left FlightGear silent). Checked with AddressSanitizer before and after, not by reading the error count alone.
 

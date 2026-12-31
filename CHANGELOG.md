@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-31 (menus after FlightGear's own reset, and a log line for every reset; branch `menu-after-reset`)
+Rollback point: `af53f52` (`main`). Board run (2024.1.8 AeonWave): FlightGear reset itself at 876 s, then mga-menu logged "0 add-on menus grouped under 0 menus" (same kind of reset as the earlier run at ~1925 s, cause not in the log).
+- Cause, reproduced on the cloud bench (2024.1.7, `fgcommand("reset")`): FlightGear's full reset keeps `/sim/menubar` (NewGUI marks it PRESERVE) and does not add the add-on menus again, so the grouped menus were still there and mga-menu found none to move, then added a second MGA menu.
+- **mga-menu 1.0.1**: the MGA and group menus carry a `mga-menu-group` marker and are reused; after a reset it logs "menus already grouped before FlightGear's reset, kept as they are (N group menus, plus MGA > Back to menu)". Never a second MGA menu.
+- **mga-launcher-extras**: one line at every reset or move ("FlightGear reset or move of the flight; this add-on's crash reset asked for it / not ...; /sim/crashed; damaged parts; on the ground or in the air"), a line when its crash reset fires, and its other notes now print (they used LOG_INFO, hidden at the default level).
+- Tests: bench: reset by `fgcommand("reset")` -> one MGA menu, 3 group menus kept, line says not ours; crash reset (`/sim/crashed`) -> line says ours; MGA > Back to menu after the reset closes the sim. `test_menu_contract` 6 OK, `test-board.sh` 63 passed, launcher `test.sh` all passed.
+- Rollback: `git revert -m 1 <merge>`.
 ## 2026-12-31 (AeonWave: each ATC voice's buffer freed once)
 Mandatory Change Documentation Protocol record. Rollback point: `af53f52` (`main`). Board flight after the rate fix (`fgfs-mga --launcher --aeonwave`, 2024.1.8): "AeonWave Error (sound manager): aaxBufferDestroy: Invalid or NULL handle type at release buffer" after many ATC voices. It was there before the rate fix too (same count in the cloud with and without it).
 - Cause (SimGear `soundmgr_aeonwave.cxx`): in-memory samples (Red Griffin voices, Morse idents, beacons) got their buffer from AeonWave's name cache, then `Buffer::set` made that cached Buffer own the handle as well, so releasing it destroyed the handle twice. AddressSanitizer: heap-use-after-free on every replaced voice; freed memory reused by a new sound could have been destroyed with it.
