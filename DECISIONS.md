@@ -1,6 +1,11 @@
 # Decisions
 
 
+## 2026-12-31: OpenGL route for FlightGear next on the Mali-G610
+- Raise Panfrost's reported version (env vars, per program) instead of Zink or software GL. Zink on PanVK gives GL 2.1; llvmpipe gives 3-4 fps on 4 x86 cores, less on the board. The probe shows FlightGear next's HDR path needs neither geometry nor tessellation once compute groups fit 256 threads.
+- Keep any newer Mesa in `~/opt`, never system-wide (owner rule: never touch working drivers unverified). The board probe is the next real test; a full FlightGear next build on the board waits on it.
+- PCIe graphics card: not pursued. RK3588 needs unpublished kernel fixes for AMD cards (no PCIe cache snooping, 32-bit DMA) and it costs money.
+
 ## 2026-12-31: port to FlightGear 2024.1.8 now; leave next (the HDR renderer) for later
 - The "new render engine" is the HDR/PBR compositor on FlightGear's unreleased next branch. There it is the only pipeline (fgdata 787d8db0 "GLcore: Remove the Classic Compositor pipeline", e501e11f "GLcore: Remove ALS Effects and shaders", Nov 2024) and flightgear next requires an OpenGL 4.1 core-profile context (e730ac42, 42a439c4 "We now require the OpenGL core profile"). Its shaders are GLSL 330/430 with compute, geometry and tessellation stages.
 - Mesa's Panfrost documentation lists the Mali-G610 at OpenGL 3.1 (OpenGL ES 3.1, Vulkan 1.4), so next can't make its context on the board. Not tested on the board itself (it was offline); a check there would be `glxinfo -B` for the core profile version.

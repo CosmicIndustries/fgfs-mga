@@ -20,6 +20,7 @@ _Last updated 2026-12-27 (MGA Studio 0.7.0: World tab added; local read-only wor
 
 ## Layout
 - `panel-studio/` MGA Studio 0.6.0 (Panel Studio plus Weather, Model, Hangar, Demo and Sound tabs; `fgfs-mga studio`) cockpit engineering app (PySide6/QML; `./install.sh`, `./run.sh`; tests in `panel-studio/tests`). Merged from `panel-studio-v0.5.5` on 2026-12-17.
+- `gpu-gl/` OpenGL probe, Mesa-in-`~/opt` build script and FGData-next compute fix (README inside).
 - `flightgear-2024.1.8/` the same stack rebased on FlightGear 2024.1.8 (README inside); built side by side with 2024.1.7.
 - `flightgear-2024.1.7/` FlightGear patches, applied in this order: `flightgear-mga-on-2024.1.7.patch` (with `flightgear-new-files.tgz`), then the stand-alone `flightgear-launcher-carrier-search.patch`, `flightgear-sky-*.patch` and `flightgear-launcher-demos-sound-test.patch` (`patch -p1`).
 - `launcher/` launcher source and generated installer (`launcher/build.sh` regenerates `install-fgfs-mga.sh`; CI fails if the generated file is stale).
@@ -27,6 +28,7 @@ _Last updated 2026-12-27 (MGA Studio 0.7.0: World tab added; local read-only wor
 - `aircraft/` fleet aircraft and add-ons (`aircraft/liveries/` MGA paint for FGAddon stand-ins, `aircraft/cabri-g2/` Cabri G2 on the R22); `world/` scenery planning tools; `engen/` engine sound tools; `ffb-driver/`, `aeonwave/`, `audio-fix/`, `simgear/`, `flightgear-2024.1.7/` build and patch material; `tests/`.
 
 ## Open work
+- OpenGL for FlightGear next (2026-12-31, `gpu-gl/`): cloud-tested on Mesa's fake Mali-G610. Board: run `gpu-gl/gl-probe/run-gl-probe.sh` (2 minutes, headless) and paste the summary; FlightGear next is not built on the board.
 - FlightGear 2024.1.8 port (2026-12-31, `flightgear-2024.1.8/`): cloud-tested. SimGear and FlightGear 2024.1.8 built with the whole stack; FlightGear's own test suite passes (123 system, 239 unit, 13 SimGear tests); the launcher window opens with the menu bar, sidebar groups, Career, Settings and Demos pages and no QML errors, also with no network backend; the bench pattern (PA-28 at PHNL 08L) completes on 2024.1.8 with its own FGData and with the 2024.1.7 FGData the board has. `prep.sh` + `apply-launcher-menu.sh` on a copy of the board layout give byte-identical trees to the tested build. Board: not built yet; steps in `flightgear-2024.1.8/README.md` (prep, apply, build, then two config lines). Until then the board flies 2024.1.7.
 - 2024.1.7 apply script (2026-12-31): fixed; `f52da68` had left it refusing every run. The board's next `apply-launcher-menu.sh` puts the add-on de-dupe in.
 - MGA Studio (2026-12-27): `fgfs-mga studio`, saved weather read at launch (`--no-studio-weather` to skip). Bench: window drawn, ground test on the PA-28, a flight took the saved METAR and aloft levels. Live fetching untested from the cloud. Board: pull, `install.sh`, Panel Studio `./install.sh` if needed, `fgfs-mga studio weather` and Fetch, then a 2-minute flight.

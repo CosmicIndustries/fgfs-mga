@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-31 (OpenGL for FlightGear next on the Mali: `gpu-gl/`)
+Mandatory Change Documentation Protocol record. Rollback point: `bc0bd6b` (`main`). Asked for by the owner ("figure out how to get opengl working").
+- **New `gpu-gl/`**, nothing system-wide: `build-mesa-prefix.sh` (Mesa 26.2.8 into `~/opt/mesa-26.2.8`, sha256-checked, never sudo), `mesa-env.sh` (start one program on that Mesa; `MESA_RAISE_GL=1` raises GL to 4.3 core + `GL_ARB_compute_shader`), `gl-probe/` (2-minute headless check: compile and link all FGData-next shader programs), `fgdata-next-hdr-256-invocations.patch` (two HDR compute shaders down to 256 threads per group, the Mali limit), `llvmpipe-speed.txt`.
+- **Findings (cloud, Mesa's fake Mali-G610 drm-shim)**: Panfrost GL 3.1; with GL raised, all HDR programs compile and link on the Mali compiler except the geometry fallback and World Scenery 3.0 tessellation. Zink on PanVK only GL 2.1 (PanVK 26.2.8: no geometry/tessellation/clip distance/fill mode/multi-viewport on G610). FlightGear next on llvmpipe: 3-4 fps on 4 x86 cores at 1280x720.
+- **2024.1.8 README**: the two config lines are now one tested paste (backup, replaces old lines, refuses before the build is done).
+- **CI**: `gpu-gl-checks.yml` runs the probe on llvmpipe against patched FGData next.
+- Tests: probe on llvmpipe (system Mesa 25.2.8 and prefix 26.2.8) and on the fake G610; `build-mesa-prefix.sh` built and installed into a scratch prefix; config one-liner run twice (idempotent), undo, and before-build refusal.
+- Rollback: `git revert` this commit; on the board `rm -r ~/builds/gl-probe` (and `~/opt/mesa-26.2.8 ~/builds/mesa-26.2.8` if built).
+
 ## 2026-12-31 (FlightGear 2024.1.8 port; launcher add-on de-dupe stage)
 Mandatory Change Documentation Protocol record. Rollback point before this work: `f52da68` (`main`). Asked for by the owner ("Yes, port it", Dec 31, after the Dec 27 ask to look at the updated FlightGear and its new renderer).
 - **New `flightgear-2024.1.8/`**: the whole patch stack rebased on FlightGear/SimGear 2024.1.8 (released Dec 14). Each 1.7 stage was carried over by a three-way merge (base plain 2024.1.7, ours the 1.7 stage, theirs plain 2024.1.8). Hand resolutions, the same at every stage: `LauncherController.cxx` keeps the MGA includes; `UpdateChecker.cxx` takes upstream's own fix for the no-network-backend crash (the MGA fix is dropped, same effect for the crash); `Settings.qml` keeps the MGA layout and gets upstream's Language setting, the Custom DNS validator removal and the empty custom window size guard. SimGear's patches apply unchanged.
