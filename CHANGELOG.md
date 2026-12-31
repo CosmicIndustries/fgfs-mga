@@ -4,7 +4,7 @@
 Mandatory Change Documentation Protocol record. Rollback point before this work: `0eb993ba` (`main`).
 - The user's board run of "MGA in-flight menu groups the World add-ons" (FlightGear 2024.1.8) had neither `mga-menu:` nor `mga-wildlife: ready` in the log, though the check looks for both. Both were written with `logprint(LOG_INFO, ...)`, which FlightGear hides at its default log level (the cloud bench's log missed them too, while the menus were grouped); `print()` lines such as `mga-seasons: ready` show.
 - `launcher/addons/mga-menu/addon-main.nas`: the grouping line and the Back to menu line use `print()`. `launcher/addons/mga-wildlife/addon-main.nas`: the ready line uses `print()`. No behaviour change.
-- Tests: bench (2024.1.7, Warrior at PHNL, Board flag set): log shows `mga-wildlife: ready (Wildlife menu)`, `mga-menu: 10 add-on menus grouped under 3 menus, plus MGA > Back to menu`, and after Back to menu `mga-menu: back to menu (board)`, then the sim closed. `test_menu_contract.py`, `test-board.sh`: see below.
+- Tests: bench (2024.1.7, Warrior at PHNL, Board flag set): log shows `mga-wildlife: ready (Wildlife menu)`, `mga-menu: 10 add-on menus grouped under 3 menus, plus MGA > Back to menu`, and after Back to menu `mga-menu: back to menu (board)`, then the sim closed. `test_menu_contract.py` OK, `test-board.sh` 63 passed, `launcher/tests/test.sh` all passed.
 
 ## 2026-12-31 (FlightGear next build: retry a dropped clone)
 Rollback point: `0b48325`. Board run: OpenSceneGraph and SimGear next built, then the FlightGear clone from gitlab.com stopped with `fetch-pack: invalid index-pack output`.
