@@ -150,6 +150,10 @@ class KezmGroundnet(unittest.TestCase):
         self.assertTrue(re.match(r"^1[012]00 Version", dat[1]))
         self.assertEqual(dat[-1], "99")
         self.assertIn("1054 124550 Tower", dat)
+        # Atlanta Approach rows left out so Red Griffin's tower handles arrivals (LEAVE_OUT_ROWS)
+        self.assertFalse([l for l in dat if l.split()[:1] in (["1055"], ["1056"])])
+        self.assertNotIn("APPROACH", f)
+        self.assertNotIn("DEPARTURE", f)
         self.assertEqual(sum(1 for l in dat if l.split()[:1] == ["1"]), 1, "exactly one airport")
 
     def test_tower_view(self):

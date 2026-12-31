@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-31 (KEZM: Red Griffin's tower clears you to land)
+Mandatory Change Documentation Protocol record. Rollback point: `8993e06` (`main`). Owner report: KEZM tower never clears a landing.
+- **Cause** (Red Griffin ATC 2.3.0, the board's copy): it takes any approach/departure row of an airport as that airport's own controller. Our KEZM data listed Atlanta Approach (119.60, 124.20), so Red Griffin made Atlanta the gatekeeper of Eastman's "CTR": a pilot who calls Heart of Georgia Tower gets "You are not approved in this CTR. Leave this CTR immediately" for Request Approach and "...request transition permission" for Airfield in Sight. Only Atlanta (transition, then approach) and then the tower gave "Cleared to land". Not how the real field works: VFR arrivals call the tower.
+- **Change**: `world/airports/aptdat_to_fg.py` gets `LEAVE_OUT_ROWS`; KEZM's FlightGear entry and ground network leave out the two Atlanta App/Dep rows (Atlanta is the en-route radar facility, not part of the field). Red Griffin's own code is untouched. Side effect: the launcher now tunes COM2 to Eastman's AWOS 119.425 (was Atlanta 124.20); COM1 stays the tower 124.55.
+- **Real tower hours** (AirNav, FAA data effective Dec 24 2026): Heart of Georgia Tower and Ground work Mon-Thu 0700-1800 and Fri 0800-1200 local; outside those hours 124.55 is the CTAF and there is no clearance. Red Griffin can't close a tower, so the sim's tower answers at any hour. Not changed.
+- **Tests**: new bench tool `tests/bench/check-rgatc.sh` with test add-on `tests/bench/addons/bench-rgatc` (makes Red Griffin calls at set times, held 3 nm north of KEZM, records every line). Before: tower-only calls refused (runs rgA, rgB), Atlanta-then-tower cleared (rgC). After: Request CTR, Request Approach, Airfield in Sight all on 124.55 end in "Cleared to land runway 20" (rgD1); calling for approach without the transition still refused, as Red Griffin's design has it (rgD2). `world/airports/test_airports.py` 9 pass (checks the rows are gone); `launcher/tests/test.sh` 335 pass.
+- **Board check** `kezm-tower-landing` rev 1.
+- Rollback: `git revert` this commit, then `bash install.sh` on the board (FlightGear rebuilds its airport list once).
+
 ## 2026-12-31 (menus after FlightGear's own reset, and a log line for every reset; branch `menu-after-reset`)
 Rollback point: `af53f52` (`main`). Board run (2024.1.8 AeonWave): FlightGear reset itself at 876 s, then mga-menu logged "0 add-on menus grouped under 0 menus" (same kind of reset as the earlier run at ~1925 s, cause not in the log).
 - Cause, reproduced on the cloud bench (2024.1.7, `fgcommand("reset")`): FlightGear's full reset keeps `/sim/menubar` (NewGUI marks it PRESERVE) and does not add the add-on menus again, so the grouped menus were still there and mga-menu found none to move, then added a second MGA menu.

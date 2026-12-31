@@ -1072,6 +1072,37 @@
         "aircraft/warrior-cockpit",
         "launcher/addons/mga-checklist/checklists/PA28-161-160.xml"
       ]
+    },
+    {
+      "id": "kezm-tower-landing",
+      "rev": 1,
+      "title": "KEZM tower clears you to land (Red Griffin ATC on 124.55 only)",
+      "from": "KEZM tower round (world/airports, Dec 31 2026)",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.260",
+        "--lon",
+        "-83.140",
+        "--",
+        "--altitude=1300",
+        "--heading=200",
+        "--vc=90",
+        "--in-air",
+        "--timeofday=noon"
+      ],
+      "covers": [
+        "world/airports/scenery",
+        "world/airports/aptdat_to_fg.py"
+      ],
+      "look": [
+        "The first start after Update takes a minute or two longer (FlightGear rebuilds its airport list once)",
+        "The launch line says COM1=124.550 COM2=119.425 (tower and Eastman's weather, no Atlanta Approach)",
+        "Press \\ to open Red Griffin ATC; it names Heart of Georgia Tower on COM1",
+        "Click Request CTR (or Ctrl-0): the tower approves the transition and gives a squawk",
+        "Click Request Approach: the tower gives pattern instructions for runway 20 (no 'contact Atlanta', no 'not approved in this CTR')",
+        "Click Airfield in Sight: 'Cleared to land runway 20' (runway may be 02 with a north wind)"
+      ]
     }
   ],
   "confirmed": [

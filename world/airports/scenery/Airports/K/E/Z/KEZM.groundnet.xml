@@ -7,8 +7,6 @@
     <AWOS>11942</AWOS>
     <TOWER>12455</TOWER>
     <GROUND>12117</GROUND>
-    <DEPARTURE>11960</DEPARTURE>
-    <APPROACH>12420</APPROACH>
   </frequencies>
   <parkingList>
     <Parking index="0" type="ga" name="GA3" lat="N32 13.209420" lon="W83 7.480270" heading="286.4" radius="12" airlineCodes="" pushBackRoute="None"/>

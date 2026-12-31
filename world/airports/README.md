@@ -17,8 +17,11 @@ What the KEZM data gives you:
 - Nine ramp spots: GA1, GA2, GA3 and "New Ramp Start 94" to "New Ramp Start 99" (Gateway names).
   `fgfs-mga --ramp` starts at "New Ramp Start 97" (the tie-down nearest the terminal; `RAMP_SPOT` in the config),
   `fgfs-mga --ramp=GA1` at another. The launcher window's Location page should list them as parking spots too (checked on the board).
-- Tower/CTAF 124.55, ground 121.175, AWOS 119.425, Atlanta approach 124.2 and 119.6 (they match AirNav, Dec 2026),
-  so `fgfs-mga` tunes COM1 to 124.55 and Red Griffin ATC finds a tower.
+- Tower/CTAF 124.55, ground 121.175, AWOS 119.425 (they match AirNav, Dec 2026), so `fgfs-mga` tunes COM1 to
+  124.55 and COM2 to the AWOS, and Red Griffin ATC finds a tower. The source also lists Atlanta Approach (124.2, 119.6);
+  the converter leaves those rows out (`LEAVE_OUT_ROWS`), because Red Griffin then sends every arrival to Atlanta and
+  its tower refuses landings from pilots who called the tower (bench test `tests/bench/check-rgatc.sh`, Dec 31 2026).
+  Real tower hours: Mon-Thu 0700-1800, Fri 0800-1200 local, CTAF 124.55 otherwise (not modelled).
 
 How FlightGear uses it: `NavData/apt/fgfs-mga-KEZM.dat` replaces fgdata's KEZM entry (same runway, within 5 m), and
 because that file's folder is first in the scenery list, FlightGear reads KEZM's `groundnet.xml` and `twr.xml` from
