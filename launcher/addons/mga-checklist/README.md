@@ -19,7 +19,7 @@ aircraft's checklist while you fly.
 
 | Aircraft | File | Tied |
 |---|---|---|
-| PA28-161 Warrior II (160 hp) | `checklists/PA28-161-160.xml` | 113 of 202 lines check themselves, 146 show the control |
+| PA28-161 Warrior II (160 hp) | `checklists/PA28-161-160.xml` | 141 of 202 lines check themselves, 174 show the control (28 of them need `aircraft/warrior-cockpit`) |
 | Seneca II | `checklists/SenecaII.xml` | 44 of 85 lines check themselves, 54 show the control |
 | Cessna 182S / 182T | the aircraft's own `c182s-checklists.xml` | already ties most lines; the window shows each tied line's control |
 | Robinson R22 Beta II | `checklists/R22.xml` | written from the R22 POH, Section 4: 21 of 71 lines check themselves |

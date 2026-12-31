@@ -1046,6 +1046,30 @@
         "aeonwave/aeonwave-rate-fix.py",
         "aeonwave/aeonwave-fixed-build.sh"
       ]
+    },
+    {
+      "id": "warrior-cockpit-ramp",
+      "rev": 1,
+      "title": "Warrior from the KEZM tie-down: chocks, ropes, walkaround, frost",
+      "args": [
+        "warrior",
+        "--ramp"
+      ],
+      "look": [
+        "Yellow chocks at both main wheels and a rope under each wing and the tail (outside view, V key)",
+        "PA28 Utilities > Walkaround and cabin opens; Pull chocks and Untie are refused while the engine runs",
+        "Engine at about 2,000 rpm with chocks in: the plane does not move and a tip says the chocks are still in",
+        "The yoke won't move until Release on 'Seat belt around the control wheel'; then full travel",
+        "Hover over the switch panel: ANTI COLL FIN = beacon, ANTI COLL WING = strobes; hover over the carb heat lever and the breakers too",
+        "Master ON, then Lift it on the stall warning vane: the horn sounds",
+        "Ctrl-K checklist: Control Wheel, Pitot and Static Drain, Stall warning, Circuit Breakers, Seat Belts, Cabin Door turn green as you do them",
+        "Take one screenshot of the panel in daylight with panel lights off, for the readability fix"
+      ],
+      "from": "Warrior cockpit round (aircraft/warrior-cockpit, Dec 31 2026)",
+      "covers": [
+        "aircraft/warrior-cockpit",
+        "launcher/addons/mga-checklist/checklists/PA28-161-160.xml"
+      ]
     }
   ],
   "confirmed": [

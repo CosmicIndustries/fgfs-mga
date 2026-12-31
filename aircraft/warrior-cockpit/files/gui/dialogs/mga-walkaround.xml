@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- fgfs-mga: walkaround and cabin items of the Warrior (PA-28), the ones the 3D model has nothing to click on.
+     Opened with PA28 > Walkaround and cabin, or Ctrl-W. GPL-2.0-or-later. -->
+<PropertyList>
+	<name>mga-walkaround</name>
+	<layout>vbox</layout>
+	<default-padding>4</default-padding>
+
+	<group>
+		<layout>hbox</layout>
+		<text><label>Walkaround and cabin</label></text>
+		<empty><stretch>true</stretch></empty>
+		<button>
+			<legend>X</legend>
+			<key>Esc</key>
+			<pref-width>22</pref-width><pref-height>22</pref-height>
+			<binding><command>dialog-close</command></binding>
+		</button>
+	</group>
+	<hrule/>
+
+	<text><label>Outside (engine off, on the ground)</label><halign>left</halign></text>
+	<group>
+		<layout>table</layout>
+		<text><row>0</row><col>0</col><halign>left</halign><label>Wheel chocks</label></text>
+		<text><row>0</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/controls/mga/chocks</property><format>%d</format></text>
+		<button><row>0</row><col>2</col><legend>Pull</legend>
+			<binding><command>nasal</command><script>mgaCockpit.chocks(0);</script></binding></button>
+		<button><row>0</row><col>3</col><legend>Put in</legend>
+			<binding><command>nasal</command><script>mgaCockpit.chocks(1);</script></binding></button>
+
+		<text><row>1</row><col>0</col><halign>left</halign><label>Tie-down, left wing</label></text>
+		<text><row>1</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/controls/mga/tiedown-left</property><format>%d</format></text>
+		<button><row>1</row><col>2</col><legend>Untie</legend>
+			<binding><command>nasal</command><script>mgaCockpit.tiedown("left", 0);</script></binding></button>
+		<button><row>1</row><col>3</col><legend>Tie</legend>
+			<binding><command>nasal</command><script>mgaCockpit.tiedown("left", 1);</script></binding></button>
+
+		<text><row>2</row><col>0</col><halign>left</halign><label>Tie-down, right wing</label></text>
+		<text><row>2</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/controls/mga/tiedown-right</property><format>%d</format></text>
+		<button><row>2</row><col>2</col><legend>Untie</legend>
+			<binding><command>nasal</command><script>mgaCockpit.tiedown("right", 0);</script></binding></button>
+		<button><row>2</row><col>3</col><legend>Tie</legend>
+			<binding><command>nasal</command><script>mgaCockpit.tiedown("right", 1);</script></binding></button>
+
+		<text><row>3</row><col>0</col><halign>left</halign><label>Tie-down, tail</label></text>
+		<text><row>3</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/controls/mga/tiedown-tail</property><format>%d</format></text>
+		<button><row>3</row><col>2</col><legend>Untie</legend>
+			<binding><command>nasal</command><script>mgaCockpit.tiedown("tail", 0);</script></binding></button>
+		<button><row>3</row><col>3</col><legend>Tie</legend>
+			<binding><command>nasal</command><script>mgaCockpit.tiedown("tail", 1);</script></binding></button>
+
+		<text><row>4</row><col>0</col><halign>left</halign><label>Pitot drain (under left wing)</label></text>
+		<text><row>4</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/sim/mga-cockpit/pitot-drained</property><format>%d</format></text>
+		<button><row>4</row><col>2</col><colspan>2</colspan><legend>Drain, close</legend>
+			<binding><command>nasal</command><script>mgaCockpit.drain("pitot");</script></binding></button>
+
+		<text><row>5</row><col>0</col><halign>left</halign><label>Static drain</label></text>
+		<text><row>5</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/sim/mga-cockpit/static-drained</property><format>%d</format></text>
+		<button><row>5</row><col>2</col><colspan>2</colspan><legend>Drain, close</legend>
+			<binding><command>nasal</command><script>mgaCockpit.drain("static");</script></binding></button>
+
+		<text><row>6</row><col>0</col><halign>left</halign><label>Stall warning vane (left wing)</label></text>
+		<text><row>6</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/sim/mga-cockpit/stall-warning-checked</property><format>%d</format></text>
+		<button><row>6</row><col>2</col><colspan>2</colspan><legend>Lift it</legend>
+			<binding><command>nasal</command><script>mgaCockpit.stall_vane();</script></binding></button>
+
+		<text><row>7</row><col>0</col><halign>left</halign><label>Frost on windshield and windows</label></text>
+		<text><row>7</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/sim/mga-cockpit/glass/front-frost</property><format>%.2f</format></text>
+		<button><row>7</row><col>2</col><colspan>2</colspan><legend>Scrape</legend>
+			<binding><command>nasal</command><script>mgaCockpit.scrape();</script></binding></button>
+
+		<text><row>8</row><col>0</col><halign>left</halign><label>Tow bar stowed</label></text>
+		<checkbox><row>8</row><col>1</col><halign>left</halign><live>true</live>
+			<property>/controls/mga/towbar-stowed</property>
+			<binding><command>dialog-apply</command></binding></checkbox>
+	</group>
+	<hrule/>
+
+	<text><label>Cabin</label><halign>left</halign></text>
+	<group>
+		<layout>table</layout>
+		<text><row>0</row><col>0</col><halign>left</halign><label>Seat belt around the control wheel</label></text>
+		<text><row>0</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/controls/mga/yoke-belted</property><format>%d</format></text>
+		<button><row>0</row><col>2</col><legend>Release</legend>
+			<binding><command>nasal</command><script>mgaCockpit.yoke_belt(0);</script></binding></button>
+		<button><row>0</row><col>3</col><legend>Secure</legend>
+			<binding><command>nasal</command><script>mgaCockpit.yoke_belt(1);</script></binding></button>
+
+		<text><row>1</row><col>0</col><halign>left</halign><label>Seat belts and shoulder harness</label></text>
+		<checkbox><row>1</row><col>1</col><halign>left</halign><live>true</live><label>fastened</label>
+			<property>/controls/mga/seat-belts</property>
+			<binding><command>dialog-apply</command></binding></checkbox>
+
+		<text><row>2</row><col>0</col><halign>left</halign><label>Seat backs</label></text>
+		<checkbox><row>2</row><col>1</col><halign>left</halign><live>true</live><label>erect</label>
+			<property>/controls/mga/seat-backs-erect</property>
+			<binding><command>dialog-apply</command></binding></checkbox>
+
+		<text><row>3</row><col>0</col><halign>left</halign><label>Storm window (pilot side)</label></text>
+		<checkbox><row>3</row><col>1</col><halign>left</halign><live>true</live><label>open</label>
+			<property>/controls/mga/storm-window-open</property>
+			<binding><command>dialog-apply</command></binding></checkbox>
+
+		<text><row>4</row><col>0</col><halign>left</halign><label>Cabin door top latch and handle</label></text>
+		<text><row>4</row><col>1</col><halign>left</halign><label>XXXXXXX</label><live>true</live>
+			<property>/controls/mga/door-latched</property><format>%d</format></text>
+		<button><row>4</row><col>2</col><colspan>2</colspan><legend>Latch / unlatch</legend>
+			<binding><command>nasal</command><script>mgaCockpit.door_latch();</script></binding></button>
+
+		<text><row>5</row><col>0</col><halign>left</halign><label>Cabin door (or click the door)</label></text>
+		<button><row>5</row><col>2</col><colspan>2</colspan><legend>Open / close</legend>
+			<binding><command>property-toggle</command><property>/fdm/jsbsim/extra/door-main-cmd</property></binding></button>
+	</group>
+	<text><label>1 = done or in place, 0 = not. Hover over a cockpit control to see its name.</label></text>
+</PropertyList>

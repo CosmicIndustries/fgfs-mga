@@ -1,0 +1,116 @@
+AC3Db
+MATERIAL "yellow" rgb 0.850 0.680 0.100 amb 0.510 0.408 0.060 emis 0 0 0 spec 0.1 0.1 0.1 shi 8 trans 0
+MATERIAL "rope" rgb 0.800 0.780 0.700 amb 0.480 0.468 0.420 emis 0 0 0 spec 0.1 0.1 0.1 shi 8 trans 0
+MATERIAL "steel" rgb 0.250 0.250 0.270 amb 0.150 0.150 0.162 emis 0 0 0 spec 0.1 0.1 0.1 shi 8 trans 0
+OBJECT world
+kids 2
+OBJECT poly
+name "tie.rope"
+numvert 8
+-0.4056 0.0221 -0.0060
+-0.4056 0.0221 0.0060
+-0.3944 0.0179 0.0060
+-0.3944 0.0179 -0.0060
+-0.0056 1.1021 -0.0060
+-0.0056 1.1021 0.0060
+0.0056 1.0979 0.0060
+0.0056 1.0979 -0.0060
+numsurf 6
+SURF 0x10
+mat 1
+refs 4
+0 0 0
+1 0 0
+5 0 0
+4 0 0
+SURF 0x10
+mat 1
+refs 4
+1 0 0
+2 0 0
+6 0 0
+5 0 0
+SURF 0x10
+mat 1
+refs 4
+2 0 0
+3 0 0
+7 0 0
+6 0 0
+SURF 0x10
+mat 1
+refs 4
+3 0 0
+0 0 0
+4 0 0
+7 0 0
+SURF 0x10
+mat 1
+refs 4
+3 0 0
+2 0 0
+1 0 0
+0 0 0
+SURF 0x10
+mat 1
+refs 4
+4 0 0
+5 0 0
+6 0 0
+7 0 0
+kids 0
+OBJECT poly
+name "tie.anchor"
+numvert 8
+-0.4500 0.0000 0.0500
+-0.3500 0.0000 0.0500
+-0.4500 0.0000 -0.0500
+-0.3500 0.0000 -0.0500
+-0.4500 0.0200 0.0500
+-0.3500 0.0200 0.0500
+-0.4500 0.0200 -0.0500
+-0.3500 0.0200 -0.0500
+numsurf 6
+SURF 0x10
+mat 2
+refs 4
+0 0 0
+2 0 0
+3 0 0
+1 0 0
+SURF 0x10
+mat 2
+refs 4
+4 0 0
+5 0 0
+7 0 0
+6 0 0
+SURF 0x10
+mat 2
+refs 4
+0 0 0
+1 0 0
+5 0 0
+4 0 0
+SURF 0x10
+mat 2
+refs 4
+2 0 0
+6 0 0
+7 0 0
+3 0 0
+SURF 0x10
+mat 2
+refs 4
+0 0 0
+4 0 0
+6 0 0
+2 0 0
+SURF 0x10
+mat 2
+refs 4
+1 0 0
+3 0 0
+7 0 0
+5 0 0
+kids 0

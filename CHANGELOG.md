@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-31 (Warrior cockpit and walkaround items, `aircraft/warrior-cockpit`)
+Mandatory Change Documentation Protocol record. Rollback point: `46de8be` (`main`). Asked for by the owner after walking the Warrior checklist to takeoff (breakers and stall horn, belts, seat backs, door, light switches, cockpit lighting, drains and storm window, unlinked checklist lines, panel readability, a ramp start with chocks and tie-downs, frost).
+- **New `aircraft/warrior-cockpit/`**: `patch_warrior.py install|undo|check` edits the FGAddon PA28 (backups in `~/cosmic-fleet/backups`): `PA28-main.xml` (loads `Nasal/mga-cockpit.nas`, Utilities > Walkaround and cabin), `Systems/pa28-fcs.xml` (seat belt around the control wheel holds the yoke; chocks and tie-downs hold the main wheels), `Sounds/sound.xml` (stall horn on the lifted vane, master on), glass effects (frost and fog follow the new glass model, were fixed at 0), hover names on about 35 cockpit controls. Adds the walkaround dialog and the chock and rope models (`tools/make_ramp_models.py`).
+- **mga-checklist**: Warrior file regenerated with 22 new rules, 141 of 202 lines now check themselves (was 113).
+- **Board window**: Update step 4e runs the patcher before the real-sounds step; new check `warrior-cockpit-ramp`.
+- Tests: `tests/test_patch_warrior.py` (2 pass); cloud bench FlightGear 2024.1.8: ground probe 21 of 21 (chocks hold at 2,302 rpm, yoke held at -0.60, vane needs the master, door latch, breakers) and no checklist tie dropped; frost probe 3 of 3; mga-checklist tests 10 pass.
+- Not done: wing frost, panel brightness (no reliable picture from the bench; board screenshot asked for).
+- Rollback: `git revert` this commit; on the board `python3 -I ~/builds/fgfs-mga-repo/aircraft/warrior-cockpit/patch_warrior.py undo`.
 ## 2026-12-31 (FlightGear next build: find c-ares on Debian 12)
 Rollback point: `187e4d1`. Board run: FlightGear's cmake step stopped with "Could not find a package configuration file provided by c-ares". SimGear next's installed config asks for c-ares, and Debian 12's libc-ares-dev ships no CMake config for it (Ubuntu 24.04's does, which is why the cloud build passed).
 - `build-next.sh` fg stage passes `-DCMAKE_MODULE_PATH=<SimGear source>/CMakeModules`, so FlightGear uses SimGear's own `Findc-ares.cmake` (FlightGear's own modules still come first).

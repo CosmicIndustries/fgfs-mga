@@ -449,6 +449,20 @@ def install(repo, dry):
     step("4b. Cosmic jets (F/A-XX, Vectis, YFQ-42, Fury, F-47, SR-72, X-59, B-21, RQ-180, X-57, X-66A)", carrier_jets)
     step("4c. F-22 flight model (FGAddon Raptor)", f22)
     step("4d. Cosmic UFO (East Beach): new self-contained aircraft", cosmic_ufo)
+
+    def warrior_cockpit():
+        # Before step 5: the real-sounds step builds the PA28's sound files from Sounds/sound.xml,
+        # which this step gives the stall-vane horn test.
+        tool = os.path.join(repo, "aircraft/warrior-cockpit/patch_warrior.py")
+        dst = os.path.join(AIRCRAFT, "PA28")
+        if not os.path.isfile(os.path.join(dst, "PA28-main.xml")):
+            raise Stop("the FGAddon PA28 isn't installed in ~/.fgfs/Aircraft; skipped")
+        if dry:
+            return "[dry-run] " + subprocess.run([sys.executable, "-I", tool, "check", dst],
+                                                 capture_output=True, text=True).stdout.strip()
+        sh(sys.executable, "-I", tool, "install", dst)
+        return "Warrior cockpit items in place (undo: python3 -I %s undo)" % tool
+    step("4e. Warrior cockpit and walkaround items (chocks, tie-downs, belts, drains, frost, hover names)", warrior_cockpit)
     if not dry:
         step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
         step("5b. ambient sound recordings (rain, wind, birds, insects, frogs, traffic)", ambient)
