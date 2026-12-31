@@ -60,7 +60,7 @@ var item = func(menu, label, script, enabled = 1) {
 
 var backToMenu = func {
     var to = getprop("/sim/mga-menu/back-to") or "launcher";
-    logprint(LOG_INFO, "mga-menu: back to menu (" ~ to ~ ")");
+    print("mga-menu: back to menu (" ~ to ~ ")");
     if (to != "board") setprop("/sim/restart-launcher-on-exit", 1);
     fgcommand("exit");
 };
@@ -111,7 +111,7 @@ var regroup = func {
     }
     setprop("/sim/mga-menu/menus-moved", moved);
     fgcommand("gui-redraw");
-    logprint(LOG_INFO, "mga-menu: " ~ moved ~ " add-on menus grouped under " ~ size(order) ~ " menus, plus MGA > Back to menu");
+    print("mga-menu: " ~ moved ~ " add-on menus grouped under " ~ size(order) ~ " menus, plus MGA > Back to menu");
     return moved;
 };
 
