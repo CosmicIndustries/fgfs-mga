@@ -1,0 +1,23 @@
+diff --git a/src/Viewer/renderer.cxx b/src/Viewer/renderer.cxx
+index 740872ddb7edda4c8d046ce89585c4ef31d6e607..a7e256dae891fe90a9b6d2dce2ee5af9995df7c6 100644
+--- a/src/Viewer/renderer.cxx
++++ b/src/Viewer/renderer.cxx
+@@ -947,6 +947,18 @@ FGRenderer::updateSky()
+     
+     auto ephemerisSub = globals->get_subsystem<Ephemeris>();
+     double delta_time_sec = _sim_delta_sec->getDoubleValue();
++    // fgfs-mga sky: place the sun at its real distance for the date (scaled like the mean value
++    // above), so its apparent size follows the orbit: 0.524 to 0.542 deg over the year. The moon
++    // is left alone here: SimGear's SGSky::reposition already scales its distance by the real
++    // distance for the date (0.49 to 0.56 deg); scaling it again here drew it too big and too low
++    // near perigee. /sim/rendering/mga-sky/moon-true-place says this build also has SimGear's
++    // moon-place fix (simgear-sky-moon-place.patch), for add-ons that follow the drawn moon.
++    {
++        const double sunInAU = ephemerisSub->data()->get_sun()->getDistance();
++        if (sunInAU > 0.95 && sunInAU < 1.05) sstate.sun_dist = 50000.0 * sunInAU;
++        static SGPropertyNode_ptr truePlace = fgGetNode("/sim/rendering/mga-sky/moon-true-place", true);
++        truePlace->setBoolValue(true);
++    }
+     _sky->reposition( sstate, *ephemerisSub->data(), delta_time_sec );
+     _sky->repaint( scolor, *ephemerisSub->data() );
+ }

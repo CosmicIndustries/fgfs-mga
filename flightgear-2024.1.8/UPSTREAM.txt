@@ -1,0 +1,3 @@
+simgear: 8833cf192dbf30a853499ca12014113db3852c49  (tag: 2024.1.8)
+flightgear: 8d633054a15089fd2dbe8f6034f36942815185eb  (tag: 2024.1.8)
+fgdata: FlightGear-2024.1.8-data.txz  sha256 82f9e66f66c276ffc131e6a45f257007fb638b6990938d1cf56a93156c19e182  (md5 a594463260435bb6b37cebe6b46c4ee0, as SourceForge lists it)

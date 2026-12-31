@@ -1,0 +1,2931 @@
+diff --git a/src/GUI/LauncherController.cxx b/src/GUI/LauncherController.cxx
+index 9839353ccfc192cbc5042ffa1b8a41f63729d662..49a314c969181553452ae7d246876ac861dff472 100644
+--- a/src/GUI/LauncherController.cxx
++++ b/src/GUI/LauncherController.cxx
+@@ -797,10 +797,13 @@ QVariantMap LauncherController::selectedAirportContext() const
+     return result;
+ }
+ 
+-void LauncherController::requestLocationWeather(QString station, double latitude, double longitude)
++void LauncherController::requestLocationWeather(QString station, double latitude, double longitude, bool metarOnly)
+ {
+     station = station.trimmed().toUpper();
+-    qInfo() << "[MGA Weather] request for" << station << "lat" << latitude << "lon" << longitude;
++    // MGA: callers that want only the METAR used to pass lat/lon 999 to skip the satellite picture, and the log
++    // then read "lat 999 lon 999". They now pass the airport's real position and metarOnly.
++    qInfo() << "[MGA Weather] request for" << station << "lat" << latitude << "lon" << longitude
++            << (metarOnly ? "(METAR only)" : "");
+     static const QRegularExpression stationPattern(QStringLiteral("^[A-Z0-9]{3,4}$"));
+     if (!stationPattern.match(station).hasMatch()) {
+         emit locationWeatherUpdated(station, QString(), QString(), tr("Selected location has no usable airport identifier."));
+@@ -924,6 +927,8 @@ void LauncherController::requestLocationWeather(QString station, double latitude
+         emit locationWeatherUpdated(station, summary, raw, QString());
+     });
+ 
++    if (metarOnly)
++        return;
+     const bool validCoordinates = latitude >= -90.0 && latitude <= 90.0 &&
+                                   longitude >= -180.0 && longitude <= 180.0;
+     if (!validCoordinates) {
+@@ -1568,6 +1573,28 @@ bool LauncherController::openControlsWindow()
+     return p.startDetached();
+ }
+ 
++bool LauncherController::startMgaTool(QString which)
++{
++    // only fgfs-mga's own window tools, by name: never a path or arguments from the page
++    if (which != QStringLiteral("board") && which != QStringLiteral("trainer") && which != QStringLiteral("career"))
++        return false;
++    const QString exe = mgaLauncherPath();
++    if (exe.isEmpty())
++        return false;
++    QProcess p;
++    p.setProgram(exe);
++    p.setArguments({which});
++    p.setProcessEnvironment(mgaToolEnvironment());
++    p.setStandardInputFile(QProcess::nullDevice());
++    // detached, like the controls window: it stays open when Fly! closes the launcher window
++    return p.startDetached();
++}
++
++bool LauncherController::mgaCareerStarted() const
++{
++    return QFileInfo::exists(QDir::homePath() + QStringLiteral("/.fgfs/Export/mga-career/career.xml"));
++}
++
+ void LauncherController::runControlsTool(QString what)
+ {
+     if (what != QStringLiteral("check") && what != QStringLiteral("show")) {
+diff --git a/src/GUI/LauncherController.hxx b/src/GUI/LauncherController.hxx
+index 04f4846954fd69f08510de3c5581cc62e44b4bb0..f562d25230d2d1fd81f07445240077d5e5d61811 100644
+--- a/src/GUI/LauncherController.hxx
++++ b/src/GUI/LauncherController.hxx
+@@ -98,11 +98,15 @@ public:
+ 
+     Q_INVOKABLE bool validateMetarString(QString metar);
+     Q_INVOKABLE QVariantMap selectedAirportContext() const;
+-    Q_INVOKABLE void requestLocationWeather(QString station, double latitude, double longitude);
++    Q_INVOKABLE void requestLocationWeather(QString station, double latitude, double longitude, bool metarOnly = false);
+ 
+     // MGA: Controls page. Opens `fgfs-mga controls gui` (on the selected aircraft) beside the launcher,
+     // and runs `fgfs-mga controls check|show` for the page's summary.
+     Q_INVOKABLE bool openControlsWindow();
++    // MGA: open one of fgfs-mga's own windows, detached ("board", "trainer" or "career"); false if it couldn't start
++    Q_INVOKABLE bool startMgaTool(QString which);
++    // MGA: true once the mga-career add-on has saved a career (~/.fgfs/Export/mga-career/career.xml)
++    Q_INVOKABLE bool mgaCareerStarted() const;
+     Q_INVOKABLE void runControlsTool(QString what);
+     Q_INVOKABLE QString selectedAircraftId() const;
+     Q_INVOKABLE qint64 controlsSavedStamp() const;
+diff --git a/src/GUI/assets/mga-career.svg b/src/GUI/assets/mga-career.svg
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce35ddda02effa06f27c7220411c4dc96a8fa146
+--- /dev/null
++++ b/src/GUI/assets/mga-career.svg
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!-- MGA: Career page icon (trophy cup with a star). Cosmic Industries LLC, GPL-2.0-or-later. -->
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="50px" height="50px">
++<g fill="#ffffff">
++<path d="M 15 5 L 15 9 L 7 9 L 7 13 C 7 18.5 10.9 22.6 16.1 23.6 C 17.6 27.3 20.8 30.1 24 30.8 L 24 38 L 17 38 L 17 40 L 16 40 L 16 45 L 34 45 L 34 40 L 33 40 L 33 38 L 26 38 L 26 30.8 C 29.2 30.1 32.4 27.3 33.9 23.6 C 39.1 22.6 43 18.5 43 13 L 43 9 L 35 9 L 35 5 Z M 17 7 L 33 7 L 33 19 C 33 24.5 28.9 29 25 29 C 21.1 29 17 24.5 17 19 Z M 9 11 L 15 11 L 15 19 C 15 19.9 15.1 20.8 15.3 21.6 C 11.6 20.4 9 17 9 13 Z M 35 11 L 41 11 L 41 13 C 41 17 38.4 20.4 34.7 21.6 C 34.9 20.8 35 19.9 35 19 Z M 19 40 L 31 40 L 31 43 L 19 43 Z"/>
++<path d="M 25 11 L 26.8 14.6 L 30.8 15.2 L 27.9 18 L 28.6 22 L 25 20.1 L 21.4 22 L 22.1 18 L 19.2 15.2 L 23.2 14.6 Z"/>
++</g>
++</svg>
+diff --git a/src/GUI/assets/mga-controls.svg b/src/GUI/assets/mga-controls.svg
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b459bf35236496307b36857d227328c8b86e423
+--- /dev/null
++++ b/src/GUI/assets/mga-controls.svg
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!-- MGA: Controls page icon (flight stick on a base). Cosmic Industries LLC, GPL-2.0-or-later. -->
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="50px" height="50px">
++<g fill="#ffffff">
++<path d="M 21 4 C 18.8 4 17 5.8 17 8 L 17 14 C 17 16.2 18.8 18 21 18 L 24 18 L 24 34 L 26 34 L 26 18 L 29 18 C 31.2 18 33 16.2 33 14 L 33 8 C 33 5.8 31.2 4 29 4 Z M 21 6 L 29 6 C 30.1 6 31 6.9 31 8 L 31 14 C 31 15.1 30.1 16 29 16 L 21 16 C 19.9 16 19 15.1 19 14 L 19 8 C 19 6.9 19.9 6 21 6 Z"/>
++<rect x="22" y="8" width="6" height="3" rx="1.5"/>
++<path d="M 10 34 C 7.8 34 6 35.8 6 38 L 6 42 C 6 44.2 7.8 46 10 46 L 40 46 C 42.2 46 44 44.2 44 42 L 44 38 C 44 35.8 42.2 34 40 34 Z M 10 36 L 40 36 C 41.1 36 42 36.9 42 38 L 42 42 C 42 43.1 41.1 44 40 44 L 10 44 C 8.9 44 8 43.1 8 42 L 8 38 C 8 36.9 8.9 36 10 36 Z"/>
++<circle cx="13" cy="40" r="2"/>
++<circle cx="37" cy="40" r="2"/>
++</g>
++</svg>
+diff --git a/src/GUI/assets/mga-training.svg b/src/GUI/assets/mga-training.svg
+new file mode 100644
+index 0000000000000000000000000000000000000000..c2a0d4c9ccf538109a62e3066da67f7325f21d76
+--- /dev/null
++++ b/src/GUI/assets/mga-training.svg
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!-- MGA: Training page icon (mortarboard). Cosmic Industries LLC, GPL-2.0-or-later. -->
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="50px" height="50px">
++<g fill="#ffffff">
++<path d="M 25 8 L 2 19 L 25 30 L 44 20.9 L 44 33 L 46 33 L 46 19 Z M 25 10.2 L 41.4 19 L 25 27.8 L 6.6 19 Z"/>
++<path d="M 11 24.5 L 11 34 C 11 38.5 17.5 42 25 42 C 32.5 42 39 38.5 39 34 L 39 24.5 L 37 25.5 L 37 34 C 37 37 31.8 40 25 40 C 18.2 40 13 37 13 34 L 13 25.5 Z"/>
++<circle cx="45" cy="35" r="2.5"/>
++</g>
++</svg>
+diff --git a/src/GUI/qml/Career.qml b/src/GUI/qml/Career.qml
+new file mode 100644
+index 0000000000000000000000000000000000000000..fcde02f80be325381ae01a789be40cf0c82d5780
+--- /dev/null
++++ b/src/GUI/qml/Career.qml
+@@ -0,0 +1,68 @@
++// MGA: Career page (the sidebar's Activities group). For now it opens the career launcher (fgfs-mga career: the
++// missions in order, progress and a Fly button for each); the career task builds the full page here, in this file.
++// Cosmic Industries LLC, GPL-2.0-or-later.
++import QtQuick 2.4
++import FlightGear 1.0
++
++Item {
++    id: root
++
++    property bool started: _launcher.mgaCareerStarted()
++    property string status: ""
++
++    Rectangle {
++        anchors.fill: parent
++        color: Style.backgroundColor
++    }
++
++    Flickable {
++        anchors.fill: parent
++        anchors.margins: Style.margin
++        clip: true
++        contentWidth: width
++        contentHeight: column.implicitHeight + Style.margin * 2
++
++        Column {
++            id: column
++            width: parent.width
++            spacing: Style.margin
++
++            StyledText {
++                text: qsTr("Career")
++                font.pixelSize: Style.headingFontPixelSize
++            }
++
++            StyledText {
++                width: parent.width
++                wrapMode: Text.WordWrap
++                text: qsTr("Fly lessons and missions in order for game money, pay for the plane by the Hobbs meter, and " +
++                           "save for a T-hangar and a house at your home field.")
++            }
++
++            StyledText {
++                width: parent.width
++                wrapMode: Text.WordWrap
++                text: root.started
++                      ? qsTr("Open the career launcher: fgfs-mga career. Your missions, what's next and your balance are there.")
++                      : qsTr("No career saved yet. Open the career launcher (fgfs-mga career) and fly the first mission, " +
++                             "or start one in the sim: Career menu > Start career.")
++            }
++
++            Button {
++                text: qsTr("Open the career launcher")
++                onClicked: {
++                    root.status = _launcher.startMgaTool("career")
++                        ? qsTr("Opening the career launcher…")
++                        : qsTr("Couldn't open it: fgfs-mga isn't installed in ~/.local/bin, or it has no career command yet (Board window > Update).")
++                }
++            }
++
++            StyledText {
++                width: parent.width
++                wrapMode: Text.WordWrap
++                visible: root.status !== ""
++                text: root.status
++            }
++        }
++    }
++}
+diff --git a/src/GUI/qml/Launcher.qml b/src/GUI/qml/Launcher.qml
+index 4af43c776e9780134680a537f6b6c5c65719b6e4..79b5f1ea661ff49bf234ae722acec4afd9c1b445 100644
+--- a/src/GUI/qml/Launcher.qml
++++ b/src/GUI/qml/Launcher.qml
+@@ -10,12 +10,14 @@ Item {
+     // order of this model sets the order of buttons in the sidebar
+     ListModel {
+         id: startupPagesModel
+-        ListElement { title: qsTr("Summary"); pageSource: "qrc:/qt/qml/Summary.qml"; iconPath: "image://colored-icon/toolbox-summary"; state:"loader" }
+-        ListElement { title: qsTr("Aircraft"); pageSource: "qrc:/qt/qml/AircraftList.qml"; iconPath: "image://colored-icon/toolbox-aircraft"; state:"loader" }
++        // MGA: the sidebar is grouped (Fly, Activities, Setup); a group's name shows above its first page.
++        // Summary, Aircraft and Location must stay at 0, 1 and 2: the Summary page links to them by index.
++        ListElement { title: qsTr("Summary"); pageSource: "qrc:/qt/qml/Summary.qml"; iconPath: "image://colored-icon/toolbox-summary"; state:"loader"; group: "fly" }
++        ListElement { title: qsTr("Aircraft"); pageSource: "qrc:/qt/qml/AircraftList.qml"; iconPath: "image://colored-icon/toolbox-aircraft"; state:"loader"; group: "fly" }
+ 
+         ListElement {
+             title: qsTr("Location"); pageSource: "qrc:/qt/qml/Location.qml";
+-            iconPath: "image://colored-icon/toolbox-location"; state:"loader"
++            iconPath: "image://colored-icon/toolbox-location"; state:"loader"; group: "fly"
+             buttonDisabled: false
+             disabledText: qsTr("Location page disabled due to conflicting user arguments (in Settings)");
+         }
+@@ -24,28 +26,31 @@ Item {
+         // permanently so that collecting args works. So we instantiate them down below, and toggle the visibility
+         // of them and the loader using a state.
+ 
+-        ListElement { title: qsTr("Training"); pageSource: "qrc:/qt/qml/Training.qml"; iconPath: "image://colored-icon/toolbox-aircraft"; state:"loader" }
+-        ListElement { title: qsTr("Controls"); pageSource: "qrc:/qt/qml/Controls.qml"; iconPath: "image://colored-icon/toolbox-settings"; state:"loader" }
+-        ListElement { title: qsTr("Demos"); pageSource: "qrc:/qt/qml/Demos.qml"; iconPath: "image://colored-icon/toolbox-fly-alt"; state:"loader" }
+-        ListElement { title: qsTr("Environment"); pageSource: ""; iconPath: "image://colored-icon/toolbox-environment"; state:"environment"  }
+-        ListElement { title: qsTr("Settings"); pageSource: ""; iconPath: "image://colored-icon/toolbox-settings"; state:"settings" }
++        // MGA activities: Career is the career mode's own page (mga-career add-on)
++        ListElement { title: qsTr("Career"); pageSource: "qrc:/qt/qml/Career.qml"; iconPath: "image://colored-icon/toolbox-career"; state:"loader"; group: "activities" }
++        ListElement { title: qsTr("Training"); pageSource: "qrc:/qt/qml/Training.qml"; iconPath: "image://colored-icon/toolbox-training"; state:"loader"; group: "activities" }
++        ListElement { title: qsTr("Demos"); pageSource: "qrc:/qt/qml/Demos.qml"; iconPath: "image://colored-icon/toolbox-fly-alt"; state:"loader"; group: "activities" }
+ 
+-        ListElement { title: qsTr("Add-ons"); pageSource: "qrc:/qt/qml/AddOns.qml"; iconPath: "image://colored-icon/toolbox-addons"; state:"loader" }
+-        ListElement { title: qsTr("Help"); pageSource: "qrc:/qt/qml/HelpSupport.qml"; iconPath: "image://colored-icon/toolbox-help"; state:"loader" }
++        ListElement { title: qsTr("Environment"); pageSource: ""; iconPath: "image://colored-icon/toolbox-environment"; state:"environment"; group: "setup" }
++        ListElement { title: qsTr("Controls"); pageSource: "qrc:/qt/qml/Controls.qml"; iconPath: "image://colored-icon/toolbox-controls"; state:"loader"; group: "setup" }
++        ListElement { title: qsTr("Settings"); pageSource: ""; iconPath: "image://colored-icon/toolbox-settings"; state:"settings"; group: "setup" }
++        ListElement { title: qsTr("Add-ons"); pageSource: "qrc:/qt/qml/AddOns.qml"; iconPath: "image://colored-icon/toolbox-addons"; state:"loader"; group: "setup" }
++        // MGA: Help moved to the ... menu (Help and support), so the sidebar fits the board's screen without scrolling
+ 
+     }
+ 
+     ListModel {
+         id: inAppPagesModel
+-        ListElement { title: qsTr("Summary"); pageSource: "qrc:/qt/qml/Summary.qml"; iconPath: "image://colored-icon/toolbox-summary"; state:"loader" }
+-        ListElement { title: qsTr("Aircraft"); pageSource: "qrc:/qt/qml/AircraftList.qml"; iconPath: "image://colored-icon/toolbox-aircraft"; state:"loader" }
++        ListElement { title: qsTr("Summary"); pageSource: "qrc:/qt/qml/Summary.qml"; iconPath: "image://colored-icon/toolbox-summary"; state:"loader"; group: "fly" }
++        ListElement { title: qsTr("Aircraft"); pageSource: "qrc:/qt/qml/AircraftList.qml"; iconPath: "image://colored-icon/toolbox-aircraft"; state:"loader"; group: "fly" }
+ 
+         ListElement {
+             title: qsTr("Location"); pageSource: "qrc:/qt/qml/Location.qml";
+-            iconPath: "image://colored-icon/toolbox-location"; state:"loader"
++            iconPath: "image://colored-icon/toolbox-location"; state:"loader"; group: "fly"
+         }
+-        ListElement { title: qsTr("Training"); pageSource: "qrc:/qt/qml/Training.qml"; iconPath: "image://colored-icon/toolbox-aircraft"; state:"loader" }
+-}
++        ListElement { title: qsTr("Career"); pageSource: "qrc:/qt/qml/Career.qml"; iconPath: "image://colored-icon/toolbox-career"; state:"loader"; group: "activities" }
++        ListElement { title: qsTr("Training"); pageSource: "qrc:/qt/qml/Training.qml"; iconPath: "image://colored-icon/toolbox-training"; state:"loader"; group: "activities" }
++    }
+ 
+ 
+     Component.onCompleted:
+@@ -112,6 +117,13 @@ Item {
+         }
+     }
+ 
++    function showHelp()
++    {
++        sidebar.selectedPage = -1;
++        pageLoader.source = "qrc:/qt/qml/HelpSupport.qml"
++        root.state = "loader";
++    }
++
+     function enterFlightPlan()
+     {
+         sidebar.selectedPage = -1;
+@@ -223,6 +235,12 @@ Item {
+             MenuItem { text:qsTr("Flight-planning"); onTriggered: root.enterFlightPlan(); shortcut: "Ctrl+P"; enabled: true},
+             MenuDivider {},
+             MenuItem { text:qsTr("View command line"); onTriggered: _launcher.viewCommandLine(); shortcut: "Ctrl+L"},
++            MenuDivider {},
++            // MGA tools that open their own windows (fgfs-mga board / controls gui / trainer)
++            MenuItem { text:qsTr("Board update and 2-minute checks..."); onTriggered: _launcher.startMgaTool("board"); },
++            MenuItem { text:qsTr("Controls window..."); onTriggered: _launcher.openControlsWindow(); },
++            MenuItem { text:qsTr("Panel Trainer..."); onTriggered: _launcher.startMgaTool("trainer"); },
++            MenuItem { text:qsTr("Help and support"); onTriggered: root.showHelp(); shortcut: "F1"},
+             MenuItem { text:qsTr("Select data files location..."); onTriggered: _launcher.requestChangeDataPath(); },
+             MenuItem { text:qsTr("Restore default settings..."); onTriggered: _launcher.requestRestoreDefaults(); },
+             MenuDivider {},
+diff --git a/src/GUI/qml/Location.qml b/src/GUI/qml/Location.qml
+index baed60ad3f854f6990a04e308fe1a307727058e4..a7ec071da740c7dadbb5d07f6fefc7d30cac043e 100644
+--- a/src/GUI/qml/Location.qml
++++ b/src/GUI/qml/Location.qml
+@@ -344,7 +344,7 @@ Item {
+         if (root.mgaOverlayOpen && !root.mgaSatellitePanelOpen) {
+             root.mgaOverlayWeather = qsTr("Loading the latest METAR…");
+             root.mgaOverlayMetar = "";
+-            _launcher.requestLocationWeather(f.ident, 999, 999);   // METAR only (no satellite downloads)
++            _launcher.requestLocationWeather(f.ident, f.latitudeDeg, f.longitudeDeg, true);   // METAR only (no satellite downloads)
+         }
+         mgaRebuildTiles();
+     }
+diff --git a/src/GUI/qml/Settings.qml b/src/GUI/qml/Settings.qml
+index c6b7be9a8969a4958e47a140ed76cbb4caaf9dd4..51967da1e25e9686873078a70b6ebff1c06ed346 100644
+--- a/src/GUI/qml/Settings.qml
++++ b/src/GUI/qml/Settings.qml
+@@ -128,1368 +128,1394 @@ Item {
+                 height: Style.margin
+             }
+ 
+-            Section {
+-                id: generalSettings
+-                title: qsTr("General")
+-                settingGroup: "general"
+-
+-                function summary()
+-                {
+-                    var result = [];
+-                    if (startPaused.checked) result.push(qsTr("paused"));
+-                    if (!showConsoleWin.hidden && showConsoleWin.checked) result.push(qsTr("console"));
+-                    return result;
++            // MGA: settings come in two groups, this flight first, then the sim itself
++            Item {
++                width: parent.width
++                height: (Style.subHeadingFontPixelSize * 2) + Style.margin
++                StyledText {
++                    x: Style.inset
++                    anchors.bottom: parent.bottom
++                    text: qsTr("This flight")
++                    font.pixelSize: Style.subHeadingFontPixelSize
++                    font.bold: true
+                 }
++            }
+ 
+-                contents: [
+-                    SettingCheckbox {
+-                        id: startPaused
+-                        label: qsTr("Start paused")
+-                        description: qsTr("Automatically pause the simulator when launching. This is useful "
+-                            + "when starting in the air.")
+-                        keywords: ["pause", "freeze"]
+-                        option: "freeze"
+-                        setting: "start-paused"
+-                    },
+-
+-                    SettingCheckbox {
+-                        id: autoCoordination
+-                        label: qsTr("Enable auto-coordination")
+-                        description: qsTr("When flying with the mouse, or a joystick lacking a rudder axis, "
+-                            + "it's difficult to manually coordinate aileron and rudder movements during "
+-                            + "turn. This option automatically commands the rudder to maintain zero "
+-                            + "slip angle when banking");
+-                        advanced: true
+-                        keywords: ["input", "mouse", "control", "rudder"]
+-                        option: "auto-coordination"
+-                        setting: "auto-coordination"
+-                    },
++            // MGA: MSFS-style assists, start state, traffic detail, POH performance numbers, instructor panel, recording
++            Section {
++                id: mgaAssistSection
++                title: qsTr("Assists & start state")
++                width: parent.width
++                settingGroup: "mgaAssists"
+ 
+-                    SettingCheckbox {
+-                        id: showConsoleWin
+-                        label: qsTr("Show debugging console")
+-                        description: qsTr("Open a console window showing debug output from the application.")
+-                        advanced: true
+-                        hidden: _osName !== "win"
+-                        keywords: ["console", "terminal", "log", "debug"]
+-                        setting: "console"
++                contents: [
++                    SettingsComboBox {
++                        id: mgaStartState
++                        label: qsTr("Start state")
++                        description: qsTr("Engine running starts the engine for you once the aircraft loads. Aircraft that offer their own states (cold & dark, ready for takeoff) show them on the Summary page.")
++                        keywords: ["start", "state", "cold", "dark", "engine", "running", "autostart"]
++                        setting: "mga-start-state"
++                        choices: [qsTr("Preset (as the aircraft loads)"), qsTr("Engine running")]
++                        defaultIndex: 0
+                     },
+-
+                     SettingCheckbox {
+-                        id: enableCrashReporting
+-                        label: qsTr("Enable crash & error reporting")
+-                        description: qsTr("Send crash and error reports to the development team for analysis.")
+-                        defaultValue: true
+-                        keywords: ["crash", "report", "telemetry", "sentry", "segfault"]
+-                        setting: "enable-sentry"
++                        id: mgaUnlimitedFuel
++                        label: qsTr("Unlimited fuel")
++                        description: qsTr("Fuel never runs down.")
++                        keywords: ["fuel", "unlimited", "freeze", "assist"]
++                        setting: "mga-unlimited-fuel"
+                     },
+-
+                     SettingCheckbox {
+-                        id: developerMode
+-                        advanced: true
+-                        label: qsTr("Enable developer mode")
+-                        description: qsTr("Enable simulator & aircraft development features, such as increased error messages in log files.")
+-                        defaultValue: false
+-                        keywords: ["develop", "developer"]
+-                        setting: "develop"
+-                    },
+-
+-                    SettingsComboBox {
+-                        id: languageSetting
+-                        label: qsTr("Language")
+-                        advanced: true
+-                        description: qsTr("Choose the language used. Note that some translations may be incomplete, and some text may still appear in English.")
+-                        model: _launcher.languagesModel
+-                        keywords: ["language", "locale", "translation", "i18n"]
+-
+-                        readonly property string currentCode: _launcher.languagesModel.currentLanguageCode
+-
+-                        // persistence is handled directly by LauncherLanguagesModel (it needs
+-                        // to be readable very early at startup, before any QML exists)
+-                        function saveState() {}
+-                        function restoreState()
+-                        {
+-                            languageSetting.selectedIndex = _launcher.languagesModel.currentIndex;
+-                        }
+-
+-                        onSelectedIndexChanged: _launcher.languagesModel.currentIndex = selectedIndex
+-
+-                        Connections {
+-                            target: _launcher.languagesModel
+-                            function onCurrentIndexChanged() {
+-                                languageSetting.selectedIndex = _launcher.languagesModel.currentIndex;
+-                            }
+-                        }
++                        id: mgaCrashReset
++                        label: qsTr("Reset after a crash")
++                        description: qsTr("Restart the flight three seconds after a crash or structural damage.")
++                        keywords: ["crash", "reset", "damage", "assist"]
++                        setting: "mga-crash-reset"
+                     },
+-
+                     SettingCheckbox {
+-                        id: restartLauncher
+-                        label: qsTr("Re-open FlightGear on exit")
+-                        description: qsTr("Re-open this window when exiting FlightGear, to start another flight immediately.")
+-                        keywords: ["restart", "reopen"]
+-                        setting: "restart-launcher"
++                        id: mgaAutoMixture
++                        label: qsTr("Auto mixture")
++                        description: qsTr("Leans the mixture for you above 3,000 ft density altitude. It takes over the mixture lever while on.")
++                        keywords: ["mixture", "lean", "auto", "assist"]
++                        setting: "mga-auto-mixture"
+                     }
+                 ]
+ 
+                 onApply: {
+-                    if (!showConsoleWin.hidden && showConsoleWin.checked) _config.setArg("console");
+-                    _config.setEnableDisableOption("sentry",  enableCrashReporting.checked);
+-                    if (developerMode.checked) _config.setArg("developer");
+-                    if (languageSetting.currentCode !== "") _config.setArg("language", languageSetting.currentCode);
+-                    if (restartLauncher.checked) _config.setArg("restart-launcher");
++                    // the mga-launcher-extras add-on is already loaded by Fuel & payload
++                    if (mgaStartState.selectedIndex === 1) _config.setProperty("/sim/mga-extras/start-running", true);
++                    if (mgaUnlimitedFuel.checked) _config.setProperty("/sim/freeze/fuel", true);
++                    if (mgaCrashReset.checked) _config.setProperty("/sim/mga-extras/crash-reset", true);
++                    if (mgaAutoMixture.checked) _config.setProperty("/sim/mga-extras/auto-mixture", true);
+                 }
+             }
+ 
++            // MGA: in-sim menus brought forward to the launcher. Fuel, payload, random failures, seat and
++            // altimeter are applied at start by the mga-launcher-extras add-on (/sim/mga-extras/*).
+             Section {
+-                id: mpSettings
+-                title: qsTr("Multi-player")
+-                settingGroup: "mp"
+-
+-                readonly property int defaultMPPort: 5000
+-
+-                function summary()
+-                {
+-                    var result = [];
+-                    if (enableMP.checked) result.push(qsTr("multi-player"));
+-                    return result;
+-                }
++                id: mgaFuelSection
++                title: qsTr("Fuel & payload")
++                width: parent.width
++                settingGroup: "mgaFuel"
+ 
+                 contents: [
+-                    Note {
+-                        visible:!_launcher.isNetworkAvailable
+-                        width: parent.width
+-                        text: qsTr("No network connection was detected, so multi-player flight will not be available.");
++                    SettingsComboBox {
++                        id: mgaFuel
++                        label: qsTr("Fuel load")
++                        description: qsTr("Fuel in every tank, as a share of its capacity.")
++                        keywords: ["fuel", "tank", "gallons", "weight", "balance"]
++                        setting: "mga-fuel"
++                        choices: [qsTr("Preset"), qsTr("Full"), "75%", qsTr("Tabs / 66%"), "50%", "25%", qsTr("Minimum 10%")]
++                        property var data: [-1, 1.0, 0.75, 0.66, 0.5, 0.25, 0.1]
++                        defaultIndex: 0
+                     },
+-
+-                    SettingCheckbox {
+-                        id: enableMP
+-                        label: qsTr("Connect to the multi-player network")
+-                        description: qsTr("FlightGear supporters maintain a network of servers to enable global multi-user "
+-                                          + "flight. This requires a moderately fast Internet connection to be usable. Your aircraft "
+-                                          + "will be visible to other users online, and you will see their aircraft.")
+-                        keywords: ["network", "mp", "multiplay","online"]
+-                        setting: "enabled"
+-
+-                        onValueChanged: {
+-                            if (value) {
+-                                _launcher.queryMPServers();
+-                            }
+-                        }
++                    SettingLineEdit {
++                        id: mgaPilotLb
++                        label: qsTr("Pilot (lb)")
++                        description: qsTr("Leave blank for the aircraft's own weights. Stations are matched by name, so some aircraft may not have every one.")
++                        keywords: ["pilot", "weight", "payload", "balance"]
++                        setting: "mga-pilot-lb"
++                        placeholder: "170"
+                     },
+-
+                     SettingLineEdit {
+-                        id: callSign
+-                        enabled: enableMP.checked
+-                        label: qsTr("Callsign")
+-                        description: qsTr("Enter a callsign you will use online. This is visible to all users and is " +
+-                                          "how ATC services and other pilots will refer to you. " +
+-                                          "(Maximum of seven characters permitted)")
+-                        placeholder: "D-FGFS"
+-                        suggestedWidthString: "MMMMMMMMMMM"
+-                        keywords: ["callsign", "handle", "name"]
+-
+-                        // between one and seven alphanumerics, underscores and/or hyphens
+-                        // spaces not permitted
+-                        validation: FGRegExpValidator { regularExpression: /[\w-]{1,7}/ }
+-                        setting: "callsign"
++                        id: mgaFrontLb
++                        label: qsTr("Front passenger or instructor (lb)")
++                        keywords: ["passenger", "instructor", "copilot", "weight", "payload"]
++                        setting: "mga-front-lb"
++                        placeholder: "170"
+                     },
+-
+-                    SettingsComboBox {
+-                        id: mpServer
+-                        label: qsTr("Server")
+-                        enabled: enableMP.checked
+-                        description: qsTr("Select a server close to you for better responsiveness and reduced lag when flying online.")
+-                        model: _launcher.mpServersModel
+-
+-                        readonly property bool currentIsCustom: (_launcher.mpServersModel.currentServer === "__custom__")
+-                        readonly property bool currentIsNoServers: (_launcher.mpServersModel.currentServer === "__noservers__")
+-                        property string __savedServer;
+-
+-                        keywords: ["server", "hostname"]
+-                        setting: "server"
+-
+-                        // following three elements are to deal with the irregular way we save the
+-                        // MP server state, because the index is unstable, and the time to query online servers
+-                        // is determined by the MPServersModel. So we let that code do the state
+-                        // restoration, and emit a signal we handler here, when it wants to update the UI.
+-                        function saveState()
+-                        {
+-                            // these values match the code in MPServersModel.cpp, sorry for that
+-                            // nastiness
+-                            _config.setValueForKey("mpSettings", "mp-server", _launcher.mpServersModel.currentServer);
+-                        }
+-
+-                        function restoreState()
+-                        {
+-                            // no-op, this is triggered by MPServersModel::restoreMPServerSelection
+-                        }
+-
+-                        // can't use a Binding here, since we need a bidirectional link
+-                        onSelectedIndexChanged: _launcher.mpServersModel.currentIndex = selectedIndex
+-
+-                        Connections
+-                        {
+-                            target: _launcher.mpServersModel
+-                            function onCurrentIndexChanged() {
+-                                mpServer.selectedIndex = _launcher.mpServersModel.currentIndex;
+-                            }
+-                        }
++                    SettingLineEdit {
++                        id: mgaRearLb
++                        label: qsTr("Rear seats, total (lb)")
++                        keywords: ["rear", "passenger", "weight", "payload"]
++                        setting: "mga-rear-lb"
++                        placeholder: "0"
+                     },
+-
+                     SettingLineEdit {
+-                        id: mpCustomServer
+-                        enabled: enableMP.checked
+-                        label: qsTr("Custom server")
+-                        hidden: !mpServer.currentIsCustom
+-                        description: qsTr("Enter a server hostname or IP address, and optionally a port number. (Default port is 5000) For example 'localhost:5001'")
+-                        placeholder: "localhost:5001"
+-                        suggestedWidthString: "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM"
+-                        setting: "custom-server"
++                        id: mgaBaggageLb
++                        label: qsTr("Baggage (lb)")
++                        keywords: ["baggage", "cargo", "weight", "payload"]
++                        setting: "mga-baggage-lb"
++                        placeholder: "0"
++                    },
++                    SettingLineEdit {
++                        id: mgaEmptyLb
++                        label: qsTr("Empty weight (lb)")
++                        description: qsTr("From your tail's weight and balance sheet. Used only for the check below and on the Summary page.")
++                        keywords: ["empty", "weight", "balance", "basic", "cg"]
++                        setting: "mga-empty-lb"
++                        placeholder: "1500"
++                    },
++                    SettingLineEdit {
++                        id: mgaEmptyArm
++                        label: qsTr("Empty weight arm (in)")
++                        keywords: ["arm", "cg", "moment", "balance"]
++                        setting: "mga-empty-arm"
++                        placeholder: "86.0"
++                    },
++                    StyledText {
++                        id: mgaWbResult
++                        width: parent.width
++                        wrapMode: Text.WordWrap
++                        font.bold: true
++                        property var wb: MgaPreflight.weightAndBalance(settings.mgaWbInputs())
++                        color: wb.known && !wb.ok ? "#ff6b6b" : Style.baseTextColor
++                        text: qsTr("Weight & balance (PA-28-161, 2,440 lb): ") + wb.text
++                              + (settings.mgaWbInputs().fuelPreset ? qsTr(" · fuel assumed full") : "")
++                              + qsTr(" · limits from the Warrior POH; your tail's sheet rules.")
++                        function saveState() {}
+                     }
+                 ]
+ 
+-                onApply: {
+-                    if (enableMP.checked) {
+-                        if (mpServer.currentIsNoServers) {
+-                            console.warn("MP enabled but no valid server selected, skipping");
+-                        } else if (mpServer.currentIsCustom) {
+-                            var pieces = mpCustomServer.value.split(':')
+-                            var customPort = defaultMPPort;
+-                            if (pieces.length > 1) {
+-                                customPort = pieces[1];
+-                            }
+-
+-                            if (pieces[0].length > 0) {
+-                                _config.setProperty("/sim/multiplay/txhost", pieces[0]);
+-                                _config.setProperty("/sim/multiplay/txport", customPort);
+-                            } else {
+-                                console.warn("Custom MP server selected but no hostname defined");
+-                            }
+-                        } else {
+-                            var host =  _launcher.mpServersModel.currentServer;
+-                            if (host.length > 0) {
+-                                _config.setProperty("/sim/multiplay/txhost", host);
+-                            }
+-
+-                            var port = _launcher.mpServersModel.currentPort;
+-                            if (port === 0) {
+-                                console.info("Using default MP port");
+-                                port = defaultMPPort;
+-                            }
+-
+-                            _config.setProperty("/sim/multiplay/txport", port);
+-                        }
++                function lb(edit) {
++                    var v = parseFloat(edit.value);
++                    return (isNaN(v) || v < 0) ? -1 : v;
++                }
+ 
+-                        if (callSign.value.length > 0) {
+-                            _config.setArg("callsign", callSign.value)
+-                        }
+-                    }
++                onApply: {
++                    var addon = _launcher.mgaExtrasAddonPath();
++                    if (addon !== "") _config.setArg("addon", addon);
++                    var f = mgaFuel.data[mgaFuel.selectedIndex];
++                    if (f >= 0) _config.setProperty("/sim/mga-extras/fuel-fraction", f);
++                    if (lb(mgaPilotLb) >= 0) _config.setProperty("/sim/mga-extras/pilot-lb", lb(mgaPilotLb));
++                    if (lb(mgaFrontLb) >= 0) _config.setProperty("/sim/mga-extras/front-lb", lb(mgaFrontLb));
++                    if (lb(mgaRearLb) >= 0) _config.setProperty("/sim/mga-extras/rear-lb", lb(mgaRearLb));
++                    if (lb(mgaBaggageLb) >= 0) _config.setProperty("/sim/mga-extras/baggage-lb", lb(mgaBaggageLb));
+                 }
+             }
+ 
+             Section {
+-                id: downloadSettings
+-                title: qsTr("Downloads")
++                id: mgaRadioSection
++                title: qsTr("Radios & instruments")
+                 width: parent.width
+-                settingGroup: "downloads"
+-
+-                function summary()
+-                {
+-                    var result = [];
+-                    if (terrasync.checked) result.push(qsTr("scenery downloads"));
+-                    return result;
+-                }
++                settingGroup: "mgaRadios"
+ 
+                 contents: [
+-                    Note {
+-                        visible:!_launcher.isNetworkAvailable
+-                        width: parent.width
+-                        text: qsTr("No network connection was detected, so scenery will not be downloaded or updated. Previously downloaded scenery will be available as normal.");
+-                    },
+-
+                     SettingCheckbox {
+-                        id: terrasync
+-                        label: qsTr("Download scenery automatically")
+-                        description: qsTr("FlightGear can automatically download scenery as needed, and check for updates to "
+-                            + "the scenery. If you disable this option, you will need to download & install scenery "
+-                            + "using an alternative method.")
+-                        keywords: ["terrasync", "download", "scenery"]
+-                        option: "terrasync"
+-                        setting: "terrasync"
++                        id: mgaAutoCom
++                        label: qsTr("Tune COM radios from the airport")
++                        description: qsTr("COM1 gets the tower (or CTAF / UNICOM, or ground), COM2 approach (or ATIS / AWOS). A frequency typed below wins.")
+                         defaultValue: true
+-
+-                        // ensure we pass --disable-terrasync when unchecked, because
+-                        // terrasync state is autosaved and hence can stick inside the sim
+-                        setIfDefault: true
++                        keywords: ["com", "radio", "tower", "ctaf", "tune"]
++                        setting: "mga-auto-com"
+                     },
+-
+-                    SettingsComboBox {
+-                        id: terraSyncDnsMode
+-                        label: qsTr("TerraSync DNS Server")
+-                        description: qsTr("Select the DNS server used for TerraSync lookup.")
+-                        advanced: true
+-                        choices: [qsTr("Default"), qsTr("Google"), qsTr("Custom DNS Server") ]
+-                        defaultIndex: 0
+-                        readonly property bool isGoogle: selectedIndex == 1
+-                        readonly property bool isCustom: selectedIndex == 2
+-                        keywords: ["terrasync", "dns", "network", "download", "scenery"]
+-                        setting: "terrasync-dns-mode"
++                    SettingLineEdit {
++                        id: mgaCom1
++                        label: qsTr("COM1 (MHz)")
++                        keywords: ["com1", "radio", "frequency"]
++                        setting: "mga-com1"
++                        placeholder: "123.000"
+                     },
+-
+                     SettingLineEdit {
+-                        id: terraSyncCustomDns
+-                        hidden: !terraSyncDnsMode.isCustom
+-                        label: qsTr("Custom DNS Server")
+-                        advanced: true
+-                        description: qsTr("Enter a custom DNS server IP address, for example '8.8.8.8'")
+-                        suggestedWidthString: "255.255.255.255"
+-                        setting: "terrasync-dns-custom-server"
++                        id: mgaCom2
++                        label: qsTr("COM2 (MHz)")
++                        keywords: ["com2", "radio", "frequency"]
++                        setting: "mga-com2"
++                        placeholder: "119.600"
+                     },
+-
+-                    SettingPathChooser {
+-                        id: downloadDir
+-                        label: qsTr("Download location")
+-                        description: qsTr("FlightGear stores downloaded files (scenery and aircraft) in this location. "
+-                                     + "Depending on your settings, it may grow to a considerable size (many gigabytes). "
+-                                     + "If you change the download location, files will need to be downloaded again. "
+-                                     + "When changing this setting, FlightGear will restart to use the new location correctly.")
+-                        advanced: true
+-                        chooseDirectory: true
+-                        defaultPath: _config.defaultDownloadDir
+-                        dialogPrompt: qsTr("Choose a location to store download files.")
+-                        setting: "download-dir"
+-
+-                        // we disable this UI if the user passes --download-dir when starting the
+-                        // launcher, otherwise we coudld end up in a complete mess
+-                        enabled: _config.enableDownloadDirUI
+-
+-                        keywords: ["download", "storage", "disk"]
+-
+-                        onPathChanged: {
+-                            // lots of special work needs to be done immediately that this
+-                            // value is changed.
+-                            _launcher.downloadDirChanged(path);
+-                        }
+-
+-                        function saveState()
+-                        {
+-                            // ensure this is a no-op, we write the value explicitly
+-                            // in LauncherController::downloadDirChanged
+-                        }
++                    SettingLineEdit {
++                        id: mgaNav1
++                        label: qsTr("NAV1 (MHz, optional radial: 270:113.20)")
++                        keywords: ["nav1", "vor", "ils", "localizer", "radio"]
++                        setting: "mga-nav1"
++                        placeholder: "113.20"
++                    },
++                    SettingLineEdit {
++                        id: mgaNav2
++                        label: qsTr("NAV2 (MHz, optional radial)")
++                        keywords: ["nav2", "vor", "radio"]
++                        setting: "mga-nav2"
++                        placeholder: "116.40"
++                    },
++                    SettingLineEdit {
++                        id: mgaAdf
++                        label: qsTr("ADF (kHz)")
++                        keywords: ["adf", "ndb", "radio"]
++                        setting: "mga-adf"
++                        placeholder: "350"
++                    },
++                    SettingLineEdit {
++                        id: mgaAltimeter
++                        label: qsTr("Altimeter setting (inHg)")
++                        description: qsTr("Leave blank to keep the aircraft's own setting. Take it from the METAR on the Location page (A3002 = 30.02).")
++                        keywords: ["altimeter", "kollsman", "qnh", "baro", "inhg"]
++                        setting: "mga-altimeter"
++                        placeholder: "29.92"
+                     }
+                 ]
+ 
+-                onApply: {
+-                    // note we do /not/ apply the downloadDir setting here, since it's
+-                    // only permitted to occur once, and we set it via other means;
+-                    // on startup via runLauncherDialog, and if it changes, via
+-                    // LauncherMainWindow::downloadDirChanged
++                function freq(edit, lo, hi) {
++                    var t = String(edit.value).trim();
++                    if (t === "") return "";
++                    var parts = t.split(":");
++                    var f = parseFloat(parts[parts.length - 1]);
++                    return (isNaN(f) || f < lo || f > hi) ? "" : t;
++                }
+ 
+-                    if (terraSyncDnsMode.isCustom) {
+-                        _config.setProperty("/sim/terrasync/dns-server", terraSyncCustomDns.value);
+-                    } else if (terraSyncDnsMode.isGoogle) {
+-                        // DNSClient.cxx handles this as a special value
+-                        _config.setProperty("/sim/terrasync/dns-server", "google");
++                onApply: {
++                    var c1 = freq(mgaCom1, 118, 137), c2 = freq(mgaCom2, 118, 137);
++                    if (mgaAutoCom.checked && (c1 === "" || c2 === "")) {
++                        var f = _launcher.airportFieldInfo();
++                        if (f.valid) {
++                            var q = f.freqs;
++                            if (c1 === "") c1 = q["tower"] || q["unicom"] || q["ground"] || "";
++                            if (c2 === "") c2 = q["approach-departure"] || q["atis"] || q["awos"] || "";
++                        }
++                    }
++                    if (c1 !== "") _config.setArg("com1", c1);
++                    if (c2 !== "") _config.setArg("com2", c2);
++                    var n1 = freq(mgaNav1, 108, 118), n2 = freq(mgaNav2, 108, 118), a = freq(mgaAdf, 190, 1799);
++                    if (n1 !== "") _config.setArg("nav1", n1);
++                    if (n2 !== "") _config.setArg("nav2", n2);
++                    if (a !== "") _config.setArg("adf1", a);
++                    var alt = parseFloat(mgaAltimeter.value);
++                    if (!isNaN(alt) && alt >= 25 && alt <= 33) {
++                        _config.setProperty("/sim/mga-extras/altimeter-inhg", alt);
+                     }
+                 }
+-
+-                summary: terrasync.checked ? "scenery downloads;" : ""
+             }
+ 
+             Section {
+-                id: windowSettings
+-                title: qsTr("View & Window")
++                id: mgaFailureSection
++                title: qsTr("Failures")
+                 width: parent.width
+-                settingGroup: "window"
+-
+-                function summary()
+-                {
+-                    var result = [];
+-                    if (fullscreen.checked) result.push(qsTr("full-screen"));
+-                    return result;
+-                }
++                settingGroup: "mgaFailures"
+ 
+                 contents: [
++                    SettingsComboBox {
++                        id: mgaRandomFailures
++                        label: qsTr("Random failures")
++                        description: qsTr("Systems and instruments fail at random, about this often on average. Repair them from the sim's Equipment menu.")
++                        keywords: ["failure", "random", "mtbf", "emergency"]
++                        setting: "mga-random-failures"
++                        choices: [qsTr("Off"), qsTr("About once every 6 hours"), qsTr("About once an hour"), qsTr("About every 30 minutes"), qsTr("About every 10 minutes")]
++                        property var data: [0, 21600, 3600, 1800, 600]
++                        defaultIndex: 0
++                    },
+                     SettingCheckbox {
+-                        id: fullscreen
+-                        label: qsTr("Start full-screen")
+-                        description: qsTr("Start the simulator in full-screen mode.");
+-                        setting: "fullscreen"
+-                        option: "fullscreen"
+-                    // always set, so launcher overrides autosave.xml
+-                    // https://gitlab.com/flightgear/flightgear/-/issues/3079
+-                        setIfDefault: true
++                        id: mgaFailPitot
++                        label: qsTr("Pitot blocked at start")
++                        description: qsTr("Airspeed indicator fails.")
++                        keywords: ["pitot", "airspeed", "failure"]
++                        setting: "mga-fail-pitot"
+                     },
+-
+-                    SettingsComboBox {
+-                        id: windowSize
+-                        enabled: !fullscreen.checked
+-                        label: qsTr("Window size")
+-                        description: qsTr("Select the initial size of the window (this has no effect in full-screen mode).")
+-                        advanced: true
+-                        choices: ["640x480", "800x600", "1024x768", "1920x1080", "2560x1600", qsTr("Custom Size") ]
+-                        defaultIndex: 2
+-                        readonly property bool isDefault: selectedIndex == defaultIndex
+-                        readonly property bool isCustom: selectedIndex == 5
+-                        keywords: ["window", "geometry", "size", "resolution"]
+-                        setting: "window-size"
++                    SettingCheckbox {
++                        id: mgaFailStatic
++                        label: qsTr("Static port blocked at start")
++                        description: qsTr("Altimeter, airspeed and vertical speed go wrong.")
++                        keywords: ["static", "altimeter", "failure"]
++                        setting: "mga-fail-static"
+                     },
+-
+-                    SettingLineEdit {
+-                        id: customWindowSize
+-                        hidden: !windowSize.isCustom
+-                        label: qsTr("Custom size")
+-                        advanced: true
+-                        description: qsTr("Enter a custom window size in the form 'WWWWW x HHHHH', for example '1280 x 900'")
+-                        validation: FGRegExpValidator { regularExpression: /[\d]{1,7}[\s]*x[\s]*[\d]{1,7}$/ }
+-                        setting: "custom-size"
+-                        suggestedWidthString: "0000000 x 0000000"
+-
++                    SettingCheckbox {
++                        id: mgaFailVacuum
++                        label: qsTr("Vacuum pump failed at start")
++                        description: qsTr("Attitude indicator and heading indicator slowly die (partial panel).")
++                        keywords: ["vacuum", "gyro", "attitude", "failure", "partial panel"]
++                        setting: "mga-fail-vacuum"
++                    },
++                    SettingCheckbox {
++                        id: mgaFailElectrical
++                        label: qsTr("Electrical failure at start")
++                        description: qsTr("Alternator and electrics fail.")
++                        keywords: ["electrical", "alternator", "failure"]
++                        setting: "mga-fail-electrical"
++                    },
++                    SettingCheckbox {
++                        id: mgaFailMessages
++                        label: qsTr("Show failure messages on screen")
++                        defaultValue: true
++                        keywords: ["failure", "message"]
++                        setting: "mga-fail-messages"
+                     }
+-
+                 ]
+ 
+                 onApply: {
+-                    if (windowSize.isCustom) {
+-                        if(customWindowSize.value){
+-                            _config.setArg("geometry", customWindowSize.value);
+-                        }
+-                    } else if (!windowSize.isDefault) {
+-                        _config.setArg("geometry", windowSize.choices[windowSize.selectedIndex]);
++                    var m = mgaRandomFailures.data[mgaRandomFailures.selectedIndex];
++                    if (m > 0) {
++                        _config.setProperty("/sim/mga-extras/random-mtbf", m);
+                     }
++                    if (mgaFailPitot.checked) _config.setArg("failure", "pitot");
++                    if (mgaFailStatic.checked) _config.setArg("failure", "static");
++                    if (mgaFailVacuum.checked) _config.setArg("failure", "vacuum");
++                    if (mgaFailElectrical.checked) _config.setArg("failure", "electrical");
++                    _config.setProperty("/sim/failure-manager/display-on-screen", mgaFailMessages.checked);
+                 }
+             }
+ 
+             Section {
+-                id: mgaInputSection
+-                title: qsTr("MGA Training / Controllers / Source Build")
++                id: mgaPerfSection
++                title: qsTr("Takeoff & landing numbers")
+                 width: parent.width
+-                settingGroup: "mgaTraining"
++                settingGroup: "mgaPerf"
++
+                 contents: [
+                     Note {
+-                        text: qsTr("CONTROLLERS · Saitek Cyborg Evo Force and Cyborg 3D USB use Linux event input (this kernel has no joydev). Set bindings, response curves and force feedback on the Controls page (left), or run: fgfs-mga controls gui. Saved settings are used on the next Fly. Profiles: ~/.fgfs/Input/Event/Saitek/.")
++                        text: qsTr("Copy these from your POH charts at sea level, 15 °C, max weight, no wind. The Summary page scales them for today's density altitude, weight and headwind with rules of thumb. It is an estimate for practice, not a POH calculation.")
+                     },
+-                    Rectangle {
+-                        id: mgaControllerActions
+-                        width: parent.width
+-                        height: controllerActionsColumn.implicitHeight + Style.margin * 2
+-                        color: Style.panelBackground
+-                        border.width: 1
+-                        border.color: Style.minorFrameColor
+-                        radius: Style.roundRadius
+-                        property bool advanced: false
+-                        property bool hidden: false
+-                        function saveState() {}
+-                        function apply() {}
+-                        Column {
+-                            id: controllerActionsColumn
+-                            anchors.left: parent.left
+-                            anchors.right: parent.right
+-                            anchors.top: parent.top
+-                            anchors.margins: Style.margin
+-                            spacing: Style.margin
+-                            Text {
+-                                width: parent.width
+-                                text: qsTr("CONTROLLER CONFIGURATION")
+-                                color: Style.baseTextColor
+-                                font.bold: true
+-                                font.pixelSize: Style.subHeadingFontPixelSize
+-                            }
+-                            Text {
+-                                width: parent.width
+-                                text: qsTr("Controls window: fgfs-mga controls gui · quick check: fgfs-mga controls check")
+-                                color: Style.baseTextColor
+-                                wrapMode: Text.WrapAnywhere
+-                                font.pixelSize: Style.baseFontPixelSize
+-                            }
+-                            Row {
+-                                width: parent.width
+-                                spacing: Style.margin
+-                                Button {
+-                                    text: qsTr("Open controls window")
+-                                    onClicked: _launcher.openControlsWindow()
+-                                }
+-                                Button {
+-                                    text: qsTr("Open Event profiles")
+-                                    onClicked: _launcher.openPath(_launcher.homePath() + "/.fgfs/Input/Event/Saitek")
+-                                }
+-                                Button {
+-                                    text: qsTr("Open setup utility folder")
+-                                    onClicked: Qt.openUrlExternally("file://" + _launcher.homePath() + "/.local/bin/")
+-                                }
+-                            }
+-                        }
++                    SettingLineEdit {
++                        id: mgaPohToRoll
++                        label: qsTr("Takeoff ground roll (ft)")
++                        keywords: ["takeoff", "roll", "distance", "performance", "poh"]
++                        setting: "mga-poh-to-roll"
++                        placeholder: qsTr("from POH")
+                     },
+-                    Note {
+-                        text: qsTr("Scenery and performance: use V2.0 for broad global coverage on this lower-power board; V3.0 is higher-detail but only available in selected areas. Do not mix another FlightGear version's scenery root into FG_ROOT. The MGA balanced launcher preserves buildings, vegetation and 3D clouds while using modest shader quality and a 60 fps cap. Optional lower-load settings are available in ~/.config/flightgear-rock5b.")
++                    SettingLineEdit {
++                        id: mgaPohTo50
++                        label: qsTr("Takeoff over 50 ft obstacle (ft)")
++                        keywords: ["takeoff", "obstacle", "distance", "performance", "poh"]
++                        setting: "mga-poh-to-50"
++                        placeholder: qsTr("from POH")
+                     },
+-                    Note {
+-                        text: qsTr("Source updater: ~/.local/bin/fgfs-mga-update build rebuilds the test binary from the current source; ~/.local/bin/fgfs-mga-update update fetches and fast-forwards clean source trees only, then rebuilds. It never replaces /usr/local/bin/fgfs. Dirty source trees are deliberately not auto-stashed or overwritten.")
++                    SettingLineEdit {
++                        id: mgaPohLdgRoll
++                        label: qsTr("Landing ground roll (ft)")
++                        keywords: ["landing", "roll", "distance", "performance", "poh"]
++                        setting: "mga-poh-ldg-roll"
++                        placeholder: qsTr("from POH")
++                    },
++                    SettingLineEdit {
++                        id: mgaPohLdg50
++                        label: qsTr("Landing over 50 ft obstacle (ft)")
++                        keywords: ["landing", "obstacle", "distance", "performance", "poh"]
++                        setting: "mga-poh-ldg-50"
++                        placeholder: qsTr("from POH")
+                     }
+                 ]
+             }
++
+             Section {
+-                id: renderSection
+-                title: qsTr("Rendering")
++                id: mgaInstructorSection
++                title: qsTr("Instructor panel & recording")
+                 width: parent.width
+-                settingGroup: "render"
++                settingGroup: "mgaInstructor"
+ 
+-                readonly property bool msaaEnabled: (msaa.selectedIndex > 0)
+-                readonly property bool ws30Enabled: (sceneryversion.selectedIndex > 0)
++                contents: [
++                    SettingCheckbox {
++                        id: mgaInstructor
++                        label: qsTr("Phone instructor panel")
++                        description: qsTr("Starts FlightGear's web panel on port 8099, so a phone or tablet on your home network can watch the map and instruments, change weather and set failures. Anyone on your network can open it while you fly. The address shows on the Summary page.")
++                        keywords: ["instructor", "phone", "tablet", "web", "httpd", "phi", "remote"]
++                        setting: "mga-instructor-panel"
++                    },
++                    SettingCheckbox {
++                        id: mgaRecord
++                        label: qsTr("Save every flight")
++                        description: qsTr("Records each flight to a replay file you can load later (File > Load flight recorder tape in the sim). Files go to ~/.fgfs/Recordings and take some disk space.")
++                        keywords: ["record", "replay", "tape", "save", "flight", "recorder"]
++                        setting: "mga-record-flights"
++                    },
++                    Row {
++                        width: parent.width
++                        spacing: Style.margin
++                        property bool advanced: false
++                        property bool hidden: false
++                        function saveState() {}
++                        Button {
++                            text: qsTr("Open recordings folder")
++                            height: Style.strutSize * 0.72
++                            font.pixelSize: Style.baseFontPixelSize
++                            onClicked: _launcher.openPath(_launcher.homePath() + "/.fgfs/Recordings")
++                        }
++                    }
++                ]
+ 
+-                function summary()
+-                {
+-                    var result = [];
+-                    if (msaaEnabled) result.push(qsTr("anti-aliasing"));
+-                    if (ws30Enabled) result.push(qsTr("scenery v3.0"));
+-                    return result;
++                onApply: {
++                    if (mgaInstructor.checked) _config.setArg("httpd", "8099");
++                    if (mgaRecord.checked) {
++                        _config.setProperty("/sim/replay/record-continuous", true);
++                        _config.setProperty("/sim/replay/tape-directory", _launcher.homePath() + "/.fgfs/Recordings");
++                    }
+                 }
++            }
++
++            Section {
++                id: mgaTrafficSection
++                title: qsTr("Traffic density")
++                width: parent.width
++                settingGroup: "mgaTraffic"
+ 
+                 contents: [
+                     SettingsComboBox {
+-                        id: msaa
+-                        label: qsTr("Anti-aliasing")
+-                        setting: "aa"
+-                        description: qsTr("Anti-aliasing improves the appearance of high-contrast edges and lines. " +
+-                            "This is especially noticeable on sloping or diagonal edges. " +
+-                            "Higher settings can reduce performance.")
+-                        keywords: ["msaa", "anti", "aliasing", "multi", "sample"]
+-                        choices: [qsTr("Off"), "2x", "4x", "8x"]
+-                        property var data: [0, 2, 4, 8];
++                        id: mgaAiDensity
++                        label: qsTr("AI air traffic density")
++                        description: qsTr("Share of scheduled flights that appear (when AI traffic is on). Fewer is lighter on this board.")
++                        keywords: ["ai", "traffic", "density", "aircraft"]
++                        setting: "mga-ai-density"
++                        choices: [qsTr("Preset"), "10%", "25%", "50%", "100%"]
++                        property var data: [-1, 0.1, 0.25, 0.5, 1.0]
+                         defaultIndex: 0
+                     },
+-
+-                    SettingCheckbox {
+-                        id: compressTextures
+-                        setting: "texture-compression"
+-                        keywords: ["texture", "compression", "memory", "dxt", "cache"]
+-                        // no option, since we need to set a property
+-                        advanced: true
+-
+-                        label: qsTr("Cache graphics for faster loading")
+-                        description: qsTr("By converting images used in rendering to an optimised format " +
+-                                          "loading times and memory use can be improved. This will consume " +
+-                                          "some disk space and take initial time while images are converted, " +
+-                                          "but subsequent loads will be faster, and use less memory.")
+-                    },
+-
+                     SettingsComboBox {
+-                        id: sceneryversion
+-                        setting: "scenery-version"
+-                        advanced: true
+-
+-                        label: qsTr("Scenery version")
+-                        description: qsTr("Scenery version 2.0 is available for the whole world and works well for " +
+-                            "lower powered systems. Scenery version 3.0 is currently under development, but is only " +
+-                            "available for limited areas. It is more detailed and performs better on high powered systems.")
+-                        keywords: ["scenery", "ws2.0", "ws20", "ws3.0", "ws30"]
+-                        choices: ["V2.0", "V3.0"]
+-                        property var data: [0, 1];
++                        id: mgaRoadTraffic
++                        label: qsTr("Road traffic")
++                        description: qsTr("Cars on roads in OSM-based scenery. FlightGear has no boat traffic to set.")
++                        keywords: ["road", "cars", "traffic", "ground"]
++                        setting: "mga-road-traffic"
++                        choices: [qsTr("Preset"), qsTr("Off"), qsTr("Light"), qsTr("Normal"), qsTr("Busy")]
++                        property var data: [-1, 0, 0.3, 1.0, 2.0]
+                         defaultIndex: 0
+                     }
+                 ]
+ 
+                 onApply: {
+-                    if (msaaEnabled) {
+-                        _config.setProperty("/sim/rendering/multi-sample-buffers", 1)
+-                        _config.setProperty("/sim/rendering/multi-samples", msaa.data[msaa.selectedIndex])
+-                    }
+-
+-                    if (ws30Enabled) {
+-                        _config.setProperty("/scenery/use-vpb", true)
+-                        _config.setProperty("/sim/rendering/scenery-path-suffix[98]/enabled", true)
+-                    } else {
+-                        _config.setProperty("/scenery/use-vpb", false)
+-                        _config.setProperty("/sim/rendering/scenery-path-suffix[98]/enabled", false)
++                    if (mgaAiDensity.selectedIndex > 0)
++                        _config.setProperty("/sim/traffic-manager/proportion", mgaAiDensity.data[mgaAiDensity.selectedIndex]);
++                    var r = mgaRoadTraffic.selectedIndex;
++                    if (r > 0) {
++                        _config.setProperty("/sim/rendering/osm/road-traffic-enabled", r > 1);
++                        if (r > 1) _config.setProperty("/sim/rendering/osm/road-traffic-density", mgaRoadTraffic.data[r]);
+                     }
+-
+-                    _config.setProperty("/sim/rendering/texture-cache/cache-enabled", compressTextures.value);
+                 }
+             }
+ 
+-            // MGA: full settings stack. Every choice starts at "Preset", which leaves fgfs-mga's
+-            // preset (fast / balanced / training / high) in charge; any other choice overrides it.
+             Section {
+-                id: mgaGraphicsSection
+-                title: qsTr("Graphics detail")
++                id: mgaSimSection
++                title: qsTr("Traffic, HUD & stick input")
+                 width: parent.width
+-                settingGroup: "mgaGraphics"
++                settingGroup: "mgaSim"
+ 
+                 contents: [
+                     SettingsComboBox {
+-                        id: mgaShaderQuality
+-                        label: qsTr("Shader quality")
+-                        description: qsTr("Overall shader detail (0 = lowest, 5 = highest). Higher looks better and costs frame rate.")
+-                        keywords: ["shader", "quality", "als", "graphics", "detail"]
+-                        setting: "mga-shader-quality"
+-                        choices: [qsTr("Preset"), "0", "1", "2", "3", "4", "5"]
+-                        defaultIndex: 0
+-                    },
+-                    SettingsComboBox {
+-                        id: mgaShadows
+-                        label: qsTr("Shadows")
+-                        description: qsTr("Cast shadows from the aircraft and scenery.")
+-                        keywords: ["shadow"]
+-                        setting: "mga-shadows"
++                        id: mgaAiTraffic
++                        label: qsTr("AI traffic")
++                        description: qsTr("Other aircraft flying scheduled traffic around you.")
++                        keywords: ["ai", "traffic", "aircraft"]
++                        setting: "mga-ai-traffic"
+                         choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
+                         defaultIndex: 0
+                     },
+                     SettingsComboBox {
+-                        id: mgaClouds3d
+-                        label: qsTr("3D clouds")
+-                        description: qsTr("Volumetric clouds instead of flat cloud layers.")
+-                        keywords: ["cloud", "3d", "weather"]
+-                        setting: "mga-clouds3d"
++                        id: mgaHud
++                        label: qsTr("Head-up display")
++                        description: qsTr("Show the HUD when the flight starts.")
++                        keywords: ["hud", "head", "display"]
++                        setting: "mga-hud"
+                         choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
+                         defaultIndex: 0
+                     },
+                     SettingsComboBox {
+-                        id: mgaRandomObjects
+-                        label: qsTr("Random scenery objects")
+-                        description: qsTr("Towers, sheds and other generic objects placed by land use.")
+-                        keywords: ["random", "objects", "scenery"]
+-                        setting: "mga-random-objects"
+-                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
++                        id: mgaInput
++                        label: qsTr("Stick input")
++                        description: qsTr("Event input is what the Saitek sticks need on this kernel. Set bindings on the Controls page.")
++                        keywords: ["input", "joystick", "event", "hid", "stick", "yoke"]
++                        setting: "mga-input"
++                        choices: [qsTr("Preset"), qsTr("Event"), qsTr("Joystick"), qsTr("Both"), qsTr("Off")]
+                         defaultIndex: 0
++                    }
++                ]
++
++                onApply: {
++                    if (mgaAiTraffic.selectedIndex > 0)
++                        _config.setEnableDisableOption("ai-traffic", mgaAiTraffic.selectedIndex === 1)
++                    if (mgaHud.selectedIndex > 0)
++                        _config.setEnableDisableOption("hud", mgaHud.selectedIndex === 1)
++                    var i = mgaInput.selectedIndex
++                    if (i > 0) {
++                        _config.setProperty("/sim/input/no-event-input", !(i === 1 || i === 3))
++                        _config.setProperty("/sim/input/no-joystick-input", !(i === 2 || i === 3))
++                        if (i === 1 || i === 4) _config.setProperty("/sim/input/no-hid-input", true)
++                    }
++                }
++            }
++
++            Item {
++                width: parent.width
++                height: (Style.subHeadingFontPixelSize * 3) + Style.margin
++                StyledText {
++                    x: Style.inset
++                    anchors.bottom: parent.bottom
++                    text: qsTr("Sim and window")
++                    font.pixelSize: Style.subHeadingFontPixelSize
++                    font.bold: true
++                }
++            }
++
++            Section {
++                id: generalSettings
++                title: qsTr("General")
++                settingGroup: "general"
++
++                function summary()
++                {
++                    var result = [];
++                    if (startPaused.checked) result.push(qsTr("paused"));
++                    if (!showConsoleWin.hidden && showConsoleWin.checked) result.push(qsTr("console"));
++                    return result;
++                }
++
++                contents: [
++                    SettingCheckbox {
++                        id: startPaused
++                        label: qsTr("Start paused")
++                        description: qsTr("Automatically pause the simulator when launching. This is useful "
++                            + "when starting in the air.")
++                        keywords: ["pause", "freeze"]
++                        option: "freeze"
++                        setting: "start-paused"
+                     },
+-                    SettingsComboBox {
+-                        id: mgaRandomVegetation
+-                        label: qsTr("Random trees")
+-                        description: qsTr("Trees and vegetation placed by land use. Heavy on this board.")
+-                        keywords: ["random", "vegetation", "trees", "forest"]
+-                        setting: "mga-random-vegetation"
+-                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
+-                        defaultIndex: 0
++
++                    SettingCheckbox {
++                        id: autoCoordination
++                        label: qsTr("Enable auto-coordination")
++                        description: qsTr("When flying with the mouse, or a joystick lacking a rudder axis, "
++                            + "it's difficult to manually coordinate aileron and rudder movements during "
++                            + "turn. This option automatically commands the rudder to maintain zero "
++                            + "slip angle when banking");
++                        advanced: true
++                        keywords: ["input", "mouse", "control", "rudder"]
++                        option: "auto-coordination"
++                        setting: "auto-coordination"
+                     },
+-                    SettingsComboBox {
+-                        id: mgaRandomBuildings
+-                        label: qsTr("Random buildings")
+-                        description: qsTr("Generic houses and buildings placed by land use. Heavy on this board.")
+-                        keywords: ["random", "buildings", "houses", "city"]
+-                        setting: "mga-random-buildings"
+-                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
+-                        defaultIndex: 0
++
++                    SettingCheckbox {
++                        id: showConsoleWin
++                        label: qsTr("Show debugging console")
++                        description: qsTr("Open a console window showing debug output from the application.")
++                        advanced: true
++                        hidden: _osName !== "win"
++                        keywords: ["console", "terminal", "log", "debug"]
++                        setting: "console"
+                     },
+-                    SettingsComboBox {
+-                        id: mgaFog
+-                        label: qsTr("Fog")
+-                        description: qsTr("Fastest is cheaper; nicest blends the horizon better.")
+-                        keywords: ["fog", "haze"]
+-                        setting: "mga-fog"
+-                        choices: [qsTr("Preset"), qsTr("Fastest"), qsTr("Nicest")]
+-                        defaultIndex: 0
++
++                    SettingCheckbox {
++                        id: enableCrashReporting
++                        label: qsTr("Enable crash & error reporting")
++                        description: qsTr("Send crash and error reports to the development team for analysis.")
++                        defaultValue: true
++                        keywords: ["crash", "report", "telemetry", "sentry", "segfault"]
++                        setting: "enable-sentry"
+                     },
+-                    SettingsComboBox {
+-                        id: mgaFpsCap
+-                        label: qsTr("Frame rate limit")
+-                        description: qsTr("Cap the frame rate to keep the board cooler and the sim smoother.")
+-                        keywords: ["fps", "frame", "rate", "limit", "throttle", "cap"]
+-                        setting: "mga-fps-cap"
+-                        choices: [qsTr("Preset"), "30", "45", "60", qsTr("No limit")]
+-                        property var data: [-1, 30, 45, 60, 0]
+-                        defaultIndex: 0
++
++                    SettingCheckbox {
++                        id: developerMode
++                        advanced: true
++                        label: qsTr("Enable developer mode")
++                        description: qsTr("Enable simulator & aircraft development features, such as increased error messages in log files.")
++                        defaultValue: false
++                        keywords: ["develop", "developer"]
++                        setting: "develop"
+                     },
++
+                     SettingsComboBox {
+-                        id: mgaFov
+-                        label: qsTr("Field of view")
+-                        description: qsTr("Horizontal field of view in the cockpit, in degrees.")
+-                        keywords: ["fov", "field", "view", "zoom"]
+-                        setting: "mga-fov"
+-                        choices: [qsTr("Preset"), "55", "65", "75", "85", "95"]
+-                        defaultIndex: 0
++                        id: languageSetting
++                        label: qsTr("Language")
++                        advanced: true
++                        description: qsTr("Choose the language used. Note that some translations may be incomplete, and some text may still appear in English.")
++                        model: _launcher.languagesModel
++                        keywords: ["language", "locale", "translation", "i18n"]
++
++                        readonly property string currentCode: _launcher.languagesModel.currentLanguageCode
++
++                        // persistence is handled directly by LauncherLanguagesModel (it needs
++                        // to be readable very early at startup, before any QML exists)
++                        function saveState() {}
++                        function restoreState()
++                        {
++                            languageSetting.selectedIndex = _launcher.languagesModel.currentIndex;
++                        }
++
++                        onSelectedIndexChanged: _launcher.languagesModel.currentIndex = selectedIndex
++
++                        Connections {
++                            target: _launcher.languagesModel
++                            function onCurrentIndexChanged() {
++                                languageSetting.selectedIndex = _launcher.languagesModel.currentIndex;
++                            }
++                        }
+                     },
++
+                     SettingCheckbox {
+-                        id: mgaFpsDisplay
+-                        label: qsTr("Show frame rate")
+-                        description: qsTr("Frame rate counter in the corner of the screen.")
+-                        keywords: ["fps", "frame", "counter"]
+-                        setting: "mga-fps-display"
++                        id: restartLauncher
++                        label: qsTr("Re-open FlightGear on exit")
++                        description: qsTr("Re-open this window when exiting FlightGear, to start another flight immediately.")
++                        keywords: ["restart", "reopen"]
++                        setting: "restart-launcher"
+                     }
+                 ]
+ 
+                 onApply: {
+-                    if (mgaShaderQuality.selectedIndex > 0)
+-                        _config.setProperty("/sim/rendering/shaders/quality-level", mgaShaderQuality.selectedIndex - 1)
+-                    if (mgaShadows.selectedIndex > 0)
+-                        _config.setProperty("/sim/rendering/shadows/enabled", mgaShadows.selectedIndex === 1)
+-                    if (mgaClouds3d.selectedIndex > 0)
+-                        _config.setEnableDisableOption("clouds3d", mgaClouds3d.selectedIndex === 1)
+-                    if (mgaRandomObjects.selectedIndex > 0)
+-                        _config.setEnableDisableOption("random-objects", mgaRandomObjects.selectedIndex === 1)
+-                    if (mgaRandomVegetation.selectedIndex > 0)
+-                        _config.setEnableDisableOption("random-vegetation", mgaRandomVegetation.selectedIndex === 1)
+-                    if (mgaRandomBuildings.selectedIndex > 0)
+-                        _config.setEnableDisableOption("random-buildings", mgaRandomBuildings.selectedIndex === 1)
+-                    if (mgaFog.selectedIndex === 1) _config.setArg("fog-fastest")
+-                    if (mgaFog.selectedIndex === 2) _config.setArg("fog-nicest")
+-                    if (mgaFpsCap.selectedIndex > 0)
+-                        _config.setProperty("/sim/frame-rate-throttle-hz", mgaFpsCap.data[mgaFpsCap.selectedIndex])
+-                    if (mgaFov.selectedIndex > 0)
+-                        _config.setArg("fov", mgaFov.choices[mgaFov.selectedIndex])
+-                    if (mgaFpsDisplay.checked)
+-                        _config.setProperty("/sim/rendering/fps-display", true)
++                    if (!showConsoleWin.hidden && showConsoleWin.checked) _config.setArg("console");
++                    _config.setEnableDisableOption("sentry",  enableCrashReporting.checked);
++                    if (developerMode.checked) _config.setArg("developer");
++                    if (languageSetting.currentCode !== "") _config.setArg("language", languageSetting.currentCode);
++                    if (restartLauncher.checked) _config.setArg("restart-launcher");
+                 }
+             }
+ 
+             Section {
+-                id: mgaSoundSection
+-                title: qsTr("Sound")
++                id: windowSettings
++                title: qsTr("View & Window")
+                 width: parent.width
+-                settingGroup: "mgaSound"
++                settingGroup: "window"
++
++                function summary()
++                {
++                    var result = [];
++                    if (fullscreen.checked) result.push(qsTr("full-screen"));
++                    return result;
++                }
+ 
+                 contents: [
+-                    SoundTest {
+-                        id: mgaSoundTest
+-                    },
+-                    SettingsComboBox {
+-                        id: mgaSoundOn
+-                        label: qsTr("Sound")
+-                        description: qsTr("Turn all sound on or off. The output device is still picked by fgfs-mga.")
+-                        keywords: ["sound", "audio", "mute"]
+-                        setting: "mga-sound"
+-                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
+-                        defaultIndex: 0
+-                    },
+-                    SettingsComboBox {
+-                        id: mgaVolume
+-                        label: qsTr("Volume")
+-                        description: qsTr("Master volume inside the sim.")
+-                        keywords: ["sound", "volume", "loud"]
+-                        setting: "mga-volume"
+-                        choices: [qsTr("Preset"), "25%", "50%", "75%", "100%"]
+-                        property var data: [0, 0.25, 0.5, 0.75, 1.0]
+-                        defaultIndex: 0
+-                    },
+-                    SettingsComboBox {
+-                        id: mgaVolAtc
+-                        label: qsTr("ATC voice volume")
+-                        keywords: ["sound", "volume", "atc"]
+-                        setting: "mga-vol-atc"
+-                        choices: [qsTr("Preset"), qsTr("Off"), "25%", "50%", "75%", "100%"]
+-                        property var data: [-1, 0, 0.25, 0.5, 0.75, 1.0]
+-                        property string path: "/sim/sound/atc/volume"
+-                        defaultIndex: 0
+-                    },
+-                    SettingsComboBox {
+-                        id: mgaVolAvionics
+-                        label: qsTr("Avionics volume")
+-                        keywords: ["sound", "volume", "avionics"]
+-                        setting: "mga-vol-avionics"
+-                        choices: [qsTr("Preset"), qsTr("Off"), "25%", "50%", "75%", "100%"]
+-                        property var data: [-1, 0, 0.25, 0.5, 0.75, 1.0]
+-                        property string path: "/sim/sound/avionics/volume"
+-                        defaultIndex: 0
+-                    },
+-                    SettingsComboBox {
+-                        id: mgaVolAi
+-                        label: qsTr("AI traffic volume")
+-                        keywords: ["sound", "volume", "aimodels"]
+-                        setting: "mga-vol-aimodels"
+-                        choices: [qsTr("Preset"), qsTr("Off"), "25%", "50%", "75%", "100%"]
+-                        property var data: [-1, 0, 0.25, 0.5, 0.75, 1.0]
+-                        property string path: "/sim/sound/aimodels/volume"
+-                        defaultIndex: 0
++                    SettingCheckbox {
++                        id: fullscreen
++                        label: qsTr("Start full-screen")
++                        description: qsTr("Start the simulator in full-screen mode.");
++                        setting: "fullscreen"
++                        option: "fullscreen"
++                    // always set, so launcher overrides autosave.xml
++                    // https://gitlab.com/flightgear/flightgear/-/issues/3079
++                        setIfDefault: true
+                     },
++
+                     SettingsComboBox {
+-                        id: mgaVolEffects
+-                        label: qsTr("Effects volume")
+-                        keywords: ["sound", "volume", "effects"]
+-                        setting: "mga-vol-effects"
+-                        choices: [qsTr("Preset"), qsTr("Off"), "25%", "50%", "75%", "100%"]
+-                        property var data: [-1, 0, 0.25, 0.5, 0.75, 1.0]
+-                        property string path: "/sim/sound/effects/volume"
+-                        defaultIndex: 0
++                        id: windowSize
++                        enabled: !fullscreen.checked
++                        label: qsTr("Window size")
++                        description: qsTr("Select the initial size of the window (this has no effect in full-screen mode).")
++                        advanced: true
++                        choices: ["640x480", "800x600", "1024x768", "1920x1080", "2560x1600", qsTr("Custom Size") ]
++                        defaultIndex: 2
++                        readonly property bool isDefault: selectedIndex == defaultIndex
++                        readonly property bool isCustom: selectedIndex == 5
++                        keywords: ["window", "geometry", "size", "resolution"]
++                        setting: "window-size"
+                     },
+-                    SettingsComboBox {
+-                        id: mgaChatter
+-                        label: qsTr("ATC chatter")
+-                        description: qsTr("Background radio chatter.")
+-                        keywords: ["atc", "chatter", "radio", "voice"]
+-                        setting: "mga-chatter"
+-                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
+-                        defaultIndex: 0
+-                    }
+-                ]
+ 
+-                onApply: {
+-                    if (mgaSoundOn.selectedIndex > 0)
+-                        _config.setEnableDisableOption("sound", mgaSoundOn.selectedIndex === 1)
+-                    if (mgaVolume.selectedIndex > 0)
+-                        _config.setProperty("/sim/sound/volume", mgaVolume.data[mgaVolume.selectedIndex])
+-                    var mixes = [mgaVolAtc, mgaVolAvionics, mgaVolAi, mgaVolEffects];
+-                    for (var k = 0; k < mixes.length; k++) {
+-                        if (mixes[k].selectedIndex > 0)
+-                            _config.setProperty(mixes[k].path, mixes[k].data[mixes[k].selectedIndex]);
++                    SettingLineEdit {
++                        id: customWindowSize
++                        hidden: !windowSize.isCustom
++                        label: qsTr("Custom size")
++                        advanced: true
++                        description: qsTr("Enter a custom window size in the form 'WWWWW x HHHHH', for example '1280 x 900'")
++                        validation: FGRegExpValidator { regularExpression: /[\d]{1,7}[\s]*x[\s]*[\d]{1,7}$/ }
++                        setting: "custom-size"
++                        suggestedWidthString: "0000000 x 0000000"
++
++                    }
++
++                ]
++
++                onApply: {
++                    if (windowSize.isCustom) {
++                        if(customWindowSize.value){
++                            _config.setArg("geometry", customWindowSize.value);
++                        }
++                    } else if (!windowSize.isDefault) {
++                        _config.setArg("geometry", windowSize.choices[windowSize.selectedIndex]);
+                     }
+-                    if (mgaChatter.selectedIndex > 0)
+-                        _config.setProperty("/sim/sound/chatter/enabled", mgaChatter.selectedIndex === 1)
+                 }
+             }
+ 
+             Section {
+-                id: mgaSimSection
+-                title: qsTr("Traffic, cockpit & input")
++                id: mgaViewSection
++                title: qsTr("Seat, scenery & picture")
+                 width: parent.width
+-                settingGroup: "mgaSim"
++                settingGroup: "mgaView"
+ 
+                 contents: [
+                     SettingsComboBox {
+-                        id: mgaAiTraffic
+-                        label: qsTr("AI traffic")
+-                        description: qsTr("Other aircraft flying scheduled traffic around you.")
+-                        keywords: ["ai", "traffic", "aircraft"]
+-                        setting: "mga-ai-traffic"
+-                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
++                        id: mgaEyeUp
++                        label: qsTr("Seat height")
++                        description: qsTr("Move your eye point up or down in the cockpit view.")
++                        keywords: ["seat", "eye", "view", "height", "pilot"]
++                        setting: "mga-eye-up"
++                        choices: [qsTr("Preset"), "-10 cm", "-5 cm", "+5 cm", "+10 cm", "+15 cm"]
++                        property var data: [0, -0.10, -0.05, 0.05, 0.10, 0.15]
+                         defaultIndex: 0
+                     },
+                     SettingsComboBox {
+-                        id: mgaHud
+-                        label: qsTr("Head-up display")
+-                        description: qsTr("Show the HUD when the flight starts.")
+-                        keywords: ["hud", "head", "display"]
+-                        setting: "mga-hud"
++                        id: mgaEyeFwd
++                        label: qsTr("Seat fore and aft")
++                        keywords: ["seat", "eye", "view", "forward", "pilot"]
++                        setting: "mga-eye-fwd"
++                        choices: [qsTr("Preset"), qsTr("10 cm back"), qsTr("5 cm back"), qsTr("5 cm forward"), qsTr("10 cm forward")]
++                        property var data: [0, -0.10, -0.05, 0.05, 0.10]
++                        defaultIndex: 0
++                    },
++                    SettingsComboBox {
++                        id: mgaLod
++                        label: qsTr("Scenery detail distance")
++                        description: qsTr("How far out scenery keeps full detail. Further costs frame rate and memory.")
++                        keywords: ["lod", "detail", "range", "scenery", "distance"]
++                        setting: "mga-lod"
++                        choices: [qsTr("Preset"), qsTr("Low"), qsTr("Medium"), qsTr("High")]
++                        property var detailed: [0, 1000, 1500, 3000]
++                        property var rough: [0, 5000, 7500, 12000]
++                        property var bare: [0, 15000, 21000, 40000]
++                        defaultIndex: 0
++                    },
++                    SettingsComboBox {
++                        id: mgaAlsFilter
++                        label: qsTr("Screen filters (ALS)")
++                        keywords: ["als", "filter", "gamma", "brightness"]
++                        setting: "mga-als-filter"
+                         choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
+                         defaultIndex: 0
+                     },
+                     SettingsComboBox {
+-                        id: mgaInput
+-                        label: qsTr("Stick input")
+-                        description: qsTr("Event input is what the Saitek sticks need on this kernel. Set bindings on the Controls page.")
+-                        keywords: ["input", "joystick", "event", "hid", "stick", "yoke"]
+-                        setting: "mga-input"
+-                        choices: [qsTr("Preset"), qsTr("Event"), qsTr("Joystick"), qsTr("Both"), qsTr("Off")]
++                        id: mgaGamma
++                        label: qsTr("Gamma")
++                        description: qsTr("Used when screen filters are on.")
++                        keywords: ["gamma", "als", "filter"]
++                        setting: "mga-gamma"
++                        choices: [qsTr("Preset"), "-0.2", "0", "+0.2", "+0.4"]
++                        property var data: [0, -0.2, 0, 0.2, 0.4]
++                        defaultIndex: 0
++                    },
++                    SettingsComboBox {
++                        id: mgaBrightness
++                        label: qsTr("Brightness")
++                        description: qsTr("Used when screen filters are on.")
++                        keywords: ["brightness", "als", "filter"]
++                        setting: "mga-brightness"
++                        choices: [qsTr("Preset"), "0.8", "1.0", "1.2", "1.4"]
++                        property var data: [0, 0.8, 1.0, 1.2, 1.4]
+                         defaultIndex: 0
+                     }
+                 ]
+ 
+                 onApply: {
+-                    if (mgaAiTraffic.selectedIndex > 0)
+-                        _config.setEnableDisableOption("ai-traffic", mgaAiTraffic.selectedIndex === 1)
+-                    if (mgaHud.selectedIndex > 0)
+-                        _config.setEnableDisableOption("hud", mgaHud.selectedIndex === 1)
+-                    var i = mgaInput.selectedIndex
++                    if (mgaEyeUp.selectedIndex > 0 || mgaEyeFwd.selectedIndex > 0) {
++                        _config.setProperty("/sim/mga-extras/eye-set", true);
++                        _config.setProperty("/sim/mga-extras/eye-up-m", mgaEyeUp.data[mgaEyeUp.selectedIndex]);
++                        _config.setProperty("/sim/mga-extras/eye-fwd-m", mgaEyeFwd.data[mgaEyeFwd.selectedIndex]);
++                    }
++                    var i = mgaLod.selectedIndex;
+                     if (i > 0) {
+-                        _config.setProperty("/sim/input/no-event-input", !(i === 1 || i === 3))
+-                        _config.setProperty("/sim/input/no-joystick-input", !(i === 2 || i === 3))
+-                        if (i === 1 || i === 4) _config.setProperty("/sim/input/no-hid-input", true)
++                        _config.setProperty("/sim/rendering/static-lod/detailed", mgaLod.detailed[i]);
++                        _config.setProperty("/sim/rendering/static-lod/rough-delta", mgaLod.rough[i]);
++                        _config.setProperty("/sim/rendering/static-lod/bare-delta", mgaLod.bare[i]);
+                     }
++                    if (mgaAlsFilter.selectedIndex > 0)
++                        _config.setProperty("/sim/rendering/als-filters/use-filtering", mgaAlsFilter.selectedIndex === 1);
++                    if (mgaGamma.selectedIndex > 0)
++                        _config.setProperty("/sim/rendering/als-filters/gamma", mgaGamma.data[mgaGamma.selectedIndex]);
++                    if (mgaBrightness.selectedIndex > 0)
++                        _config.setProperty("/sim/rendering/als-filters/brightness", mgaBrightness.data[mgaBrightness.selectedIndex]);
+                 }
+             }
+ 
+-            // MGA: in-sim menus brought forward to the launcher. Fuel, payload, random failures, seat and
+-            // altimeter are applied at start by the mga-launcher-extras add-on (/sim/mga-extras/*).
+             Section {
+-                id: mgaFuelSection
+-                title: qsTr("Fuel & payload")
++                id: renderSection
++                title: qsTr("Rendering")
+                 width: parent.width
+-                settingGroup: "mgaFuel"
+-
+-                contents: [
+-                    SettingsComboBox {
+-                        id: mgaFuel
+-                        label: qsTr("Fuel load")
+-                        description: qsTr("Fuel in every tank, as a share of its capacity.")
+-                        keywords: ["fuel", "tank", "gallons", "weight", "balance"]
+-                        setting: "mga-fuel"
+-                        choices: [qsTr("Preset"), qsTr("Full"), "75%", qsTr("Tabs / 66%"), "50%", "25%", qsTr("Minimum 10%")]
+-                        property var data: [-1, 1.0, 0.75, 0.66, 0.5, 0.25, 0.1]
+-                        defaultIndex: 0
+-                    },
+-                    SettingLineEdit {
+-                        id: mgaPilotLb
+-                        label: qsTr("Pilot (lb)")
+-                        description: qsTr("Leave blank for the aircraft's own weights. Stations are matched by name, so some aircraft may not have every one.")
+-                        keywords: ["pilot", "weight", "payload", "balance"]
+-                        setting: "mga-pilot-lb"
+-                        placeholder: "170"
+-                    },
+-                    SettingLineEdit {
+-                        id: mgaFrontLb
+-                        label: qsTr("Front passenger or instructor (lb)")
+-                        keywords: ["passenger", "instructor", "copilot", "weight", "payload"]
+-                        setting: "mga-front-lb"
+-                        placeholder: "170"
+-                    },
+-                    SettingLineEdit {
+-                        id: mgaRearLb
+-                        label: qsTr("Rear seats, total (lb)")
+-                        keywords: ["rear", "passenger", "weight", "payload"]
+-                        setting: "mga-rear-lb"
+-                        placeholder: "0"
+-                    },
+-                    SettingLineEdit {
+-                        id: mgaBaggageLb
+-                        label: qsTr("Baggage (lb)")
+-                        keywords: ["baggage", "cargo", "weight", "payload"]
+-                        setting: "mga-baggage-lb"
+-                        placeholder: "0"
+-                    },
+-                    SettingLineEdit {
+-                        id: mgaEmptyLb
+-                        label: qsTr("Empty weight (lb)")
+-                        description: qsTr("From your tail's weight and balance sheet. Used only for the check below and on the Summary page.")
+-                        keywords: ["empty", "weight", "balance", "basic", "cg"]
+-                        setting: "mga-empty-lb"
+-                        placeholder: "1500"
+-                    },
+-                    SettingLineEdit {
+-                        id: mgaEmptyArm
+-                        label: qsTr("Empty weight arm (in)")
+-                        keywords: ["arm", "cg", "moment", "balance"]
+-                        setting: "mga-empty-arm"
+-                        placeholder: "86.0"
+-                    },
+-                    StyledText {
+-                        id: mgaWbResult
+-                        width: parent.width
+-                        wrapMode: Text.WordWrap
+-                        font.bold: true
+-                        property var wb: MgaPreflight.weightAndBalance(settings.mgaWbInputs())
+-                        color: wb.known && !wb.ok ? "#ff6b6b" : Style.baseTextColor
+-                        text: qsTr("Weight & balance (PA-28-161, 2,440 lb): ") + wb.text
+-                              + (settings.mgaWbInputs().fuelPreset ? qsTr(" · fuel assumed full") : "")
+-                              + qsTr(" · limits from the Warrior POH; your tail's sheet rules.")
+-                        function saveState() {}
+-                    }
+-                ]
++                settingGroup: "render"
+ 
+-                function lb(edit) {
+-                    var v = parseFloat(edit.value);
+-                    return (isNaN(v) || v < 0) ? -1 : v;
+-                }
++                readonly property bool msaaEnabled: (msaa.selectedIndex > 0)
++                readonly property bool ws30Enabled: (sceneryversion.selectedIndex > 0)
+ 
+-                onApply: {
+-                    var addon = _launcher.mgaExtrasAddonPath();
+-                    if (addon !== "") _config.setArg("addon", addon);
+-                    var f = mgaFuel.data[mgaFuel.selectedIndex];
+-                    if (f >= 0) _config.setProperty("/sim/mga-extras/fuel-fraction", f);
+-                    if (lb(mgaPilotLb) >= 0) _config.setProperty("/sim/mga-extras/pilot-lb", lb(mgaPilotLb));
+-                    if (lb(mgaFrontLb) >= 0) _config.setProperty("/sim/mga-extras/front-lb", lb(mgaFrontLb));
+-                    if (lb(mgaRearLb) >= 0) _config.setProperty("/sim/mga-extras/rear-lb", lb(mgaRearLb));
+-                    if (lb(mgaBaggageLb) >= 0) _config.setProperty("/sim/mga-extras/baggage-lb", lb(mgaBaggageLb));
++                function summary()
++                {
++                    var result = [];
++                    if (msaaEnabled) result.push(qsTr("anti-aliasing"));
++                    if (ws30Enabled) result.push(qsTr("scenery v3.0"));
++                    return result;
+                 }
+-            }
+-
+-            Section {
+-                id: mgaFailureSection
+-                title: qsTr("Failures")
+-                width: parent.width
+-                settingGroup: "mgaFailures"
+ 
+                 contents: [
+                     SettingsComboBox {
+-                        id: mgaRandomFailures
+-                        label: qsTr("Random failures")
+-                        description: qsTr("Systems and instruments fail at random, about this often on average. Repair them from the sim's Equipment menu.")
+-                        keywords: ["failure", "random", "mtbf", "emergency"]
+-                        setting: "mga-random-failures"
+-                        choices: [qsTr("Off"), qsTr("About once every 6 hours"), qsTr("About once an hour"), qsTr("About every 30 minutes"), qsTr("About every 10 minutes")]
+-                        property var data: [0, 21600, 3600, 1800, 600]
+-                        defaultIndex: 0
+-                    },
+-                    SettingCheckbox {
+-                        id: mgaFailPitot
+-                        label: qsTr("Pitot blocked at start")
+-                        description: qsTr("Airspeed indicator fails.")
+-                        keywords: ["pitot", "airspeed", "failure"]
+-                        setting: "mga-fail-pitot"
+-                    },
+-                    SettingCheckbox {
+-                        id: mgaFailStatic
+-                        label: qsTr("Static port blocked at start")
+-                        description: qsTr("Altimeter, airspeed and vertical speed go wrong.")
+-                        keywords: ["static", "altimeter", "failure"]
+-                        setting: "mga-fail-static"
+-                    },
+-                    SettingCheckbox {
+-                        id: mgaFailVacuum
+-                        label: qsTr("Vacuum pump failed at start")
+-                        description: qsTr("Attitude indicator and heading indicator slowly die (partial panel).")
+-                        keywords: ["vacuum", "gyro", "attitude", "failure", "partial panel"]
+-                        setting: "mga-fail-vacuum"
+-                    },
+-                    SettingCheckbox {
+-                        id: mgaFailElectrical
+-                        label: qsTr("Electrical failure at start")
+-                        description: qsTr("Alternator and electrics fail.")
+-                        keywords: ["electrical", "alternator", "failure"]
+-                        setting: "mga-fail-electrical"
++                        id: msaa
++                        label: qsTr("Anti-aliasing")
++                        setting: "aa"
++                        description: qsTr("Anti-aliasing improves the appearance of high-contrast edges and lines. " +
++                            "This is especially noticeable on sloping or diagonal edges. " +
++                            "Higher settings can reduce performance.")
++                        keywords: ["msaa", "anti", "aliasing", "multi", "sample"]
++                        choices: [qsTr("Off"), "2x", "4x", "8x"]
++                        property var data: [0, 2, 4, 8];
++                        defaultIndex: 0
+                     },
++
+                     SettingCheckbox {
+-                        id: mgaFailMessages
+-                        label: qsTr("Show failure messages on screen")
+-                        defaultValue: true
+-                        keywords: ["failure", "message"]
+-                        setting: "mga-fail-messages"
++                        id: compressTextures
++                        setting: "texture-compression"
++                        keywords: ["texture", "compression", "memory", "dxt", "cache"]
++                        // no option, since we need to set a property
++                        advanced: true
++
++                        label: qsTr("Cache graphics for faster loading")
++                        description: qsTr("By converting images used in rendering to an optimised format " +
++                                          "loading times and memory use can be improved. This will consume " +
++                                          "some disk space and take initial time while images are converted, " +
++                                          "but subsequent loads will be faster, and use less memory.")
++                    },
++
++                    SettingsComboBox {
++                        id: sceneryversion
++                        setting: "scenery-version"
++                        advanced: true
++
++                        label: qsTr("Scenery version")
++                        description: qsTr("Scenery version 2.0 is available for the whole world and works well for " +
++                            "lower powered systems. Scenery version 3.0 is currently under development, but is only " +
++                            "available for limited areas. It is more detailed and performs better on high powered systems.")
++                        keywords: ["scenery", "ws2.0", "ws20", "ws3.0", "ws30"]
++                        choices: ["V2.0", "V3.0"]
++                        property var data: [0, 1];
++                        defaultIndex: 0
+                     }
+                 ]
+ 
+                 onApply: {
+-                    var m = mgaRandomFailures.data[mgaRandomFailures.selectedIndex];
+-                    if (m > 0) {
+-                        _config.setProperty("/sim/mga-extras/random-mtbf", m);
++                    if (msaaEnabled) {
++                        _config.setProperty("/sim/rendering/multi-sample-buffers", 1)
++                        _config.setProperty("/sim/rendering/multi-samples", msaa.data[msaa.selectedIndex])
+                     }
+-                    if (mgaFailPitot.checked) _config.setArg("failure", "pitot");
+-                    if (mgaFailStatic.checked) _config.setArg("failure", "static");
+-                    if (mgaFailVacuum.checked) _config.setArg("failure", "vacuum");
+-                    if (mgaFailElectrical.checked) _config.setArg("failure", "electrical");
+-                    _config.setProperty("/sim/failure-manager/display-on-screen", mgaFailMessages.checked);
++
++                    if (ws30Enabled) {
++                        _config.setProperty("/scenery/use-vpb", true)
++                        _config.setProperty("/sim/rendering/scenery-path-suffix[98]/enabled", true)
++                    } else {
++                        _config.setProperty("/scenery/use-vpb", false)
++                        _config.setProperty("/sim/rendering/scenery-path-suffix[98]/enabled", false)
++                    }
++
++                    _config.setProperty("/sim/rendering/texture-cache/cache-enabled", compressTextures.value);
+                 }
+             }
+ 
++            // MGA: full settings stack. Every choice starts at "Preset", which leaves fgfs-mga's
++            // preset (fast / balanced / training / high) in charge; any other choice overrides it.
+             Section {
+-                id: mgaRadioSection
+-                title: qsTr("Radios & instruments")
++                id: mgaGraphicsSection
++                title: qsTr("Graphics detail")
+                 width: parent.width
+-                settingGroup: "mgaRadios"
++                settingGroup: "mgaGraphics"
+ 
+                 contents: [
+-                    SettingCheckbox {
+-                        id: mgaAutoCom
+-                        label: qsTr("Tune COM radios from the airport")
+-                        description: qsTr("COM1 gets the tower (or CTAF / UNICOM, or ground), COM2 approach (or ATIS / AWOS). A frequency typed below wins.")
+-                        defaultValue: true
+-                        keywords: ["com", "radio", "tower", "ctaf", "tune"]
+-                        setting: "mga-auto-com"
++                    SettingsComboBox {
++                        id: mgaShaderQuality
++                        label: qsTr("Shader quality")
++                        description: qsTr("Overall shader detail (0 = lowest, 5 = highest). Higher looks better and costs frame rate.")
++                        keywords: ["shader", "quality", "als", "graphics", "detail"]
++                        setting: "mga-shader-quality"
++                        choices: [qsTr("Preset"), "0", "1", "2", "3", "4", "5"]
++                        defaultIndex: 0
+                     },
+-                    SettingLineEdit {
+-                        id: mgaCom1
+-                        label: qsTr("COM1 (MHz)")
+-                        keywords: ["com1", "radio", "frequency"]
+-                        setting: "mga-com1"
+-                        placeholder: "123.000"
++                    SettingsComboBox {
++                        id: mgaShadows
++                        label: qsTr("Shadows")
++                        description: qsTr("Cast shadows from the aircraft and scenery.")
++                        keywords: ["shadow"]
++                        setting: "mga-shadows"
++                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
++                        defaultIndex: 0
+                     },
+-                    SettingLineEdit {
+-                        id: mgaCom2
+-                        label: qsTr("COM2 (MHz)")
+-                        keywords: ["com2", "radio", "frequency"]
+-                        setting: "mga-com2"
+-                        placeholder: "119.600"
++                    SettingsComboBox {
++                        id: mgaClouds3d
++                        label: qsTr("3D clouds")
++                        description: qsTr("Volumetric clouds instead of flat cloud layers.")
++                        keywords: ["cloud", "3d", "weather"]
++                        setting: "mga-clouds3d"
++                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
++                        defaultIndex: 0
+                     },
+-                    SettingLineEdit {
+-                        id: mgaNav1
+-                        label: qsTr("NAV1 (MHz, optional radial: 270:113.20)")
+-                        keywords: ["nav1", "vor", "ils", "localizer", "radio"]
+-                        setting: "mga-nav1"
+-                        placeholder: "113.20"
++                    SettingsComboBox {
++                        id: mgaRandomObjects
++                        label: qsTr("Random scenery objects")
++                        description: qsTr("Towers, sheds and other generic objects placed by land use.")
++                        keywords: ["random", "objects", "scenery"]
++                        setting: "mga-random-objects"
++                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
++                        defaultIndex: 0
+                     },
+-                    SettingLineEdit {
+-                        id: mgaNav2
+-                        label: qsTr("NAV2 (MHz, optional radial)")
+-                        keywords: ["nav2", "vor", "radio"]
+-                        setting: "mga-nav2"
+-                        placeholder: "116.40"
++                    SettingsComboBox {
++                        id: mgaRandomVegetation
++                        label: qsTr("Random trees")
++                        description: qsTr("Trees and vegetation placed by land use. Heavy on this board.")
++                        keywords: ["random", "vegetation", "trees", "forest"]
++                        setting: "mga-random-vegetation"
++                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
++                        defaultIndex: 0
+                     },
+-                    SettingLineEdit {
+-                        id: mgaAdf
+-                        label: qsTr("ADF (kHz)")
+-                        keywords: ["adf", "ndb", "radio"]
+-                        setting: "mga-adf"
+-                        placeholder: "350"
++                    SettingsComboBox {
++                        id: mgaRandomBuildings
++                        label: qsTr("Random buildings")
++                        description: qsTr("Generic houses and buildings placed by land use. Heavy on this board.")
++                        keywords: ["random", "buildings", "houses", "city"]
++                        setting: "mga-random-buildings"
++                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
++                        defaultIndex: 0
+                     },
+-                    SettingLineEdit {
+-                        id: mgaAltimeter
+-                        label: qsTr("Altimeter setting (inHg)")
+-                        description: qsTr("Leave blank to keep the aircraft's own setting. Take it from the METAR on the Location page (A3002 = 30.02).")
+-                        keywords: ["altimeter", "kollsman", "qnh", "baro", "inhg"]
+-                        setting: "mga-altimeter"
+-                        placeholder: "29.92"
++                    SettingsComboBox {
++                        id: mgaFog
++                        label: qsTr("Fog")
++                        description: qsTr("Fastest is cheaper; nicest blends the horizon better.")
++                        keywords: ["fog", "haze"]
++                        setting: "mga-fog"
++                        choices: [qsTr("Preset"), qsTr("Fastest"), qsTr("Nicest")]
++                        defaultIndex: 0
++                    },
++                    SettingsComboBox {
++                        id: mgaFpsCap
++                        label: qsTr("Frame rate limit")
++                        description: qsTr("Cap the frame rate to keep the board cooler and the sim smoother.")
++                        keywords: ["fps", "frame", "rate", "limit", "throttle", "cap"]
++                        setting: "mga-fps-cap"
++                        choices: [qsTr("Preset"), "30", "45", "60", qsTr("No limit")]
++                        property var data: [-1, 30, 45, 60, 0]
++                        defaultIndex: 0
++                    },
++                    SettingsComboBox {
++                        id: mgaFov
++                        label: qsTr("Field of view")
++                        description: qsTr("Horizontal field of view in the cockpit, in degrees.")
++                        keywords: ["fov", "field", "view", "zoom"]
++                        setting: "mga-fov"
++                        choices: [qsTr("Preset"), "55", "65", "75", "85", "95"]
++                        defaultIndex: 0
++                    },
++                    SettingCheckbox {
++                        id: mgaFpsDisplay
++                        label: qsTr("Show frame rate")
++                        description: qsTr("Frame rate counter in the corner of the screen.")
++                        keywords: ["fps", "frame", "counter"]
++                        setting: "mga-fps-display"
+                     }
+                 ]
+ 
+-                function freq(edit, lo, hi) {
+-                    var t = String(edit.value).trim();
+-                    if (t === "") return "";
+-                    var parts = t.split(":");
+-                    var f = parseFloat(parts[parts.length - 1]);
+-                    return (isNaN(f) || f < lo || f > hi) ? "" : t;
+-                }
+-
+                 onApply: {
+-                    var c1 = freq(mgaCom1, 118, 137), c2 = freq(mgaCom2, 118, 137);
+-                    if (mgaAutoCom.checked && (c1 === "" || c2 === "")) {
+-                        var f = _launcher.airportFieldInfo();
+-                        if (f.valid) {
+-                            var q = f.freqs;
+-                            if (c1 === "") c1 = q["tower"] || q["unicom"] || q["ground"] || "";
+-                            if (c2 === "") c2 = q["approach-departure"] || q["atis"] || q["awos"] || "";
+-                        }
+-                    }
+-                    if (c1 !== "") _config.setArg("com1", c1);
+-                    if (c2 !== "") _config.setArg("com2", c2);
+-                    var n1 = freq(mgaNav1, 108, 118), n2 = freq(mgaNav2, 108, 118), a = freq(mgaAdf, 190, 1799);
+-                    if (n1 !== "") _config.setArg("nav1", n1);
+-                    if (n2 !== "") _config.setArg("nav2", n2);
+-                    if (a !== "") _config.setArg("adf1", a);
+-                    var alt = parseFloat(mgaAltimeter.value);
+-                    if (!isNaN(alt) && alt >= 25 && alt <= 33) {
+-                        _config.setProperty("/sim/mga-extras/altimeter-inhg", alt);
+-                    }
++                    if (mgaShaderQuality.selectedIndex > 0)
++                        _config.setProperty("/sim/rendering/shaders/quality-level", mgaShaderQuality.selectedIndex - 1)
++                    if (mgaShadows.selectedIndex > 0)
++                        _config.setProperty("/sim/rendering/shadows/enabled", mgaShadows.selectedIndex === 1)
++                    if (mgaClouds3d.selectedIndex > 0)
++                        _config.setEnableDisableOption("clouds3d", mgaClouds3d.selectedIndex === 1)
++                    if (mgaRandomObjects.selectedIndex > 0)
++                        _config.setEnableDisableOption("random-objects", mgaRandomObjects.selectedIndex === 1)
++                    if (mgaRandomVegetation.selectedIndex > 0)
++                        _config.setEnableDisableOption("random-vegetation", mgaRandomVegetation.selectedIndex === 1)
++                    if (mgaRandomBuildings.selectedIndex > 0)
++                        _config.setEnableDisableOption("random-buildings", mgaRandomBuildings.selectedIndex === 1)
++                    if (mgaFog.selectedIndex === 1) _config.setArg("fog-fastest")
++                    if (mgaFog.selectedIndex === 2) _config.setArg("fog-nicest")
++                    if (mgaFpsCap.selectedIndex > 0)
++                        _config.setProperty("/sim/frame-rate-throttle-hz", mgaFpsCap.data[mgaFpsCap.selectedIndex])
++                    if (mgaFov.selectedIndex > 0)
++                        _config.setArg("fov", mgaFov.choices[mgaFov.selectedIndex])
++                    if (mgaFpsDisplay.checked)
++                        _config.setProperty("/sim/rendering/fps-display", true)
+                 }
+             }
+ 
+             Section {
+-                id: mgaViewSection
+-                title: qsTr("View & detail")
++                id: mgaSoundSection
++                title: qsTr("Sound")
+                 width: parent.width
+-                settingGroup: "mgaView"
++                settingGroup: "mgaSound"
+ 
+                 contents: [
++                    SoundTest {
++                        id: mgaSoundTest
++                    },
+                     SettingsComboBox {
+-                        id: mgaEyeUp
+-                        label: qsTr("Seat height")
+-                        description: qsTr("Move your eye point up or down in the cockpit view.")
+-                        keywords: ["seat", "eye", "view", "height", "pilot"]
+-                        setting: "mga-eye-up"
+-                        choices: [qsTr("Preset"), "-10 cm", "-5 cm", "+5 cm", "+10 cm", "+15 cm"]
+-                        property var data: [0, -0.10, -0.05, 0.05, 0.10, 0.15]
++                        id: mgaSoundOn
++                        label: qsTr("Sound")
++                        description: qsTr("Turn all sound on or off. The output device is still picked by fgfs-mga.")
++                        keywords: ["sound", "audio", "mute"]
++                        setting: "mga-sound"
++                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
+                         defaultIndex: 0
+                     },
+                     SettingsComboBox {
+-                        id: mgaEyeFwd
+-                        label: qsTr("Seat fore and aft")
+-                        keywords: ["seat", "eye", "view", "forward", "pilot"]
+-                        setting: "mga-eye-fwd"
+-                        choices: [qsTr("Preset"), qsTr("10 cm back"), qsTr("5 cm back"), qsTr("5 cm forward"), qsTr("10 cm forward")]
+-                        property var data: [0, -0.10, -0.05, 0.05, 0.10]
++                        id: mgaVolume
++                        label: qsTr("Volume")
++                        description: qsTr("Master volume inside the sim.")
++                        keywords: ["sound", "volume", "loud"]
++                        setting: "mga-volume"
++                        choices: [qsTr("Preset"), "25%", "50%", "75%", "100%"]
++                        property var data: [0, 0.25, 0.5, 0.75, 1.0]
+                         defaultIndex: 0
+                     },
+                     SettingsComboBox {
+-                        id: mgaLod
+-                        label: qsTr("Scenery detail distance")
+-                        description: qsTr("How far out scenery keeps full detail. Further costs frame rate and memory.")
+-                        keywords: ["lod", "detail", "range", "scenery", "distance"]
+-                        setting: "mga-lod"
+-                        choices: [qsTr("Preset"), qsTr("Low"), qsTr("Medium"), qsTr("High")]
+-                        property var detailed: [0, 1000, 1500, 3000]
+-                        property var rough: [0, 5000, 7500, 12000]
+-                        property var bare: [0, 15000, 21000, 40000]
++                        id: mgaVolAtc
++                        label: qsTr("ATC voice volume")
++                        keywords: ["sound", "volume", "atc"]
++                        setting: "mga-vol-atc"
++                        choices: [qsTr("Preset"), qsTr("Off"), "25%", "50%", "75%", "100%"]
++                        property var data: [-1, 0, 0.25, 0.5, 0.75, 1.0]
++                        property string path: "/sim/sound/atc/volume"
+                         defaultIndex: 0
+                     },
+                     SettingsComboBox {
+-                        id: mgaAlsFilter
+-                        label: qsTr("Screen filters (ALS)")
+-                        keywords: ["als", "filter", "gamma", "brightness"]
+-                        setting: "mga-als-filter"
+-                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
++                        id: mgaVolAvionics
++                        label: qsTr("Avionics volume")
++                        keywords: ["sound", "volume", "avionics"]
++                        setting: "mga-vol-avionics"
++                        choices: [qsTr("Preset"), qsTr("Off"), "25%", "50%", "75%", "100%"]
++                        property var data: [-1, 0, 0.25, 0.5, 0.75, 1.0]
++                        property string path: "/sim/sound/avionics/volume"
+                         defaultIndex: 0
+                     },
+                     SettingsComboBox {
+-                        id: mgaGamma
+-                        label: qsTr("Gamma")
+-                        description: qsTr("Used when screen filters are on.")
+-                        keywords: ["gamma", "als", "filter"]
+-                        setting: "mga-gamma"
+-                        choices: [qsTr("Preset"), "-0.2", "0", "+0.2", "+0.4"]
+-                        property var data: [0, -0.2, 0, 0.2, 0.4]
++                        id: mgaVolAi
++                        label: qsTr("AI traffic volume")
++                        keywords: ["sound", "volume", "aimodels"]
++                        setting: "mga-vol-aimodels"
++                        choices: [qsTr("Preset"), qsTr("Off"), "25%", "50%", "75%", "100%"]
++                        property var data: [-1, 0, 0.25, 0.5, 0.75, 1.0]
++                        property string path: "/sim/sound/aimodels/volume"
+                         defaultIndex: 0
+                     },
+                     SettingsComboBox {
+-                        id: mgaBrightness
+-                        label: qsTr("Brightness")
+-                        description: qsTr("Used when screen filters are on.")
+-                        keywords: ["brightness", "als", "filter"]
+-                        setting: "mga-brightness"
+-                        choices: [qsTr("Preset"), "0.8", "1.0", "1.2", "1.4"]
+-                        property var data: [0, 0.8, 1.0, 1.2, 1.4]
++                        id: mgaVolEffects
++                        label: qsTr("Effects volume")
++                        keywords: ["sound", "volume", "effects"]
++                        setting: "mga-vol-effects"
++                        choices: [qsTr("Preset"), qsTr("Off"), "25%", "50%", "75%", "100%"]
++                        property var data: [-1, 0, 0.25, 0.5, 0.75, 1.0]
++                        property string path: "/sim/sound/effects/volume"
++                        defaultIndex: 0
++                    },
++                    SettingsComboBox {
++                        id: mgaChatter
++                        label: qsTr("ATC chatter")
++                        description: qsTr("Background radio chatter.")
++                        keywords: ["atc", "chatter", "radio", "voice"]
++                        setting: "mga-chatter"
++                        choices: [qsTr("Preset"), qsTr("On"), qsTr("Off")]
+                         defaultIndex: 0
+                     }
+                 ]
+ 
+                 onApply: {
+-                    if (mgaEyeUp.selectedIndex > 0 || mgaEyeFwd.selectedIndex > 0) {
+-                        _config.setProperty("/sim/mga-extras/eye-set", true);
+-                        _config.setProperty("/sim/mga-extras/eye-up-m", mgaEyeUp.data[mgaEyeUp.selectedIndex]);
+-                        _config.setProperty("/sim/mga-extras/eye-fwd-m", mgaEyeFwd.data[mgaEyeFwd.selectedIndex]);
+-                    }
+-                    var i = mgaLod.selectedIndex;
+-                    if (i > 0) {
+-                        _config.setProperty("/sim/rendering/static-lod/detailed", mgaLod.detailed[i]);
+-                        _config.setProperty("/sim/rendering/static-lod/rough-delta", mgaLod.rough[i]);
+-                        _config.setProperty("/sim/rendering/static-lod/bare-delta", mgaLod.bare[i]);
++                    if (mgaSoundOn.selectedIndex > 0)
++                        _config.setEnableDisableOption("sound", mgaSoundOn.selectedIndex === 1)
++                    if (mgaVolume.selectedIndex > 0)
++                        _config.setProperty("/sim/sound/volume", mgaVolume.data[mgaVolume.selectedIndex])
++                    var mixes = [mgaVolAtc, mgaVolAvionics, mgaVolAi, mgaVolEffects];
++                    for (var k = 0; k < mixes.length; k++) {
++                        if (mixes[k].selectedIndex > 0)
++                            _config.setProperty(mixes[k].path, mixes[k].data[mixes[k].selectedIndex]);
+                     }
+-                    if (mgaAlsFilter.selectedIndex > 0)
+-                        _config.setProperty("/sim/rendering/als-filters/use-filtering", mgaAlsFilter.selectedIndex === 1);
+-                    if (mgaGamma.selectedIndex > 0)
+-                        _config.setProperty("/sim/rendering/als-filters/gamma", mgaGamma.data[mgaGamma.selectedIndex]);
+-                    if (mgaBrightness.selectedIndex > 0)
+-                        _config.setProperty("/sim/rendering/als-filters/brightness", mgaBrightness.data[mgaBrightness.selectedIndex]);
++                    if (mgaChatter.selectedIndex > 0)
++                        _config.setProperty("/sim/sound/chatter/enabled", mgaChatter.selectedIndex === 1)
+                 }
+             }
+ 
+-            // MGA: MSFS-style assists, start state, traffic detail, POH performance numbers, instructor panel, recording
+             Section {
+-                id: mgaAssistSection
+-                title: qsTr("Assists & start state")
++                id: downloadSettings
++                title: qsTr("Downloads")
+                 width: parent.width
+-                settingGroup: "mgaAssists"
++                settingGroup: "downloads"
++
++                function summary()
++                {
++                    var result = [];
++                    if (terrasync.checked) result.push(qsTr("scenery downloads"));
++                    return result;
++                }
+ 
+                 contents: [
+-                    SettingsComboBox {
+-                        id: mgaStartState
+-                        label: qsTr("Start state")
+-                        description: qsTr("Engine running starts the engine for you once the aircraft loads. Aircraft that offer their own states (cold & dark, ready for takeoff) show them on the Summary page.")
+-                        keywords: ["start", "state", "cold", "dark", "engine", "running", "autostart"]
+-                        setting: "mga-start-state"
+-                        choices: [qsTr("Preset (as the aircraft loads)"), qsTr("Engine running")]
+-                        defaultIndex: 0
+-                    },
+-                    SettingCheckbox {
+-                        id: mgaUnlimitedFuel
+-                        label: qsTr("Unlimited fuel")
+-                        description: qsTr("Fuel never runs down.")
+-                        keywords: ["fuel", "unlimited", "freeze", "assist"]
+-                        setting: "mga-unlimited-fuel"
+-                    },
+-                    SettingCheckbox {
+-                        id: mgaCrashReset
+-                        label: qsTr("Reset after a crash")
+-                        description: qsTr("Restart the flight three seconds after a crash or structural damage.")
+-                        keywords: ["crash", "reset", "damage", "assist"]
+-                        setting: "mga-crash-reset"
++                    Note {
++                        visible:!_launcher.isNetworkAvailable
++                        width: parent.width
++                        text: qsTr("No network connection was detected, so scenery will not be downloaded or updated. Previously downloaded scenery will be available as normal.");
+                     },
+-                    SettingCheckbox {
+-                        id: mgaAutoMixture
+-                        label: qsTr("Auto mixture")
+-                        description: qsTr("Leans the mixture for you above 3,000 ft density altitude. It takes over the mixture lever while on.")
+-                        keywords: ["mixture", "lean", "auto", "assist"]
+-                        setting: "mga-auto-mixture"
+-                    }
+-                ]
+ 
+-                onApply: {
+-                    // the mga-launcher-extras add-on is already loaded by Fuel & payload
+-                    if (mgaStartState.selectedIndex === 1) _config.setProperty("/sim/mga-extras/start-running", true);
+-                    if (mgaUnlimitedFuel.checked) _config.setProperty("/sim/freeze/fuel", true);
+-                    if (mgaCrashReset.checked) _config.setProperty("/sim/mga-extras/crash-reset", true);
+-                    if (mgaAutoMixture.checked) _config.setProperty("/sim/mga-extras/auto-mixture", true);
+-                }
+-            }
++                    SettingCheckbox {
++                        id: terrasync
++                        label: qsTr("Download scenery automatically")
++                        description: qsTr("FlightGear can automatically download scenery as needed, and check for updates to "
++                            + "the scenery. If you disable this option, you will need to download & install scenery "
++                            + "using an alternative method.")
++                        keywords: ["terrasync", "download", "scenery"]
++                        option: "terrasync"
++                        setting: "terrasync"
++                        defaultValue: true
+ 
+-            Section {
+-                id: mgaTrafficSection
+-                title: qsTr("Traffic detail")
+-                width: parent.width
+-                settingGroup: "mgaTraffic"
++                        // ensure we pass --disable-terrasync when unchecked, because
++                        // terrasync state is autosaved and hence can stick inside the sim
++                        setIfDefault: true
++                    },
+ 
+-                contents: [
+                     SettingsComboBox {
+-                        id: mgaAiDensity
+-                        label: qsTr("AI air traffic density")
+-                        description: qsTr("Share of scheduled flights that appear (when AI traffic is on). Fewer is lighter on this board.")
+-                        keywords: ["ai", "traffic", "density", "aircraft"]
+-                        setting: "mga-ai-density"
+-                        choices: [qsTr("Preset"), "10%", "25%", "50%", "100%"]
+-                        property var data: [-1, 0.1, 0.25, 0.5, 1.0]
++                        id: terraSyncDnsMode
++                        label: qsTr("TerraSync DNS Server")
++                        description: qsTr("Select the DNS server used for TerraSync lookup.")
++                        advanced: true
++                        choices: [qsTr("Default"), qsTr("Google"), qsTr("Custom DNS Server") ]
+                         defaultIndex: 0
++                        readonly property bool isGoogle: selectedIndex == 1
++                        readonly property bool isCustom: selectedIndex == 2
++                        keywords: ["terrasync", "dns", "network", "download", "scenery"]
++                        setting: "terrasync-dns-mode"
+                     },
+-                    SettingsComboBox {
+-                        id: mgaRoadTraffic
+-                        label: qsTr("Road traffic")
+-                        description: qsTr("Cars on roads in OSM-based scenery. FlightGear has no boat traffic to set.")
+-                        keywords: ["road", "cars", "traffic", "ground"]
+-                        setting: "mga-road-traffic"
+-                        choices: [qsTr("Preset"), qsTr("Off"), qsTr("Light"), qsTr("Normal"), qsTr("Busy")]
+-                        property var data: [-1, 0, 0.3, 1.0, 2.0]
+-                        defaultIndex: 0
++
++                    SettingLineEdit {
++                        id: terraSyncCustomDns
++                        hidden: !terraSyncDnsMode.isCustom
++                        label: qsTr("Custom DNS Server")
++                        advanced: true
++                        description: qsTr("Enter a custom DNS server IP address, for example '8.8.8.8'")
++                        suggestedWidthString: "255.255.255.255"
++                        setting: "terrasync-dns-custom-server"
++                    },
++
++                    SettingPathChooser {
++                        id: downloadDir
++                        label: qsTr("Download location")
++                        description: qsTr("FlightGear stores downloaded files (scenery and aircraft) in this location. "
++                                     + "Depending on your settings, it may grow to a considerable size (many gigabytes). "
++                                     + "If you change the download location, files will need to be downloaded again. "
++                                     + "When changing this setting, FlightGear will restart to use the new location correctly.")
++                        advanced: true
++                        chooseDirectory: true
++                        defaultPath: _config.defaultDownloadDir
++                        dialogPrompt: qsTr("Choose a location to store download files.")
++                        setting: "download-dir"
++
++                        // we disable this UI if the user passes --download-dir when starting the
++                        // launcher, otherwise we coudld end up in a complete mess
++                        enabled: _config.enableDownloadDirUI
++
++                        keywords: ["download", "storage", "disk"]
++
++                        onPathChanged: {
++                            // lots of special work needs to be done immediately that this
++                            // value is changed.
++                            _launcher.downloadDirChanged(path);
++                        }
++
++                        function saveState()
++                        {
++                            // ensure this is a no-op, we write the value explicitly
++                            // in LauncherController::downloadDirChanged
++                        }
+                     }
+                 ]
+ 
+                 onApply: {
+-                    if (mgaAiDensity.selectedIndex > 0)
+-                        _config.setProperty("/sim/traffic-manager/proportion", mgaAiDensity.data[mgaAiDensity.selectedIndex]);
+-                    var r = mgaRoadTraffic.selectedIndex;
+-                    if (r > 0) {
+-                        _config.setProperty("/sim/rendering/osm/road-traffic-enabled", r > 1);
+-                        if (r > 1) _config.setProperty("/sim/rendering/osm/road-traffic-density", mgaRoadTraffic.data[r]);
++                    // note we do /not/ apply the downloadDir setting here, since it's
++                    // only permitted to occur once, and we set it via other means;
++                    // on startup via runLauncherDialog, and if it changes, via
++                    // LauncherMainWindow::downloadDirChanged
++
++                    if (terraSyncDnsMode.isCustom) {
++                        _config.setProperty("/sim/terrasync/dns-server", terraSyncCustomDns.value);
++                    } else if (terraSyncDnsMode.isGoogle) {
++                        // DNSClient.cxx handles this as a special value
++                        _config.setProperty("/sim/terrasync/dns-server", "google");
+                     }
+                 }
++
++                summary: terrasync.checked ? "scenery downloads;" : ""
+             }
+ 
+             Section {
+-                id: mgaPerfSection
+-                title: qsTr("Takeoff & landing numbers")
+-                width: parent.width
+-                settingGroup: "mgaPerf"
++                id: mpSettings
++                title: qsTr("Multi-player")
++                settingGroup: "mp"
++
++                readonly property int defaultMPPort: 5000
++
++                function summary()
++                {
++                    var result = [];
++                    if (enableMP.checked) result.push(qsTr("multi-player"));
++                    return result;
++                }
+ 
+                 contents: [
+                     Note {
+-                        text: qsTr("Copy these from your POH charts at sea level, 15 °C, max weight, no wind. The Summary page scales them for today's density altitude, weight and headwind with rules of thumb. It is an estimate for practice, not a POH calculation.")
++                        visible:!_launcher.isNetworkAvailable
++                        width: parent.width
++                        text: qsTr("No network connection was detected, so multi-player flight will not be available.");
+                     },
+-                    SettingLineEdit {
+-                        id: mgaPohToRoll
+-                        label: qsTr("Takeoff ground roll (ft)")
+-                        keywords: ["takeoff", "roll", "distance", "performance", "poh"]
+-                        setting: "mga-poh-to-roll"
+-                        placeholder: qsTr("from POH")
++
++                    SettingCheckbox {
++                        id: enableMP
++                        label: qsTr("Connect to the multi-player network")
++                        description: qsTr("FlightGear supporters maintain a network of servers to enable global multi-user "
++                                          + "flight. This requires a moderately fast Internet connection to be usable. Your aircraft "
++                                          + "will be visible to other users online, and you will see their aircraft.")
++                        keywords: ["network", "mp", "multiplay","online"]
++                        setting: "enabled"
++
++                        onValueChanged: {
++                            if (value) {
++                                _launcher.queryMPServers();
++                            }
++                        }
+                     },
++
+                     SettingLineEdit {
+-                        id: mgaPohTo50
+-                        label: qsTr("Takeoff over 50 ft obstacle (ft)")
+-                        keywords: ["takeoff", "obstacle", "distance", "performance", "poh"]
+-                        setting: "mga-poh-to-50"
+-                        placeholder: qsTr("from POH")
++                        id: callSign
++                        enabled: enableMP.checked
++                        label: qsTr("Callsign")
++                        description: qsTr("Enter a callsign you will use online. This is visible to all users and is " +
++                                          "how ATC services and other pilots will refer to you. " +
++                                          "(Maximum of seven characters permitted)")
++                        placeholder: "D-FGFS"
++                        suggestedWidthString: "MMMMMMMMMMM"
++                        keywords: ["callsign", "handle", "name"]
++
++                        // between one and seven alphanumerics, underscores and/or hyphens
++                        // spaces not permitted
++                        validation: FGRegExpValidator { regularExpression: /[\w-]{1,7}/ }
++                        setting: "callsign"
+                     },
+-                    SettingLineEdit {
+-                        id: mgaPohLdgRoll
+-                        label: qsTr("Landing ground roll (ft)")
+-                        keywords: ["landing", "roll", "distance", "performance", "poh"]
+-                        setting: "mga-poh-ldg-roll"
+-                        placeholder: qsTr("from POH")
++
++                    SettingsComboBox {
++                        id: mpServer
++                        label: qsTr("Server")
++                        enabled: enableMP.checked
++                        description: qsTr("Select a server close to you for better responsiveness and reduced lag when flying online.")
++                        model: _launcher.mpServersModel
++
++                        readonly property bool currentIsCustom: (_launcher.mpServersModel.currentServer === "__custom__")
++                        readonly property bool currentIsNoServers: (_launcher.mpServersModel.currentServer === "__noservers__")
++                        property string __savedServer;
++
++                        keywords: ["server", "hostname"]
++                        setting: "server"
++
++                        // following three elements are to deal with the irregular way we save the
++                        // MP server state, because the index is unstable, and the time to query online servers
++                        // is determined by the MPServersModel. So we let that code do the state
++                        // restoration, and emit a signal we handler here, when it wants to update the UI.
++                        function saveState()
++                        {
++                            // these values match the code in MPServersModel.cpp, sorry for that
++                            // nastiness
++                            _config.setValueForKey("mpSettings", "mp-server", _launcher.mpServersModel.currentServer);
++                        }
++
++                        function restoreState()
++                        {
++                            // no-op, this is triggered by MPServersModel::restoreMPServerSelection
++                        }
++
++                        // can't use a Binding here, since we need a bidirectional link
++                        onSelectedIndexChanged: _launcher.mpServersModel.currentIndex = selectedIndex
++
++                        Connections
++                        {
++                            target: _launcher.mpServersModel
++                            function onCurrentIndexChanged() {
++                                mpServer.selectedIndex = _launcher.mpServersModel.currentIndex;
++                            }
++                        }
+                     },
++
+                     SettingLineEdit {
+-                        id: mgaPohLdg50
+-                        label: qsTr("Landing over 50 ft obstacle (ft)")
+-                        keywords: ["landing", "obstacle", "distance", "performance", "poh"]
+-                        setting: "mga-poh-ldg-50"
+-                        placeholder: qsTr("from POH")
++                        id: mpCustomServer
++                        enabled: enableMP.checked
++                        label: qsTr("Custom server")
++                        hidden: !mpServer.currentIsCustom
++                        description: qsTr("Enter a server hostname or IP address, and optionally a port number. (Default port is 5000) For example 'localhost:5001'")
++                        placeholder: "localhost:5001"
++                        suggestedWidthString: "MMMMMMMMMMMMMMMMMMMMMMMMMMMMM"
++                        setting: "custom-server"
+                     }
+                 ]
++
++                onApply: {
++                    if (enableMP.checked) {
++                        if (mpServer.currentIsNoServers) {
++                            console.warn("MP enabled but no valid server selected, skipping");
++                        } else if (mpServer.currentIsCustom) {
++                            var pieces = mpCustomServer.value.split(':')
++                            var customPort = defaultMPPort;
++                            if (pieces.length > 1) {
++                                customPort = pieces[1];
++                            }
++
++                            if (pieces[0].length > 0) {
++                                _config.setProperty("/sim/multiplay/txhost", pieces[0]);
++                                _config.setProperty("/sim/multiplay/txport", customPort);
++                            } else {
++                                console.warn("Custom MP server selected but no hostname defined");
++                            }
++                        } else {
++                            var host =  _launcher.mpServersModel.currentServer;
++                            if (host.length > 0) {
++                                _config.setProperty("/sim/multiplay/txhost", host);
++                            }
++
++                            var port = _launcher.mpServersModel.currentPort;
++                            if (port === 0) {
++                                console.info("Using default MP port");
++                                port = defaultMPPort;
++                            }
++
++                            _config.setProperty("/sim/multiplay/txport", port);
++                        }
++
++                        if (callSign.value.length > 0) {
++                            _config.setArg("callsign", callSign.value)
++                        }
++                    }
++                }
+             }
+ 
+             Section {
+-                id: mgaInstructorSection
+-                title: qsTr("Instructor panel & recording")
++                id: mgaInputSection
++                title: qsTr("Controllers & source build")
+                 width: parent.width
+-                settingGroup: "mgaInstructor"
+-
++                settingGroup: "mgaTraining"
+                 contents: [
+-                    SettingCheckbox {
+-                        id: mgaInstructor
+-                        label: qsTr("Phone instructor panel")
+-                        description: qsTr("Starts FlightGear's web panel on port 8099, so a phone or tablet on your home network can watch the map and instruments, change weather and set failures. Anyone on your network can open it while you fly. The address shows on the Summary page.")
+-                        keywords: ["instructor", "phone", "tablet", "web", "httpd", "phi", "remote"]
+-                        setting: "mga-instructor-panel"
+-                    },
+-                    SettingCheckbox {
+-                        id: mgaRecord
+-                        label: qsTr("Save every flight")
+-                        description: qsTr("Records each flight to a replay file you can load later (File > Load flight recorder tape in the sim). Files go to ~/.fgfs/Recordings and take some disk space.")
+-                        keywords: ["record", "replay", "tape", "save", "flight", "recorder"]
+-                        setting: "mga-record-flights"
++                    Note {
++                        text: qsTr("CONTROLLERS · Saitek Cyborg Evo Force and Cyborg 3D USB use Linux event input (this kernel has no joydev). Set bindings, response curves and force feedback on the Controls page (left), or run: fgfs-mga controls gui. Saved settings are used on the next Fly. Profiles: ~/.fgfs/Input/Event/Saitek/.")
+                     },
+-                    Row {
++                    Rectangle {
++                        id: mgaControllerActions
+                         width: parent.width
+-                        spacing: Style.margin
++                        height: controllerActionsColumn.implicitHeight + Style.margin * 2
++                        color: Style.panelBackground
++                        border.width: 1
++                        border.color: Style.minorFrameColor
++                        radius: Style.roundRadius
+                         property bool advanced: false
+                         property bool hidden: false
+                         function saveState() {}
+-                        Button {
+-                            text: qsTr("Open recordings folder")
+-                            height: Style.strutSize * 0.72
+-                            font.pixelSize: Style.baseFontPixelSize
+-                            onClicked: _launcher.openPath(_launcher.homePath() + "/.fgfs/Recordings")
++                        function apply() {}
++                        Column {
++                            id: controllerActionsColumn
++                            anchors.left: parent.left
++                            anchors.right: parent.right
++                            anchors.top: parent.top
++                            anchors.margins: Style.margin
++                            spacing: Style.margin
++                            Text {
++                                width: parent.width
++                                text: qsTr("CONTROLLER CONFIGURATION")
++                                color: Style.baseTextColor
++                                font.bold: true
++                                font.pixelSize: Style.subHeadingFontPixelSize
++                            }
++                            Text {
++                                width: parent.width
++                                text: qsTr("Controls window: fgfs-mga controls gui · quick check: fgfs-mga controls check")
++                                color: Style.baseTextColor
++                                wrapMode: Text.WrapAnywhere
++                                font.pixelSize: Style.baseFontPixelSize
++                            }
++                            Row {
++                                width: parent.width
++                                spacing: Style.margin
++                                Button {
++                                    text: qsTr("Open controls window")
++                                    onClicked: _launcher.openControlsWindow()
++                                }
++                                Button {
++                                    text: qsTr("Open Event profiles")
++                                    onClicked: _launcher.openPath(_launcher.homePath() + "/.fgfs/Input/Event/Saitek")
++                                }
++                                Button {
++                                    text: qsTr("Open setup utility folder")
++                                    onClicked: Qt.openUrlExternally("file://" + _launcher.homePath() + "/.local/bin/")
++                                }
++                            }
+                         }
++                    },
++                    Note {
++                        text: qsTr("Scenery and performance: use V2.0 for broad global coverage on this lower-power board; V3.0 is higher-detail but only available in selected areas. Do not mix another FlightGear version's scenery root into FG_ROOT. The MGA balanced launcher preserves buildings, vegetation and 3D clouds while using modest shader quality and a 60 fps cap. Optional lower-load settings are available in ~/.config/flightgear-rock5b.")
++                    },
++                    Note {
++                        text: qsTr("Source updater: ~/.local/bin/fgfs-mga-update build rebuilds the test binary from the current source; ~/.local/bin/fgfs-mga-update update fetches and fast-forwards clean source trees only, then rebuilds. It never replaces /usr/local/bin/fgfs. Dirty source trees are deliberately not auto-stashed or overwritten.")
+                     }
+                 ]
+-
+-                onApply: {
+-                    if (mgaInstructor.checked) _config.setArg("httpd", "8099");
+-                    if (mgaRecord.checked) {
+-                        _config.setProperty("/sim/replay/record-continuous", true);
+-                        _config.setProperty("/sim/replay/tape-directory", _launcher.homePath() + "/.fgfs/Recordings");
+-                    }
+-                }
+             }
+ 
+             Section {
+@@ -1505,6 +1531,7 @@ Item {
+                     }
+                 ]
+             }
++
+         } // of Column
+ 
+         GettingStartedTipLayer {
+diff --git a/src/GUI/qml/Sidebar.qml b/src/GUI/qml/Sidebar.qml
+index c141a9f352bd5be92cff4ebf836555da23a0705c..5c4304cc8a8a8deb6dd05f60bad799a44bb7730b 100644
+--- a/src/GUI/qml/Sidebar.qml
++++ b/src/GUI/qml/Sidebar.qml
+@@ -81,17 +81,56 @@ Rectangle {
+         Repeater {
+             id: buttonRepeater
+ 
+-            delegate: SidebarButton {
+-                icon: model.iconPath
+-                label: model.title
+-                onClicked: {
+-                    root.selectedPage = model.index
+-                    root.selectPage(model.pageSource);
++            // MGA: pages come in groups (the model's "group"); a thin rule and the group's name sit above the
++            // first page of each group after the first, so Fly, Activities and Setup read as separate menus.
++            delegate: Column {
++                id: pageEntry
++                width: mainColumn.width
++                readonly property string group: (model.group !== undefined) ? model.group : ""
++                readonly property bool startsGroup: model.index > 0 && group !== "" &&
++                    buttonRepeater.model.get(model.index - 1).group !== group
++
++                Item {
++                    visible: pageEntry.startsGroup
++                    width: parent.width
++                    height: visible ? groupLabel.height + Style.margin + 1 : 0
++
++                    Rectangle {
++                        id: groupRule
++                        y: Style.margin / 2
++                        anchors.horizontalCenter: parent.horizontalCenter
++                        width: parent.width - Style.margin * 2
++                        height: 1
++                        color: Style.themeContrastTextColor
++                        opacity: 0.35
++                    }
++                    Text {
++                        id: groupLabel
++                        anchors.top: groupRule.bottom
++                        anchors.topMargin: 2
++                        width: parent.width
++                        horizontalAlignment: Text.AlignHCenter
++                        color: Style.themeContrastTextColor
++                        opacity: 0.7
++                        font.pixelSize: Style.baseFontPixelSize - 2
++                        font.capitalization: Font.AllUppercase
++                        text: ({ "activities": qsTr("Activities"), "setup": qsTr("Setup"),
++                                 "fly": qsTr("Fly") })[pageEntry.group] || ""
++                    }
+                 }
+ 
+-                enabled: !model.buttonDisabled
+-                disabledText: (model.disabledText !== undefined) ? model.disabledText : ""
+-                selected: (model.index === root.selectedPage)
++                SidebarButton {
++                    icon: model.iconPath
++                    label: model.title
++                    onClicked: {
++                        root.selectedPage = model.index
++                        root.selectPage(model.pageSource);
++                    }
++
++                    enabled: !model.buttonDisabled
++                    disabledText: (model.disabledText !== undefined) ? model.disabledText : ""
++                    selected: (model.index === root.selectedPage)
++                }
+             }
+         }
+     }
+diff --git a/src/GUI/qml/SidebarButton.qml b/src/GUI/qml/SidebarButton.qml
+index f365423d1040214d5e57a09736af6091cd340521..ea61eaf34c034c53ec692c2dc9505e089c290d70 100644
+--- a/src/GUI/qml/SidebarButton.qml
++++ b/src/GUI/qml/SidebarButton.qml
+@@ -38,6 +38,13 @@ Item {
+     Image {
+         id: iconImage
+         source: root.icon + "?themeContrast"
++        // MGA: 36 px icons (were 50), so ten pages, their group names and Fly! fit an 800-pixel-high window.
++        // The coloured-icon provider ignores a requested size, so the item scales the picture.
++        width: 36
++        height: 36
++        fillMode: Image.PreserveAspectFit
++        smooth: true
++        mipmap: true
+         anchors.horizontalCenter: parent.horizontalCenter
+         opacity: root.enabled ? 1.0 : 0.5
+        y: __smallMargin
+diff --git a/src/GUI/qml/Summary.qml b/src/GUI/qml/Summary.qml
+index a9b6d549c8ab6211740a1731beebec0e87f2ac73..72cefb19f36857f5edafd1c2261de7e590d28916 100644
+--- a/src/GUI/qml/Summary.qml
++++ b/src/GUI/qml/Summary.qml
+@@ -441,7 +441,7 @@ Item {
+         mgaReadLive();
+         if (root.mgaField.valid) {
+             root.mgaMetarNote = qsTr("loading the METAR…");
+-            _launcher.requestLocationWeather(root.mgaField.ident, 999, 999);
++            _launcher.requestLocationWeather(root.mgaField.ident, root.mgaField.latitudeDeg, root.mgaField.longitudeDeg, true);   // METAR only
+         } else {
+             root.mgaMetarNote = "";
+         }
+diff --git a/src/GUI/resources.qrc b/src/GUI/resources.qrc
+index 0710aadf462e96880170db2330a5903fa51d9d4e..f02e2d50f2bd7ccf4b24aa84d23a6ae53b04c16a 100644
+--- a/src/GUI/resources.qrc
++++ b/src/GUI/resources.qrc
+@@ -130,6 +130,7 @@ SPDX-License-Identifier: GPL-2.0-or-later
+         <file>qml/Training.qml</file>
+         <file>qml/Controls.qml</file>
+         <file>qml/Demos.qml</file>
++        <file>qml/Career.qml</file>
+         <file>qml/SoundTest.qml</file>
+         <file>qml/MgaPreflight.js</file>
+         <file>qml/TabButton.qml</file>
+@@ -186,6 +187,9 @@ SPDX-License-Identifier: GPL-2.0-or-later
+         <file alias="toolbox-aircraft">assets/icons8-aircraft.svg</file>
+         <file alias="toolbox-fly-alt">assets/icons8-rocket.svg</file>
+         <file alias="toolbox-fly-heli">assets/icons8-helicopter.svg</file>
++        <file alias="toolbox-training">assets/mga-training.svg</file>
++        <file alias="toolbox-controls">assets/mga-controls.svg</file>
++        <file alias="toolbox-career">assets/mga-career.svg</file>
+ 
+         <file alias="aircraft-carrier">assets/aircraft-carrier-icon.svg</file>
+     </qresource>

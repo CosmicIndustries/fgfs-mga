@@ -1,0 +1,52 @@
+# FlightGear 2024.1.8 for the ROCK 5B+ (fgfs-mga port, Dec 31 2026)
+
+The fgfs-mga patch stack moved from FlightGear/SimGear 2024.1.7 onto the 2024.1.8 release (out Dec 14 2026).
+It builds in its own folders next to the 2024.1.7 build, so the 2024.1.7 build keeps working and stays the
+fallback until you point the launcher at 2024.1.8.
+
+## What 2024.1.8 brings (upstream changelog)
+- TerraSync downloads of shared scenery objects fixed; slow startup with the DDS texture cache fixed (spurious
+  mipmapping); raw glTF files load without an XML wrapper.
+- Crash fixes: DrawThreadPerContext threading mode, multiplayer DNS time-out, FGCom radio selection.
+- Launcher: language selection, Natural Earth land on the map, a larger-font style; no crash when Qt has no
+  network-information backend (fgfs-mga had patched that itself; the upstream fix is now used instead).
+- Shader fixes for Intel GPUs and Apple Silicon, better stars, carrier FLOLS halos sized right (FGData).
+
+## Not in this port: the "new renderer"
+FlightGear's next branch (no release date) makes the HDR/PBR compositor its only pipeline, removes the ALS
+shaders and the Classic pipeline, and requires an OpenGL 4.1 core-profile context. Mesa's Panfrost driver gives the
+ROCK 5B+'s Mali-G610 OpenGL 3.1 (and OpenGL ES 3.1, Vulkan 1.4), so next can't run on the board as it stands.
+Vulkan/VSG is not in any FlightGear branch. Details: DECISIONS.md, 2026-12-31.
+
+## Files
+| File | What |
+|---|---|
+| `UPSTREAM.txt` | the upstream commits (tags 2024.1.8) and the FGData archive's checksums |
+| `prep.sh` | makes `~/builds/simgear-2024.1.8` and `~/builds/flightgear-2024.1.8` (git worktrees of the board's existing `~/builds/simgear` and `~/builds/flightgear`), applies the patches below and commits them on branch `mga-2024.1.8`. Never overwrites an existing tree. |
+| `simgear-mga-on-2024.1.8.patch`, `simgear-sky-*.patch` | SimGear: sound fixes, sun colour, moon place (unchanged from 2024.1.7, they apply cleanly) |
+| `flightgear-mga-on-2024.1.8.patch` + `flightgear-new-files.tgz` | the MGA launcher pages and base changes, rebased on 2024.1.8 |
+| `flightgear-sky-*.patch` | sun/moon distance and sky texture path |
+| `flightgear-launcher-*.patch`, `flightgear-static-lod-live.patch` | the launcher stages, rebased (carrier search, Demos and Test sound, menu tidy, static-lod live, Career page, menu bar, EnGen sound, add-on de-dupe) |
+| `flightgear-launcher-mga-gui.patch` | the bundle: every launcher change from plain 2024.1.8 (made by `make-launcher-bundle.sh`) |
+| `apply-launcher-menu.sh` | puts the launcher bundle into the tree, merges hand edits, backs up first (`--check` writes nothing) |
+| `build.sh` | builds OpenAL and AeonWave variants into `~/builds/fg-2024.1.8/prefix-*` and the tree's `build*/` folders |
+| `tests/test-stack.sh` | checks the stack against upstream 2024.1.8 (run in CI) |
+
+## Board steps
+```
+cd ~/builds/fgfs-mga-repo && git pull --ff-only
+cd flightgear-2024.1.8
+bash prep.sh && bash apply-launcher-menu.sh && bash build.sh
+```
+`build.sh` prints nothing; follow it in `~/builds/fg-2024.1.8/status`. Then point the launcher at the new build by
+adding these two lines to `~/.config/fgfs-mga/config`:
+```
+FGFS_BIN_NEW="$HOME/builds/flightgear-2024.1.8/build/src/Main/fgfs"
+FGFS_BIN_AEONWAVE_NEW="$HOME/builds/flightgear-2024.1.8/build-aeonwave/src/Main/fgfs"
+```
+and fly the 2-minute check through `fgfs-mga`. Your FGData 2024.1.7 (`~/.fgfs/fgdata_2024_1`) works with the
+2024.1.8 binary: FlightGear only compares the major and minor version (`options.cxx`).
+
+Undo: delete those two config lines; the 2024.1.7 build is untouched. The new folders can be removed with
+`git -C ~/builds/flightgear worktree remove ~/builds/flightgear-2024.1.8` (and the same for simgear) when you no
+longer want them.

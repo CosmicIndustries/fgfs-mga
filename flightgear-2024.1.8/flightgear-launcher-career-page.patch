@@ -1,0 +1,783 @@
+diff --git a/src/GUI/LauncherController.cxx b/src/GUI/LauncherController.cxx
+index 49a314c969181553452ae7d246876ac861dff472..a2cadfbba79ba549c76c43e3a6249bb6e23bd794 100644
+--- a/src/GUI/LauncherController.cxx
++++ b/src/GUI/LauncherController.cxx
+@@ -1595,6 +1595,105 @@ bool LauncherController::mgaCareerStarted() const
+     return QFileInfo::exists(QDir::homePath() + QStringLiteral("/.fgfs/Export/mga-career/career.xml"));
+ }
+ 
++// MGA: the Career page's data: fgfs-mga career list --json (missions in order, done / next / locked, balance).
++void LauncherController::requestMgaCareer()
++{
++    if (m_mgaCareerReading)
++        return;
++    const QString exe = mgaLauncherPath();
++    if (exe.isEmpty()) {
++        emit mgaCareerUpdated(QString(), tr("fgfs-mga isn't installed in ~/.local/bin."));
++        return;
++    }
++    m_mgaCareerReading = true;
++    auto* p = new QProcess(this);
++    p->setProcessEnvironment(mgaToolEnvironment());
++    p->setStandardInputFile(QProcess::nullDevice());
++    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError err) {
++        if (err != QProcess::FailedToStart)
++            return;
++        m_mgaCareerReading = false;
++        emit mgaCareerUpdated(QString(), tr("Couldn't start fgfs-mga."));
++        p->deleteLater();
++    });
++    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus status) {
++        m_mgaCareerReading = false;
++        const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed();
++        const QString err = QString::fromUtf8(p->readAllStandardError()).trimmed();
++        p->deleteLater();
++        if (status != QProcess::NormalExit || code != 0 || !out.startsWith(QLatin1Char('{'))) {
++            // an older fgfs-mga has no career command, or no --json
++            QString reason = err.section(QLatin1Char('\n'), -1).trimmed();
++            emit mgaCareerUpdated(QString(), reason.isEmpty()
++                ? tr("fgfs-mga's career launcher didn't answer. Update fgfs-mga (Board window > Update).") : reason);
++            return;
++        }
++        emit mgaCareerUpdated(out, QString());
++    });
++    p->start(exe, {QStringLiteral("career"), QStringLiteral("list"), QStringLiteral("--json")});
++}
++
++void LauncherController::flyMgaCareerMission(QString id)
++{
++    static const QStringList missions{QStringLiteral("lesson"), QStringLiteral("bigfoot"), QStringLiteral("fishway"),
++                                      QStringLiteral("release"), QStringLiteral("ag")};
++    if (!missions.contains(id)) {
++        emit mgaCareerFlyFinished(false, tr("That mission isn't one fgfs-mga knows."));
++        return;
++    }
++    if (m_inAppMode) {
++        emit mgaCareerFlyFinished(false, tr("A mission starts its own FlightGear. Close this flight first, then fly it from the launcher."));
++        return;
++    }
++    if (m_mgaCareerStarting)
++        return;
++    const QString exe = mgaLauncherPath();
++    if (exe.isEmpty()) {
++        emit mgaCareerFlyFinished(false, tr("fgfs-mga isn't installed in ~/.local/bin."));
++        return;
++    }
++    m_mgaCareerStarting = true;
++    const QStringList args{QStringLiteral("career"), QStringLiteral("fly"), id};
++    // a dry run first: the career launcher refuses a mission that isn't open yet, and says which comes first
++    auto* check = new QProcess(this);
++    check->setProcessChannelMode(QProcess::MergedChannels);
++    check->setProcessEnvironment(mgaToolEnvironment());
++    check->setStandardInputFile(QProcess::nullDevice());
++    connect(check, &QProcess::errorOccurred, this, [this, check](QProcess::ProcessError err) {
++        if (err != QProcess::FailedToStart)
++            return;
++        m_mgaCareerStarting = false;
++        emit mgaCareerFlyFinished(false, tr("Couldn't start fgfs-mga."));
++        check->deleteLater();
++    });
++    connect(check, &QProcess::finished, this, [this, check, exe, args](int code, QProcess::ExitStatus status) {
++        const QString text = QString::fromUtf8(check->readAll()).trimmed();
++        check->deleteLater();
++        if (status != QProcess::NormalExit || code != 0) {
++            m_mgaCareerStarting = false;
++            QString reason = text.section(QLatin1Char('\n'), -1).trimmed();
++            if (reason.isEmpty())
++                reason = tr("fgfs-mga career stopped (exit %1).").arg(code);
++            emit mgaCareerFlyFinished(false, reason);
++            return;
++        }
++        QProcess run;
++        run.setProgram(exe);
++        run.setArguments(args);
++        run.setProcessEnvironment(mgaToolEnvironment());
++        run.setStandardInputFile(QProcess::nullDevice());
++        if (!run.startDetached()) {
++            m_mgaCareerStarting = false;
++            emit mgaCareerFlyFinished(false, tr("Couldn't start the mission."));
++            return;
++        }
++        emit mgaCareerFlyFinished(true, tr("Starting the mission. This window closes now."));
++        // one FlightGear at a time: close after the message has been seen
++        QTimer::singleShot(1500, this, &LauncherController::quit);
++    });
++    check->start(exe, args + QStringList{QStringLiteral("-n")});
++}
++
+ void LauncherController::runControlsTool(QString what)
+ {
+     if (what != QStringLiteral("check") && what != QStringLiteral("show")) {
+diff --git a/src/GUI/LauncherController.hxx b/src/GUI/LauncherController.hxx
+index f562d25230d2d1fd81f07445240077d5e5d61811..a398b1fb55e0503f3b4998f7087a6a00ef812bf5 100644
+--- a/src/GUI/LauncherController.hxx
++++ b/src/GUI/LauncherController.hxx
+@@ -107,6 +107,10 @@ public:
+     Q_INVOKABLE bool startMgaTool(QString which);
+     // MGA: true once the mga-career add-on has saved a career (~/.fgfs/Export/mga-career/career.xml)
+     Q_INVOKABLE bool mgaCareerStarted() const;
++    // MGA: the Career page. requestMgaCareer runs `fgfs-mga career list --json` (mgaCareerUpdated carries its JSON,
++    // or an error); flyMgaCareerMission checks one mission with `career fly ID -n`, starts it and closes this window.
++    Q_INVOKABLE void requestMgaCareer();
++    Q_INVOKABLE void flyMgaCareerMission(QString id);
+     Q_INVOKABLE void runControlsTool(QString what);
+     Q_INVOKABLE QString selectedAircraftId() const;
+     Q_INVOKABLE qint64 controlsSavedStamp() const;
+@@ -271,6 +275,8 @@ signals:
+     void locationDiskSatelliteUpdated(QString station, QString satellite, QString imageUrl, QString error);
+     void controlsToolFinished(QString what, bool ok, QString text);
+     void mgaDemoFinished(bool ok, QString text);
++    void mgaCareerUpdated(QString json, QString error);
++    void mgaCareerFlyFinished(bool ok, QString text);
+     void soundTestFinished(bool ok, QString text);
+     void mapTileReady(QString key, QUrl fileUrl, QString error);
+     void faaChartsReady(QString ident, QString url, QString error);
+@@ -381,6 +387,8 @@ private:
+ 
+ 	bool m_inAppMode = false;
+     bool m_mgaDemoStarting = false;
++    bool m_mgaCareerReading = false;
++    bool m_mgaCareerStarting = false;
+     bool m_soundTestRunning = false;
+ 	bool m_keepRunningInAppMode = false;
+     bool m_appModeResult = true;
+diff --git a/src/GUI/assets/mga-mission-ag.svg b/src/GUI/assets/mga-mission-ag.svg
+new file mode 100644
+index 0000000000000000000000000000000000000000..c6cea467dc7d3c8e0ab7eef8aea63be130862814
+--- /dev/null
++++ b/src/GUI/assets/mga-mission-ag.svg
+@@ -0,0 +1,8 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><!-- MGA career mission emblem. Cosmic Industries LLC, GPL-2.0-or-later. -->
++<path d="M8 22 h34 l8 -4 h6 v6 l-6 2 h-42 z" fill="#D8B77A"/>
++<path d="M22 14 h10 v24 h-10 z" fill="#B8B2A6"/>
++<g stroke="#7FA9C9" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 4">
++<line x1="10" y1="30" x2="6" y2="44"/><line x1="18" y1="30" x2="16" y2="46"/><line x1="26" y1="40" x2="26" y2="50"/><line x1="34" y1="30" x2="36" y2="46"/>
++</g>
++<g stroke="#6E9B5A" stroke-width="3" stroke-linecap="round"><line x1="4" y1="58" x2="60" y2="58"/><line x1="8" y1="54" x2="8" y2="58"/><line x1="20" y1="53" x2="20" y2="58"/><line x1="32" y1="54" x2="32" y2="58"/><line x1="44" y1="53" x2="44" y2="58"/><line x1="56" y1="54" x2="56" y2="58"/></g>
++</svg>
+diff --git a/src/GUI/assets/mga-mission-bigfoot.svg b/src/GUI/assets/mga-mission-bigfoot.svg
+new file mode 100644
+index 0000000000000000000000000000000000000000..35b27aa265fbc8439764c769651d6cf8225a135f
+--- /dev/null
++++ b/src/GUI/assets/mga-mission-bigfoot.svg
+@@ -0,0 +1,7 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><!-- MGA career mission emblem. Cosmic Industries LLC, GPL-2.0-or-later. -->
++<g fill="#D8B77A">
++<ellipse cx="30" cy="40" rx="11" ry="16"/>
++<circle cx="20" cy="18" r="4"/><circle cx="28" cy="14" r="4"/><circle cx="36" cy="14" r="3.6"/><circle cx="43" cy="18" r="3.2"/><circle cx="47" cy="25" r="2.8"/>
++</g>
++<g fill="none" stroke="#F0EEE7" stroke-width="2.5"><rect x="42" y="40" width="16" height="12" rx="2"/><circle cx="50" cy="46" r="3.5"/></g>
++</svg>
+diff --git a/src/GUI/assets/mga-mission-fishway.svg b/src/GUI/assets/mga-mission-fishway.svg
+new file mode 100644
+index 0000000000000000000000000000000000000000..befec468d6728a878b0d809b1380b46297023aec
+--- /dev/null
++++ b/src/GUI/assets/mga-mission-fishway.svg
+@@ -0,0 +1,8 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><!-- MGA career mission emblem. Cosmic Industries LLC, GPL-2.0-or-later. -->
++<g fill="none" stroke="#7FA9C9" stroke-width="3" stroke-linecap="round">
++<path d="M6 54 h12 v-8 h12 v-8 h12 v-8 h16"/>
++<path d="M6 60 q8 -4 16 0 t16 0 t16 0"/>
++</g>
++<path d="M18 22 q12 -12 26 0 q-14 12 -26 0 z M44 22 l8 -6 v12 z" fill="#D8B77A"/>
++<circle cx="24" cy="20" r="1.6" fill="#17191A"/>
++</svg>
+diff --git a/src/GUI/assets/mga-mission-lesson.svg b/src/GUI/assets/mga-mission-lesson.svg
+new file mode 100644
+index 0000000000000000000000000000000000000000..70148bf0ace6a9bccc7f43f7023092b72e173426
+--- /dev/null
++++ b/src/GUI/assets/mga-mission-lesson.svg
+@@ -0,0 +1,8 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><!-- MGA career mission emblem. Cosmic Industries LLC, GPL-2.0-or-later. -->
++<g fill="none" stroke="#D8B77A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
++<rect x="10" y="16" width="44" height="32" rx="6" stroke-dasharray="5 4"/>
++<line x1="22" y1="48" x2="42" y2="48" stroke-width="6" stroke="#B8B2A6"/>
++</g>
++<path d="M32 9 l4 7 h8 l-12 3 -12 -3 h8 z" fill="#D8B77A"/>
++<path d="M12 30 l6 -3 v6 z" fill="#F0EEE7"/>
++</svg>
+diff --git a/src/GUI/assets/mga-mission-release.svg b/src/GUI/assets/mga-mission-release.svg
+new file mode 100644
+index 0000000000000000000000000000000000000000..ae965e8fc70eb362aa9267d9fb95a88a163b7651
+--- /dev/null
++++ b/src/GUI/assets/mga-mission-release.svg
+@@ -0,0 +1,8 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><!-- MGA career mission emblem. Cosmic Industries LLC, GPL-2.0-or-later. -->
++<g fill="#D8B77A"><ellipse cx="32" cy="24" rx="5" ry="10"/><circle cx="32" cy="12" r="4"/></g>
++<g fill="none" stroke="#F0EEE7" stroke-width="2" stroke-linecap="round">
++<path d="M27 20 q-14 -8 -18 2 q8 6 18 2"/><path d="M37 20 q14 -8 18 2 q-8 6 -18 2"/>
++</g>
++<g fill="none" stroke="#B8B2A6" stroke-width="2.5"><rect x="22" y="42" width="20" height="14" rx="2"/><path d="M22 47 h20"/></g>
++<g stroke="#7FA9C9" stroke-width="2" stroke-linecap="round"><line x1="18" y1="60" x2="16" y2="63"/><line x1="46" y1="60" x2="48" y2="63"/></g>
++</svg>
+diff --git a/src/GUI/qml/Career.qml b/src/GUI/qml/Career.qml
+index fcde02f80be325381ae01a789be40cf0c82d5780..a9a459fabcaaaae758fb3462e80c3126cd0a6845 100644
+--- a/src/GUI/qml/Career.qml
++++ b/src/GUI/qml/Career.qml
+@@ -1,67 +1,492 @@
+-// MGA: Career page (the sidebar's Activities group). For now it opens the career launcher (fgfs-mga career: the
+-// missions in order, progress and a Fly button for each); the career task builds the full page here, in this file.
+-// Cosmic Industries LLC, GPL-2.0-or-later.
++// MGA: Career page (the sidebar's Activities group). Missions in order, laid out like a career screen: your
++// balance, Hobbs time and what you own on top, the missions as cards marked Done, Next, Open or Locked, and the
++// picked mission's briefing with a Fly button. The data is fgfs-mga's career launcher (`fgfs-mga career list
++// --json`, read from the mga-career add-on's save); Fly runs `fgfs-mga career fly ID` and closes this window, so
++// only one FlightGear runs. Cosmic Industries LLC, GPL-2.0-or-later.
+ import QtQuick 2.4
++import QtQuick.Controls 2.2 as QQC
+ import FlightGear 1.0
+ 
+-Item {
++FocusScope {
+     id: root
+ 
+-    property bool started: _launcher.mgaCareerStarted()
+-    property string status: ""
++    property var career: null          // the parsed JSON, or null until it arrives
++    property string loadError: ""
++    property string pickedId: ""
++    property string statusText: ""
++    property bool statusOk: true
++    property bool busy: false
++
++    readonly property var missions: career ? career.missions : []
++    readonly property var picked: {
++        for (var i = 0; i < missions.length; ++i)
++            if (missions[i].id === pickedId) return missions[i]
++        return missions.length ? missions[0] : null
++    }
++    readonly property bool wide: width > 760
++
++    function statusLabel(s) {
++        return s === "done" ? qsTr("Done") : s === "next" ? qsTr("Next") : s === "open" ? qsTr("Open") : qsTr("Locked")
++    }
++    function statusColor(s) {
++        return s === "done" ? "#3F7D4E" : s === "next" ? Style.themeColor : s === "open" ? "#3D6A8C" : Style.disabledMinorFrameColor
++    }
++    function canFly(m) { return m !== null && m !== undefined && m.status !== "locked" }
++    function nextTitle() {
++        if (!career) return ""
++        for (var i = 0; i < missions.length; ++i)
++            if (missions[i].id === career.next) return missions[i].title
++        return ""
++    }
++
++    function reload() {
++        root.loadError = ""
++        _launcher.requestMgaCareer()
++    }
++
++    function fly(m) {
++        if (root.busy || !canFly(m)) return
++        root.busy = true
++        root.statusOk = true
++        root.statusText = qsTr("Checking %1…").arg(m.title)
++        _launcher.flyMgaCareerMission(m.id)
++    }
++
++    Component.onCompleted: reload()
++    onVisibleChanged: if (visible && !busy) reload()
++
++    Connections {
++        target: _launcher
++        function onMgaCareerUpdated(json, error) {
++            if (error !== "") {
++                root.loadError = error
++                return
++            }
++            try {
++                root.career = JSON.parse(json)
++            } catch (e) {
++                root.loadError = qsTr("The career launcher's answer couldn't be read.")
++                return
++            }
++            if (root.pickedId === "" && root.career.next !== "")
++                root.pickedId = root.career.next
++        }
++        function onMgaCareerFlyFinished(ok, text) {
++            root.statusOk = ok
++            root.statusText = text
++            if (!ok) root.busy = false
++        }
++    }
++
++    // backdrop: the picked mission's plane (its own preview picture), faded into the page; a dusk sky without one
++    readonly property string panelColor: "#E6222526"
++    readonly property string backdrop: picked && picked.picture ? picked.picture : ""
+ 
+     Rectangle {
+         anchors.fill: parent
+-        color: Style.backgroundColor
++        gradient: Gradient {
++            GradientStop { position: 0.0; color: "#1D2A3A" }
++            GradientStop { position: 0.45; color: "#3A2E2A" }
++            GradientStop { position: 0.62; color: "#5A3A22" }
++            GradientStop { position: 1.0; color: Style.backgroundColor }
++        }
++    }
++
++    Image {
++        id: backdropImage
++        anchors.fill: parent
++        source: root.backdrop
++        fillMode: Image.PreserveAspectCrop
++        asynchronous: true
++        opacity: status === Image.Ready ? 0.55 : 0
++        Behavior on opacity { NumberAnimation { duration: 400 } }
++    }
++
++    Rectangle {
++        anchors.fill: parent
++        gradient: Gradient {
++            GradientStop { position: 0.0; color: "#5517191A" }
++            GradientStop { position: 0.35; color: "#B317191A" }
++            GradientStop { position: 1.0; color: "#F217191A" }
++        }
+     }
+ 
+     Flickable {
++        id: pageFlick
+         anchors.fill: parent
+-        anchors.margins: Style.margin
+         clip: true
+         contentWidth: width
+-        contentHeight: column.implicitHeight + Style.margin * 2
++        contentHeight: Math.max(height + 1, pageColumn.implicitHeight + Style.margin * 2)
++        flickableDirection: Flickable.VerticalFlick
++        boundsBehavior: Flickable.StopAtBounds
++        QQC.ScrollBar.vertical: QQC.ScrollBar { policy: QQC.ScrollBar.AsNeeded; interactive: true }
+ 
+         Column {
+-            id: column
+-            width: parent.width
+-            spacing: Style.margin
++            id: pageColumn
++            x: Style.inset
++            y: Style.margin
++            width: pageFlick.width - Style.inset * 2
++            spacing: Style.margin * 2
++
++            Item {
++                width: parent.width
++                height: Math.max(titleText.implicitHeight, refreshButton.height)
++
++                Text {
++                    id: titleText
++                    anchors.verticalCenter: parent.verticalCenter
++                    text: qsTr("CAREER")
++                    color: Style.baseTextColor
++                    font.pixelSize: Style.headingFontPixelSize * 2
++                    font.bold: true
++                    font.letterSpacing: 4
++                    style: Text.Raised
++                    styleColor: "#80000000"
++                }
++
++                Button {
++                    id: refreshButton
++                    anchors.right: parent.right
++                    anchors.verticalCenter: parent.verticalCenter
++                    text: qsTr("Refresh")
++                    onClicked: root.reload()
++                }
++            }
+ 
+             StyledText {
+-                text: qsTr("Career")
+-                font.pixelSize: Style.headingFontPixelSize
++                width: parent.width
++                wrapMode: Text.WordWrap
++                text: qsTr("Missions open in order. Fly one and its FlightGear starts with the right plane and " +
++                           "field, and this window closes. Pay is game money; the Hobbs meter bills the plane.")
++            }
++
++            // --- career at a glance ------------------------------------------------------------------------
++            Row {
++                id: tiles
++                visible: root.career !== null
++                width: parent.width
++                spacing: Style.margin
++                readonly property int tileWidth: Math.floor((width - spacing * 3) / 4)
++
++                Repeater {
++                    model: root.career ? [
++                        { label: qsTr("Balance"), value: root.career.balance },
++                        { label: qsTr("Hobbs"), value: qsTr("%1 h").arg(Number(root.career.hobbs).toFixed(1)) },
++                        { label: qsTr("Home field"), value: root.career.home },
++                        { label: qsTr("Missions done"), value: qsTr("%1 of %2").arg(root.career.done_count).arg(root.missions.length) }
++                    ] : []
++                    delegate: Rectangle {
++                        width: tiles.tileWidth
++                        height: tileCol.implicitHeight + Style.margin * 2
++                        color: root.panelColor
++                        radius: Style.roundRadius
++                        border.width: 1
++                        border.color: Style.minorFrameColor
++                        Column {
++                            id: tileCol
++                            x: Style.margin
++                            y: Style.margin
++                            width: parent.width - Style.margin * 2
++                            spacing: 2
++                            StyledText { text: modelData.label; color: Style.disabledTextColor; width: parent.width; elide: Text.ElideRight }
++                            Text {
++                                text: modelData.value
++                                color: Style.baseTextColor
++                                font.pixelSize: Style.headingFontPixelSize
++                                font.bold: true
++                                width: parent.width
++                                elide: Text.ElideRight
++                            }
++                        }
++                    }
++                }
+             }
+ 
+             StyledText {
++                visible: root.career !== null
+                 width: parent.width
+                 wrapMode: Text.WordWrap
+-                text: qsTr("Fly lessons and missions in order for game money, pay for the plane by the Hobbs meter, and " +
+-                           "save for a T-hangar and a house at your home field.")
++                color: Style.disabledTextColor
++                text: !root.career ? "" : !root.career.exists
++                      ? qsTr("No career saved yet: the first mission starts one.")
++                      : qsTr("Owned: %1%2").arg(root.career.owned.length ? root.career.owned.join(", ") : qsTr("nothing yet"))
++                                           .arg(root.career.enabled ? "" : qsTr(" (career paused in the sim)"))
+             }
+ 
+             StyledText {
++                visible: root.loadError !== ""
+                 width: parent.width
+                 wrapMode: Text.WordWrap
+-                text: root.started
+-                      ? qsTr("Open the career launcher: fgfs-mga career. Your missions, what's next and your balance are there.")
+-                      : qsTr("No career saved yet. Open the career launcher (fgfs-mga career) and fly the first mission, " +
+-                             "or start one in the sim: Career menu > Start career.")
++                color: Style.destructiveActionColor
++                text: root.loadError
+             }
+ 
+-            Button {
+-                text: qsTr("Open the career launcher")
+-                onClicked: {
+-                    root.status = _launcher.startMgaTool("career")
+-                        ? qsTr("Opening the career launcher…")
+-                        : qsTr("Couldn't open it: fgfs-mga isn't installed in ~/.local/bin, or it has no career command yet (Board window > Update).")
++            StyledText {
++                visible: root.career === null && root.loadError === ""
++                text: qsTr("Reading your career…")
++            }
++
++            // --- missions and the briefing ------------------------------------------------------------------
++            Grid {
++                id: body
++                visible: root.career !== null
++                width: parent.width
++                columns: root.wide ? 2 : 1
++                spacing: Style.margin * 2
++                readonly property int listWidth: root.wide ? Math.floor(width * 0.42) : width
++
++                Column {
++                    id: cards
++                    width: body.listWidth
++                    spacing: Style.margin
++
++                    Repeater {
++                        model: root.missions
++                        delegate: Rectangle {
++                            id: card
++                            property var m: modelData
++                            readonly property bool chosen: root.picked !== null && root.picked.id === m.id
++                            width: cards.width
++                            height: cardRow.implicitHeight + Style.margin * 2
++                            color: chosen ? "#EE2E2A22" : root.panelColor
++                            radius: Style.roundRadius
++                            border.width: chosen ? 2 : 1
++                            border.color: chosen ? Style.frameColor : Style.minorFrameColor
++                            opacity: m.status === "locked" ? 0.6 : 1.0
++
++                            Row {
++                                id: cardRow
++                                x: Style.margin
++                                y: Style.margin
++                                width: parent.width - Style.margin * 2
++                                spacing: Style.margin
++
++                                Item {
++                                    id: num
++                                    width: 44
++                                    height: 44
++                                    Image {
++                                        anchors.fill: parent
++                                        source: "qrc:/icon/mga-mission-" + card.m.id
++                                        sourceSize.width: 88
++                                        sourceSize.height: 88
++                                        smooth: true
++                                    }
++                                    Rectangle {
++                                        width: 18; height: 18; radius: 9
++                                        anchors.right: parent.right
++                                        anchors.bottom: parent.bottom
++                                        color: Style.backgroundColor
++                                        border.color: Style.themeContrastLinkColor
++                                        Text {
++                                            anchors.centerIn: parent
++                                            text: card.m.n
++                                            color: Style.themeContrastLinkColor
++                                            font.pixelSize: 10
++                                            font.bold: true
++                                        }
++                                    }
++                                }
++
++                                Column {
++                                    width: cardRow.width - num.width - chip.width - Style.margin * 2
++                                    spacing: 2
++                                    Text {
++                                        width: parent.width
++                                        text: card.m.title
++                                        color: Style.baseTextColor
++                                        font.bold: true
++                                        font.pixelSize: Style.subHeadingFontPixelSize
++                                        wrapMode: Text.WordWrap
++                                    }
++                                    StyledText {
++                                        width: parent.width
++                                        text: card.m.aircraft
++                                        color: Style.disabledTextColor
++                                        elide: Text.ElideRight
++                                    }
++                                }
++
++                                Rectangle {
++                                    id: chip
++                                    width: chipText.implicitWidth + Style.margin * 2
++                                    height: chipText.implicitHeight + 6
++                                    radius: height / 2
++                                    color: root.statusColor(card.m.status)
++                                    Text {
++                                        id: chipText
++                                        anchors.centerIn: parent
++                                        text: root.statusLabel(card.m.status)
++                                        color: "white"
++                                        font.pixelSize: Style.baseFontPixelSize
++                                        font.bold: true
++                                    }
++                                }
++                            }
++
++                            MouseArea {
++                                anchors.fill: parent
++                                cursorShape: Qt.PointingHandCursor
++                                onClicked: root.pickedId = card.m.id
++                                onDoubleClicked: root.fly(card.m)
++                            }
++                        }
++                    }
++                }
++
++                Rectangle {
++                    id: briefing
++                    visible: root.picked !== null
++                    width: root.wide ? body.width - body.listWidth - body.spacing : body.width
++                    height: briefCol.implicitHeight + Style.margin * 4
++                    color: root.panelColor
++                    radius: Style.roundRadius
++                    border.width: 1
++                    border.color: Style.frameColor
++                    clip: true
++                    readonly property var m: root.picked
++
++                    Column {
++                        id: briefCol
++                        x: Style.margin * 2
++                        y: Style.margin * 2
++                        width: parent.width - Style.margin * 4
++                        spacing: Style.margin
++
++                        // banner: the plane's picture with the mission's emblem
++                        Item {
++                            width: parent.width
++                            height: Math.round(width * 0.38)
++                            clip: true
++                            Rectangle {
++                                anchors.fill: parent
++                                radius: Style.roundRadius
++                                gradient: Gradient {
++                                    GradientStop { position: 0.0; color: "#2B4560" }
++                                    GradientStop { position: 1.0; color: "#6B4A2A" }
++                                }
++                            }
++                            Image {
++                                anchors.fill: parent
++                                source: briefing.m && briefing.m.picture ? briefing.m.picture : ""
++                                fillMode: Image.PreserveAspectCrop
++                                asynchronous: true
++                            }
++                            Rectangle {
++                                anchors.left: parent.left
++                                anchors.right: parent.right
++                                anchors.bottom: parent.bottom
++                                height: parent.height * 0.55
++                                gradient: Gradient {
++                                    GradientStop { position: 0.0; color: "#00222526" }
++                                    GradientStop { position: 1.0; color: "#F0222526" }
++                                }
++                            }
++                            Image {
++                                id: bannerEmblem
++                                anchors.left: parent.left
++                                anchors.bottom: parent.bottom
++                                anchors.margins: Style.margin
++                                width: 56; height: 56
++                                source: briefing.m ? "qrc:/icon/mga-mission-" + briefing.m.id : ""
++                                sourceSize.width: 112
++                                sourceSize.height: 112
++                            }
++                            Rectangle {
++                                anchors.right: parent.right
++                                anchors.top: parent.top
++                                anchors.margins: Style.margin
++                                visible: briefing.m !== null
++                                width: bannerChip.implicitWidth + Style.margin * 2
++                                height: bannerChip.implicitHeight + 6
++                                radius: height / 2
++                                color: briefing.m ? root.statusColor(briefing.m.status) : "transparent"
++                                Text {
++                                    id: bannerChip
++                                    anchors.centerIn: parent
++                                    text: briefing.m ? root.statusLabel(briefing.m.status) : ""
++                                    color: "white"
++                                    font.bold: true
++                                }
++                            }
++                        }
++
++                        Text {
++                            width: parent.width
++                            text: briefing.m ? qsTr("Mission %1 of %2").arg(briefing.m.n).arg(root.missions.length) : ""
++                            color: Style.themeContrastLinkColor
++                            font.pixelSize: Style.baseFontPixelSize
++                            font.bold: true
++                        }
++                        Text {
++                            width: parent.width
++                            text: briefing.m ? briefing.m.title : ""
++                            color: Style.baseTextColor
++                            font.pixelSize: Style.headingFontPixelSize
++                            font.bold: true
++                            wrapMode: Text.WordWrap
++                        }
++                        StyledText {
++                            width: parent.width
++                            wrapMode: Text.WordWrap
++                            text: briefing.m ? briefing.m.brief : ""
++                        }
++                        Grid {
++                            columns: 2
++                            columnSpacing: Style.margin
++                            rowSpacing: 4
++                            StyledText { text: qsTr("Where"); color: Style.disabledTextColor; width: 70 }
++                            StyledText { text: briefing.m ? briefing.m.where : ""; width: briefCol.width - 80; wrapMode: Text.WordWrap }
++                            StyledText { text: qsTr("Aircraft"); color: Style.disabledTextColor; width: 70 }
++                            StyledText { text: briefing.m ? briefing.m.aircraft : ""; width: briefCol.width - 80; wrapMode: Text.WordWrap }
++                            StyledText { text: qsTr("In the sim"); color: Style.disabledTextColor; width: 70 }
++                            StyledText { text: briefing.m ? briefing.m.in_sim : ""; width: briefCol.width - 80; wrapMode: Text.WordWrap }
++                        }
++                        StyledText {
++                            visible: briefing.m !== null && briefing.m.season !== ""
++                            width: parent.width
++                            wrapMode: Text.WordWrap
++                            color: Style.noteFrameColor
++                            text: briefing.m ? briefing.m.season : ""
++                        }
++                        StyledText {
++                            visible: briefing.m !== null && briefing.m.status === "locked"
++                            width: parent.width
++                            wrapMode: Text.WordWrap
++                            color: Style.disabledTextColor
++                            text: qsTr("Locked: fly \"%1\" first.").arg(root.nextTitle())
++                        }
++                        StyledText {
++                            visible: briefing.m !== null && briefing.m.status === "done"
++                            width: parent.width
++                            wrapMode: Text.WordWrap
++                            color: Style.disabledTextColor
++                            text: qsTr("Done. You can fly it again.")
++                        }
++
++                        Button {
++                            id: flyButton
++                            text: briefing.m && briefing.m.status === "done" ? qsTr("Fly it again") : qsTr("Fly")
++                            enabled: root.canFly(briefing.m) && !root.busy
++                            onClicked: root.fly(briefing.m)
++                        }
++
++                        StyledText {
++                            visible: root.statusText !== ""
++                            width: parent.width
++                            wrapMode: Text.WordWrap
++                            color: root.statusOk ? Style.themeContrastLinkColor : Style.destructiveActionColor
++                            text: root.statusText
++                        }
++                    }
+                 }
+             }
+ 
+             StyledText {
+                 width: parent.width
+                 wrapMode: Text.WordWrap
+-                visible: root.status !== ""
+-                text: root.status
++                color: Style.disabledTextColor
++                text: qsTr("The same missions are in fgfs-mga career, and in the menu entry's Career item.")
+             }
+         }
+     }
+diff --git a/src/GUI/qml/Launcher.qml b/src/GUI/qml/Launcher.qml
+index 79b5f1ea661ff49bf234ae722acec4afd9c1b445..5131c713894e709709d083522424b4bdde07fe12 100644
+--- a/src/GUI/qml/Launcher.qml
++++ b/src/GUI/qml/Launcher.qml
+@@ -199,6 +199,17 @@ Item {
+         }
+     }
+ 
++    // MGA: the ... menu's Career entry opens the sidebar's Career page, wherever it sits in this model
++    function selectCareerPage()
++    {
++        for (var i = 0; i < sidebar.pagesModel.count; ++i) {
++            if (sidebar.pagesModel.get(i).pageSource === "qrc:/qt/qml/Career.qml") {
++                selectPage(i);
++                return;
++            }
++        }
++    }
++
+     function selectPage(index)
+     {
+         sidebar.setSelectedPage(index);
+@@ -237,6 +248,7 @@ Item {
+             MenuItem { text:qsTr("View command line"); onTriggered: _launcher.viewCommandLine(); shortcut: "Ctrl+L"},
+             MenuDivider {},
+             // MGA tools that open their own windows (fgfs-mga board / controls gui / trainer)
++            MenuItem { text:qsTr("Career missions"); onTriggered: root.selectCareerPage(); },
+             MenuItem { text:qsTr("Board update and 2-minute checks..."); onTriggered: _launcher.startMgaTool("board"); },
+             MenuItem { text:qsTr("Controls window..."); onTriggered: _launcher.openControlsWindow(); },
+             MenuItem { text:qsTr("Panel Trainer..."); onTriggered: _launcher.startMgaTool("trainer"); },
+diff --git a/src/GUI/resources.qrc b/src/GUI/resources.qrc
+index f02e2d50f2bd7ccf4b24aa84d23a6ae53b04c16a..f075ed961a2d0a2fafa04cbe8135c198c6434b1d 100644
+--- a/src/GUI/resources.qrc
++++ b/src/GUI/resources.qrc
+@@ -190,6 +190,11 @@ SPDX-License-Identifier: GPL-2.0-or-later
+         <file alias="toolbox-training">assets/mga-training.svg</file>
+         <file alias="toolbox-controls">assets/mga-controls.svg</file>
+         <file alias="toolbox-career">assets/mga-career.svg</file>
++        <file alias="mga-mission-lesson">assets/mga-mission-lesson.svg</file>
++        <file alias="mga-mission-bigfoot">assets/mga-mission-bigfoot.svg</file>
++        <file alias="mga-mission-fishway">assets/mga-mission-fishway.svg</file>
++        <file alias="mga-mission-release">assets/mga-mission-release.svg</file>
++        <file alias="mga-mission-ag">assets/mga-mission-ag.svg</file>
+ 
+         <file alias="aircraft-carrier">assets/aircraft-carrier-icon.svg</file>
+     </qresource>
