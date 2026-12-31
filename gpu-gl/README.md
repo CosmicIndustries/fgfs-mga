@@ -22,6 +22,11 @@ Panfrost allows 256 (the GLES 3.1 minimum). The patch halves the group (8x8x4, 2
 `workgroup-size` in `Compositor/HDR/hdr.xml`. Both shaders index by global invocation only, so the result is the same.
 Small enough to send upstream later (with your yes).
 
+## Board result (2026-12-31, Rock 5B+, kernel 6.1.84-9-rk2410 with panthor, system Mesa 25.0.7)
+System Mesa as is: no 4.3 context. System Mesa with GL raised: Mali-G610 (Panfrost) 4.3 core, 65 OK, 8 FAIL, the same
+as the cloud: only the geometry fallback and World Scenery 3.0 fail besides the 6 the probe can't assemble. The first
+raised run passed the old 120 s limit (cold shader cache); the rerun finished. No newer Mesa is needed for this step.
+
 ## Files
 | File | What it does |
 | --- | --- |
