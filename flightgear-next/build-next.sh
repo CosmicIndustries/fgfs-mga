@@ -21,12 +21,24 @@ st() { echo "$1 $(date '+%F %T')" >> "$W/status"; echo "######## $1 $(date +%T)"
 fail() { st "FAILED $1 (see $LOG)"; echo "FAILED $1 (see $LOG)" >&2; exit 1; }
 fetch() {  # dir url commit [sparse patterns...]
   local d=$1 u=$2 c=$3; shift 3
+  local try
   if [[ ! -d "$d/.git" ]]; then
-    git clone -q --filter=blob:none --no-checkout "$u" "$d" >> "$LOG" 2>&1 || return 1
+    # gitlab.com can drop a clone part way ("fetch-pack: invalid index-pack output", board Dec 31 2026): try 3 times,
+    # removing a half-made folder (only ever one under $W) before each new try
+    for try in 1 2 3; do
+      git clone -q --filter=blob:none --no-checkout "$u" "$d" >> "$LOG" 2>&1 && break
+      [[ -n "$W" && "$d" == "$W"/* && -d "$d" ]] && rm -rf -- "$d"
+      (( try == 3 )) && return 1
+      echo "clone of $u failed (try $try of 3); trying again in 20 s" >> "$LOG"; sleep 20
+    done
     [[ $# -gt 0 ]] && { git -C "$d" sparse-checkout set --no-cone "$@" >> "$LOG" 2>&1 || return 1; }
   fi
   if ! git -C "$d" cat-file -e "$c^{commit}" 2>/dev/null; then
-    git -C "$d" fetch -q origin "$c" >> "$LOG" 2>&1 || git -C "$d" fetch -q origin >> "$LOG" 2>&1 || return 1
+    for try in 1 2 3; do
+      git -C "$d" fetch -q origin "$c" >> "$LOG" 2>&1 || git -C "$d" fetch -q origin >> "$LOG" 2>&1 && break
+      (( try == 3 )) && return 1
+      echo "fetch in $d failed (try $try of 3); trying again in 20 s" >> "$LOG"; sleep 20
+    done
   fi
   git -C "$d" checkout -q --detach "$c" >> "$LOG" 2>&1 || return 1
 }

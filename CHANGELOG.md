@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 (FlightGear next build: retry a dropped clone)
+Rollback point: `0b48325`. Board run: OpenSceneGraph and SimGear next built, then the FlightGear clone from gitlab.com stopped with `fetch-pack: invalid index-pack output`.
+- `build-next.sh` tries each clone and fetch 3 times, 20 s apart, removing a half-made folder (only under `~/builds/fg-next`) before trying again. Tested: a clone that keeps failing is tried 3 times and leaves no folder; a real clone at the pinned SimGear commit works. A rerun skips the finished stages' work.
+- Rollback: `git revert` this commit.
+
 ## 2026-12-31 (FlightGear next build: name only the missing packages)
 Rollback point: `a447f4b`. Board run: `build-next.sh` listed every build package and apt refused the line (held runtime libraries at older versions: zlib1g, libexpat1, libpng16-16, liblzma5, libdbus-1-3, libc-ares2). Only `libc-ares-dev` and `nlohmann-json3-dev` were missing.
 - `flightgear-next/build-next.sh` deps stage now prints `sudo apt install` with only the packages it found missing. Tested with a stand-in pkg-config that hides c-ares (prints `libc-ares-dev` alone) and on the full cloud system (deps ok).
