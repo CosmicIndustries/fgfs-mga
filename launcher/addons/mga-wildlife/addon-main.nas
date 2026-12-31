@@ -29,5 +29,5 @@ var main = func(addon) {
     var t = maketimer(0, func mgaWildlife.splats.update(getprop("/sim/time/delta-realtime-sec") or 0));
     t.start();
     mgaWildlife.start(base);
-    logprint(LOG_INFO, "mga-wildlife: ready (Wildlife menu)");
+    print("mga-wildlife: ready (Wildlife menu)");   # print, not logprint(LOG_INFO): FlightGear hides INFO at its default log level
 };
