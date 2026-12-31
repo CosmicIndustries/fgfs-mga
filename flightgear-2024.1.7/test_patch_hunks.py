@@ -15,6 +15,7 @@ PATCHES = (
     ROOT / "flightgear-launcher-mga-gui.patch",
     ROOT / "flightgear-launcher-career-page-v1.patch",
     ROOT / "flightgear-static-lod-live.patch",
+    ROOT / "flightgear-launcher-addon-dedupe.patch",
 )
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 checked = 0
