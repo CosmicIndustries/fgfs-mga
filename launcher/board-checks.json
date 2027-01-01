@@ -1169,6 +1169,14 @@
       "checks": {
         "kezm-tower-landing": 3
       }
+    },
+    {
+      "commit": "8572d81",
+      "date": "2026-12-31",
+      "note": "pass the user reported from the board in chat: flown at 10b95b6 (Sat 10:00, 'closed now', CTAF note at 35 s and 105 s, no clearance); 8572d81 leaves the closed-tower path as it was, bench rgE2 rerun at 8572d81 passed",
+      "checks": {
+        "kezm-tower-closed": 1
+      }
     }
   ]
 }

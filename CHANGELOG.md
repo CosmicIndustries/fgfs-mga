@@ -2,7 +2,7 @@
 
 ## 2027-01-01 (board check kezm-tower-landing passed)
 Rollback point: `8572d81` (`main`). Docs only.
-- **Board result** at 8572d81, from the owner in chat: the KEZM tower answered and gave pattern instructions. Recorded in `launcher/board-checks.json` `confirmed` (`kezm-tower-landing` rev 3), so the Board window hides the check until its covered files change. `kezm-tower-closed` rev 1 not reported yet.
+- **Board result** at 8572d81, from the owner in chat: the KEZM tower answered and gave pattern instructions. Recorded in `launcher/board-checks.json` `confirmed` (`kezm-tower-landing` rev 3), so the Board window hides the check until its covered files change. `kezm-tower-closed` rev 1 also passed (flown at 10b95b6: Saturday 10:00, "closed now", CTAF note, no clearance; the closed-tower path is unchanged in 8572d81 and bench rgE2 passed there), recorded at 8572d81.
 - **Tests**: `launcher/tests/test.sh` (reads board-checks.json).
 - Rollback: `git revert` this commit.
 
