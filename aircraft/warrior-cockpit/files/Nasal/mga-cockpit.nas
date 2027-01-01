@@ -23,25 +23,104 @@ var bus = func { return getprop("/systems/electrical/bus/main") or 0; };
 var running = func { return getprop("/engines/engine[0]/running") or 0; };
 var tip = func(t) { gui.popupTip(t, 4); };
 
+# ------------------------------------------------------------------ panel: daylight fill
+# The sim draws the cockpit exposed for the bright view outside, so the panel in the glareshield's
+# shade comes out near black on the dark finishes (the stock "wood" face measures 6 of 255 at noon
+# on the bench, "white" 84). In the real airplane your eyes adjust to the panel. This stands in for
+# that: a fill that follows the daylight (none with the sun below the horizon, full with it 10 deg up),
+# strongest on the dark finishes. At night it is 0, so the panel lights and the flashlight still do it.
+var FILL_MAX = 0.5;
+var FINISH = {"wood": 1.0, "leather": 1.0, "white": 0.05};
+var panel_fill_step = func {
+	var day = (sun_elev() + 2) / 12;
+	day = day < 0 ? 0 : (day > 1 ? 1 : day);
+	var f = getprop("/options/panel-texture") or "white";
+	var k = contains(FINISH, f) ? FINISH[f] : 0.6;
+	setprop("/sim/mga-cockpit/daylight-fill", FILL_MAX * k * day);
+};
+
+# ------------------------------------------------------------------ cabin lights (aftermarket)
+# A red LED map light (dimmable, like the clip-on and overhead LED lights owners add) lights the cabin
+# through the same residual light the stock panel lights use, so it only shows once it is dark
+# enough, as in the airplane. Red keeps night vision. The EL-wire pinstripe (off by default) runs
+# under the glareshield lip and along the bottom of the panel; EL wire draws next to nothing and
+# glows, it doesn't light the panel. The underglow (off by default, for fun; nothing like it is on a
+# certified airplane) lights the ground under the belly with the nav lights and pulses with the strobes.
+# All run off the main bus.
+var ELWIRE = {"red": [1.0, 0.08, 0.05], "amber": [1.0, 0.45, 0.02], "aqua": [0.05, 0.9, 1.0], "violet": [0.6, 0.1, 1.0]};
+var cabin_lights = func {
+	var power = bus() >= 8 ? 1 : 0;
+	var dim = func(p, d) { var v = getprop(p); return v == nil ? d : (v < 0 ? 0 : (v > 1 ? 1 : v)); };
+	setprop("/sim/mga-cockpit/maplight-norm", (getprop("/controls/mga/maplight") ? 1 : 0) * power * dim("/controls/mga/maplight-dim", 0.5));
+	var on = (getprop("/controls/mga/elwire") ? 1 : 0) * power;
+	var c = ELWIRE[getprop("/controls/mga/elwire-color") or "red"] or ELWIRE["red"];
+	var k = on * dim("/controls/mga/elwire-dim", 0.7);
+	setprop("/sim/mga-cockpit/elwire-on", on);
+	setprop("/sim/mga-cockpit/elwire-r", c[0] * k);
+	setprop("/sim/mga-cockpit/elwire-g", c[1] * k);
+	setprop("/sim/mga-cockpit/elwire-b", c[2] * k);
+	# underglow: on with the nav lights, brighter on each strobe flash (underglow.xml); "nav" is red left, green right
+	var u = getprop("/controls/mga/underglow-color") or "nav";
+	var left = u == "nav" ? [1.0, 0.05, 0.03] : (ELWIRE[u] or ELWIRE["red"]);
+	var right = u == "nav" ? [0.05, 1.0, 0.2] : left;
+	forindex (var i; ["r", "g", "b"]) {
+		setprop("/sim/mga-cockpit/underglow-left-" ~ ["r", "g", "b"][i], left[i]);
+		setprop("/sim/mga-cockpit/underglow-right-" ~ ["r", "g", "b"][i], right[i]);
+	}
+	setprop("/sim/mga-cockpit/underglow-norm", (getprop("/controls/mga/underglow") ? 1 : 0) * power
+		* (getprop("/controls/lighting/nav-lights") ? 1 : 0));
+};
+
 # ------------------------------------------------------------------ start state
 # A ramp start (FlightGear --parkpos, which fgfs-mga --ramp uses) is the plane as it was left:
-# chocked, tied down, control wheel secured with the seat belt, belts loose. Any other start
-# (runway, air) is a plane somebody already got ready.
+# chocked, tied down, control wheel secured with the seat belt, belts loose, preflight not done.
+# A start anywhere else on the ground with the engine off and off every runway (a taxiway, the
+# grass, a ramp by lat/lon) is a parked plane too: chocked, wheel secured, preflight not done, and
+# tied down only if it sits on a parking spot (the rings are there). On a runway or in the air it is
+# a plane somebody already got ready.
 var ramp_start = func {
 	var p = getprop("/sim/presets/parkpos") or "";
 	if (getprop(S ~ "force-ramp")) p = "test";
 	return p != "" and (getprop("/position/gear-agl-ft") or 0) < 2;
 };
 
+# Is pos on one of the runways (hash of FlightGear runway ghosts or hashes: lat/lon of the threshold,
+# heading, length, width in metres)? Margin: 60 m before the threshold (blast pad, where a runway start
+# can sit), 15 m past the end, 5 m past each edge.
+var on_runway = func(pos, runways) {
+	foreach (var id; keys(runways)) {
+		var r = runways[id];
+		var c = geo.Coord.new().set_latlon(r.lat, r.lon);
+		var d = c.distance_to(pos);
+		if (d > r.length + 100) continue;
+		var a = (c.course_to(pos) - r.heading) * D2R;
+		var along = d * math.cos(a);
+		if (along >= -60 and along <= r.length + 15 and abs(d * math.sin(a)) <= r.width / 2 + 5) return id;
+	}
+	return nil;
+};
+
+var parked_start = func {
+	if (getprop(S ~ "force-parked")) return 1;
+	if ((getprop("/position/gear-agl-ft") or 0) >= 2 or running()) return 0;
+	var apt = airportinfo();
+	if (apt == nil) return 1;                    # out in a field, engine off: parked
+	var rw = call(func apt.runways, [], nil, nil, var err = []);
+	return (size(err) or rw == nil) ? 0 : on_runway(geo.aircraft_position(), rw) == nil;
+};
+
 var set_start_state = func {
 	var ramp = ramp_start();
+	var parked = ramp or parked_start();
+	var tied = ramp or (parked and tiedown_spot() != nil);
 	setprop(S ~ "ramp-start", ramp);
-	setprop(C ~ "chocks", ramp);
-	setprop(C ~ "tiedown-left", ramp);
-	setprop(C ~ "tiedown-right", ramp);
-	setprop(C ~ "tiedown-tail", ramp);
-	setprop(C ~ "yoke-belted", ramp);
-	setprop(C ~ "seat-belts", !ramp);
+	setprop(S ~ "parked-start", parked);
+	setprop(C ~ "chocks", parked);
+	setprop(C ~ "tiedown-left", tied);
+	setprop(C ~ "tiedown-right", tied);
+	setprop(C ~ "tiedown-tail", tied);
+	setprop(C ~ "yoke-belted", parked);
+	setprop(C ~ "seat-belts", !parked);
 	setprop(C ~ "seat-backs-erect", 1);
 	setprop(C ~ "storm-window-open", 0);
 	setprop(C ~ "door-latched", 1);
@@ -49,13 +128,13 @@ var set_start_state = func {
 	setprop(C ~ "stall-vane-test", 0);
 	foreach (var n; ["pitot-drained", "static-drained", "annun-tested", "stall-warning-checked",
 			"controls-checked", "brakes-checked", "cockpit-lighting-checked", "transponder-checked"])
-		setprop(S ~ n, !ramp);
+		setprop(S ~ n, !parked);
 	foreach (var n; ["front-frost", "side-frost", "front-fog", "side-fog"])
 		if (getprop(S ~ "glass/" ~ n) == nil) setprop(S ~ "glass/" ~ n, 0);
 	setprop(S ~ "breakers-in", 1);
 	setprop(S ~ "controls-travel", "0 of 6");
 	update_hold();
-	if (ramp) place_ramp_items();
+	if (parked) place_ramp_items();
 };
 
 var update_hold = func {
@@ -410,18 +489,28 @@ var started = 0;
 setlistener("/sim/signals/fdm-initialized", func {
 	set_start_state();
 	G.cabin = nil;
+	panel_fill_step();
 	if (!started) {
 		started = 1;
 		gui.Dialog.new("/sim/gui/dialogs/mga-walkaround/dialog",
 			getprop("/sim/aircraft-dir") ~ "/gui/dialogs/mga-walkaround.xml");
 		glass_timer = maketimer(1.0, func {
 			if (!getprop("/sim/freeze/clock")) glass_step(1.0 * (getprop("/sim/speed-up") or 1));
+			panel_fill_step();
+			cabin_lights();
 		});
 		glass_timer.start();
 		checks_timer = maketimer(0.25, checks_step);
 		checks_timer.start();
 		setlistener("/fdm/jsbsim/extra/door-main-cmd", door_closed_listener, 0, 0);
 		hook_gear();
+		foreach (var d; [["maplight", 0], ["maplight-dim", 0.5], ["elwire", 0], ["elwire-dim", 0.7], ["elwire-color", "red"],
+				["underglow", 0], ["underglow-color", "nav"]])
+			if (getprop("/controls/mga/" ~ d[0]) == nil) setprop("/controls/mga/" ~ d[0], d[1]);
+		foreach (var p; ["maplight", "maplight-dim", "elwire", "elwire-dim", "elwire-color", "underglow", "underglow-color"])
+			setlistener("/controls/mga/" ~ p, cabin_lights, 0, 0);
+		setlistener("/controls/lighting/nav-lights", cabin_lights, 0, 0);
 	}
+	cabin_lights();
 });
 setlistener("/sim/signals/reinit", func(n) { if (!n.getValue()) { foreach (var k; keys(models)) take(k); } });

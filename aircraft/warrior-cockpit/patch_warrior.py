@@ -20,8 +20,10 @@ What it changes in the PA28 (all PA-28 variants share these files):
                                 once broken: a leg that meets the ground past its certified limit breaks
   PA28*.xml (the FDMs)          load Systems/mga-gear-limits.xml, which decides when a leg breaks
   Nasal/crash-stress.nas        each stock damage message shows once until Repair Aircraft (it repeated on every touch)
+  Models/PA28-161-160.xml       daylight fill on the panel face, quadrant and console; loads the EL wire and underglow
+  Systems/libraries.xml         the red LED map light joins the stock residual ambience (the panel lights' glow)
 What it adds: Nasal/mga-cockpit.nas, gui/dialogs/mga-walkaround.xml, Models/mga-ramp/ (chocks, ropes),
-Systems/mga-gear-limits.xml.
+Models/mga-cabin/ (EL wire, underglow), Systems/mga-gear-limits.xml.
 """
 import hashlib
 import json
@@ -35,7 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = os.path.join(HERE, "files")
 MARK = "fgfs-mga warrior-cockpit"
 STATE_NAME = "warrior-cockpit-state.json"
-VERSION = "1.2.0"   # bump when an edit below changes: install then undoes the old one first
+VERSION = "1.3.0"   # bump when an edit below changes: install then undoes the old one first
 
 # Hover names: object-name -> what a pilot calls it. Only real Warrior II items; where the FlightGear model
 # has a knob that does nothing, the name says so.
@@ -288,6 +290,63 @@ def patch_crash_messages(t):
     return t.replace(reset, reset + "\t\tshown = {};\n", 1)
 
 
+FILL_PROP = "sim/mga-cockpit/daylight-fill"
+
+
+def patch_panel_fill(t):
+    """Daylight fill on the panel face (the stock finish animation) and on the quadrant and lower console."""
+    if FILL_PROP in t:
+        return t
+    old = "\t\t<texture-prop>options/panel-texture-path</texture-prop>\n\t\t<texture>panel-white.png</texture>\n\t</animation>"
+    anchor = "\t<!-- Define Parts for Crash and Stress -->"
+    if t.count(old) != 1 or t.count(anchor) != 1:
+        raise ValueError("Models/PA28-161-160.xml: panel finish animation or crash parts comment not found once")
+    emis = ("\t\t<emission> <!-- %s: daylight fill, mga-cockpit.nas -->\n\t\t\t<red>1.0</red>\n\t\t\t<green>0.97</green>\n"
+            "\t\t\t<blue>0.92</blue>\n\t\t\t<factor-prop>%s</factor-prop>\n\t\t</emission>\n" % (MARK, FILL_PROP))
+    t = t.replace(old, old.replace("\t</animation>", emis + "\t</animation>"), 1)
+    quad = ("\t<animation> <!-- %s: daylight fill on the quadrant and console, mga-cockpit.nas -->\n"
+            "\t\t<type>material</type>\n\t\t<object-name>panel.quadrant</object-name>\n"
+            "\t\t<object-name>panel.console</object-name>\n" % MARK
+            + emis.replace("1.0</red>", "0.6</red>").replace("0.97</green>", "0.58</green>").replace("0.92</blue>", "0.55</blue>")
+            + "\t</animation>\n\n")
+    return t.replace(anchor, quad + anchor, 1)
+
+
+RA = {"Red": "4.0", "Green": "0.4", "Blue": "0.25"}
+
+
+def patch_libraries(t):
+    """Red map light into the stock residual-ambience filters (they carry the panel lights' glow)."""
+    if "mga-cockpit/maplight-norm" in t:
+        return t
+    for colour, k in RA.items():
+        head = "<name>RGB %s Factor combined</name>" % colour
+        i = t.find(head)
+        old = "\t\t\t\t\t<property>/controls/lighting/panel-norm</property>\n\t\t\t\t</sum>"
+        j = t.find(old, i)
+        if i < 0 or j < 0 or t.count(head) != 1:
+            raise ValueError("Systems/libraries.xml: residual ambience filter %s not in the expected form" % colour)
+        new = ("\t\t\t\t\t<property>/controls/lighting/panel-norm</property>\n"
+               "\t\t\t\t\t<product> <!-- %s: red LED map light -->\n\t\t\t\t\t\t<value>%s</value>\n"
+               "\t\t\t\t\t\t<property>/sim/mga-cockpit/maplight-norm</property>\n\t\t\t\t\t</product>\n"
+               "\t\t\t\t</sum>" % (MARK, k))
+        t = t[:j] + new + t[j + len(old):]
+    return t
+
+
+def patch_elwire_model(t):
+    """Load the EL-wire pinstripe and the underglow into the Warrior model."""
+    if "mga-cabin/elwire.xml" in t:
+        return t
+    if t.count("\n</PropertyList>") != 1:
+        raise ValueError("Models/PA28-161-160.xml: no single </PropertyList>")
+    return t.replace("\n</PropertyList>", "\n\t<model> <!-- %s: EL-wire pinstripe, off by default -->\n"
+                     "\t\t<name>mga-elwire</name>\n\t\t<path>Aircraft/PA28/Models/mga-cabin/elwire.xml</path>\n"
+                     "\t</model>\n\t<model> <!-- %s: underglow, off by default -->\n"
+                     "\t\t<name>mga-underglow</name>\n\t\t<path>Aircraft/PA28/Models/mga-cabin/underglow.xml</path>\n"
+                     "\t</model>\n</PropertyList>" % (MARK, MARK), 1)
+
+
 def edits(d):
     """Every change as rel -> new text, worked out before anything is written. Raises ValueError."""
     out = {}
@@ -317,6 +376,10 @@ def edits(d):
         if MARK not in t:
             t, _ = add_tips(t, rel)
         out[rel] = t
+    if os.path.isfile(os.path.join(d, "Models/PA28-161-160.xml")):
+        out["Models/PA28-161-160.xml"] = patch_elwire_model(patch_panel_fill(
+            out.get("Models/PA28-161-160.xml") or get("Models/PA28-161-160.xml")))
+    out["Systems/libraries.xml"] = patch_libraries(get("Systems/libraries.xml"))
     return out
 
 

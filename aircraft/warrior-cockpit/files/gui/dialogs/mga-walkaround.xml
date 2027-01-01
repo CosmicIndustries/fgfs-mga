@@ -121,5 +121,37 @@
 		<button><row>5</row><col>2</col><colspan>2</colspan><legend>Open / close</legend>
 			<binding><command>property-toggle</command><property>/fdm/jsbsim/extra/door-main-cmd</property></binding></button>
 	</group>
+	<text><label>Cabin lights (need the master on)</label><halign>left</halign></text>
+	<group>
+		<layout>table</layout>
+		<text><row>0</row><col>0</col><halign>left</halign><label>Red LED map light</label></text>
+		<checkbox><row>0</row><col>1</col><halign>left</halign><live>true</live><label>on</label>
+			<property>/controls/mga/maplight</property>
+			<binding><command>dialog-apply</command></binding></checkbox>
+		<slider><row>0</row><col>2</col><colspan>2</colspan><live>true</live><min>0.05</min><max>1</max>
+			<property>/controls/mga/maplight-dim</property>
+			<binding><command>dialog-apply</command></binding></slider>
+
+		<text><row>1</row><col>0</col><halign>left</halign><label>EL-wire pinstripe</label></text>
+		<checkbox><row>1</row><col>1</col><halign>left</halign><live>true</live><label>on</label>
+			<property>/controls/mga/elwire</property>
+			<binding><command>dialog-apply</command></binding></checkbox>
+		<slider><row>1</row><col>2</col><live>true</live><min>0.05</min><max>1</max>
+			<property>/controls/mga/elwire-dim</property>
+			<binding><command>dialog-apply</command></binding></slider>
+		<combo><row>1</row><col>3</col><live>true</live><pref-width>80</pref-width>
+			<property>/controls/mga/elwire-color</property>
+			<value>red</value><value>amber</value><value>aqua</value><value>violet</value>
+			<binding><command>dialog-apply</command></binding></combo>
+
+		<text><row>2</row><col>0</col><halign>left</halign><label>Underglow (with the nav lights)</label></text>
+		<checkbox><row>2</row><col>1</col><halign>left</halign><live>true</live><label>on</label>
+			<property>/controls/mga/underglow</property>
+			<binding><command>dialog-apply</command></binding></checkbox>
+		<combo><row>2</row><col>3</col><live>true</live><pref-width>80</pref-width>
+			<property>/controls/mga/underglow-color</property>
+			<value>nav</value><value>red</value><value>amber</value><value>aqua</value><value>violet</value>
+			<binding><command>dialog-apply</command></binding></combo>
+	</group>
 	<text><label>1 = done or in place, 0 = not. Hover over a cockpit control to see its name.</label></text>
 </PropertyList>

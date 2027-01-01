@@ -1094,8 +1094,7 @@
         "The yoke won't move until Release on 'Seat belt around the control wheel'; then full travel",
         "Hover over the switch panel: ANTI COLL FIN = beacon, ANTI COLL WING = strobes; hover over the carb heat lever and the breakers too",
         "Master ON, then Lift it on the stall warning vane: the horn sounds",
-        "Ctrl-K checklist: Control Wheel, Pitot and Static Drain, Stall warning, Circuit Breakers, Seat Belts, Cabin Door turn green as you do them",
-        "Take one screenshot of the panel in daylight with panel lights off, for the readability fix"
+        "Ctrl-K checklist: Control Wheel, Pitot and Static Drain, Stall warning, Circuit Breakers, Seat Belts, Cabin Door turn green as you do them"
       ],
       "from": "Warrior cockpit round (aircraft/warrior-cockpit, Dec 31 2026)",
       "covers": [
@@ -1236,6 +1235,73 @@
         "Within a few seconds the copilot says 'Pilot, we're above twelve thousand. Your mask.' Press MASK OFF: it reads MASK ON and your own blinker starts",
         "Within a minute the copilot calls 'Crew, oxygen check' and the eight crew answer OK, nose to tail; the list on the right fills in",
         "The terminal shows 'mga-oxygen: ready 1.0.0' and no 'mga-oxygen: tick:' lines"
+      ]
+    },
+    {
+      "id": "warrior-panel-daylight",
+      "rev": 1,
+      "title": "Warrior: panel readable in daylight",
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=noon"
+      ],
+      "look": [
+        "Pilot's seat at noon, panel lights off: the panel face, its labels and the carb heat lever on the quadrant read without the flashlight",
+        "The wood panel still looks like dark wood, not lit up, and the gauges are not brighter than the view outside",
+        "Environment > Time Settings > Midnight: the panel goes dark again until you turn on the panel lights"
+      ],
+      "from": "Warrior panel round (aircraft/warrior-cockpit 1.3.0, Jan 1 2027)",
+      "covers": [
+        "aircraft/warrior-cockpit/patch_warrior.py",
+        "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas"
+      ]
+    },
+    {
+      "id": "warrior-cabin-lights",
+      "rev": 1,
+      "title": "Warrior at night: red map light, EL wire, underglow",
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=midnight"
+      ],
+      "look": [
+        "Master on. PA28 Utilities > Walkaround and cabin > Cabin lights: Red LED map light on: the cabin goes dim red; the slider dims it",
+        "EL-wire pinstripe on: a thin glowing line under the glareshield lip and along the bottom of the panel; the colour list changes it",
+        "Nav lights and strobes on, Underglow on, outside view (V): a red glow on the ground under the left side and a green one under the right, brighter with each strobe flash",
+        "Master off: all three go out"
+      ],
+      "from": "Warrior cabin lights round (aircraft/warrior-cockpit 1.3.0, Jan 1 2027)",
+      "covers": [
+        "aircraft/warrior-cockpit/files/Models/mga-cabin",
+        "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas",
+        "aircraft/warrior-cockpit/files/gui/dialogs/mga-walkaround.xml",
+        "aircraft/warrior-cockpit/patch_warrior.py"
+      ]
+    },
+    {
+      "id": "warrior-taxiway-start",
+      "rev": 1,
+      "title": "Warrior parked on a KEZM taxiway: preflight to do",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.218313",
+        "--lon",
+        "-83.125898",
+        "--",
+        "--heading=20"
+      ],
+      "look": [
+        "Outside view (V): yellow chocks at both main wheels and no tie-down ropes (no rings on a taxiway)",
+        "Walkaround and cabin: the control wheel is secured, pitot and static drains and the stall warning are still to do, seat belts unfastened",
+        "Ctrl-K checklist: those lines are not ticked until you do them",
+        "Start on runway 20 instead (no --lat/--lon): the plane is ready to go as before, no chocks"
+      ],
+      "from": "Warrior off-ramp preflight (aircraft/warrior-cockpit 1.3.0, Jan 1 2027)",
+      "covers": [
+        "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas"
       ]
     }
   ],

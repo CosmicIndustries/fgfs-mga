@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- fgfs-mga warrior-cockpit (GPL-2.0-or-later): EL-wire pinstripe under the glareshield lip and along the
+     bottom of the panel, in PA28-161.ac coordinates. Shown and lit by mga-cockpit.nas (Walkaround and cabin). -->
+<PropertyList>
+	<path>elwire.ac</path>
+	<animation>
+		<type>select</type>
+		<object-name>elwire.glareshield</object-name>
+		<object-name>elwire.panel-bottom</object-name>
+		<condition><property>/sim/mga-cockpit/elwire-on</property></condition>
+	</animation>
+	<animation>
+		<type>material</type>
+		<object-name>elwire.glareshield</object-name>
+		<object-name>elwire.panel-bottom</object-name>
+		<emission>
+			<red-prop>/sim/mga-cockpit/elwire-r</red-prop>
+			<green-prop>/sim/mga-cockpit/elwire-g</green-prop>
+			<blue-prop>/sim/mga-cockpit/elwire-b</blue-prop>
+		</emission>
+	</animation>
+</PropertyList>

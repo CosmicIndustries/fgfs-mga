@@ -149,6 +149,64 @@ var main = func(addon) {
             ok("spot-test", mgaCockpit.nearest_spot(here, [{name: "A", lat: spot.lat(), lon: spot.lon()}]) == "A"
                and mgaCockpit.nearest_spot(here, [{name: "B", lat: far.lat(), lon: far.lon()}]) == nil,
                "a spot 9 m away counts, one 40 m away doesn't");
+            # daylight fill on the panel: none with the sun down, full with it well up, small on the white finish
+            var real_elev = mgaCockpit.sun_elev; var real_tex = getprop("/options/panel-texture");
+            var fill = func(elev, tex) {
+                mgaCockpit.sun_elev = func elev;
+                setprop("/options/panel-texture", tex);
+                mgaCockpit.panel_fill_step();
+                return g("/sim/mga-cockpit/daylight-fill");
+            };
+            var night = fill(-6, "wood"); var low = fill(4, "wood"); var noon = fill(60, "wood"); var white = fill(60, "white");
+            mgaCockpit.sun_elev = real_elev; setprop("/options/panel-texture", real_tex or "white"); mgaCockpit.panel_fill_step();
+            ok("panel-fill", night == 0 and low > 0 and low < noon and noon > white and white > 0,
+               sprintf("daylight fill: night %.2f, sun 4 deg %.2f, noon wood %.2f, noon white %.2f", night, low, noon, white));
+            # cabin lights: nothing without the master, the dimmer sets the map light, the colour the EL wire
+            setprop("/controls/electrical/switches/battery", 0);
+            setprop("/controls/mga/maplight", 1); setprop("/controls/mga/maplight-dim", 0.4);
+            setprop("/controls/mga/elwire", 1); setprop("/controls/mga/elwire-color", "aqua"); setprop("/controls/mga/elwire-dim", 1);
+            setprop("/controls/mga/underglow", 1); setprop("/controls/mga/underglow-color", "nav"); setprop("/controls/switches/nav-lights-factor", 1);
+        });
+        var off_map = -1; var off_el = -1;
+        then(3, func {
+            off_map = g("/sim/mga-cockpit/maplight-norm") + g("/sim/mga-cockpit/underglow-norm"); off_el = g("/sim/mga-cockpit/elwire-on");
+            setprop("/controls/electrical/switches/battery", 1);
+        });
+        then(3, func {
+            ok("cabin-lights", off_map == 0 and off_el == 0 and abs(g("/sim/mga-cockpit/maplight-norm") - 0.4) < 0.01
+               and g("/sim/mga-cockpit/elwire-b") > g("/sim/mga-cockpit/elwire-r") and g("/sim/model/pa28/lighting/rgb-ra-r-factor") > 0.15,
+               sprintf("master off: map %.2f, EL %d; master on: map %.2f, EL aqua %.2f %.2f %.2f, red residual light %.3f",
+               off_map, off_el, g("/sim/mga-cockpit/maplight-norm"), g("/sim/mga-cockpit/elwire-r"), g("/sim/mga-cockpit/elwire-g"),
+               g("/sim/mga-cockpit/elwire-b"), g("/sim/model/pa28/lighting/rgb-ra-r-factor")));
+            ok("underglow", g("/sim/mga-cockpit/underglow-norm") == 1 and g("/sim/mga-cockpit/underglow-left-r") > 0.9
+               and g("/sim/mga-cockpit/underglow-right-g") > 0.9,
+               sprintf("underglow with nav lights on: %.1f, left red %.2f, right green %.2f", g("/sim/mga-cockpit/underglow-norm"),
+               g("/sim/mga-cockpit/underglow-left-r"), g("/sim/mga-cockpit/underglow-right-g")));
+            setprop("/controls/switches/nav-lights-factor", 0);
+        });
+        then(2, func {
+            ok("underglow-nav-off", g("/sim/mga-cockpit/underglow-norm") == 0, "nav lights off: underglow off");
+            setprop("/controls/mga/maplight", 0); setprop("/controls/mga/elwire", 0); setprop("/controls/mga/underglow", 0);
+            setprop("/controls/electrical/switches/battery", 0);
+        });
+        then(2, func {
+            # a start off every runway (taxiway, grass) is a parked plane: chocked, preflight to do, no ropes off a spot
+            var rw = airportinfo().runways;
+            var r = rw["08L"];
+            var on = geo.Coord.new().set_latlon(r.lat, r.lon); on.apply_course_distance(r.heading, 1500);
+            var side = geo.Coord.new(on); side.apply_course_distance(r.heading + 90, 120);
+            var rwy = mgaCockpit.on_runway(on, rw);
+            ok("on-runway", rwy == "08L" or rwy == "26R", sprintf("1500 m down 08L: on runway %s", rwy or "none"));
+            ok("off-runway", mgaCockpit.on_runway(side, rw) == nil, "120 m to the side of 08L: on no runway");
+            var was_ramp = g("/sim/mga-cockpit/force-ramp");
+            setprop("/sim/mga-cockpit/force-ramp", 0);
+            setprop("/sim/mga-cockpit/force-parked", 1);
+            mgaCockpit.set_start_state();
+            ok("parked-start", g("/controls/mga/chocks") and g("/controls/mga/yoke-belted") and !g("/controls/mga/tiedown-left")
+               and !g("/sim/mga-cockpit/pitot-drained") and !g("/controls/mga/seat-belts"),
+               "parked off a runway: chocks in, wheel secured, no tie-downs (no spot), pitot drain and belts still to do");
+            setprop("/sim/mga-cockpit/force-parked", 0);
+            setprop("/sim/mga-cockpit/force-ramp", was_ramp);
         });
     } elsif (mode == "frost") {
         var f0 = 0;
@@ -254,6 +312,56 @@ var main = func(addon) {
         });
         then(60, func { close(); shot("outside-1"); });
         then(30, func { shot("outside-2"); });
+    } elsif (mode == "glow") {
+        # Night, outside view: underglow on with nav lights and strobes
+        then(8, func {
+            foreach (var d; ["welcome_dlg", "init_dlg", "main_dlg", "rendering_dlg"])
+                if (contains(globals, "acconfig") and contains(acconfig, d)) call(func acconfig[d].close(), [], nil, nil, var e = []);
+            setprop("/controls/electrical/switches/battery", 1);
+            setprop("/controls/switches/nav-lights-factor", 1);
+            setprop("/controls/switches/strobe-lights", 1);
+            setprop("/controls/mga/underglow", 1);
+            setprop("/controls/mga/underglow-color", P.getValue("elwire-color") or "nav");
+            setprop("/sim/current-view/view-number", 1);
+            setprop("/sim/current-view/heading-offset-deg", 135);
+            setprop("/sim/current-view/pitch-offset-deg", 25);
+        });
+        then(60, func {
+            say(sprintf("GLOW norm %.2f left %.2f %.2f %.2f strobe %d", g("/sim/mga-cockpit/underglow-norm"),
+                g("/sim/mga-cockpit/underglow-left-r"), g("/sim/mga-cockpit/underglow-left-g"), g("/sim/mga-cockpit/underglow-left-b"),
+                g("/sim/model/lights/strobe/state")));
+            shot("glow-1");
+        });
+        then(30, func { shot("glow-2"); });
+    } elsif (mode == "panel") {
+        # Daylight panel, pilot's seat, panel lights off: two captures, the second is the one to measure.
+        var close = func {
+            foreach (var d; ["welcome_dlg", "init_dlg", "main_dlg", "rendering_dlg"])
+                if (contains(globals, "acconfig") and contains(acconfig, d)) call(func acconfig[d].close(), [], nil, nil, var e = []);
+        };
+        then(8, func {
+            close();
+            setprop("/controls/lighting/panel-lights-cmd", 0);
+            var tex = P.getValue("panel-texture");
+            if (tex != nil and tex != "") setprop("/options/panel-texture", tex);
+            if (P.getValue("cabin-lights")) {          # night look at the red map light and the EL wire
+                setprop("/controls/electrical/switches/battery", 1);
+                setprop("/controls/mga/maplight", 1);
+                setprop("/controls/mga/elwire", 1);
+                setprop("/controls/mga/elwire-color", P.getValue("elwire-color") or "red");
+            }
+            setprop("/sim/current-view/view-number", 0);
+            setprop("/sim/current-view/pitch-offset-deg", -12);
+        });
+        then(60, func {
+            close();
+            say(sprintf("LIGHT sun-angle %.2f fill %.3f panel %s map %.2f el %.2f %.2f %.2f ra-r %.3f bus %.1f", g("/sim/time/sun-angle-rad"),
+                g("/sim/mga-cockpit/daylight-fill") or 0, getprop("/options/panel-texture-path") or "?",
+                g("/sim/mga-cockpit/maplight-norm") or 0, g("/sim/mga-cockpit/elwire-r") or 0, g("/sim/mga-cockpit/elwire-g") or 0,
+                g("/sim/mga-cockpit/elwire-b") or 0, g("/sim/model/pa28/lighting/rgb-ra-r-factor") or 0, g("/systems/electrical/bus/main") or 0));
+            shot("panel-1");
+        });
+        then(30, func { shot("panel-2"); });
     }
 
     var t = maketimer(0.5, func {

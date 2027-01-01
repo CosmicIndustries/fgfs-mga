@@ -76,11 +76,27 @@ mga-airstart then sets the measured throttle and trim (see launcher/addons/mga-a
 The stock damage messages ("Your nose gear was damaged!") now show once until Repair Aircraft; the stock file
 printed them on every touch, ten times in one board crash (1.2.0, `Nasal/crash-stress.nas`).
 
+## Panel in daylight, cabin lights, underglow, parked starts (1.3.0, 2027-01-01)
+
+- **Daylight panel**: the stock "wood" finish (A/C Config) draws near black in the glareshield's shade (6 of 255 at
+  noon on the bench; "white" 84), because the sim exposes the cockpit for the view outside. A fill that follows the
+  daylight stands in for your eyes adjusting: none with the sun below the horizon, full with it 10 degrees up, 0.5 on
+  wood and leather, 0.025 on white (`Models/PA28-161-160.xml`, `/sim/mga-cockpit/daylight-fill`). Wood reads 16,
+  white 90. The glareshield lip shares the texture and lifts too.
+- **Cabin lights** (Walkaround and cabin, main bus): red LED map light with a dimmer, through the stock residual
+  ambience (`Systems/libraries.xml`), so it only shows in the dark; EL-wire pinstripe under the glareshield lip and
+  along the bottom of the panel (`Models/mga-cabin/elwire.*`), red, amber, aqua or violet, off by default.
+- **Underglow** (off by default, for fun): on with the nav lights, brighter on each strobe flash, "nav" (red left,
+  green right) or one colour. A glow drawn on the ground under the belly, which works with FlightGear's dynamic
+  lighting off (its default), plus four point lights for anyone who turns dynamic lighting on
+  (`Models/mga-cabin/underglow.*`). Other pilots in multiplayer see none of this unless they run this package.
+- **Parked starts**: on the ground, engine off and off every runway (FlightGear's runway list), the plane starts
+  parked like the ramp: chocks in, control wheel secured, preflight items to do, belts off; tie-downs only on a
+  parking spot. Runway and air starts are unchanged.
+
 ## Not done in this round
 
 - **Wing frost**: no frost is drawn on the wings and it has no effect on lift yet.
-- **Panel readability**: the cloud bench draws far too slowly (well under 1 fps on llvmpipe) to judge the
-  panel's brightness, so nothing was changed on a guess. The board check asks for a daylight screenshot.
 - **Seat belts, seat backs, storm window** have a state and checklist ties but nothing drawn.
 - The chock and rope placement (wing ring 3.4 m out, an estimate) is checked by numbers on the bench, not by eye.
 
@@ -96,4 +112,8 @@ printed them on every touch, ten times in one board crash (1.2.0, `Nasal/crash-s
 - `tests/bench-warrior-cockpit.sh dart`: in FlightGear 2024.1.8, in the air over the runway, engine running, nose
   pushed in (1,526 fpm, 25 degrees nose down): gear broke, rose 3.9 ft at most, engine stopped, slid to a stop,
   Repair Aircraft put every leg back without breaking it again. 11 of 11.
-- Board checks `warrior-cockpit-ramp` and `warrior-lawn-dart`.
+- `tests/bench-warrior-cockpit.sh panel` (noon, pilot's seat; `PANEL_TEXTURE=wood|white|leather`,
+  `TIMEOFDAY=midnight CABIN_LIGHTS=1` for the cabin lights) with `tests/panel_light.py SHOT.png` for the numbers;
+  `glow`: midnight, outside, underglow with nav lights and strobes. Ground: 32 of 32 since 1.3.0.
+- Board checks `warrior-cockpit-ramp`, `warrior-lawn-dart`, `warrior-panel-daylight`, `warrior-cabin-lights`,
+  `warrior-taxiway-start`.

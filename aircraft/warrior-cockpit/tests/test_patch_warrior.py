@@ -148,6 +148,64 @@ var crashStress = {
 		<type>pick</type>
 		<object-name>DoorLatch</object-name>
 	</animation-->
+	<!-- Panel texture -->
+	<animation>
+		<type>material</type>
+		<object-name>panel.main</object-name>
+		<texture-prop>options/panel-texture-path</texture-prop>
+		<texture>panel-white.png</texture>
+	</animation>
+	
+	<!-- Define Parts for Crash and Stress -->
+</PropertyList>
+""",
+    "Systems/libraries.xml": """<?xml version="1.0"?>
+<PropertyList>
+	<filter>
+		<name>RGB Red Factor combined</name>
+		<type>gain</type>
+		<input>
+			<expression>
+				<sum>
+					<property>/controls/lighting/panel-norm</property>
+				</sum>
+			</expression>
+		</input>
+		<gain>0.1</gain>
+		<output>
+			<property>/sim/model/pa28/lighting/rgb-ra-r-factor</property>
+		</output>
+	</filter>
+	<filter>
+		<name>RGB Green Factor combined</name>
+		<type>gain</type>
+		<input>
+			<expression>
+				<sum>
+					<property>/controls/lighting/panel-norm</property>
+				</sum>
+			</expression>
+		</input>
+		<gain>0.1</gain>
+		<output>
+			<property>/sim/model/pa28/lighting/rgb-ra-g-factor</property>
+		</output>
+	</filter>
+	<filter>
+		<name>RGB Blue Factor combined</name>
+		<type>gain</type>
+		<input>
+			<expression>
+				<sum>
+					<property>/controls/lighting/panel-norm</property>
+				</sum>
+			</expression>
+		</input>
+		<gain>0.1</gain>
+		<output>
+			<property>/sim/model/pa28/lighting/rgb-ra-b-factor</property>
+		</output>
+	</filter>
 </PropertyList>
 """,
     "Models/circuitbreakers.xml": """<?xml version="1.0"?>
@@ -220,6 +278,13 @@ class PatchWarriorTests(unittest.TestCase):
         model = pathlib.Path(self.ac, "Models/PA28-161-160.xml").read_text()
         self.assertIn("Carburetor heat (pull for ON)", model)
         self.assertNotIn("DoorLatch</object-name>\n\t\t<hovered>", model)  # commented-out animation untouched
+        self.assertEqual(model.count("<factor-prop>sim/mga-cockpit/daylight-fill</factor-prop>"), 2)  # finish + quadrant
+        self.assertIn("<texture>panel-white.png</texture>\n\t\t<emission>", model)
+        self.assertIn("<object-name>panel.quadrant</object-name>", model)
+        self.assertIn("Aircraft/PA28/Models/mga-cabin/elwire.xml", model)
+        lib = pathlib.Path(self.ac, "Systems/libraries.xml").read_text()
+        self.assertEqual(lib.count("<property>/sim/mga-cockpit/maplight-norm</property>"), 3)
+        self.assertTrue(pathlib.Path(self.ac, "Models/mga-cabin/elwire.ac").is_file())
         cb = pathlib.Path(self.ac, "Models/circuitbreakers.xml").read_text()
         self.assertIn("Circuit breaker: fuel pump", cb)                     # comment inside the pick kept
         self.assertIn("<!-- No toggle -->", cb)
