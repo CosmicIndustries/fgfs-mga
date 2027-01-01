@@ -441,19 +441,31 @@ PA18 = dict(id="PA-18", name="Piper PA-18-150 Super Cub",
 ])
 
 
-# ============================ Zlin Z-50 LX (AEIO-540) ============================
+# ============================ Zlin Z-50 LX (AEIO-540-L1B5) ============================
+# Numbers from EASA TCDS A.108 (Z 50 LX section). The Z 50 LX flight manual wasn't available,
+# so the start and ground check follow the Lycoming IO-540 operator's manual; the type
+# certificate gives speeds in km/h and manifold pressure in kPa, and so does this list.
 Z = eng(0)
 Z_PUMP = "controls/engines/engine/fuel-pump"
 Z_AVI = "controls/switches/master-avionics"
 Z_STROBE = "controls/switches/strobe-lights"
 Z_RPM = now(Z["rpm"], "%.0f RPM")
+Z_MP = now(Z["mp"], "%.0f kPa", 3.38639)
+Z_KMH = now(IAS, "%.0f km/h", 1.852)
+Z_PWR = now([Z["rpm"], Z["mp"]], "%.0f")
 
 Z50 = dict(id="z50lx", name="Zlin Z-50 LX",
-           source=("the Lycoming O-540/IO-540 Operator's Manual (start, ground check, limits) and usual "
-                   "aerobatic-single practice; no Zlin 50LX flight manual was available"),
+           source=("EASA type certificate data sheet A.108, Z 50 LX section (AEIO-540-L1B5 300 hp: 2700 RPM / "
+                   "101 kPa max, 75% power 2450 RPM / 85 kPa, 60% 2350 RPM / 73 kPa; VNE 328, VNO 263, "
+                   "VA 259 aerobatic, VSO 104 km/h; flick rolls 215 km/h max; +8/-6 g aerobatic), with the "
+                   "Lycoming IO-540 operator's manual for the start and ground check. The Zlin Z 50 LX flight "
+                   "manual (1991) wasn't available, so the order is the engine maker's and the numbers the "
+                   "type certificate's"),
            lists=[
     ("Normal", "Before Starting Engine", [
         I("Preflight inspection", "complete"),
+        I("Fuel", "main tank 60 L, wing tip tanks 2 x 42 L (tips empty for aerobatics)"),
+        I("Oil", "10-15 L"),
         I("Loose items", "removed or stowed"),
         I("Harness and parachute", "fastened, tight"),
         I("Canopy", "closed and locked"),
@@ -462,20 +474,20 @@ Z50 = dict(id="z50lx", name="Zlin Z-50 LX",
         I("Battery", "ON", on(BATT), now(BATT, labels=ONOFF)),
         I("Avionics", "OFF", off(Z_AVI), now(Z_AVI, labels=ONOFF)),
     ]),
-    ("Normal", "Starting Engine (Fuel Injected)", [
+    ("Normal", "Starting Engine (fuel injected, Lycoming)", [
         I("Propeller", "full RPM", gt(Z["prop"], 0.95), now(Z["prop"], PCT, 100)),
         I("Throttle", "open about 1/4", between(Z["thr"], 0.15, 0.35), now(Z["thr"], PCT, 100)),
         I("Fuel pump", "ON", on(Z_PUMP), now(Z_PUMP, labels=ONOFF)),
-        I("Mixture", "full rich until slight steady flow, then idle cut-off", None, now(Z["mix"], PCT, 100)),
+        I("Mixture", "full rich until a slight steady fuel flow, then idle cut-off", None, now(Z["mix"], PCT, 100)),
         I("Propeller area", "clear"),
         I("Magnetos and starter", "start, BOTH when it fires", eq(Z["mags"], 3), now(Z["mags"], labels=MAGL)),
         I("Mixture", "smoothly full rich", gt(Z["mix"], 0.95), now(Z["mix"], PCT, 100)),
-        I("Oil pressure", "within 30 seconds", gt(Z["oilp"], 25), now(Z["oilp"], "%.0f psi")),
-        T("Crank no more than 10-12 s; rest 5 min between tries."),
+        I("Oil pressure", "rising within 30 seconds", gt(Z["oilp"], 25), now(Z["oilp"], "%.0f psi")),
+        T("Crank no more than 10-12 s; let the starter cool 5 min between tries."),
     ]),
     ("Normal", "Warm-up and Ground Check", [
         I("Warm-up", "1000-1200 RPM", between(Z["rpm"], 950, 1250), Z_RPM),
-        I("Oil temperature", "rising"),
+        I("Oil temperature", "rising", None, now(Z["oilt"], "%.0f F")),
         I("Propeller", "minimum pitch (full RPM)", gt(Z["prop"], 0.95), now(Z["prop"], PCT, 100)),
         I("Magnetos", "check: max drop 175 RPM, max difference 50 RPM", None, now([Z["mags"], Z["rpm"]], labels=MAGL)),
         I("Propeller", "cycle full range, back to full RPM", None, Z_RPM),
@@ -493,26 +505,42 @@ Z50 = dict(id="z50lx", name="Zlin Z-50 LX",
         I("Strobes", "ON", on(Z_STROBE), now(Z_STROBE, labels=ONOFF)),
         I("Parking brake", "off", lt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
     ]),
+    ("Normal", "Takeoff and Climb", [
+        I("Power", "full throttle, 2700 RPM, 101 kPa max", None, Z_PWR),
+        I("Manifold pressure", "101 kPa max", None, Z_MP),
+        I("Engine instruments", "green"),
+        I("Flaps", "up once clear", lt(FLAPS, 0.05), now(FLAPS, PCT, 100)),
+    ]),
+    ("Normal", "Cruise", [
+        I("Power (75%)", "2450 RPM and 85 kPa", None, Z_PWR),
+        I("Power (60%)", "2350 RPM and 73 kPa", None, Z_PWR),
+        I("Airspeed", "below VNO 263 km/h in rough air, never above VNE 328 km/h", None, Z_KMH),
+        I("Fuel pump", "as required"),
+    ]),
     ("Normal", "Before Aerobatics", [
         I("Height", "safe recovery height"),
         I("Area", "clear, clearing turns"),
         I("Harness", "tight"),
         I("Loose items", "none"),
+        I("Wing tip tanks", "empty (aerobatic category)"),
         I("Engine instruments", "green"),
         I("Mixture", "full rich", gt(Z["mix"], 0.95), now(Z["mix"], PCT, 100)),
         I("Fuel pump", "ON", on(Z_PUMP), now(Z_PUMP, labels=ONOFF)),
+        I("Entry speed", "below VA 259 km/h; flick rolls 215 km/h max", None, Z_KMH),
+        T("Load limits, aerobatic category: +8 g, -6 g."),
     ]),
     ("Normal", "Before Landing", [
         I("Fuel pump", "ON", on(Z_PUMP), now(Z_PUMP, labels=ONOFF)),
         I("Mixture", "full rich", gt(Z["mix"], 0.95), now(Z["mix"], PCT, 100)),
         I("Propeller", "full RPM", gt(Z["prop"], 0.95), now(Z["prop"], PCT, 100)),
         I("Flaps", "as required", None, now(FLAPS, PCT, 100)),
+        I("Approach speed", "well above the 104 km/h stall (flaps down)", None, Z_KMH),
         I("Harness", "tight"),
     ]),
     ("Normal", "Shutdown", [
         I("Parking brake", "set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
         I("Propeller", "full RPM (minimum pitch)", gt(Z["prop"], 0.95), now(Z["prop"], PCT, 100)),
-        I("Idle", "until CHT drops"),
+        I("Idle", "until CHT drops", None, now(Z["cht"], "%.0f F")),
         I("Avionics", "OFF", off(Z_AVI), now(Z_AVI, labels=ONOFF)),
         I("Fuel pump", "OFF", off(Z_PUMP), now(Z_PUMP, labels=ONOFF)),
         I("Mixture", "idle cut-off", lt(Z["mix"], 0.05), now(Z["mix"], PCT, 100)),
@@ -524,7 +552,8 @@ Z50 = dict(id="z50lx", name="Zlin Z-50 LX",
 
 
 # ============================ Cessna 337 Skymaster ============================
-# Engine 0 front, engine 1 rear (the FlightGear model's order). Continental IO-360-C.
+# Engine 0 front, engine 1 rear (the FlightGear model's order). Items, order and numbers from the
+# 1971 Cessna Skymaster owner's manual, section I (the model's Continental IO-360).
 F, B = eng(0), eng(1)
 S_BATT = "controls/engines/engine[0]/master-bat"
 S_ALT = ["controls/engines/engine[0]/master-alt", "controls/engines/engine[1]/master-alt"]
@@ -534,109 +563,162 @@ S_BEACON = "controls/lighting/beacon"
 S_LAND = "controls/lighting/landing-lights"
 BOTH = lambda k: [F[k], B[k]]
 S_RPM = now(BOTH("rpm"), "%.0f RPM")
+S_MP = now(BOTH("mp"), "%.0f in")
+S_MPH = now(IAS, "%.0f MPH", 1.15078)
+S_FF = now(["engines/engine[0]/fuel-flow-gph", "engines/engine[1]/fuel-flow-gph"], "%.0f lbs/hr", 6.0)
 FR = {0: "OFF", 1: "R", 2: "L", 3: "BOTH"}
 
+
+def c337_start(e, label, pump):
+    return [
+        I(f"{label} mixture", "rich", gt(e["mix"], 0.95), now(e["mix"], PCT, 100)),
+        I(f"{label} propeller", "high RPM", gt(e["prop"], 0.95), now(e["prop"], PCT, 100)),
+        I(f"{label} throttle", "cracked (one inch)", between(e["thr"], 0.02, 0.3), now(e["thr"], PCT, 100)),
+        I(f"{label} auxiliary fuel pump", "on LOW", on(pump), now(pump, labels=ONOFF)),
+        I(f"{label} ignition/starter", "START when fuel flow is steady at 10-25 lbs/hr, no longer than 30 s",
+          eq(e["mags"], 3), now(e["mags"], labels=FR)),
+        I(f"{label} auxiliary fuel pump", "off after the engine runs smoothly", off(pump), now(pump, labels=ONOFF)),
+        I(f"{label} oil pressure", "green arc within 30 seconds", gt(e["oilp"], 10), now(e["oilp"], "%.0f psi")),
+    ]
+
+
 C337 = dict(id="Cessna337", name="Cessna 337 Skymaster",
-            source=("Cessna 337 Skymaster practice (rear engine first, rear throttle leads on takeoff; "
-                    "Twin & Turbine, Aug 2024) with the model's Continental IO-360-C limits; "
-                    "no 337 owner's manual was available"),
+            source=("the 1971 Cessna Skymaster owner's manual, section I (check lists: 1800 RPM run-up, 50 RPM "
+                    "magneto differential, feather check to 1200 RPM, 5.0-5.4 in suction, flaps UP to 1/3 for "
+                    "takeoff, 2800 RPM, rotate 75-80 MPH, climb 110-120 MPH, gear and 1/3 flaps below 160 MPH, "
+                    "full flaps below 120 MPH, approach 90-100 MPH)"),
             lists=[
-    ("Normal", "Before Starting Engines", [
-        I("Preflight inspection", "complete"),
-        I("Seats and belts", "adjust, lock"),
-        I("Fuel selectors", "ON (main tanks)"),
-        I("Brakes", "set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
-        I("Landing gear handle", "DOWN", on(GEARCMD), now(GEARCMD, labels=UPDN)),
-        I("Cowl flaps", "OPEN (both)", each(gt, BOTH("cowl"), 0.95), now(BOTH("cowl"), PCT, 100)),
-        I("Avionics", "OFF", off(S_AVI), now(S_AVI, labels=ONOFF)),
-        I("Circuit breakers", "in"),
-    ]),
-    ("Normal", "Starting Engines (rear first)", [
-        I("Master switch", "ON", on(S_BATT), now(S_BATT, labels=ONOFF)),
-        I("Beacon", "ON", on(S_BEACON), now(S_BEACON, labels=ONOFF)),
-        I("Rear propeller", "high RPM", gt(B["prop"], 0.95), now(B["prop"], PCT, 100)),
-        I("Rear mixture", "rich", gt(B["mix"], 0.95), now(B["mix"], PCT, 100)),
-        I("Rear throttle", "cracked open", between(B["thr"], 0.02, 0.3), now(B["thr"], PCT, 100)),
-        I("Rear fuel pump", "prime, then OFF", None, now(S_PUMP[1], labels=ONOFF)),
-        I("Propeller area", "clear"),
-        I("Rear ignition", "START, then BOTH", eq(B["mags"], 3), now(B["mags"], labels=FR)),
-        I("Rear oil pressure", "rising within 30 seconds", gt(B["oilp"], 10), now(B["oilp"], "%.0f psi")),
-        I("Rear engine", "steady on the gauges (you can't see it)"),
-        I("Front propeller", "high RPM", gt(F["prop"], 0.95), now(F["prop"], PCT, 100)),
-        I("Front mixture", "rich", gt(F["mix"], 0.95), now(F["mix"], PCT, 100)),
-        I("Front throttle", "cracked open", between(F["thr"], 0.02, 0.3), now(F["thr"], PCT, 100)),
-        I("Front ignition", "START, then BOTH", eq(F["mags"], 3), now(F["mags"], labels=FR)),
-        I("Front oil pressure", "rising within 30 seconds", gt(F["oilp"], 10), now(F["oilp"], "%.0f psi")),
-        I("Alternators", "ON", each(on, S_ALT), now(S_ALT, labels=ONOFF)),
-        I("Avionics", "ON", on(S_AVI), now(S_AVI, labels=ONOFF)),
-        T("Watch the rear engine's temperatures on long ground runs."),
-    ]),
-    ("Normal", "Run-up", [
-        I("Parking brake", "set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
-        I("Flight controls", "free and correct"),
-        I("Throttles", "1700 RPM each", each(between, BOTH("rpm"), 1600, 1800), S_RPM),
-        I("Magnetos", "check each engine: max drop 150 RPM, difference 50", None, S_RPM),
-        I("Propellers", "cycle each", None, S_RPM),
-        I("Engine instruments", "green"),
-        I("Alternators", "charging"),
-        I("Throttles", "idle", each(lt, BOTH("thr"), 0.05), now(BOTH("thr"), PCT, 100)),
-        I("Trim", "set for takeoff"),
-        I("Flaps", "as required", None, now(FLAPS, PCT, 100)),
-    ]),
-    ("Normal", "Before Takeoff", [
-        I("Doors and windows", "closed and locked"),
-        I("Mixtures", "rich", each(gt, BOTH("mix"), 0.95), now(BOTH("mix"), PCT, 100)),
-        I("Propellers", "high RPM", each(gt, BOTH("prop"), 0.95), now(BOTH("prop"), PCT, 100)),
+    ("Normal", "Before Starting the Engines", [
+        I("Pilot's check list", "review"),
+        I("Seats, seat belts and shoulder harnesses", "adjust and lock"),
+        I("Brakes", "test and set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
+        I("Master and alternator switches", "ON", all_of(on(S_BATT), each(on, S_ALT)), now(S_BATT, labels=ONOFF)),
+        I("Voltage regulator selector", "REG 1 or REG 2"),
+        I("Landing gear", "handle down neutral, green down light on", on(GEARCMD), now(GEARCMD, labels=UPDN)),
+        I("Landing gear lights and horn", "push to test"),
         I("Cowl flaps", "OPEN", each(gt, BOTH("cowl"), 0.95), now(BOTH("cowl"), PCT, 100)),
-        I("Fuel pumps", "as required"),
-        I("Landing light", "ON", on(S_LAND), now(S_LAND, labels=ONOFF)),
-        I("Parking brake", "off", lt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
+        I("Fuel selectors", "front engine LEFT MAIN, rear engine RIGHT MAIN"),
+        I("Radios and electrical equipment", "OFF", off(S_AVI), now(S_AVI, labels=ONOFF)),
     ]),
-    ("Normal", "Takeoff", [
-        I("Rear throttle", "advance first, check power rising", None, now(B["rpm"], "rear %.0f RPM")),
-        I("Front throttle", "match the rear, then both full", each(gt, BOTH("thr"), 0.95), S_RPM),
-        I("Rudder", "left, for the rear engine's torque"),
-        I("Engine instruments", "green, both engines making power"),
-        I("Landing gear", "keep down until a safe height, then UP", None, now(GEARPOS, "%.0f%%", 100)),
-        I("Flaps", "retract", lt(FLAPS, 0.05), now(FLAPS, PCT, 100)),
-        T("Gear coming up costs climb while the doors cycle; keep it down low."),
+    ("Normal", "Starting the Engines", (
+        c337_start(F, "Front", S_PUMP[0]) + c337_start(B, "Rear", S_PUMP[1]) + [
+        I("Fuel flow", "10-25 lbs/hr while cranking", None, S_FF),
+        T("Should start in 2-3 turns; if not, aux pump HI a moment and crank 2-4 more turns. "
+          "Still nothing: pump off, mixture idle cut-off, crank about 15 s, then let the starter cool."),
+    ])),
+    ("Normal", "Before Take-off", [
+        I("Parking brake", "set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
+        I("Cowl flaps", "OPEN", each(gt, BOTH("cowl"), 0.95), now(BOTH("cowl"), PCT, 100)),
+        I("Flight controls", "free and correct"),
+        I("Elevator and rudder trim", "take-off settings"),
+        I("Throttle settings", "1800 RPM", each(between, BOTH("rpm"), 1700, 1900), S_RPM),
+        I("Magnetos", "check: 50 RPM maximum differential between magnetos", None, S_RPM),
+        I("Propellers", "check feathering to 1200 RPM; return to high RPM (full forward)", None, S_RPM),
+        I("Alternators", "check"),
+        I("Engine instruments", "check"),
+        I("Suction gage", "check sources, 5.0-5.4 inches of mercury"),
+        I("Throttles", "closed (check idle)", each(lt, BOTH("thr"), 0.05), now(BOTH("thr"), PCT, 100)),
+        I("Flight instruments and radios", "set", on(S_AVI), now(S_AVI, labels=ONOFF)),
+        I("Autopilot (if installed)", "OFF"),
+        I("Cabin door and windows", "closed and locked"),
+        I("Parking brake", "release", lt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
     ]),
-    ("Normal", "Cruise", [
-        I("Power", "set (2800 RPM max)", None, S_RPM),
-        I("Cowl flaps", "closed as required", None, now(BOTH("cowl"), PCT, 100)),
-        I("Mixtures", "lean"),
-        I("Rear engine", "check it's still making power"),
+    ("Normal", "Normal Take-off", [
+        I("Wing flaps", "UP to 1/3 down", lt(FLAPS, 0.37), now(FLAPS, PCT, 100)),
+        I("Power", "full throttle and 2800 RPM", each(gt, BOTH("thr"), 0.95), S_RPM),
+        I("Mixtures", "lean for field elevation per the fuel flow placard", None, S_FF),
+        I("Elevator control", "lift the nose wheel at 75-80 MPH", None, S_MPH),
+        I("Brakes", "apply momentarily when airborne"),
+        I("Landing gear", "retract in climb out", None, now(GEARPOS, "%.0f%%", 100)),
+        I("Climb speed", "110-120 MPH", None, S_MPH),
+        I("Wing flaps", "retract after obstacles are cleared", lt(FLAPS, 0.05), now(FLAPS, PCT, 100)),
+    ]),
+    ("Normal", "Maximum Performance Take-off", [
+        I("Wing flaps", "1/3 down", between(FLAPS, 0.3, 0.37), now(FLAPS, PCT, 100)),
+        I("Brakes", "apply"),
+        I("Power", "full throttle and 2800 RPM", each(gt, BOTH("thr"), 0.95), S_RPM),
+        I("Mixtures", "lean for field elevation per the fuel flow placard", None, S_FF),
+        I("Brakes", "release"),
+        I("Elevator control", "slightly tail-low attitude"),
+        I("Climb speed", "88 MPH with obstacles ahead", None, S_MPH),
+        I("Landing gear and wing flaps", "retract after obstacles are cleared"),
+    ]),
+    ("Normal", "Climb", [
+        I("Normal climb airspeed", "120-140 MPH", None, S_MPH),
+        I("Normal climb power", "24 inches and 2600 RPM", None, S_MP),
+        I("Mixtures", "lean to 78 lbs/hr fuel flow", None, S_FF),
+        I("Cowl flaps", "open as required", None, now(BOTH("cowl"), PCT, 100)),
+        T("Maximum performance climb: full throttle, 2800 RPM, 114 MPH at sea level to 108 MPH at 10,000 ft."),
+    ]),
+    ("Normal", "Cruising", [
+        I("Power", "15-25 inches and 2200-2600 RPM, no more than 75% power", None, S_MP),
+        I("Engine speed", "2200-2600 RPM", each(between, BOTH("rpm"), 2150, 2650), S_RPM),
+        I("Cowl flaps", "closed", each(lt, BOTH("cowl"), 0.05), now(BOTH("cowl"), PCT, 100)),
+        I("Elevator and rudder trim", "adjust"),
+        I("Mixtures", "lean for cruise fuel flow (power computer or section VI)", None, S_FF),
+    ]),
+    ("Normal", "Let-down", [
+        I("Mixtures", "enrichen as required"),
+        I("Power", "as desired", None, S_MP),
+        I("Cowl flaps", "closed", each(lt, BOTH("cowl"), 0.05), now(BOTH("cowl"), PCT, 100)),
+        I("Wing flaps", "as desired (UP to 1/3 below 160 MPH)", None, now(FLAPS, PCT, 100)),
     ]),
     ("Normal", "Before Landing", [
-        I("Fuel selectors", "main tanks"),
-        I("Landing gear", "DOWN and check", all_of(on(GEARCMD), each(gt, GEARPOS, 0.99)), now(GEARPOS, "%.0f%%", 100)),
+        I("Fuel selectors", "front engine LEFT MAIN, rear engine RIGHT MAIN"),
+        I("Landing gear", "DOWN below 160 MPH", all_of(on(GEARCMD), each(gt, GEARPOS, 0.99)), now(GEARPOS, "%.0f%%", 100)),
+        I("Landing gear light", "green"),
+        I("Landing gear handle", "check returned to neutral"),
         I("Mixtures", "rich", each(gt, BOTH("mix"), 0.95), now(BOTH("mix"), PCT, 100)),
         I("Propellers", "high RPM", each(gt, BOTH("prop"), 0.95), now(BOTH("prop"), PCT, 100)),
-        I("Cowl flaps", "as required", None, now(BOTH("cowl"), PCT, 100)),
-        I("Flaps", "as required", None, now(FLAPS, PCT, 100)),
+        I("Wing flaps", "1/3 below 160 MPH, 1/3 to FULL below 120 MPH", None, now(FLAPS, PCT, 100)),
+        I("Airspeed", "90-100 MPH (flaps extended)", None, S_MPH),
+        I("Elevator trim", "adjust"),
         I("Landing light", "ON", on(S_LAND), now(S_LAND, labels=ONOFF)),
     ]),
-    ("Normal", "Shutdown", [
-        I("Parking brake", "set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
-        I("Avionics", "OFF", off(S_AVI), now(S_AVI, labels=ONOFF)),
-        I("Throttles", "idle", each(lt, BOTH("thr"), 0.05), now(BOTH("thr"), PCT, 100)),
-        I("Mixtures", "idle cut-off", each(lt, BOTH("mix"), 0.05), now(BOTH("mix"), PCT, 100)),
-        I("Ignition", "both engines OFF", each(eq, BOTH("mags"), 0), now(BOTH("mags"), labels=FR)),
-        I("Alternators and master", "OFF", all_of(off(S_BATT), each(off, S_ALT)), now(S_BATT, labels=ONOFF)),
+    ("Normal", "Balked Landing (Go-around)", [
+        I("Power", "full throttle and 2800 RPM", each(gt, BOTH("thr"), 0.95), S_RPM),
+        I("Wing flaps", "retract to 1/3 down", lt(FLAPS, 0.37), now(FLAPS, PCT, 100)),
+        I("Trim", "adjust"),
+        I("Cowl flaps", "open", each(gt, BOTH("cowl"), 0.95), now(BOTH("cowl"), PCT, 100)),
+        I("Wing flaps", "retract after obstacles are cleared at a safe height and speed"),
+        T("Leave the gear down if another approach follows."),
+    ]),
+    ("Normal", "Landing and After Landing", [
+        I("Touchdown", "main wheels first"),
+        I("Landing roll", "lower the nose wheel gently"),
+        I("Braking", "minimum required"),
+        I("Wing flaps", "retract", lt(FLAPS, 0.05), now(FLAPS, PCT, 100)),
         I("Cowl flaps", "OPEN", each(gt, BOTH("cowl"), 0.95), now(BOTH("cowl"), PCT, 100)),
+        I("Elevator and rudder trim", "reset to take-off"),
+    ]),
+    ("Normal", "Securing Aircraft", [
+        I("Parking brake", "set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
+        I("Radios and electrical equipment", "OFF", off(S_AVI), now(S_AVI, labels=ONOFF)),
+        I("Mixtures", "idle cut-off", each(lt, BOTH("mix"), 0.05), now(BOTH("mix"), PCT, 100)),
+        I("Ignition switches", "OFF", each(eq, BOTH("mags"), 0), now(BOTH("mags"), labels=FR)),
+        I("Master and alternator switches", "OFF", all_of(off(S_BATT), each(off, S_ALT)), now(S_BATT, labels=ONOFF)),
+        I("Control lock", "install"),
     ]),
 ])
 
 
 # ============================ PZL M-18 Dromader (ASz-62IR radial) ============================
+# Engine numbers from FAA TCDS E10NE (ASz-62IR-16/-M18). The M-18 flight manual wasn't available,
+# so the order is the usual radial-engine one and there are no airframe speeds.
 D = eng(0)
 D_GEN = "controls/electric/engine/generator"
 D_AVI = "controls/switches/master-avionics"
 D_RPM = now(D["rpm"], "%.0f RPM")
+D_MP = now(D["mp"], "%.1f inHg")
+D_CHT = now(D["cht"], "%.0f F")
+D_OILT = now(D["oilt"], "%.0f F")
 
 DROMADER = dict(id="Dromader", name="PZL M-18 Dromader",
-                source=("usual radial-engine practice for the PZL ASz-62IR (2200 RPM max in the model); "
-                        "no M-18 flight manual was available, so values say green arc instead of numbers"),
+                source=("FAA type certificate data sheet E10NE for the PZL ASz-62IR-16/-M18 engine (takeoff 2200 RPM "
+                        "and 41.3 inHg, max continuous 2100 RPM and 35.4 inHg, cylinder head 410 F continuous / 475 F "
+                        "for 15 min, oil inlet 167 F continuous / 185 F for 3 min, oil pressure 56.9-71.7 psi at rated "
+                        "RPM and 21.3 psi minimum at idle, fuel pressure 3.55-4.97 psi). The M-18 flight manual wasn't "
+                        "available, so the order is usual radial practice and no airframe speeds are given"),
                 lists=[
     ("Normal", "Before Starting Engine", [
         I("Preflight inspection", "complete, hopper and gate checked"),
@@ -655,16 +737,19 @@ DROMADER = dict(id="Dromader", name="PZL M-18 Dromader",
         I("Primer", "as required (cold engine)"),
         I("Propeller area", "clear"),
         I("Starter", "engage, magnetos BOTH as it fires", eq(D["mags"], 3), now(D["mags"], labels=MAGL)),
-        I("Oil pressure", "rising, green arc", gt(D["oilp"], 10), now(D["oilp"], "%.0f psi")),
+        I("Oil pressure", "rising, 21.3 psi minimum at idle", gt(D["oilp"], 21), now(D["oilp"], "%.0f psi")),
+        I("Fuel pressure", "2.13 psi minimum at idle"),
         I("Generator", "ON", on(D_GEN), now(D_GEN, labels=ONOFF)),
-        I("Warm-up", "low RPM until oil and cylinder temps reach the green", None, D_RPM),
+        I("Warm-up", "low RPM until oil and cylinder temps come up", None, D_RPM),
         I("Avionics", "ON", on(D_AVI), now(D_AVI, labels=ONOFF)),
     ]),
     ("Normal", "Run-up", [
-        I("Oil and cylinder temps", "green arc"),
-        I("Magnetos", "check each: drop within limits, engine smooth", None, now([D["mags"], D["rpm"]], labels=MAGL)),
+        I("Oil inlet temperature", "rising, 167 F max continuous", None, D_OILT),
+        I("Cylinder head temperature", "410 F max continuous", None, D_CHT),
+        I("Magnetos", "check each: engine smooth, drop even", None, now([D["mags"], D["rpm"]], labels=MAGL)),
         I("Propeller", "cycle, back to fine pitch", None, D_RPM),
-        I("Engine instruments", "green"),
+        I("Oil pressure", "56.9-71.7 psi at rated RPM", None, now(D["oilp"], "%.0f psi")),
+        I("Fuel pressure", "3.55-4.97 psi"),
         I("Flaps", "as required", None, now(FLAPS, PCT, 100)),
         I("Trim", "set for the load"),
     ]),
@@ -677,10 +762,12 @@ DROMADER = dict(id="Dromader", name="PZL M-18 Dromader",
         T("Know your dump point: if the run is too long, dump the load."),
     ]),
     ("Normal", "Takeoff and Climb", [
-        I("Throttle", "smoothly to takeoff power (2200 RPM max)", None, D_RPM),
-        I("Engine instruments", "green"),
+        I("Takeoff power", "2200 RPM and 41.3 inHg max", None, D_RPM),
+        I("Manifold pressure", "41.3 inHg max at takeoff", None, D_MP),
+        I("Cylinder head temperature", "475 F max for 15 minutes", None, D_CHT),
         I("Flaps", "retract once clear", lt(FLAPS, 0.05), now(FLAPS, PCT, 100)),
-        I("Power", "climb setting, temps watched", None, D_RPM),
+        I("Climb power", "2100 RPM and 35.4 inHg max continuous", between(D["rpm"], 1900, 2150), D_RPM),
+        I("Oil inlet temperature", "185 F max for 3 minutes", None, D_OILT),
     ]),
     ("Normal", "Before Landing", [
         I("Hopper", "empty or as planned"),
@@ -691,7 +778,7 @@ DROMADER = dict(id="Dromader", name="PZL M-18 Dromader",
     ]),
     ("Normal", "Shutdown", [
         I("Parking brake", "set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
-        I("Cool down", "idle until cylinder temps drop"),
+        I("Cool down", "idle until cylinder temps drop", None, D_CHT),
         I("Avionics", "OFF", off(D_AVI), now(D_AVI, labels=ONOFF)),
         I("Mixture", "idle cut-off", lt(D["mix"], 0.05), now(D["mix"], PCT, 100)),
         I("Magnetos", "OFF", eq(D["mags"], 0), now(D["mags"], labels=MAGL)),
@@ -701,16 +788,23 @@ DROMADER = dict(id="Dromader", name="PZL M-18 Dromader",
 ])
 
 
-# ============================ Grumman G-164 Ag-Cat (R-1340) ============================
+# ============================ Grumman G-164A Ag-Cat (R-1340) ============================
+# Numbers from FAA TCDS 1A16 (G-164A with the P&W R-1340 600 hp). No Ag-Cat flight manual was
+# available, so the order is the usual radial one.
 G = eng(0)
 G_RPM = now(G["rpm"], "%.0f RPM")
+G_MP = now(G["mp"], "%.1f inHg")
+G_MPH = now(IAS, "%.0f MPH", 1.15078)
 
 AGCAT = dict(id="G-164", name="Grumman G-164 Ag-Cat",
-             source=("usual radial-engine practice for the P&W R-1340 the model flies (2250 RPM max); "
-                     "no Ag-Cat flight manual was available, so values say green arc instead of numbers"),
+             source=("FAA type certificate data sheet 1A16 for the G-164A with the P&W R-1340 (takeoff 2250 RPM and "
+                     "36.0 inHg for 5 minutes, max continuous 2200 RPM and 34.0 inHg at sea level, 32.5 at 5000 ft; "
+                     "VNE 147 MPH, VA 117 MPH; hopper 2000 lb max). No Ag-Cat flight manual was available, so the "
+                     "order is usual radial practice"),
              lists=[
     ("Normal", "Before Starting Engine", [
         I("Preflight inspection", "complete, hopper and gate checked"),
+        I("Hopper load", "2000 lb max"),
         I("Propeller", "pull through by hand (check for hydraulic lock)"),
         I("Harness", "fastened"),
         I("Brakes", "set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
@@ -725,12 +819,12 @@ AGCAT = dict(id="G-164", name="Grumman G-164 Ag-Cat",
         I("Primer", "as required (cold engine)"),
         I("Propeller area", "clear"),
         I("Starter", "engage, magnetos BOTH as it fires", eq(G["mags"], 3), now(G["mags"], labels=MAGL)),
-        I("Oil pressure", "rising, green arc", gt(G["oilp"], 10), now(G["oilp"], "%.0f psi")),
-        I("Warm-up", "low RPM until oil and cylinder temps reach the green", None, G_RPM),
+        I("Oil pressure", "rising", gt(G["oilp"], 10), now(G["oilp"], "%.0f psi")),
+        I("Warm-up", "low RPM until oil and cylinder temps come up", None, G_RPM),
     ]),
     ("Normal", "Run-up", [
-        I("Oil and cylinder temps", "green arc"),
-        I("Magnetos", "check each: drop within limits, engine smooth", None, now([G["mags"], G["rpm"]], labels=MAGL)),
+        I("Oil and cylinder temps", "in the green", None, now([G["oilt"], G["cht"]], "%.0f F")),
+        I("Magnetos", "check each: engine smooth, drop even", None, now([G["mags"], G["rpm"]], labels=MAGL)),
         I("Propeller", "cycle, back to high RPM", None, G_RPM),
         I("Engine instruments", "green"),
         I("Trim", "set for the load"),
@@ -744,9 +838,13 @@ AGCAT = dict(id="G-164", name="Grumman G-164 Ag-Cat",
         T("Know your dump point: if the run is too long, dump the load."),
     ]),
     ("Normal", "Takeoff and Climb", [
-        I("Throttle", "smoothly to takeoff power (2250 RPM max)", None, G_RPM),
+        I("Takeoff power", "2250 RPM and 36.0 inHg, 5 minutes max", None, G_RPM),
+        I("Manifold pressure", "36.0 inHg max at takeoff", None, G_MP),
+        I("Climb power", "2200 RPM and 34.0 inHg max continuous (32.5 at 5000 ft)", between(G["rpm"], 2000, 2250), G_RPM),
         I("Engine instruments", "green"),
-        I("Power", "climb setting, temps watched", None, G_RPM),
+    ]),
+    ("Normal", "Working Speeds", [
+        I("Airspeed", "below VA 117 MPH in rough air and hard turns; never above VNE 147 MPH", None, G_MPH),
     ]),
     ("Normal", "Before Landing", [
         I("Hopper", "empty or as planned"),
@@ -756,7 +854,7 @@ AGCAT = dict(id="G-164", name="Grumman G-164 Ag-Cat",
     ]),
     ("Normal", "Shutdown", [
         I("Brakes", "set", gt(PBRAKE, 0.5), now(PBRAKE, labels=SET)),
-        I("Cool down", "idle until cylinder temps drop"),
+        I("Cool down", "idle until cylinder temps drop", None, now(G["cht"], "%.0f F")),
         I("Mixture", "idle cut-off", lt(G["mix"], 0.05), now(G["mix"], PCT, 100)),
         I("Magnetos", "OFF", eq(G["mags"], 0), now(G["mags"], labels=MAGL)),
         I("Battery", "OFF", off(BATT), now(BATT, labels=ONOFF)),
@@ -767,3 +865,8 @@ AGCAT = dict(id="G-164", name="Grumman G-164 Ag-Cat",
 
 AIRCRAFT = {"r22": R22, "c182rg": C182RG, "pa18": PA18, "z50lx": Z50, "c337": C337,
             "dromader": DROMADER, "agcat": AGCAT}
+
+# The rest of the fleet (MGA's own checklists, Cabri G2, R44, Air Tractors): tools/authored_fleet.py.
+from authored_fleet import AIRCRAFT as _FLEET  # noqa: E402
+
+AIRCRAFT.update(_FLEET)

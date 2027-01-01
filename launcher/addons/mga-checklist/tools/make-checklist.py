@@ -16,7 +16,7 @@ tools/authored.py (same tie format); those need no source file.
 usage:
   make-checklist.py pa28   ~/.fgfs/Aircraft/PA28/PA28-Checklists.xml  checklists/PA28-161-160.xml
   make-checklist.py seneca ~/.fgfs/Aircraft/SenecaII/SenecaII-base.xml checklists/SenecaII.xml
-  make-checklist.py r22 checklists/R22.xml          (authored: r22 c182rg pa18 z50lx c337 dromader agcat)
+  make-checklist.py r22 checklists/R22.xml          (keys: see tools/authored.py and authored_fleet.py)
   make-checklist.py --authored checklists           (every authored aircraft, as <aircraft id>.xml)
 """
 import os

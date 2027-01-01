@@ -1187,6 +1187,26 @@
         "Fly this check: the terminal's 'Weather Studio:' line says what KWRB's TAF gave (its turbulence layers, or 'no turbulence layers forecast now', or that none could be had)",
         "Only if it gave layers: the terminal shows 'mga-taf: on: KWRB's TAF turbulence' and the plane bumps below the layer's top"
       ]
+    },
+    {
+      "id": "fleet-checklists",
+      "rev": 1,
+      "title": "Archer's own MGA checklist on Ctrl-K (every fleet plane now has its own)",
+      "from": "Plane-specific checklists (launcher/addons/mga-checklist, Jan 1 2027)",
+      "args": [
+        "archer"
+      ],
+      "covers": [
+        "launcher/addons/mga-checklist/checklists",
+        "launcher/addons/mga-checklist/addon-main.nas"
+      ],
+      "look": [
+        "Ctrl-K opens 'Piper PA-28-181 Archer III' lists in MGA's words (Preflight, Before Start, Engine Start ...), not the Warrior's",
+        "Engine Start: Throttle, Mixture and Magnetos go green as you set them, and the blue value on the right follows the lever",
+        "Run-up line reads 2000 RPM with a 175 RPM max mag drop and 50 RPM difference (MGA's numbers)",
+        "The terminal's 'tied lines tick by hand' line names any switch this Archer doesn't have (that line is ticked by hand, nothing else breaks)",
+        "Optional, if time allows: fgfs-mga r44 or fgfs-mga citabria, Ctrl-K shows that plane's own list"
+      ]
     }
   ],
   "confirmed": [
