@@ -1,5 +1,24 @@
 # Changelog
 
+## 2027-01-01 (every fleet plane gets its own checklist, in its handbook's words and numbers)
+Mandatory Change Documentation Protocol record. Rollback point: `84a6d2a` (`main`). The owner asked: "fix the checklists to be correct terminology not just generic but the specific list for each plane with correct numbers".
+- **Before**: the MGA Archer, Archer trainer and Arrow showed the FGAddon Warrior's list, the Seminole and Seminole NXi the Seneca II's; the Zlin, 337, Dromader and Ag-Cat lists used "green arc" and general practice; the Citabria, Decathlon, AT-502B, AT-802, R44 and Cabri G2 had none.
+- **Change** in `launcher/addons/mga-checklist` (data only, the add-on's code is unchanged): new `tools/authored_fleet.py`, joined into `tools/authored.py`; 11 new files in `checklists/` and 4 rewritten, all generated with `tools/make-checklist.py --authored checklists`. Each file's header names its source:
+  - Archer III (and trainer), Arrow, Seminole (and NXi), Citabria, Decathlon: MGA's own 2025 checklists, item for item in MGA's order and wording (the tailwheel lists in MPH as MGA gives them).
+  - Cabri G2: Guimbal's flight manual J40-001, section 4. R44 Raven: Robinson's POH (RTR 461), section 4.
+  - Cessna 337: the 1971 Skymaster owner's manual, section I (1800 RPM run-up, 50 RPM magneto differential, feather check to 1200 RPM, 5.0-5.4 in suction, rotate 75-80 MPH, gear and 1/3 flaps below 160 MPH, full flaps below 120, approach 90-100 MPH).
+  - Zlin Z-50 LX: EASA TCDS A.108 (2700 RPM / 101 kPa, 75% 2450 RPM / 85 kPa, VNE 328, VA 259, VSO 104 km/h, flick rolls 215 km/h, +8/-6 g), start and ground check from the Lycoming IO-540 manual; the Z 50 LX flight manual wasn't available.
+  - Dromader: FAA TCDS E10NE for the ASz-62IR (2200 RPM / 41.3 inHg takeoff, 2100 / 35.4 max continuous, CHT, oil and fuel pressure limits); no airframe speeds (no M-18 manual available).
+  - Ag-Cat: FAA TCDS 1A16 for the G-164A R-1340 (2250 RPM / 36.0 inHg takeoff, 2200 / 34.0 continuous, VNE 147, VA 117 MPH, hopper 2000 lb).
+  - AT-502B, AT-802: FAA TCDS A17SW / A19SW numbers in the usual turbine order (no Air Tractor POH available).
+  - Kept on purpose: the Warrior's file (the Warrior cockpit round owns it) and the Seneca II's; the 182S/T and An-2 still use their own package's lists.
+- **Test driver**: `tests/checklist-sim/make_spec.py` sets 1 for a "greater than 0.5" tie and 0 for a "less than 0.05" tie (whole-number and on/off switches, such as the PA28 fuel selector and the R44 rotor brake, can't hold 0.52 or 0.04).
+- **Tests**: `test_checklist_files.py` (coverage now: no fleet plane without a checklist), `test_checklist_contract.py` and the other add-on tests pass; `launcher/tests/test.sh` 335 checks pass. Headless FlightGear 2024.1.7 on the cloud bench (`tests/checklist-sim/run.sh`, FGAddon r21935 packages with the repo's overlays), every controls tie went green when set: Archer 100/100, trainer 100/100, Arrow 109/109, Seminole 112/112, NXi 112/112, Citabria 32/32, Decathlon 36/36, Cabri 15/15, R44 9/9, AT-502B 12/12, AT-802 12/12, Zlin 27/27, 337 42/42, Dromader 20/20, Ag-Cat 15/15 (FGAddon `G-164A`). The bench's r21935 PA28 has no `Systems/pa28-engine-180.xml`, which the fleet Arrow loads; for the test it was a copy of `pa28-engine.xml` (the board's Arrow flies, arrow-horn passed Dec 23).
+- **Board check** `fleet-checklists` rev 1.
+- **Not confirmed** (said in each file): Zlin, Dromader, Ag-Cat and Air Tractor flight manuals; MGA's Citabria list gives Vy 80 MPH where `launcher/fleet-specs` has 67 kt (77 MPH). The launcher's `agcat` id is `G-164`, the FGAddon set file `G-164A` (known since Dec 23), so the Ag-Cat's file only loads once that id matches.
+- Rollback: `git revert` this commit, then Board Update.
+
+
 ## 2027-01-01 (lidar trees always on; KEZM taxiway names checked against the FAA diagram; fgfs-mga 1.16.3)
 Rollback point: `950b76e` (`main`). The owner: "yeah there are those trees at mga oh btw i need those on all the time" (they fly the pattern by them), and asked for the KEZM taxiways drawn and named right.
 - **Trees, before:** the lidar trees were planted only with `--buildings` (a plain launch had none), fast planted only 1.5 km around the start, and `--no-real-trees` left them out.

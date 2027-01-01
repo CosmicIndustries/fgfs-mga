@@ -1,5 +1,8 @@
 # Decisions
 
+## 2027-01-01: each plane's checklist from its own handbook, numbers from the type certificate where the handbook is missing
+A checklist is only right for one aircraft, so each fleet plane gets its own list in its handbook's wording and order rather than a shared PA28 or Seneca list. MGA's own checklists come first for the planes MGA flies, because those are what students use on the ramp. Where the flight manual itself couldn't be had (Zlin, Dromader, Ag-Cat, Air Tractors), the limits come from the FAA or EASA type certificate data sheet and the file says so; no speed or setting was guessed from general practice ("tests over guesses"). Short facts and item names only, no long handbook text copied.
+
 ## 2027-01-01: lidar trees always on; taxiway names follow the FAA diagram, positions left as the Gateway drew them
 The owner flies the KEZM pattern by the trees at MGA and asked for them "on all the time". So no preset or flag turns them off (raw, which adds nothing at all, is the one exception), and 3 km is the least any preset plants, since the pattern reaches about 1.5 km abeam the runway. Planted trees are kept without an online tile check on plain launches, so always-on doesn't slow every start or need the network. For the taxiways, the FAA diagram is drawn to scale, so it was measured rather than eyeballed: the Gateway's A and B already sit within about 2 m, so only the one name the FAA doesn't use ("I") changed, through a named table in the converter rather than an edit of the copied source file.
 

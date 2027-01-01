@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| 2027-01-01 Plane-specific checklists for the whole fleet (mga-checklist data) | `84a6d2a` | `git revert` the commit, then Board Update |
 | 2027-01-01 Lidar trees always on, KEZM taxiway names per FAA diagram (fgfs-mga 1.16.3) | `950b76e` | `git revert` the commit, then Board Update |
 | 2027-01-01 Military TAFs in the Weather Studio, TAF turbulence in the sim (MGA Studio 0.7.1, launcher 1.16.2) | `9486fff` | `git revert` the commit, then `bash install.sh` to rebuild the sky overlay without `mga-taf.nas`; or untick "Fly a TAF's turbulence layers" |
 | 2027-01-01 mga-tower-hours 1.1.0 (one call to the open tower) | `10b95b6` | `git revert` the commit, then `bash install.sh` on the board |
