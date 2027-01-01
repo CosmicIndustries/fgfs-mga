@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-oxygen: the B-17's WWII oxygen system with blinkers (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-oxygen</identifier>
+        <name type="string">MGA B-17 oxygen system</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">The B-17's WWII oxygen system: A-12 demand regulators, pressure gauges and blinker flow indicators, crew oxygen checks and hypoxia.</short-description>
+        <long-description type="string">For FlightGear's B-17 only (idle in other aircraft). Ten crew stations on four systems of 18 G-1 cylinders, each with an A-12 regulator (AUTO-MIX, EMERGENCY valve), a K-1 gauge and a blinking-eye flow indicator that opens on every breath. Gas use, mask ice, loose hoses and time of useful consciousness follow the 1944 AAF manual "Survival at Altitude for Heavy and Very Heavy Bomber Crews". The crew calls oxygen checks on the interphone. Aircraft systems only: nothing about combat.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">aircraft</tag>
+            <tag type="string">systems</tag>
+        </tags>
+    </addon>
+</PropertyList>

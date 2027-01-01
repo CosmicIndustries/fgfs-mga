@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on menu bar items</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <menubar-items>
+        <menu>
+            <label>Oxygen</label>
+            <enabled type="bool">true</enabled>
+            <item><label>Oxygen panel (show / hide)</label>
+                <binding><command>nasal</command><script>mgaOxygen.toggle();</script></binding></item>
+            <item><label>My mask on / off</label>
+                <binding><command>nasal</command><script>mgaOxygen.mask();</script></binding></item>
+            <item><label>Squeeze the ice out of my mask</label>
+                <binding><command>nasal</command><script>mgaOxygen.squeeze();</script></binding></item>
+            <item><label>My AUTO-MIX on / off</label>
+                <binding><command>nasal</command><script>mgaOxygen.automix();</script></binding></item>
+            <item><label>Call an oxygen check</label>
+                <binding><command>nasal</command><script>mgaOxygen.check();</script></binding></item>
+            <item><label>Send someone to a station that didn't answer</label>
+                <binding><command>nasal</command><script>mgaOxygen.send();</script></binding></item>
+        </menu>
+    </menubar-items>
+</PropertyList>

@@ -1,0 +1,31 @@
+name: B-17 oxygen checks
+
+# mga-oxygen (2027-01-01): the B-17's WWII oxygen system. Parses the add-on with SimGear's Nasal and runs the
+# core model against the 1944 AAF manual's numbers. The flying tests need the cloud bench (oxygen-bench-test.sh bench|fly).
+on:
+  push:
+    branches: [main]
+    paths: ['launcher/addons/mga-oxygen/**', 'launcher/addons/tests/nasal-run.c', '.github/workflows/oxygen-checks.yml']
+  pull_request:
+    branches: [main]
+    paths: ['launcher/addons/mga-oxygen/**', 'launcher/addons/tests/nasal-run.c', '.github/workflows/oxygen-checks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oxygen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install SimGear (Nasal interpreter)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsimgear-dev
+
+      - name: Nasal syntax, core model against the manual, XML
+        run: bash launcher/addons/mga-oxygen/tests/oxygen-bench-test.sh unit
