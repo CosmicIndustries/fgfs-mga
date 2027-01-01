@@ -56,7 +56,7 @@
 #
 # Aircraft: warrior archer archer-trainer arrow seminole seminole-nxi seneca cabri r22 r44 citabria decathlon
 #           zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2   (or any aircraft id, e.g. c172p)
-#           b17: FlightGear's B-17 (install it from the launcher's Aircraft page), with the mga-oxygen system
+#           b17 (FlightGear's B-17 by its own id; install it from the launcher's Aircraft page) flies with mga-oxygen
 # Presets:  fast balanced training high   (default: balanced)
 #           also accepted: low performance medium visual quality ultra lesson
 #
@@ -286,7 +286,6 @@ fleet_map() {
     at502|at502b)            echo "Cosmic-AT502B at502b" ;;
     at802|airtractor)        echo "Cosmic-AT802 at802" ;;
     an2)                     echo "an2 an2" ;;
-    b17|b-17)                echo "B-17 b17" ;;   # FGAddon B-17 (FlightGear launcher > Aircraft); mga-oxygen adds its oxygen system
     *) return 1 ;;
   esac
 }
