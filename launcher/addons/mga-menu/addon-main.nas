@@ -17,7 +17,7 @@
 # already there. The MGA and group menus carry a <mga-menu-group> marker and are reused, never made twice.
 var GROUPS = [
     # [menu label, add-on ids or id fragments, lower case]
-    ["Training",      ["mga-lessons", "mga-checklist", "mga-fdlas", "mga-logbook", "logbook", "landing_rate", "landing-rate", "mga-career"]],
+    ["Training",      ["mga-lessons", "mga-checklist", "mga-fdlas", "mga-logbook", "logbook", "landing_rate", "landing-rate", "mga-career", "mga-oxygen"]],
     ["Avionics",      ["mga-gtn", "mga-wxradar", "mga-efb", "mga-lightbar"]],
     ["World",         ["mga-seasons", "mga-wildlife", "mga-ambient", "mga-carrier-live"]],
     ["ATC and radio", ["atc", "gca", "par", "runway", "radio", "chatter"]],

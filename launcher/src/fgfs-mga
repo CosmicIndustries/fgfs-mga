@@ -56,6 +56,7 @@
 #
 # Aircraft: warrior archer archer-trainer arrow seminole seminole-nxi seneca cabri r22 r44 citabria decathlon
 #           zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2   (or any aircraft id, e.g. c172p)
+#           b17: FlightGear's B-17 (install it from the launcher's Aircraft page), with the mga-oxygen system
 # Presets:  fast balanced training high   (default: balanced)
 #           also accepted: low performance medium visual quality ultra lesson
 #
@@ -128,7 +129,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.16.3"
+VERSION="1.16.4"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -167,7 +168,7 @@ ADDON_ROOT=""                       # old setting; if set, the only add-on folde
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA $FG_HOME_DIR/fgfs-mga-addons
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
 # mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
-ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC mga-tower-hours landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lessons mga-career mga-wildlife mga-ambient mga-lightbar mga-airstart mga-menu mga-launcher-extras"
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC mga-tower-hours landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lessons mga-career mga-wildlife mga-ambient mga-lightbar mga-airstart mga-oxygen mga-menu mga-launcher-extras"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -285,6 +286,7 @@ fleet_map() {
     at502|at502b)            echo "Cosmic-AT502B at502b" ;;
     at802|airtractor)        echo "Cosmic-AT802 at802" ;;
     an2)                     echo "an2 an2" ;;
+    b17|b-17)                echo "B-17 b17" ;;   # FGAddon B-17 (FlightGear launcher > Aircraft); mga-oxygen adds its oxygen system
     *) return 1 ;;
   esac
 }

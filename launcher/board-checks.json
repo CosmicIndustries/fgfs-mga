@@ -1207,6 +1207,36 @@
         "The terminal's 'tied lines tick by hand' line names any switch this Archer doesn't have (that line is ticked by hand, nothing else breaks)",
         "Optional, if time allows: fgfs-mga r44 or fgfs-mga citabria, Ctrl-K shows that plane's own list"
       ]
+    },
+    {
+      "id": "b17-oxygen",
+      "rev": 1,
+      "title": "B-17 oxygen blinkers, regulators and crew oxygen checks",
+      "from": "B-17 oxygen system (launcher/addons/mga-oxygen, Jan 1 2027)",
+      "args": [
+        "b17",
+        "--lat",
+        "32.260",
+        "--lon",
+        "-83.140",
+        "--",
+        "--altitude=13000",
+        "--heading=200",
+        "--vc=150",
+        "--in-air",
+        "--prop:/sim/mga-oxygen/settings/check-interval-min=1"
+      ],
+      "covers": [
+        "launcher/addons/mga-oxygen/addon-main.nas",
+        "launcher/addons/mga-oxygen/Nasal/core.nas"
+      ],
+      "look": [
+        "If fgfs-mga says the B-17 isn't installed: FlightGear's launcher > Aircraft, search B-17, Install, then fly this check again",
+        "The B-17 oxygen window opens by itself: pilot and copilot gauges near 400 psi, the copilot's yellow blinking eye opens and shuts about every 4 seconds",
+        "Within a few seconds the copilot says 'Pilot, we're above twelve thousand. Your mask.' Press MASK OFF: it reads MASK ON and your own blinker starts",
+        "Within a minute the copilot calls 'Crew, oxygen check' and the eight crew answer OK, nose to tail; the list on the right fills in",
+        "The terminal shows 'mga-oxygen: ready 1.0.0' and no 'mga-oxygen: tick:' lines"
+      ]
     }
   ],
   "confirmed": [
