@@ -129,6 +129,27 @@ var main = func(addon) {
             ok("breaker-out", !g("/sim/mga-cockpit/breakers-in"), "a popped breaker shows");
             setprop("/controls/electrical/circuit-breakers/trim", 0);
         });
+        then(1, func {
+            setprop("/controls/engines/engine[0]/mixture", 0);
+            setprop("/controls/engines/engine[0]/magnetos-switch", 0);
+            setprop("/controls/gear/brake-parking", 1);
+        });
+        then(10, func {
+            ok("engine-off", !g("/engines/engine[0]/running"), sprintf("engine off for the outside checks (%d rpm)", g("/engines/engine[0]/rpm")));
+            # tie-downs only at a parking spot (the ramp); this start is on the runway
+            mgaCockpit.tiedown("all", 1);
+            ok("no-tiedown-on-runway", !g("/controls/mga/tiedown-left") and !g("/controls/mga/tiedown-tail"),
+               "tie-downs refused on the runway (no rings there)");
+            mgaCockpit.chocks(1);
+            ok("chocks-anywhere", g("/controls/mga/chocks"), "chocks go in on the runway");
+            mgaCockpit.chocks(0);
+            var here = geo.aircraft_position();
+            var spot = geo.Coord.new(here); spot.apply_course_distance(0, 9);
+            var far = geo.Coord.new(here); far.apply_course_distance(0, 40);
+            ok("spot-test", mgaCockpit.nearest_spot(here, [{name: "A", lat: spot.lat(), lon: spot.lon()}]) == "A"
+               and mgaCockpit.nearest_spot(here, [{name: "B", lat: far.lat(), lon: far.lon()}]) == nil,
+               "a spot 9 m away counts, one 40 m away doesn't");
+        });
     } elsif (mode == "frost") {
         var f0 = 0;
         then(32, func {

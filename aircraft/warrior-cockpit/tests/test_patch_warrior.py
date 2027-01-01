@@ -27,6 +27,22 @@ FIX = {
 	</nasal>
 </PropertyList>
 """,
+    "Nasal/crash-stress.nas": """# Crash and Stress
+var damagedHappened = 0;
+var messages = { "nose" : "Your nose was damaged!", };
+
+var damage_message = func ( part ) {
+	screen.log.write( messages[part] );
+}\t\t
+
+var crashStress = {
+	reset: func() {
+		if (damagedHappened) {
+			damagedHappened = 0;
+		}
+	},
+};
+""",
     "Systems/pa28-ground-reactions.xml": """<?xml version="1.0"?>
 <ground_reactions>
 	<contact type="BOGEY" name="NOSE">
@@ -207,6 +223,9 @@ class PatchWarriorTests(unittest.TestCase):
         cb = pathlib.Path(self.ac, "Models/circuitbreakers.xml").read_text()
         self.assertIn("Circuit breaker: fuel pump", cb)                     # comment inside the pick kept
         self.assertIn("<!-- No toggle -->", cb)
+        cs = pathlib.Path(self.ac, "Nasal/crash-stress.nas").read_text()
+        self.assertIn("if (contains(shown, part)) return;", cs)
+        self.assertIn("\treset: func() {\n\t\tshown = {};\n", cs)
         gr = pathlib.Path(self.ac, "Systems/pa28-ground-reactions.xml").read_text()
         self.assertEqual(gr.count("<strut_force>"), 3)                      # nose and both mains, not structure
         self.assertNotIn("<spring_coeff unit=\"LBS/FT\">1900</spring_coeff>", gr)

@@ -18,7 +18,8 @@ What it changes in the PA28 (all PA-28 variants share these files):
   Models/**.xml                 hover names on the switches, knobs, levers and breakers
   Systems/pa28-ground-reactions.xml  nose and main gear keep their stock spring and damping, and carry no load
                                 once broken: a leg that meets the ground past its certified limit breaks
-  PA28-161-*.xml (the FDMs)     load Systems/mga-gear-limits.xml, which decides when a leg breaks
+  PA28*.xml (the FDMs)          load Systems/mga-gear-limits.xml, which decides when a leg breaks
+  Nasal/crash-stress.nas        each stock damage message shows once until Repair Aircraft (it repeated on every touch)
 What it adds: Nasal/mga-cockpit.nas, gui/dialogs/mga-walkaround.xml, Models/mga-ramp/ (chocks, ropes),
 Systems/mga-gear-limits.xml.
 """
@@ -34,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = os.path.join(HERE, "files")
 MARK = "fgfs-mga warrior-cockpit"
 STATE_NAME = "warrior-cockpit-state.json"
-VERSION = "1.1.0"   # bump when an edit below changes: install then undoes the old one first
+VERSION = "1.2.0"   # bump when an edit below changes: install then undoes the old one first
 
 # Hover names: object-name -> what a pilot calls it. Only real Warrior II items; where the FlightGear model
 # has a knob that does nothing, the name says so.
@@ -273,6 +274,20 @@ def patch_fdm(t, rel):
     return t.replace(line, line + '\n\t<system file="mga-gear-limits"/> <!-- %s: gear that breaks -->' % MARK, 1)
 
 
+def patch_crash_messages(t):
+    if MARK in t:
+        return t
+    old = "var damage_message = func ( part ) {\n\tscreen.log.write( messages[part] );\n}"
+    reset = "\treset: func() {\n"
+    if t.count(old) != 1 or t.count(reset) != 1:
+        raise ValueError("Nasal/crash-stress.nas: damage_message or reset not in the stock form")
+    new = ("var shown = {}; # %s: each damage message once until Repair Aircraft (the stock one repeated on every touch)\n"
+           "var damage_message = func ( part ) {\n\tif (contains(shown, part)) return;\n\tshown[part] = 1;\n"
+           "\tscreen.log.write( messages[part] );\n}" % MARK)
+    t = t.replace(old, new, 1)
+    return t.replace(reset, reset + "\t\tshown = {};\n", 1)
+
+
 def edits(d):
     """Every change as rel -> new text, worked out before anything is written. Raises ValueError."""
     out = {}
@@ -286,6 +301,7 @@ def edits(d):
     out["PA28-main.xml"] = patch_main(get("PA28-main.xml"))
     out["Systems/pa28-fcs.xml"] = patch_fcs(get("Systems/pa28-fcs.xml"))
     out["Sounds/sound.xml"] = patch_sound(get("Sounds/sound.xml"))
+    out["Nasal/crash-stress.nas"] = patch_crash_messages(get("Nasal/crash-stress.nas"))
     out["Systems/pa28-ground-reactions.xml"] = patch_ground(get("Systems/pa28-ground-reactions.xml"))
     fdms = fdm_files(d)
     if not fdms:

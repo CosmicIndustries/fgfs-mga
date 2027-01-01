@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027-01-01 (Warrior tie-downs only on the ramp; damage message once; warrior-cockpit 1.2.0)
+Rollback point: `c203ab6` (`main`). The owner, after the ramp and lawn-dart board runs: "keep it real ... tiedowns ... on ramp".
+- **Change** in `aircraft/warrior-cockpit` (1.2.0; install undoes 1.1.0 first): Walkaround and cabin puts tie-downs on only within 15 m of a parking spot in the airport's ground network (FlightGear's `airportinfo().parking()`; at KEZM the ramp spots), and says so otherwise; chocks go in anywhere on the ground with the engine off. A ramp start is unchanged. The stock `Nasal/crash-stress.nas` now shows each damage message once until Repair Aircraft (it printed on every touch: ten times in the board crash at e227f8d).
+- **Tests**: bench `ground` 25 of 25 (new: engine off, tie-downs refused on the runway, chocks in, spot distance 9 m yes / 40 m no), bench `dart` 11 of 11, `test_patch_warrior.py` 2 passed.
+- **Board check** `warrior-cockpit-ramp` rev 2.
+- Rollback: `git revert` this commit, then Board Update.
+
 ## 2027-01-01 (board check warrior-lawn-dart passed)
 Rollback point: `e227f8d` (`main`). Docs only.
 - **Board result** at e227f8d, marked passed by the owner in the Board run: both main legs broke at the hit (9,282 and 3,967 fpm in the log), the plane stayed down and stopped. Recorded in `launcher/board-checks.json` `confirmed` (`warrior-lawn-dart` rev 1). The stock "Your nose gear was damaged!" line repeated about 10 times (stock crash-stress.nas prints on every touch), not changed yet.

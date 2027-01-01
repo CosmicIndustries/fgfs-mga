@@ -31,7 +31,8 @@ this package undoes the old one first.
   the ailerons level whatever the stick does, in the flight control system (`Systems/pa28-fcs.xml`).
 - **Chocks and tie-downs** hold the main wheels through the brake summers. On a ramp start (`fgfs-mga --ramp`,
   FlightGear's `--parkpos`) they are in place and drawn: yellow chocks at both main wheels, a rope under each
-  wing and the tail. KEZM lists tiedowns (FAA airport record on AirNav, checked 2026-12-31). Click a chock or a
+  wing and the tail. Tie-downs only go on at a parking spot of the airport's ground network (the ramp, where
+  the rings are); chocks go on anywhere on the ground (1.2.0, the owner: "keep it real"). KEZM lists tiedowns (FAA airport record on AirNav, checked 2026-12-31). Click a chock or a
   rope to pull or untie it. With the engine over 1,500 rpm and anything still on, a tip says so once.
 - **Stall warning**: the horn already needed the master switch; lifting the vane by hand now sounds it too.
 - **Circuit breakers**: the Warrior's breakers are push-to-reset, so a click only moves one that has popped.
@@ -72,6 +73,9 @@ The in-air start's "Trim Results ... Failed" lines are FlightGear's own start-up
 data model starts, before anything starts the engine, so the throttle can't hold speed. It is expected;
 mga-airstart then sets the measured throttle and trim (see launcher/addons/mga-airstart).
 
+The stock damage messages ("Your nose gear was damaged!") now show once until Repair Aircraft; the stock file
+printed them on every touch, ten times in one board crash (1.2.0, `Nasal/crash-stress.nas`).
+
 ## Not done in this round
 
 - **Wing frost**: no frost is drawn on the wings and it has no effect on lift yet.
@@ -85,7 +89,7 @@ mga-airstart then sets the measured throttle and trim (see launcher/addons/mga-a
 - `tests/test_patch_warrior.py`: install, install again (no change), check, undo to the same bytes, refusal of an
   unknown source.
 - `tests/bench-warrior-cockpit.sh ground|frost|shot` on the cloud bench (`tests/bench/`, FG_TAG 2024.1.8):
-  ground 21 of 21 plus every checklist tie found; frost 3 of 3 on a calm, clear -3 C dawn.
+  ground 25 of 25 (with the tie-down and chock rules since 1.2.0) plus every checklist tie found; frost 3 of 3 on a calm, clear -3 C dawn.
 - `tests/gear_impact.py PATCHED_PA28 [STOCK_PA28]` (needs `pip install jsbsim`): ten landings and lawn darts in
   standalone JSBSim. Patched: 10 of 10, and the seven below the limit end exactly as the stock aircraft; the stock
   aircraft fails all three lawn darts (nothing breaks; hands off it climbs back to 45 ft).

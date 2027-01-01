@@ -1080,7 +1080,7 @@
     },
     {
       "id": "warrior-cockpit-ramp",
-      "rev": 1,
+      "rev": 2,
       "title": "Warrior from the KEZM tie-down: chocks, ropes, walkaround, frost",
       "args": [
         "warrior",
@@ -1090,6 +1090,7 @@
         "Yellow chocks at both main wheels and a rope under each wing and the tail (outside view, V key)",
         "PA28 Utilities > Walkaround and cabin opens; Pull chocks and Untie are refused while the engine runs",
         "Engine at about 2,000 rpm with chocks in: the plane does not move and a tip says the chocks are still in",
+        "Start on the runway, engine off: Walkaround and cabin puts chocks in, but refuses tie-downs (no rings there)",
         "The yoke won't move until Release on 'Seat belt around the control wheel'; then full travel",
         "Hover over the switch panel: ANTI COLL FIN = beacon, ANTI COLL WING = strobes; hover over the carb heat lever and the breakers too",
         "Master ON, then Lift it on the stall warning vane: the horn sounds",

@@ -88,8 +88,31 @@ var chocks = func(put) {
 	tip(put ? "Chocks in at both main wheels." : "Chocks pulled and stowed.");
 };
 
+# Tie-downs need the rings or anchors set in the ramp, so they only go on at a parking spot of the airport's
+# ground network (at KEZM the ramp spots fgfs-mga --ramp uses). Chocks go on anywhere on the ground.
+var TIEDOWN_SPOT_M = 15;    # a groundnet parking spot's radius is about 12 m
+var nearest_spot = func(pos, spots) {
+	var best = nil; var best_d = 1e9;
+	foreach (var p; spots) {
+		var d = pos.distance_to(geo.Coord.new().set_latlon(p.lat, p.lon));
+		if (d < best_d) { best_d = d; best = p.name; }
+	}
+	return best_d <= TIEDOWN_SPOT_M ? best : nil;
+};
+var tiedown_spot = func {
+	var apt = airportinfo();
+	if (apt == nil) return nil;
+	var spots = call(func apt.parking(), [], nil, nil, var err = []);
+	if (size(err) or spots == nil) return nil;
+	return nearest_spot(geo.aircraft_position(), spots);
+};
+
 var tiedown = func(which, put) {
 	if (!outside_ok(put ? "tie the airplane down" : "untie the airplane")) return;
+	if (put and tiedown_spot() == nil) {
+		tip("No tie-down rings here: they are at the ramp's parking spots. Chock the wheels instead.");
+		return;
+	}
 	if (which == "all") {
 		foreach (var w; ["left", "right", "tail"]) setprop(C ~ "tiedown-" ~ w, put);
 	} else setprop(C ~ "tiedown-" ~ which, put);
