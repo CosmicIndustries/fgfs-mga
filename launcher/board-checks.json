@@ -1075,8 +1075,8 @@
     },
     {
       "id": "kezm-tower-landing",
-      "rev": 1,
-      "title": "KEZM tower clears you to land (Red Griffin ATC on 124.55 only)",
+      "rev": 2,
+      "title": "KEZM tower clears you to land in its open hours (Red Griffin ATC on 124.55)",
       "from": "KEZM tower round (world/airports, Dec 31 2026)",
       "args": [
         "warrior",
@@ -1089,19 +1089,50 @@
         "--heading=200",
         "--vc=90",
         "--in-air",
-        "--timeofday=noon"
+        "--start-date-lat=2027:01:06:12:00:00"
       ],
       "covers": [
         "world/airports/scenery",
-        "world/airports/aptdat_to_fg.py"
+        "world/airports/aptdat_to_fg.py",
+        "launcher/addons/mga-tower-hours"
       ],
       "look": [
-        "The first start after Update takes a minute or two longer (FlightGear rebuilds its airport list once)",
+        "The first start after Update takes a minute or two longer (FlightGear rebuilds its airport list once). The sim starts on Wednesday Jan 6 2027 at noon, when the real tower is open",
         "The launch line says COM1=124.550 COM2=119.425 (tower and Eastman's weather, no Atlanta Approach)",
+        "The terminal shows 'mga-tower-hours: Heart of Georgia Tower (KEZM) open now (sim Wed 12:00 UTC-5 ...)'",
         "Press \\ to open Red Griffin ATC; it names Heart of Georgia Tower on COM1",
         "Click Request CTR (or Ctrl-0): the tower approves the transition and gives a squawk",
         "Click Request Approach: the tower gives pattern instructions for runway 20 (no 'contact Atlanta', no 'not approved in this CTR')",
         "Click Airfield in Sight: 'Cleared to land runway 20' (runway may be 02 with a north wind)"
+      ]
+    },
+    {
+      "id": "kezm-tower-closed",
+      "rev": 1,
+      "title": "KEZM tower closed on Saturday: 124.55 is the CTAF, no clearances",
+      "from": "KEZM tower hours (launcher/addons/mga-tower-hours, Dec 31 2026)",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.260",
+        "--lon",
+        "-83.140",
+        "--",
+        "--altitude=1300",
+        "--heading=200",
+        "--vc=90",
+        "--in-air",
+        "--start-date-lat=2027:01:02:10:00:00"
+      ],
+      "covers": [
+        "launcher/addons/mga-tower-hours"
+      ],
+      "look": [
+        "The sim starts on Saturday Jan 2 2027 at 10 AM, when the real tower is closed",
+        "The terminal shows 'mga-tower-hours: Heart of Georgia Tower (KEZM) closed now (sim Sat 10:00 UTC-5 ...)'",
+        "Press \\ to open Red Griffin ATC and click Request CTR or Request Approach on 124.55",
+        "Instead of a clearance: 'Heart of Georgia Tower is closed (open Mon-Thu 0700-1800, Fri 0800-1200 local). 124.55 is the CTAF: no clearances. Self-announce: ...'",
+        "Red Griffin says nothing else on 124.55 while you fly (no squawk or altitude calls)"
       ]
     }
   ],

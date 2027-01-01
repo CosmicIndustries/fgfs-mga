@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mga-tower-hours: part-time towers keep their real hours (fgfs-mga, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta>
+        <file-type type="string">FlightGear add-on metadata</file-type>
+        <format-version type="int">1</format-version>
+    </meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.mga-tower-hours</identifier>
+        <name type="string">MGA tower hours</name>
+        <version type="string">1.0.0</version>
+        <authors>
+            <author>
+                <name type="string">Cosmic Industries LLC</name>
+            </author>
+        </authors>
+        <short-description type="string">Part-time control towers keep their real hours: outside them the tower frequency is the CTAF and nobody gives clearances.</short-description>
+        <long-description type="string">Red Griffin ATC answers as the tower at any hour. This add-on knows the published hours of part-time towers (Heart of Georgia, KEZM, from the FAA data AirNav showed for Dec 24 2026), works out the local time at the field from the sim clock, and while a tower is closed answers Red Griffin calls on its tower or ground frequency with the CTAF note instead of a clearance. It tells you when the tower opens or closes during a flight. Red Griffin itself is not changed.</long-description>
+        <license>
+            <designation type="string">GPL-2.0-or-later</designation>
+        </license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+        <tags>
+            <tag type="string">atc</tag>
+        </tags>
+    </addon>
+</PropertyList>
