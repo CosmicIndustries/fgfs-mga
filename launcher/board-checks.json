@@ -1133,6 +1133,30 @@
         "Instead of a clearance: 'Heart of Georgia Tower is closed (open Mon-Thu 0700-1800, Fri 0800-1200 local). 124.55 is the CTAF: no clearances. Self-announce: ...'",
         "Red Griffin says nothing else on 124.55 while you fly (no squawk or altitude calls)"
       ]
+    },
+    {
+      "id": "taf-turbulence",
+      "rev": 1,
+      "title": "Military TAFs in the Weather Studio, and a TAF's turbulence at Robins AFB",
+      "from": "Military TAFs (panel-studio/backend/studios/taf.py, launcher/sky/mga-taf.nas, Jan 1 2027)",
+      "args": [
+        "warrior",
+        "--airport",
+        "KWRB"
+      ],
+      "covers": [
+        "panel-studio/backend/studios/taf.py",
+        "launcher/sky/mga-taf.nas",
+        "panel-studio/tools/studio_args.py",
+        "panel-studio/qml/studios/WeatherStudio.qml"
+      ],
+      "look": [
+        "Before this flight: run fgfs-mga studio weather, switch Offline off and press Fetch",
+        "The card 'Military TAFs within 150 nm' lists bases near KEZM (Moody, Hunter, Fort Benning, Robins when its TAF is current) with the lowest altimeter, warmest and coldest",
+        "In Your next flights tick 'Fly a TAF's turbulence layers', TAF of KWRB, Use it for 'My next flight only', Save",
+        "Fly this check: the terminal's 'Weather Studio:' line says what KWRB's TAF gave (its turbulence layers, or 'no turbulence layers forecast now', or that none could be had)",
+        "Only if it gave layers: the terminal shows 'mga-taf: on: KWRB's TAF turbulence' and the plane bumps below the layer's top"
+      ]
     }
   ],
   "confirmed": [

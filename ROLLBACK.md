@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| 2027-01-01 Military TAFs in the Weather Studio, TAF turbulence in the sim (MGA Studio 0.7.1, launcher 1.16.2) | `9486fff` | `git revert` the commit, then `bash install.sh` to rebuild the sky overlay without `mga-taf.nas`; or untick "Fly a TAF's turbulence layers" |
 | 2027-01-01 mga-tower-hours 1.1.0 (one call to the open tower) | `10b95b6` | `git revert` the commit, then `bash install.sh` on the board |
 | 2026-12-31 KEZM tower hours (mga-tower-hours, launcher 1.16.1) | `914c51d` | `git revert` the commit, then `bash install.sh` on the board |
 | 2026-12-31 KEZM without Atlanta Approach rows (Red Griffin tower clears landings) | `8993e06` | `git revert` the commit, then `bash install.sh` on the board |

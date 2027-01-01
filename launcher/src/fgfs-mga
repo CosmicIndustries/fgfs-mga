@@ -127,7 +127,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.16.1"
+VERSION="1.16.2"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1528,7 +1528,7 @@ fi
 # off, and/or the winds aloft (NOAA, FlightGear's own, or your own five levels). Left out when this flight
 # already sets its weather: the launcher window (its Environment page), a carrier start (live weather), a demo,
 # the training preset's fixed METAR, or weather options on the command line.
-STUDIO_NOTE=""
+STUDIO_NOTE=""; STUDIO_TAF=0; taf_note=""
 if (( STUDIO_WX )) && [[ "$MODE" != raw ]]; then
   why=""
   (( LAUNCHER )) && why="the launcher window's Environment page sets the weather"
@@ -1551,7 +1551,9 @@ if (( STUDIO_WX )) && [[ "$MODE" != raw ]]; then
       while IFS= read -r a; do
         case "$a" in
           --no-winds-aloft) WINDS_ALOFT="" ;;
+          --prop:*/environment/mga-taf/layer-count=*) PASS+=("$a"); STUDIO_TAF=1 ;;
           --metar=*|--disable-real-weather-fetch|--prop:*) PASS+=("$a") ;;
+          "# "*) taf_note="${a#\# }" ;;
           *) warn "Weather Studio gave '$a'; left out" ;;
         esac
       done <<<"$sw"
@@ -1559,9 +1561,10 @@ if (( STUDIO_WX )) && [[ "$MODE" != raw ]]; then
       STUDIO_NOTE="Weather Studio: ${m:-live weather}"
       [[ "$sw" == *aloft/entry* ]] && STUDIO_NOTE="$STUDIO_NOTE, your own winds aloft"
       [[ "$sw" == *--no-winds-aloft* && "$sw" != *aloft/entry* ]] && STUDIO_NOTE="$STUDIO_NOTE, FlightGear's own winds aloft"
+      [[ -n "$taf_note" ]] && STUDIO_NOTE="$STUDIO_NOTE; $taf_note"
     fi
   fi
-  unset why sw sw_err m
+  unset why sw sw_err m taf_note
 fi
 # Name the live carrier's scenario outright. FlightGear only adds it for --carrier at first start, so a
 # reset (respawn) dropped the ship and left the jet in the water; an --ai-scenario option is applied again.
@@ -1668,9 +1671,17 @@ if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
         [[ "$wa" == *station-count=* ]] && PHOTO="$PHOTO, NOAA winds aloft"
       fi
     fi
+    # The Weather Studio's TAF turbulence: the 5-group layers of the station's TAF (AGL, FlightGear's own
+    # light/moderate/severe scale) on the boundary and aloft entries near the aerodrome (mga-taf.nas).
+    if (( STUDIO_TAF )) && [[ -f "$SKY_OVERLAY/mga-taf.nas" ]]; then
+      ARGS+=("--prop:/nasal/mgataf/file=$SKY_OVERLAY/mga-taf.nas")
+    fi
   else
     warn "sky overlay left out: made for another FlightGear data version (rebuild: python3 launcher/sky/make-sky-overlay.py)"
   fi
+fi
+if (( STUDIO_TAF )) && [[ " ${ARGS[*]} " != *"/nasal/mgataf/file="* ]]; then
+  warn "TAF turbulence left out: it needs the sky overlay with mga-taf.nas (not --no-sky; after an update run install.sh)"
 fi
 # Live weather source. FlightGear asks one fixed server (NWS tgftp) for METARs and flies set weather, without a
 # word, when that gives nothing (board, Dec 23-24: "live asked for, no report"). live-metar.py finds the first

@@ -1,5 +1,11 @@
 # Decisions
 
+## 2027-01-01: military TAFs decoded by the Air Force's own manual; only turbulence reaches the sim
+- The military groups are decoded from AFMAN 15-124 chapter 1 and nothing else, because the user asked for tests over guesses: every table code is in, a group the manual doesn't define is listed as not decoded, and a TAF written against the manual is read as the manual would have it with a note. The manual's own example TAFs are the tests' expected answers.
+- Only turbulence goes into the sim, on FlightGear's own scale from its weather dialog, because FlightGear has a turbulence property per weather entry and no general airframe icing; icing, the lowest altimeter and TX/TN stay on screen. Faking ice or pressure from a forecast would be the sim's world, not the plane.
+- TEMPO layers stay out of the sim (they are intermittent, under half the period), and a TAF's layers only apply near its field (full within 5 statute miles, none past 10), because a TAF is a forecast for the aerodrome and its vicinity.
+- The TAF is read again at launch, not stored with the plan, so an "every flight" plan always flies the current forecast.
+
 ## 2026-12-31: keep FlightGear's own menus through a reset, and log the reset instead of guessing its cause
 FlightGear keeps the menu bar through its reset on purpose (an old bug fix), so mga-menu reuses what it made rather than rebuilding the bar. The two board resets had no cause in the log, so the cause is not guessed ("tests over guesses"): mga-launcher-extras now writes one line at each reset that says whether its own crash reset asked for it, and the crash and ground state at that moment.
 ## 2026-12-31: the double free fixed in SimGear, not in AeonWave's C++ header
