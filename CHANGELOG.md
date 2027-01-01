@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-01 (board check kezm-tower-landing passed)
+Rollback point: `8572d81` (`main`). Docs only.
+- **Board result** at 8572d81, from the owner in chat: the KEZM tower answered and gave pattern instructions. Recorded in `launcher/board-checks.json` `confirmed` (`kezm-tower-landing` rev 3), so the Board window hides the check until its covered files change. `kezm-tower-closed` rev 1 not reported yet.
+- **Tests**: `launcher/tests/test.sh` (reads board-checks.json).
+- Rollback: `git revert` this commit.
+
 ## 2027-01-01 (mga-tower-hours 1.1.0: one call to the open tower is enough)
 Rollback point: `10b95b6` (`main`). Board run at 10b95b6: tower hours worked (open Wed noon, CTAF note on Saturday), but the owner still got "You are not approved in this CTR" from the open tower.
 - **Cause**: Red Griffin answers Request Approach and Airfield in Sight with "not approved in this CTR" until a separate Request CTR call was approved (bench run rgD2 showed it; the board check told the pilot to press Request CTR first, easy to skip). At a real Class D field, two-way radio contact with the tower is the entry clearance.
