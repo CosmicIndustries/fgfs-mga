@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-01 (board check warrior-lawn-dart passed)
+Rollback point: `e227f8d` (`main`). Docs only.
+- **Board result** at e227f8d, marked passed by the owner in the Board run: both main legs broke at the hit (9,282 and 3,967 fpm in the log), the plane stayed down and stopped. Recorded in `launcher/board-checks.json` `confirmed` (`warrior-lawn-dart` rev 1). The stock "Your nose gear was damaged!" line repeated about 10 times (stock crash-stress.nas prints on every touch), not changed yet.
+- **Tests**: `launcher/tests/test.sh`.
+- Rollback: `git revert` this commit.
+
 ## 2027-01-01 (Warrior gear breaks past its certified limit: no more lawn-dart bounce; warrior-cockpit 1.1.0)
 Mandatory Change Documentation Protocol record. Rollback point: `f4a3b01` (`main`). The owner found that pushing the Warrior nose-first into the ground bounced it back up with no damage.
 - **Cause** (standalone JSBSim 1.3.3 on the FGAddon PA28 r21935): the stock nose and main struts never break, so at a 1,300 fpm nose-first hit the nose strut's damping alone pushes about 20,000 lb and throws the nose up; hands off, the plane climbed back to 130 ft. The stock damage model (crash-stress.nas) only reacts when the nose, a wing tip or the tail structure itself touches, which an unbreakable strut prevents.

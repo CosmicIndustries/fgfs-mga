@@ -1230,6 +1230,14 @@
       "checks": {
         "kezm-tower-closed": 1
       }
+    },
+    {
+      "commit": "e227f8d",
+      "date": "2027-01-01",
+      "note": "pass the user marked on the board (Board run 14:59 ET): both mains broke at the hit (9282 and 3967 fpm), no bounce, plane stopped on the ground; stock damage model hid wings, tail and nose",
+      "checks": {
+        "warrior-lawn-dart": 1
+      }
     }
   ]
 }
