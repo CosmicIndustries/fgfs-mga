@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-01 (lidar trees always on; KEZM taxiway names checked against the FAA diagram; fgfs-mga 1.16.3)
+Rollback point: `950b76e` (`main`). The owner: "yeah there are those trees at mga oh btw i need those on all the time" (they fly the pattern by them), and asked for the KEZM taxiways drawn and named right.
+- **Trees, before:** the lidar trees were planted only with `--buildings` (a plain launch had none), fast planted only 1.5 km around the start, and `--no-real-trees` left them out.
+- **Trees, change** in `launcher/src/fgfs-mga`: planted and drawn on every launch in every preset (raw still adds nothing); fast plants 3 km like balanced (downwind is about 1.5 km abeam a 2 km runway), high 6 km; `--no-real-trees` now only says they stay on; `--no-trees` still turns off FlightGear's made-up trees only. Once planted, a launch that didn't ask for trees keeps them without checking every scenery tile online ("lidar trees: planted earlier and kept"); the first launch, `--real-trees` or `--buildings` plants or checks again.
+- **Taxiways:** measured against FAA airport diagram AL-5469, cycle 2613 (SE-4, 24 DEC 2026 to 21 JAN 2027), drawn to scale at 1.27 m per pixel: A and B lie within about 2 m of the diagram at six latitudes, C to H meet the runway where the diagram has them. The FAA names A to H only; the Gateway's "I" (the apron connector from B to the tower ramp north of E) is now unnamed in the ground network and the airport file (`TAXIWAY_NAMES` in `world/airports/aptdat_to_fg.py`), so ATC add-ons don't read out a taxiway no controller says.
+- **Tests:** launcher `tests/test.sh` 348 passed (new: fast, balanced and training draw the lidar trees with no `--buildings`; planted trees are kept without a tile fetch; the first launch plants; `--no-trees` and `--no-real-trees` keep them; raw adds nothing; `--no-osm` keeps only the Trees layer); board tests 62 passed; airport tests 10 passed (new: taxiway names A to H only). Cloud bench (FlightGear 2024.1.7, fast, with 1 GB free): random vegetation on at density 0, Trees layer on.
+- **Not tested here:** the KEZM trees themselves (the bench has only Hawaii scenery); board frame rate with trees on every launch.
+- **IP check:** tree settings and taxiway names are plain scenery fixes, nothing from the IP Ledger or the ideas folder.
+- Rollback: `git revert` this commit, then Board Update.
+
 ## 2027-01-01 (Warrior tie-downs only on the ramp; damage message once; warrior-cockpit 1.2.0)
 Rollback point: `c203ab6` (`main`). The owner, after the ramp and lawn-dart board runs: "keep it real ... tiedowns ... on ramp".
 - **Change** in `aircraft/warrior-cockpit` (1.2.0; install undoes 1.1.0 first): Walkaround and cabin puts tie-downs on only within 15 m of a parking spot in the airport's ground network (FlightGear's `airportinfo().parking()`; at KEZM the ramp spots), and says so otherwise; chocks go in anywhere on the ground with the engine off. A ramp start is unchanged. The stock `Nasal/crash-stress.nas` now shows each damage message once until Repair Aircraft (it printed on every touch: ten times in the board crash at e227f8d).

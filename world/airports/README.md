@@ -13,7 +13,10 @@ COM1 was tuned to the wrong frequency. This folder fixes that with newer communi
 
 What the KEZM data gives you:
 
-- Taxiways A to I with hold-short points where C to H meet runway 02/20 (AI traffic and ATC add-ons use them).
+- Taxiways A to H with hold-short points where C to H meet runway 02/20 (AI traffic and ATC add-ons use them).
+  Checked against FAA airport diagram AL-5469, cycle 2613 (24 Dec 2026 to 21 Jan 2027): A and B within about
+  2 m; the Gateway's "I" (apron connector from B to the tower ramp) is unnamed there, so it is unnamed here too
+  (`TAXIWAY_NAMES` in the converter).
 - Nine ramp spots: GA1, GA2, GA3 and "New Ramp Start 94" to "New Ramp Start 99" (Gateway names).
   `fgfs-mga --ramp` starts at "New Ramp Start 97" (the tie-down nearest the terminal; `RAMP_SPOT` in the config),
   `fgfs-mga --ramp=GA1` at another. The launcher window's Location page should list them as parking spots too (checked on the board).

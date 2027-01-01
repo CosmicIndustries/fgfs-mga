@@ -1594,9 +1594,9 @@ I
 1201  32.21408072 -083.12941325 both 32 02/20_start
 1201  32.21692854 -083.12849231 both 33 02/20_start
 1201  32.22122389 -083.12709453 both 34 02/20_start
-1202 0 13 twoway taxiway_A I
-1202 1 0 twoway taxiway_A I
-1202 2 1 twoway taxiway_A I
+1202 0 13 twoway taxiway_A
+1202 1 0 twoway taxiway_A
+1202 2 1 twoway taxiway_A
 1202 3 25 twoway taxiway_C H
 1202 4 3 twoway taxiway_C H
 1202 29 4 twoway taxiway_C H
