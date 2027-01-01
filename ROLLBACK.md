@@ -9,6 +9,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 | 2026-12-31 KEZM tower hours (mga-tower-hours, launcher 1.16.1) | `914c51d` | `git revert` the commit, then `bash install.sh` on the board |
 | 2026-12-31 KEZM without Atlanta Approach rows (Red Griffin tower clears landings) | `8993e06` | `git revert` the commit, then `bash install.sh` on the board |
 | 2026-12-31 AeonWave buffer freed once (SimGear 2024.1.8) | `af53f52` | `git revert` the commit; board: `git -C ~/builds/simgear-2024.1.8 apply -R ~/builds/fgfs-mga-repo/flightgear-2024.1.8/simgear-aeonwave-buffer-once.patch`, then `bash build.sh sg-aw fg-aw` |
+| 2027-01-01 Warrior gear breaks past its certified limit (warrior-cockpit 1.1.0) | `9486fff` | `git revert` the commit, then Board Update; stock PA28: `python3 -I ~/builds/fgfs-mga-repo/aircraft/warrior-cockpit/patch_warrior.py undo` |
 | 2026-12-31 Warrior cockpit and walkaround items | `46de8be` | `git revert` the commit; board: `python3 -I ~/builds/fgfs-mga-repo/aircraft/warrior-cockpit/patch_warrior.py undo` |
 | 2026-12-31 AeonWave in-memory sound rate fix (slow ATC voices) | `9b975ff` | `git revert` the commit; board (FlightGear closed): copy the newest `~/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu/libaax.so.4.0.0.before-<time>` back over `libaax.so.4.0.0` |
 | Before the menus-after-reset fix | `af53f521` | `main` before branch `menu-after-reset`; undo with `git revert -m 1 <merge>` |

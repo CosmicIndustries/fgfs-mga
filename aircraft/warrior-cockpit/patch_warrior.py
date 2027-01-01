@@ -16,7 +16,11 @@ What it changes in the PA28 (all PA-28 variants share these files):
   Sounds/sound.xml              stall horn also sounds when the lift detector vane is lifted, master on
   Models/Effects/Glass/*.eff    windshield and window frost and fog follow mga-cockpit.nas (were fixed at 0)
   Models/**.xml                 hover names on the switches, knobs, levers and breakers
-What it adds: Nasal/mga-cockpit.nas, gui/dialogs/mga-walkaround.xml, Models/mga-ramp/ (chocks, ropes).
+  Systems/pa28-ground-reactions.xml  nose and main gear keep their stock spring and damping, and carry no load
+                                once broken: a leg that meets the ground past its certified limit breaks
+  PA28-161-*.xml (the FDMs)     load Systems/mga-gear-limits.xml, which decides when a leg breaks
+What it adds: Nasal/mga-cockpit.nas, gui/dialogs/mga-walkaround.xml, Models/mga-ramp/ (chocks, ropes),
+Systems/mga-gear-limits.xml.
 """
 import hashlib
 import json
@@ -30,7 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = os.path.join(HERE, "files")
 MARK = "fgfs-mga warrior-cockpit"
 STATE_NAME = "warrior-cockpit-state.json"
-VERSION = "1.0.0"   # bump when an edit below changes: install then undoes the old one first
+VERSION = "1.1.0"   # bump when an edit below changes: install then undoes the old one first
 
 # Hover names: object-name -> what a pilot calls it. Only real Warrior II items; where the FlightGear model
 # has a knob that does nothing, the name says so.
@@ -193,6 +197,82 @@ def patch_glass(t, rel):
                      "<fog-level type=\"float\"><use>/sim/mga-cockpit/glass/%s-fog</use></fog-level>" % which, 1)
 
 
+GEAR = [("NOSE", 0, "nose"), ("LEFT_MAIN", 1, "left"), ("RIGHT_MAIN", 2, "right")]
+
+
+def strut_force(unit, flag, k, c, cr, indent):
+    """JSBSim strut_force with the stock linear spring and damping (FGLGear's own formula), and 0 once broken."""
+    cv = "gear/unit[%d]/compression-velocity-fps" % unit
+    cl = "gear/unit[%d]/compression-ft" % unit
+    i = indent
+    lines = [
+        "<strut_force> <!-- %s: the stock spring and damping, and no load once this leg has broken -->" % MARK,
+        "\t<function>", "\t\t<ifthen>", "\t\t\t<or>",
+        "\t\t\t\t<eq><property>crash-stress/mga-%s-gear-broken</property><value>1</value></eq>" % flag,
+        "\t\t\t\t<and>",
+        "\t\t\t\t\t<gt><property>simulation/sim-time-sec</property><value>0.25</value></gt>",
+        "\t\t\t\t\t<eq><property>crash-stress/mga-gear-armed</property><value>1</value></eq>",
+        "\t\t\t\t\t<gt><property>%s</property><property>crash-stress/mga-gear-limit-fps</property></gt>" % cv,
+        "\t\t\t\t</and>", "\t\t\t</or>",
+        "\t\t\t<value>0</value>",
+        "\t\t\t<product>", "\t\t\t\t<value>-1</value>", "\t\t\t\t<sum>",
+        "\t\t\t\t\t<product><value>%s</value><property>%s</property></product>" % (k, cl),
+        "\t\t\t\t\t<ifthen>",
+        "\t\t\t\t\t\t<ge><property>%s</property><value>0</value></ge>" % cv,
+        "\t\t\t\t\t\t<product><value>%s</value><property>%s</property></product>" % (c, cv),
+        "\t\t\t\t\t\t<product><value>%s</value><property>%s</property></product>" % (cr, cv),
+        "\t\t\t\t\t</ifthen>", "\t\t\t\t</sum>", "\t\t\t</product>",
+        "\t\t</ifthen>", "\t</function>", "</strut_force>"]
+    return "\n".join(i + l for l in lines) + "\n"
+
+
+def patch_ground(t):
+    if MARK in t:
+        return t
+    for name, unit, flag in GEAR:
+        m = re.search(r'<contact type="BOGEY" name="%s">(.*?)</contact>' % name, t, flags=re.S)
+        if not m or t.count('name="%s"' % name) != 1:
+            raise ValueError("Systems/pa28-ground-reactions.xml: no single BOGEY contact %s" % name)
+        body = m.group(1)
+        vals = []
+        for tag, unit_name in (("spring_coeff", "LBS/FT"), ("damping_coeff", "LBS/FT/SEC"),
+                               ("damping_coeff_rebound", "LBS/FT/SEC")):
+            v = re.findall(r'\n([ \t]*)<%s unit="%s">\s*([0-9.]+)\s*</%s>' % (tag, unit_name, tag), body)
+            if len(v) != 1:
+                raise ValueError("Systems/pa28-ground-reactions.xml: %s %s is not one linear value in %s"
+                                 % (name, tag, unit_name))
+            vals.append(v[0])
+        indent = vals[0][0]
+        k, c, cr = (v[1] for v in vals)
+        new = re.sub(r'\n[ \t]*<spring_coeff .*?</damping_coeff_rebound>', "\n" + strut_force(unit, flag, k, c, cr, indent)
+                     .rstrip("\n"), body, count=1, flags=re.S)
+        if new == body:
+            raise ValueError("Systems/pa28-ground-reactions.xml: %s spring and damping not in the stock order" % name)
+        t = t[:m.start(1)] + new + t[m.end(1):]
+    return t
+
+
+def fdm_files(d):
+    """The FDM files that use the shared ground reactions (every PA28 variant in this folder)."""
+    out = []
+    for f in sorted(os.listdir(d)):
+        p = os.path.join(d, f)
+        if f.endswith(".xml") and os.path.isfile(p) and not os.path.islink(p):
+            t = read(p)
+            if "<fdm_config" in t and 'ground_reactions file="Systems/pa28-ground-reactions"' in t:
+                out.append(f)
+    return out
+
+
+def patch_fdm(t, rel):
+    if MARK in t:
+        return t
+    line = '\t<system file="pa28-crash-stress"/>'
+    if t.count(line) != 1:
+        raise ValueError("%s: no single %s" % (rel, line.strip()))
+    return t.replace(line, line + '\n\t<system file="mga-gear-limits"/> <!-- %s: gear that breaks -->' % MARK, 1)
+
+
 def edits(d):
     """Every change as rel -> new text, worked out before anything is written. Raises ValueError."""
     out = {}
@@ -206,6 +286,12 @@ def edits(d):
     out["PA28-main.xml"] = patch_main(get("PA28-main.xml"))
     out["Systems/pa28-fcs.xml"] = patch_fcs(get("Systems/pa28-fcs.xml"))
     out["Sounds/sound.xml"] = patch_sound(get("Sounds/sound.xml"))
+    out["Systems/pa28-ground-reactions.xml"] = patch_ground(get("Systems/pa28-ground-reactions.xml"))
+    fdms = fdm_files(d)
+    if not fdms:
+        raise ValueError("no PA28 FDM file uses Systems/pa28-ground-reactions.xml")
+    for rel in fdms:
+        out[rel] = patch_fdm(get(rel), rel)
     for rel in ("Models/Effects/Glass/interior_glass_front.eff", "Models/Effects/Glass/interior_glass.eff"):
         out[rel] = patch_glass(get(rel), rel)
     for rel in TIP_FILES:

@@ -7,6 +7,8 @@
 #   ground: ramp state, chocks and models, wheel hold at 75% power, yoke belt, stall vane, annunciator test,
 #           engine-off rule for chocks, rolling free, brake check, door latch, breakers
 #   frost:  a calm, clear -3 C dawn (METAR given, no real weather): frost on the glass, then heat and defroster
+#   dart:   in the air over the runway, engine running, nose pushed into the ground: the gear breaks, the plane
+#           stays down, the engine stops, Repair Aircraft puts the legs back
 #   shot:   DRAW=1 screenshots of the cockpit and of the chocks and ropes, in BENCH/home/.fgfs/Export/bench
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,8 +21,9 @@ extra=(); draw=(--prop:/sim/rendering/draw-mask/terrain=false --prop:/sim/render
 case "$MODE" in
   ground) extra=(--timeofday=noon) ;;
   frost)  extra=(--timeofday=dawn "--metar=PHNL 010000Z 00000KT 9999 SKC M03/M04 A3010") ;;
+  dart)   extra=(--timeofday=noon --in-air --altitude=250 --vc=90 --heading=80) ;;
   shot)   extra=(--timeofday=noon --prop:/systems/acconfig/options/welcome-skip=1 --prop:/systems/acconfig/options/no-rendering-warn=1 --prop:/sim/menubar/visibility=false); draw=(); export GALLIUM_OVERRIDE_CPU_CAPS=sse4.1 ;;
-  *) echo "mode: ground, frost or shot" >&2; exit 64 ;;
+  *) echo "mode: ground, frost, dart or shot" >&2; exit 64 ;;
 esac
 HOME="$BH" timeout "${TIMEOUT:-600}" dbus-run-session -- xvfb-run -a -s "-screen 0 1024x768x24" \
   bash "$REPO/launcher/src/fgfs-mga" warrior fast --airport PHNL --runway 08L --addons "$HERE/warrior-cockpit-probe $REPO/launcher/addons/mga-checklist" -- \

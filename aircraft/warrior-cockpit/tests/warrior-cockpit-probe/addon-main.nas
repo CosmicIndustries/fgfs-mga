@@ -1,5 +1,5 @@
 # warrior-cockpit-probe: test-only add-on (fgfs-mga, GPL-2.0-or-later). Checks the warrior-cockpit items on
-# the ground in the PA28 and quits. /sim/wc-probe/mode: ground (default), frost, shot.
+# the ground in the PA28 and quits. /sim/wc-probe/mode: ground (default), frost, shot, dart (needs an in-air start).
 # Log lines: "warrior-cockpit-probe: PASS|FAIL name: detail", last "warrior-cockpit-probe: DONE pass=N fail=M".
 var main = func(addon) {
     var P = props.globals.getNode("/sim/wc-probe", 1);
@@ -154,6 +154,69 @@ var main = func(addon) {
             var ff = g("/sim/mga-cockpit/glass/front-frost"); var sf = g("/sim/mga-cockpit/glass/side-frost");
             ok("defroster-clears", ff < f0 * 0.3, sprintf("about 10 min: windshield %.2f, side %.2f (cabin %.1f C, windshield %.1f C)",
                ff, sf, g("/sim/mga-cockpit/glass/cabin-degc"), g("/sim/mga-cockpit/glass/front-degc")));
+        });
+    } elsif (mode == "dart") {
+        # In the air over the runway (start with --in-air): engine running, push the nose into the ground the way
+        # a lawn dart goes in, then check that the gear broke, the plane stayed down, the engine stopped, and that
+        # PA28 > Repair Aircraft puts every leg back without breaking it again.
+        var J = "/fdm/jsbsim/";
+        var first = -1; var agl_at = 0; var rise = 0; var tick = nil; var t0 = 0;
+        var any_wow = func { return g(J ~ "gear/unit[0]/WOW") or g(J ~ "gear/unit[1]/WOW") or g(J ~ "gear/unit[2]/WOW")
+                                    or g(J ~ "contact/unit[4]/WOW") or g(J ~ "contact/unit[5]/WOW"); };
+        then(4, func {
+            ok("gear-limit", math.abs(g(J ~ "crash-stress/mga-gear-limit-fps") - 12.69) < 0.02,
+               sprintf("break speed %.2f ft/s (1.5 x the 14 CFR 23.473 limit descent velocity)", g(J ~ "crash-stress/mga-gear-limit-fps")));
+            ok("no-break-in-air", !g(J ~ "crash-stress/mga-nose-gear-broken") and !g(J ~ "crash-stress/mga-left-gear-broken")
+               and !g(J ~ "crash-stress/mga-right-gear-broken"), "no leg broken before the hit");
+            setprop("/controls/fuel/switches/selected-tank", 1);
+            setprop("/controls/engines/engine[0]/mixture", 1);
+            setprop("/controls/engines/engine[0]/magnetos-switch", 3);
+            setprop("/fdm/jsbsim/propulsion/set-running", 0);
+            setprop("/controls/engines/engine[0]/throttle", 0.75);
+            setprop("/controls/flight/elevator-trim", 0.18);
+        });
+        then(4, func {
+            ok("engine-before", g("/engines/engine[0]/running"), sprintf("engine running, %d rpm, %d kt, %d ft above the ground",
+               g("/engines/engine[0]/rpm"), g("/velocities/airspeed-kt"), g("/position/altitude-agl-ft")));
+            setprop("/controls/flight/elevator", g("/sim/wc-probe/push") or 0.3);     # stick forward, nose down
+            t0 = g("/sim/time/elapsed-sec");
+            tick = maketimer(0.1, func {
+                var agl = g("/position/altitude-agl-ft");
+                if (first < 0 and any_wow()) {
+                    first = g("/sim/time/elapsed-sec"); agl_at = agl;
+                    say(sprintf("hit: %.0f fpm down, pitch %.1f deg, %d kt", g("/velocities/vertical-speed-fps") * -60,
+                        g("/orientation/pitch-deg"), g("/velocities/airspeed-kt")));
+                    setprop("/controls/flight/elevator", 0);   # then hands off, stick neutral: the stock gear threw it back up here
+                }
+                if (first >= 0) rise = math.max(rise, agl - agl_at);
+            });
+            tick.start();
+        });
+        then(25, func {
+            ok("hit", first >= 0, first >= 0 ? sprintf("hit the ground %.1f s after the push", first - t0) : "never reached the ground");
+            var b = [g(J ~ "crash-stress/mga-nose-gear-broken"), g(J ~ "crash-stress/mga-left-gear-broken"), g(J ~ "crash-stress/mga-right-gear-broken")];
+            ok("gear-broke", b[0] or b[1] or b[2], sprintf("broken: nose %d, left %d, right %d; nose leg hit at %d fpm", b[0], b[1], b[2],
+               g(J ~ "crash-stress/mga-nose-gear-hit-fps") * 60));
+            ok("nose-damage", g(J ~ "crash-stress/nose-damaged") and g(J ~ "gear/unit[0]/pos-norm") == 0,
+               "stock nose damage set, nose leg taken away");
+            ok("stayed-down", rise < 10, sprintf("rose %.1f ft after the hit (the stock gear bounced it back up)", rise));
+            ok("engine-stopped", !g("/engines/engine[0]/running"), sprintf("engine %d rpm after the prop strike", g("/engines/engine[0]/rpm")));
+            ok("slowed", g("/velocities/groundspeed-kt") < 20, sprintf("%.0f kt ground speed 25 s later", g("/velocities/groundspeed-kt")));
+            tick.stop();
+            setprop("/controls/flight/elevator", 0);
+            libraries.crashStress.reset();             # PA28 > Repair Aircraft
+            if (contains(globals, "acconfig")) call(func acconfig.failReset(), [], nil, nil, var e = []);
+        });
+        then(8, func {
+            ok("repaired", !g(J ~ "crash-stress/mga-nose-gear-broken") and !g(J ~ "crash-stress/mga-left-gear-broken")
+               and !g(J ~ "crash-stress/mga-right-gear-broken") and g(J ~ "gear/unit[0]/pos-norm") == 1
+               and g(J ~ "gear/unit[1]/pos-norm") == 1 and g(J ~ "gear/unit[2]/pos-norm") == 1 and !g(J ~ "crash-stress/nose-damaged"),
+               sprintf("after Repair Aircraft: legs %d %d %d, broken %d %d %d", g(J ~ "gear/unit[0]/pos-norm"), g(J ~ "gear/unit[1]/pos-norm"),
+               g(J ~ "gear/unit[2]/pos-norm"), g(J ~ "crash-stress/mga-nose-gear-broken"), g(J ~ "crash-stress/mga-left-gear-broken"),
+               g(J ~ "crash-stress/mga-right-gear-broken")));
+            ok("on-its-wheels", g(J ~ "gear/unit[0]/WOW") and g(J ~ "gear/unit[1]/WOW") and g(J ~ "gear/unit[2]/WOW")
+               and g(J ~ "crash-stress/mga-gear-armed"), sprintf("standing on its gear again (compression %.2f %.2f %.2f ft), breaking armed again",
+               g(J ~ "gear/unit[0]/compression-ft"), g(J ~ "gear/unit[1]/compression-ft"), g(J ~ "gear/unit[2]/compression-ft")));
         });
     } elsif (mode == "shot") {
         # Drawing on the bench runs well under 1 fps, so each picture gets a long wait, and the

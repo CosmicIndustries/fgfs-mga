@@ -1050,6 +1050,35 @@
       ]
     },
     {
+      "id": "warrior-lawn-dart",
+      "rev": 1,
+      "title": "Warrior: a nose-first hit breaks the gear instead of bouncing",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.260",
+        "--lon",
+        "-83.140",
+        "--",
+        "--altitude=1300",
+        "--heading=200",
+        "--vc=90",
+        "--in-air"
+      ],
+      "look": [
+        "Fly a normal landing on runway 20 first: nothing breaks, and a firm one can still bounce a little",
+        "Then push the nose into the runway at speed: a red line says the nose gear broke, with the speed it hit at, and that the propeller struck the ground",
+        "The plane stays down and slides to a stop; it does not spring back up; the engine stops",
+        "PA28 > Utilities > Repair Aircraft puts it back on its wheels, and it does not break again when it drops back down"
+      ],
+      "from": "Warrior lawn-dart round (aircraft/warrior-cockpit 1.1.0, Jan 1 2027)",
+      "covers": [
+        "aircraft/warrior-cockpit/files/Systems/mga-gear-limits.xml",
+        "aircraft/warrior-cockpit/patch_warrior.py",
+        "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas"
+      ]
+    },
+    {
       "id": "warrior-cockpit-ramp",
       "rev": 1,
       "title": "Warrior from the KEZM tie-down: chocks, ropes, walkaround, frost",

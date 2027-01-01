@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<!-- fgfs-mga warrior-cockpit (GPL-2.0-or-later): FGAddon PA28 landing gear that breaks past its certified limits.
+     Loaded by every PA28 FDM file that uses Systems/pa28-ground-reactions.xml, whose nose and main gear
+     strut_force reads the properties below. Nasal/mga-cockpit.nas then takes a broken leg away and marks the
+     damage as the stock crash-stress.nas does; PA28 > Utilities > Repair Aircraft clears it (and holds the gear safe for
+     a few seconds, since the stock repair drops the plane back onto its wheels from about 5 ft). -->
+<system name="fgfs-mga: PA28 gear limits">
+	<property value="1">crash-stress/mga-gear-armed</property> <!-- 0 while Repair Aircraft puts the gear back -->
+	<property value="0">crash-stress/mga-nose-gear-broken</property> <!-- 1 once broken; Nasal sets it back to 0 -->
+	<property value="0">crash-stress/mga-nose-gear-hit-fps</property>
+	<property value="0">crash-stress/mga-left-gear-broken</property> <!-- 1 once broken; Nasal sets it back to 0 -->
+	<property value="0">crash-stress/mga-left-gear-hit-fps</property>
+	<property value="0">crash-stress/mga-right-gear-broken</property> <!-- 1 once broken; Nasal sets it back to 0 -->
+	<property value="0">crash-stress/mga-right-gear-hit-fps</property>
+	<channel name="Gear limits">
+		<!-- 14 CFR 23.473(d): limit descent velocity V = 4.4 (W/S)^0.25 ft/s, here with the Warrior II's 2325 lb
+		     maximum weight and 170 ft2 wing: 8.46 ft/s (508 fpm). 14 CFR 23.727: the gear must still hold at 1.2 V.
+		     14 CFR 23.303: factor of safety 1.5. A leg that meets the ground faster than 1.5 V (12.7 ft/s, 761 fpm)
+		     is past every certified margin, and it breaks. The real gear's breaking speed is not published; this
+		     is the certified floor, so a real Warrior may break sooner or later than this. -->
+		<fcs_function name="crash-stress/mga-gear-limit-fps">
+			<function>
+				<product>
+					<value>1.5</value>
+					<value>4.4</value>
+					<pow><quotient><value>2325</value><value>170</value></quotient><value>0.25</value></pow>
+				</product>
+			</function>
+		</fcs_function>
+		<switch name="crash-stress/mga-nose-gear-hit-latch"> <!-- the speed the leg broke at, for the message -->
+			<default value="crash-stress/mga-nose-gear-hit-fps"/>
+			<test logic="AND" value="gear/unit[0]/compression-velocity-fps">
+				simulation/sim-time-sec gt 0.25
+				crash-stress/mga-gear-armed eq 1
+				crash-stress/mga-nose-gear-broken eq 0
+				gear/unit[0]/pos-norm gt 0.5
+				gear/unit[0]/WOW eq 1
+				gear/unit[0]/compression-velocity-fps gt crash-stress/mga-gear-limit-fps
+			</test>
+			<output>crash-stress/mga-nose-gear-hit-fps</output>
+		</switch>
+		<switch name="crash-stress/mga-nose-gear-latch"> <!-- stays 1 until mga-cockpit.nas clears it on repair -->
+			<default value="crash-stress/mga-nose-gear-broken"/>
+			<test logic="AND" value="1">
+				simulation/sim-time-sec gt 0.25
+				crash-stress/mga-gear-armed eq 1
+				crash-stress/mga-nose-gear-broken eq 0
+				gear/unit[0]/pos-norm gt 0.5
+				gear/unit[0]/WOW eq 1
+				gear/unit[0]/compression-velocity-fps gt crash-stress/mga-gear-limit-fps
+			</test>
+			<output>crash-stress/mga-nose-gear-broken</output>
+		</switch>
+		<switch name="crash-stress/mga-left-gear-hit-latch"> <!-- the speed the leg broke at, for the message -->
+			<default value="crash-stress/mga-left-gear-hit-fps"/>
+			<test logic="AND" value="gear/unit[1]/compression-velocity-fps">
+				simulation/sim-time-sec gt 0.25
+				crash-stress/mga-gear-armed eq 1
+				crash-stress/mga-left-gear-broken eq 0
+				gear/unit[1]/pos-norm gt 0.5
+				gear/unit[1]/WOW eq 1
+				gear/unit[1]/compression-velocity-fps gt crash-stress/mga-gear-limit-fps
+			</test>
+			<output>crash-stress/mga-left-gear-hit-fps</output>
+		</switch>
+		<switch name="crash-stress/mga-left-gear-latch"> <!-- stays 1 until mga-cockpit.nas clears it on repair -->
+			<default value="crash-stress/mga-left-gear-broken"/>
+			<test logic="AND" value="1">
+				simulation/sim-time-sec gt 0.25
+				crash-stress/mga-gear-armed eq 1
+				crash-stress/mga-left-gear-broken eq 0
+				gear/unit[1]/pos-norm gt 0.5
+				gear/unit[1]/WOW eq 1
+				gear/unit[1]/compression-velocity-fps gt crash-stress/mga-gear-limit-fps
+			</test>
+			<output>crash-stress/mga-left-gear-broken</output>
+		</switch>
+		<switch name="crash-stress/mga-right-gear-hit-latch"> <!-- the speed the leg broke at, for the message -->
+			<default value="crash-stress/mga-right-gear-hit-fps"/>
+			<test logic="AND" value="gear/unit[2]/compression-velocity-fps">
+				simulation/sim-time-sec gt 0.25
+				crash-stress/mga-gear-armed eq 1
+				crash-stress/mga-right-gear-broken eq 0
+				gear/unit[2]/pos-norm gt 0.5
+				gear/unit[2]/WOW eq 1
+				gear/unit[2]/compression-velocity-fps gt crash-stress/mga-gear-limit-fps
+			</test>
+			<output>crash-stress/mga-right-gear-hit-fps</output>
+		</switch>
+		<switch name="crash-stress/mga-right-gear-latch"> <!-- stays 1 until mga-cockpit.nas clears it on repair -->
+			<default value="crash-stress/mga-right-gear-broken"/>
+			<test logic="AND" value="1">
+				simulation/sim-time-sec gt 0.25
+				crash-stress/mga-gear-armed eq 1
+				crash-stress/mga-right-gear-broken eq 0
+				gear/unit[2]/pos-norm gt 0.5
+				gear/unit[2]/WOW eq 1
+				gear/unit[2]/compression-velocity-fps gt crash-stress/mga-gear-limit-fps
+			</test>
+			<output>crash-stress/mga-right-gear-broken</output>
+		</switch>
+	</channel>
+</system>

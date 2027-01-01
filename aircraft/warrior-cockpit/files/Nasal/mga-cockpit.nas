@@ -11,6 +11,9 @@
 #     the cabin heat and the defroster
 #   - checks that remember they were done (annunciator test, stall warning, controls free and correct,
 #     brakes, cockpit lighting, transponder), for the mga-checklist add-on
+#   - landing gear that breaks: Systems/mga-gear-limits.xml decides when a leg meets the ground past its
+#     certified limit; this file takes the broken leg away and marks the damage as the stock crash-stress.nas
+#     does (a broken nose gear means a prop strike, which the stock engine system already stops the engine for)
 # Properties: /controls/mga/... (things you set), /sim/mga-cockpit/... (what the plane works out).
 
 var C = "/controls/mga/";
@@ -331,6 +334,50 @@ var checks_step = func {
 	if (!hold) setprop(S ~ "hold-warned", 0);
 };
 
+# ------------------------------------------------------------------ landing gear that breaks
+var J = "/fdm/jsbsim/";
+var LEGS = [["nose", 0, "nose gear"], ["left", 1, "left main gear"], ["right", 2, "right main gear"]];
+var gear_broken = func(leg) {
+	var name = leg[0]; var unit = leg[1];
+	if (!getprop(J ~ "crash-stress/mga-" ~ name ~ "-gear-broken")) return;
+	var fpm = (getprop(J ~ "crash-stress/mga-" ~ name ~ "-gear-hit-fps") or 0) * 60;
+	var limit = (getprop(J ~ "crash-stress/mga-gear-limit-fps") or 0) * 60 / 1.5;
+	setprop(J ~ "gear/unit[" ~ unit ~ "]/pos-norm", 0);
+	if (name == "nose") {
+		# the stock nose damage: the nose and the engine contact points go, and the engine stops (prop strike)
+		setprop(J ~ "crash-stress/nose-damaged", 1);
+		setprop(J ~ "contact/unit[9]/pos-norm", 0);
+	}
+	if (contains(libraries, "damagedHappened")) libraries.damagedHappened = 1;   # so Repair Aircraft restores it
+	var txt = sprintf("Your %s broke: it hit at %d fpm (certified for %d fpm).", leg[2], fpm, limit);
+	if (name == "nose") txt ~= " The propeller struck the ground.";
+	screen.log.write(txt, 1, 0.3, 0.3);
+	print("mga-cockpit: " ~ txt);
+};
+var gear_repaired = func {
+	# the stock repair lifts the plane about 5 ft and drops it back on its wheels: hold the gear safe meanwhile
+	setprop(J ~ "crash-stress/mga-gear-armed", 0);
+	settimer(func setprop(J ~ "crash-stress/mga-gear-armed", 1), 4.0);
+	foreach (var leg; LEGS) {
+		setprop(J ~ "crash-stress/mga-" ~ leg[0] ~ "-gear-broken", 0);
+		setprop(J ~ "crash-stress/mga-" ~ leg[0] ~ "-gear-hit-fps", 0);
+	}
+};
+var gear_hooked = 0;
+var hook_gear = func {
+	if (gear_hooked) return;
+	gear_hooked = 1;
+	foreach (var leg; LEGS) {
+		(func(l) { setlistener(J ~ "crash-stress/mga-" ~ l[0] ~ "-gear-broken", func gear_broken(l), 0, 0); })(leg);
+	}
+	# PA28 > Repair Aircraft (and the start of every flight) run the stock crashStress.reset: clear ours first,
+	# so the restored legs don't break again at once
+	if (contains(libraries, "crashStress") and typeof(libraries.crashStress.reset) == "func") {
+		var stock_reset = libraries.crashStress.reset;
+		libraries.crashStress.reset = func { gear_repaired(); stock_reset(); };
+	}
+};
+
 # ------------------------------------------------------------------ dialog
 var dialog = func { fgcommand("dialog-show", props.Node.new({"dialog-name": "mga-walkaround"})); };
 
@@ -351,6 +398,7 @@ setlistener("/sim/signals/fdm-initialized", func {
 		checks_timer = maketimer(0.25, checks_step);
 		checks_timer.start();
 		setlistener("/fdm/jsbsim/extra/door-main-cmd", door_closed_listener, 0, 0);
+		hook_gear();
 	}
 });
 setlistener("/sim/signals/reinit", func(n) { if (!n.getValue()) { foreach (var k; keys(models)) take(k); } });

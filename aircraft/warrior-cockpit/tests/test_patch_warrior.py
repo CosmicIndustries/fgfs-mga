@@ -27,6 +27,52 @@ FIX = {
 	</nasal>
 </PropertyList>
 """,
+    "Systems/pa28-ground-reactions.xml": """<?xml version="1.0"?>
+<ground_reactions>
+	<contact type="BOGEY" name="NOSE">
+		<location unit="M"><x>-2.5864</x><y>0</y><z>-1.26345</z></location>
+		<static_friction>0.7</static_friction> <!-- Helps nose wheel steering - no effect on braking -->
+		<spring_coeff unit="LBS/FT">1900</spring_coeff>
+		<damping_coeff unit="LBS/FT/SEC">1000</damping_coeff>
+		<damping_coeff_rebound unit="LBS/FT/SEC">10</damping_coeff_rebound>
+		<max_steer unit="DEG">30</max_steer>
+		<retractable>1</retractable>
+	</contact>
+	<contact type="BOGEY" name="LEFT_MAIN">
+		<location unit="M"><x>-0.70604</x><y>-1.51374</y><z>-1.25738</z></location>
+		<spring_coeff unit="LBS/FT">2850</spring_coeff>
+		<damping_coeff unit="LBS/FT/SEC">1500</damping_coeff>
+		<damping_coeff_rebound unit="LBS/FT/SEC">10</damping_coeff_rebound>
+		<retractable>1</retractable>
+	</contact>
+	<contact type="BOGEY" name="RIGHT_MAIN">
+		<location unit="M"><x>-0.70604</x><y>1.51374</y><z>-1.25738</z></location>
+		<spring_coeff unit="LBS/FT">2850</spring_coeff>
+		<damping_coeff unit="LBS/FT/SEC">1500</damping_coeff>
+		<damping_coeff_rebound unit="LBS/FT/SEC">10</damping_coeff_rebound>
+		<retractable>1</retractable>
+	</contact>
+	<contact type="STRUCTURE" name="NOSE_1">
+		<location unit="M"><x>-3.14027</x><y>0</y><z>0.12269</z></location>
+		<spring_coeff unit="LBS/FT">2000</spring_coeff>
+		<damping_coeff unit="LBS/FT/SEC">1000</damping_coeff>
+	</contact>
+</ground_reactions>
+""",
+    "PA28-161-160.xml": """<?xml version="1.0"?>
+<fdm_config name="IDG-PA28" version="2.0" release="BETA">
+	<ground_reactions file="Systems/pa28-ground-reactions"/>
+	<system file="pa28-libraries"/>
+	<system file="pa28-crash-stress"/>
+	<system file="pa28-fcs"/>
+</fdm_config>
+""",
+    "PA28-161-180.xml": """<?xml version="1.0"?>
+<fdm_config name="IDG-PA28" version="2.0" release="BETA">
+	<ground_reactions file="Systems/pa28-ground-reactions"/>
+	<system file="pa28-crash-stress"/>
+</fdm_config>
+""",
     "Systems/pa28-fcs.xml": """<?xml version="1.0"?>
 <system name="PA28: FCS">
 	<channel name="Control Inputs">
@@ -161,6 +207,15 @@ class PatchWarriorTests(unittest.TestCase):
         cb = pathlib.Path(self.ac, "Models/circuitbreakers.xml").read_text()
         self.assertIn("Circuit breaker: fuel pump", cb)                     # comment inside the pick kept
         self.assertIn("<!-- No toggle -->", cb)
+        gr = pathlib.Path(self.ac, "Systems/pa28-ground-reactions.xml").read_text()
+        self.assertEqual(gr.count("<strut_force>"), 3)                      # nose and both mains, not structure
+        self.assertNotIn("<spring_coeff unit=\"LBS/FT\">1900</spring_coeff>", gr)
+        self.assertIn("<value>1900</value><property>gear/unit[0]/compression-ft</property>", gr)
+        self.assertIn("<value>10</value><property>gear/unit[2]/compression-velocity-fps</property>", gr)
+        self.assertIn("<spring_coeff unit=\"LBS/FT\">2000</spring_coeff>", gr)   # structure point unchanged
+        for f in ("PA28-161-160.xml", "PA28-161-180.xml"):
+            self.assertEqual(pathlib.Path(self.ac, f).read_text().count('<system file="mga-gear-limits"/>'), 1)
+        xml.dom.minidom.parse(os.path.join(self.ac, "Systems/mga-gear-limits.xml"))
         self.assertTrue(pathlib.Path(self.ac, "Nasal/mga-cockpit.nas").is_file())
         self.assertTrue(pathlib.Path(self.ac, "Models/mga-ramp/chocks.ac").is_file())
         after = snapshot(self.ac)
@@ -172,6 +227,7 @@ class PatchWarriorTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(snapshot(self.ac), self.before)
         self.assertFalse(pathlib.Path(self.ac, "Models/mga-ramp").exists())
+        self.assertFalse(pathlib.Path(self.ac, "Systems/mga-gear-limits.xml").exists())
 
     def test_unknown_source_changes_nothing(self):
         p = pathlib.Path(self.ac, "Systems/pa28-fcs.xml")

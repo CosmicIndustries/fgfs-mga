@@ -46,6 +46,32 @@ this package undoes the old one first.
 - **Checks that remember**: annunciator test, stall warning, controls free and correct (full travel in all six
   directions), brakes (applied while rolling), cockpit lighting, transponder ON or ALT.
 
+## Landing gear that breaks (1.1.0, 2027-01-01)
+
+The owner found that pushing the Warrior nose-first into the ground ("lawn darting") bounced it back up with
+no damage. The cause: the stock nose and main struts never break, so at a 1,300 fpm nose-first hit the nose
+strut's damping alone pushes up with about 20,000 lb and throws the nose up; with the stick neutral the plane
+climbed back to 130 ft (standalone JSBSim, below). The stock damage model only reacts when the nose, a wing tip
+or the tail itself touches, which a strut that never gives way prevents.
+
+- `Systems/mga-gear-limits.xml` (loaded by both PA28 FDM files): a leg breaks when it meets the ground faster than
+  1.5 times the certified limit descent velocity. 14 CFR 23.473(d) gives V = 4.4 (W/S)^0.25 ft/s, 8.46 ft/s
+  (508 fpm) at the Warrior II's 2,325 lb and 170 ft2; 23.727 says the gear must still hold at 1.2 V; 23.303's
+  factor of safety is 1.5. So 12.7 ft/s (761 fpm) at that leg. The real breaking speed isn't published; this is
+  the certified floor, so a real Warrior may break sooner or later.
+- `Systems/pa28-ground-reactions.xml`: the nose and main struts keep their stock spring and damping (same formula
+  as JSBSim's, written as a `strut_force`), and carry no load once broken. Below the limit every landing ends
+  exactly as the stock one does, firm ones with their bounce.
+- `Nasal/mga-cockpit.nas`: a broken leg is taken away and a red line says which, how fast it hit and the
+  certified figure. A broken nose gear is marked the way the stock damage does (nose damaged, engine contact
+  gone), so the stock engine system stops the engine: the propeller struck the ground. PA28 > Utilities >
+  Repair Aircraft clears it, and holds the gear safe for 4 s because the stock repair drops the plane back on its
+  wheels from about 5 ft.
+
+The in-air start's "Trim Results ... Failed" lines are FlightGear's own start-up trim, which runs when the flight
+data model starts, before anything starts the engine, so the throttle can't hold speed. It is expected;
+mga-airstart then sets the measured throttle and trim (see launcher/addons/mga-airstart).
+
 ## Not done in this round
 
 - **Wing frost**: no frost is drawn on the wings and it has no effect on lift yet.
@@ -60,4 +86,10 @@ this package undoes the old one first.
   unknown source.
 - `tests/bench-warrior-cockpit.sh ground|frost|shot` on the cloud bench (`tests/bench/`, FG_TAG 2024.1.8):
   ground 21 of 21 plus every checklist tie found; frost 3 of 3 on a calm, clear -3 C dawn.
-- Board check `warrior-cockpit-ramp`.
+- `tests/gear_impact.py PATCHED_PA28 [STOCK_PA28]` (needs `pip install jsbsim`): ten landings and lawn darts in
+  standalone JSBSim. Patched: 10 of 10, and the seven below the limit end exactly as the stock aircraft; the stock
+  aircraft fails all three lawn darts (nothing breaks; hands off it climbs back to 45 ft).
+- `tests/bench-warrior-cockpit.sh dart`: in FlightGear 2024.1.8, in the air over the runway, engine running, nose
+  pushed in (1,526 fpm, 25 degrees nose down): gear broke, rose 3.9 ft at most, engine stopped, slid to a stop,
+  Repair Aircraft put every leg back without breaking it again. 11 of 11.
+- Board checks `warrior-cockpit-ramp` and `warrior-lawn-dart`.
