@@ -1,5 +1,14 @@
 # Decisions
 
+## 2027-01-01: B-17 oxygen as an add-on, from the 1944 manuals, estimates named
+- An add-on, not a patch to FGAddon's B-17, because FlightGear has no oxygen or hypoxia system for any aircraft and the B-17 has none to fix; the add-on is idle in other aircraft. A 2D panel, because an add-on can't put a 3D panel into the aircraft's cockpit.
+- Numbers come from the AAF's own manuals and are tested against the manual's own figures ("tests over guesses"). Where a manual is silent the value is an estimate, named as one in `Nasal/core.nas`: AUTO-MIX share at sea level (0), cabin 8 C above outside air forward and 2 C in the waist, 14 breaths a minute, an unattended mask clogs in 20 min at -40 C, nail colour by saturation, time of useful consciousness below 26,000 ft from FAA AC 61-107B, walking 1 ft/s plus 10 s, a walk-around bottle good for 180 s (refilled at the station's recharger hose, which the manual says every station has), a moving crewman pulls his hose loose about once in 6 hours, a squeeze skipped 15% of the time, recovery in about 20 s on good oxygen, the copilot noticing a passed-out pilot in 12 s.
+- Crew per system from the manual's worked examples (front right: copilot, bombardier, engineer), with the B-17G's ball turret on the right rear system as the manual gives for the G.
+- The blinker follows the regulator's flow, not the man's oxygen, because the manual says so: a leaking mask still blinks and the nails tell the truth.
+- Unconsciousness has no death or injury; a man stays out until someone revives him. The copilot revives the player's pilot, so a flight isn't lost to a dark screen.
+- Oxygen checks every 5 minutes above 20,000 ft (303rd BG SOP) and every 10 minutes from 10,000 to 20,000 ft (inside the manual's 10-15); the copilot calls them (the manual: "Co-Pilot can help"), the bombardier if he can't (SOP).
+- The crew, the stations and the checks are the B-17's real crew positions; nothing about guns, bombs or combat, as the owner asked ("without the war").
+
 ## 2027-01-01: each plane's checklist from its own handbook, numbers from the type certificate where the handbook is missing
 A checklist is only right for one aircraft, so each fleet plane gets its own list in its handbook's wording and order rather than a shared PA28 or Seneca list. MGA's own checklists come first for the planes MGA flies, because those are what students use on the ramp. Where the flight manual itself couldn't be had (Zlin, Dromader, Ag-Cat, Air Tractors), the limits come from the FAA or EASA type certificate data sheet and the file says so; no speed or setting was guessed from general practice ("tests over guesses"). Short facts and item names only, no long handbook text copied.
 

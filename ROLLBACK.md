@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| 2027-01-01 B-17 oxygen system (add-on mga-oxygen 1.0.0, launcher 1.16.4) | `9e2c273` | `git revert` the commit, then Board Update; `rm -r ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-oxygen` |
 | 2027-01-01 Plane-specific checklists for the whole fleet (mga-checklist data) | `84a6d2a` | `git revert` the commit, then Board Update |
 | 2027-01-01 Lidar trees always on, KEZM taxiway names per FAA diagram (fgfs-mga 1.16.3) | `950b76e` | `git revert` the commit, then Board Update |
 | 2027-01-01 Military TAFs in the Weather Studio, TAF turbulence in the sim (MGA Studio 0.7.1, launcher 1.16.2) | `9486fff` | `git revert` the commit, then `bash install.sh` to rebuild the sky overlay without `mga-taf.nas`; or untick "Fly a TAF's turbulence layers" |
