@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| 2027-01-01 mga-tower-hours 1.1.0 (one call to the open tower) | `10b95b6` | `git revert` the commit, then `bash install.sh` on the board |
 | 2026-12-31 KEZM tower hours (mga-tower-hours, launcher 1.16.1) | `914c51d` | `git revert` the commit, then `bash install.sh` on the board |
 | 2026-12-31 KEZM without Atlanta Approach rows (Red Griffin tower clears landings) | `8993e06` | `git revert` the commit, then `bash install.sh` on the board |
 | 2026-12-31 AeonWave buffer freed once (SimGear 2024.1.8) | `af53f52` | `git revert` the commit; board: `git -C ~/builds/simgear-2024.1.8 apply -R ~/builds/fgfs-mga-repo/flightgear-2024.1.8/simgear-aeonwave-buffer-once.patch`, then `bash build.sh sg-aw fg-aw` |

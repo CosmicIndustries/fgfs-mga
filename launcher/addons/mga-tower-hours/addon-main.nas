@@ -46,7 +46,7 @@ var localTime = func(y, mo, d, h, mi, stdH, dst) {
 # Published hours, minutes of the local day [open, close), Sunday first; nil = closed all day.
 # Federal holidays are not in the published data, so they are not modelled.
 var TOWERS = {
-    KEZM: { tower: "Heart of Georgia Tower", traffic: "Heart of Georgia", ctaf: 124.55,
+    KEZM: { icao: "KEZM", tower: "Heart of Georgia Tower", traffic: "Heart of Georgia", ctaf: 124.55,
             freqs: [124.55, 121.175], std: -5, dst: 1,
             hours: [nil, [420, 1080], [420, 1080], [420, 1080], [420, 1080], [480, 720], nil],
             hours_text: "Mon-Thu 0700-1800, Fri 0800-1200 local",
@@ -86,7 +86,8 @@ var main = func(addon) {
         else screen.log.write(text);
     };
     # the tower whose frequency a Red Griffin call goes out on, if it is closed now
-    var closedFor = func {
+    # the tower in TOWERS whose frequency a Red Griffin call goes out on, open or closed
+    var towerFor = func {
         var pairs = [];
         if (contains(RgATC, "selectedComAirportId") and RgATC.selectedComAirportId != "")
             append(pairs, [RgATC.selectedComAirportId, RgATC.selectedComFrequency]);   # Red Griffin's pick
@@ -98,20 +99,49 @@ var main = func(addon) {
             if (!contains(TOWERS, p[0])) continue;
             var t = TOWERS[p[0]];
             foreach (var tf; t.freqs)
-                if (math.abs(num(p[1]) - tf) < 0.004 and !openNow(t)) return t;
+                if (math.abs(num(p[1]) - tf) < 0.004) return t;
         }
         return nil;
     };
+    var closedFor = func { var t = towerFor(); return (t != nil and !openNow(t)) ? t : nil; };
+    # Class D: two-way radio contact with the tower is the entry clearance. Red Griffin instead wants a
+    # separate "Request CTR" first and otherwise answers "You are not approved in this CTR", so a pilot
+    # who calls the open tower for landing is approved into its airspace the way Red Griffin's own
+    # Request CTR approval does it (same fields).
+    var enterClassD = func(t) {
+        if (RgATC.approvedCtr != nil and RgATC.approvedCtr.ident == t.icao) return;
+        var c = RgATC.getCtrData(airportinfo(t.icao));
+        if (c == nil) return;
+        RgATC.currentCtr = c;
+        RgATC.approvedCtr = c;
+        RgATC.ctr_leaving_warning = 0;
+        RgATC.aircraftIsDeparting = 0;
+        print("mga-tower-hours: in radio contact with ", t.tower, ": cleared into its Class D airspace");
+    };
+    var ARRIVAL = ["message_request_approach", "message_request_ils", "message_airfield_in_sight", "message_ils_established"];
+    var isArrival = func(m) { foreach (var k; ARRIVAL) if (contains(RgATC, k) and RgATC[k] == m) return 1; return 0; };
     var wrapped = 0;
     var wrap = func {
         if (wrapped or !contains(globals, "RgATC") or !contains(RgATC, "pilotRequest")) return 0;
         var orig = RgATC.pilotRequest;
         RgATC.pilotRequest = func(messageType) {
             if (!on()) return call(orig, [messageType]);
-            var t = closedFor();
+            var t = towerFor();
             if (t == nil) return call(orig, [messageType]);
-            tell(closedText(t));
-            return nil;
+            if (!openNow(t)) { tell(closedText(t)); return nil; }
+            print(sprintf("mga-tower-hours: call %d to %s on %.3f, Red Griffin station '%s', approved airspace %s",
+                  messageType, t.tower, num(RgATC.selectedComFrequency) or 0, RgATC.selectedComStationName or "",
+                  RgATC.approvedCtr == nil ? "none" : RgATC.approvedCtr.ident));
+            if (isArrival(messageType)) {
+                enterClassD(t);
+                # "airfield in sight" before any arrival call: a real tower takes it as the inbound call
+                # and gives the pattern entry, so it goes to Red Griffin as the approach request
+                if (messageType == RgATC.message_airfield_in_sight
+                    and RgATC.aircraft_status != RgATC.status_requested_approach
+                    and RgATC.aircraft_status != RgATC.status_cleared_for_land_approach)
+                    messageType = RgATC.message_request_approach;
+            }
+            return call(orig, [messageType]);
         };
         # Red Griffin's own calls (squawk checks, altitude changes) stop too: nobody is in a closed tower
         if (contains(RgATC, "atcMessage")) {
@@ -136,6 +166,11 @@ var main = func(addon) {
             var open = openNow(t);
             N.setBoolValue(icao ~ "/open", open);
             if (!contains(state, icao)) {
+                # what FlightGear itself loaded for the field (Red Griffin reads the same list)
+                var apt = airportinfo(icao);
+                var radios = [];
+                if (apt != nil) foreach (var c; apt.comms()) append(radios, sprintf("%s %.3f", c.ident, c.frequency));
+                print("mga-tower-hours: ", icao, " radios FlightGear loaded: ", size(radios) ? string.join(", ", radios) : "none");
                 print(sprintf("mga-tower-hours: %s (%s) %s now (sim %s at the field; %s, %s)", t.tower, icao,
                       open ? "open" : "closed", stamp(t), t.hours_text, t.source));
             } elsif (state[icao] != open and on() and near(icao, 30)) {

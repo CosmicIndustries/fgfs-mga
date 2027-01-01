@@ -1075,7 +1075,7 @@
     },
     {
       "id": "kezm-tower-landing",
-      "rev": 2,
+      "rev": 3,
       "title": "KEZM tower clears you to land in its open hours (Red Griffin ATC on 124.55)",
       "from": "KEZM tower round (world/airports, Dec 31 2026)",
       "args": [
@@ -1097,13 +1097,12 @@
         "launcher/addons/mga-tower-hours"
       ],
       "look": [
-        "The first start after Update takes a minute or two longer (FlightGear rebuilds its airport list once). The sim starts on Wednesday Jan 6 2027 at noon, when the real tower is open",
-        "The launch line says COM1=124.550 COM2=119.425 (tower and Eastman's weather, no Atlanta Approach)",
-        "The terminal shows 'mga-tower-hours: Heart of Georgia Tower (KEZM) open now (sim Wed 12:00 UTC-5 ...)'",
-        "Press \\ to open Red Griffin ATC; it names Heart of Georgia Tower on COM1",
-        "Click Request CTR (or Ctrl-0): the tower approves the transition and gives a squawk",
-        "Click Request Approach: the tower gives pattern instructions for runway 20 (no 'contact Atlanta', no 'not approved in this CTR')",
-        "Click Airfield in Sight: 'Cleared to land runway 20' (runway may be 02 with a north wind)"
+        "The sim starts on Wednesday Jan 6 2027 at noon, when the real tower is open",
+        "The terminal shows 'mga-tower-hours: KEZM radios FlightGear loaded: Ground 121.175, Tower 124.550, AWOS 3 119.425' (no ATLANTA APP/DEP)",
+        "Press \\ to open Red Griffin ATC; it names Heart Tower on COM1 124.55",
+        "Click Request Approach (no Request CTR needed): the tower gives pattern instructions for runway 20, no 'not approved in this CTR'",
+        "Click Airfield in Sight: 'Cleared to land runway 20' (runway may be 02 with a north wind)",
+        "If it refuses, paste the 'mga-tower-hours: call ...' lines from the terminal"
       ]
     },
     {
