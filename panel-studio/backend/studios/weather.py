@@ -32,6 +32,8 @@ METAR_SOURCES = [
     ("aviationweather.gov", "https://aviationweather.gov/api/site/metar?ids={id}"),
     ("NWS tgftp", "https://tgftp.nws.noaa.gov/data/observations/metar/stations/{id}.TXT"),
 ]
+TAF_JSON_URL = "https://aviationweather.gov/api/data/taf?ids={id}&format=json"
+TAF_NEAR_URL = "https://aviationweather.gov/api/data/taf?bbox={s:.2f},{w:.2f},{n:.2f},{e:.2f}&format=json"
 TAF_SOURCES = [
     ("aviationweather.gov", "https://aviationweather.gov/api/data/taf?ids={id}"),
     ("aviationweather.gov", "https://aviationweather.gov/api/site/taf?ids={id}"),
@@ -332,6 +334,14 @@ def fetch_metar(station: str, fetch=_ask, offline=False) -> dict:
 
 
 def fetch_taf(station: str, fetch=_ask, offline=False) -> dict:
+    """The station's TAF -> {lines, raw, source, age, live}: live from the first source that answers, else the
+    saved copy. `raw` is the whole TAF on one line, for taf.decode_taf()."""
+    d = _fetch_taf(station, fetch, offline)
+    d["raw"] = " ".join(d["lines"])
+    return d
+
+
+def _fetch_taf(station: str, fetch=_ask, offline=False) -> dict:
     st = check_station(station)
     if not offline:
         for name, tpl in TAF_SOURCES:
@@ -351,11 +361,63 @@ def fetch_taf(station: str, fetch=_ask, offline=False) -> dict:
 def taf_lines(body: str, station: str) -> list[str]:
     """The station's TAF, one line per change group (FM, TEMPO, BECMG, PROB) for reading."""
     flat = " ".join(body.split())
-    m = re.search(r"(?:TAF (?:AMD |COR )?)?%s \d{6}Z.*?(?=(?: TAF )|$)" % re.escape(station), flat)
+    m = re.search(r"(?:TAF (?:AMD |COR )?)?%s (?:\d{6}Z )?\d{4}/\d{4}.*?(?=(?: TAF )|$)" % re.escape(station), flat)
     if not m:
         return []
     text = m.group(0).strip()
-    return [p.strip() for p in re.split(r" (?=FM\d{6}|TEMPO |BECMG |PROB\d{2} )", text) if p.strip()]
+    return [p.strip() for p in re.split(r"(?<!PROB\d\d) (?=FM\d{6}|TEMPO |BECMG |PROB\d{2} )", text) if p.strip()]
+
+
+def fetch_tafs_near(lat: float, lon: float, radius_nm: float = 150.0, fetch=_ask, offline=False, now=None) -> dict:
+    """Every current TAF within radius_nm, from aviationweather.gov's data API (a lat/lon box, then the
+    distance), decoded; military ones (written in the military code: QNH ... INS, TX/TN, 5 and 6 groups)
+    first, nearest first. Live, else the last saved list. -> {tafs: [...], source, age, live, note}."""
+    from . import taf as T
+    if lat is None or lon is None:
+        return {"tafs": [], "source": "", "age": None, "live": False, "note": "no position for the station yet"}
+    key = "tafs-near-%+.0f%+.0f.json" % (lat, lon)
+    rows, live, note, age = None, False, "", 0.0
+    if not offline:
+        dlat = radius_nm / 60.0
+        dlon = radius_nm / (60.0 * max(0.2, math.cos(math.radians(lat))))
+        status, body = fetch(TAF_NEAR_URL.format(s=lat - dlat, w=lon - dlon, n=lat + dlat, e=lon + dlon))
+        if status == 200:
+            try:
+                data = json.loads(body)
+                rows = [r for r in data if isinstance(r, dict) and r.get("rawTAF")] if isinstance(data, list) else None
+            except ValueError:
+                rows = None
+            if rows is not None:
+                live = True
+                store.cache_put(key, json.dumps(rows))
+        note = "" if live else ("aviationweather.gov: %s" % (body if status == 0 else "HTTP %d" % status))
+    if rows is None:
+        text, age = store.cache_get(key)
+        try:
+            rows = json.loads(text) if text else []
+        except ValueError:
+            rows = []
+        note = ("saved list (%s)" % store.age_text(age) if text else "no list yet") + ("; offline" if offline else
+                                                                                       "; " + note if note else "")
+    out = []
+    for r in rows:
+        try:
+            rlat, rlon = float(r["lat"]), float(r["lon"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        nm = gc_nm(lat, lon, rlat, rlon)
+        if nm > radius_nm:
+            continue
+        d = T.decode_taf(str(r["rawTAF"]), now)
+        out.append({"id": str(r.get("icaoId") or d["station"]), "name": str(r.get("name") or ""),
+                    "nm": round(nm), "lat": rlat, "lon": rlon,
+                    "elev_ft": round(float(r["elev"]) * 3.28084) if r.get("elev") is not None else None,
+                    "military": d["military"], "raw": d["raw"], "lines": taf_lines(d["raw"], d["station"]) or [d["raw"]],
+                    "summary": T.military_summary(d, now) if d["military"] else [],
+                    "problems": d["problems"], "unknown": d["unknown"]})
+    out.sort(key=lambda t: (not t["military"], t["nm"]))
+    return {"tafs": out, "source": "aviationweather.gov", "age": 0.0 if live else age, "live": live,
+            "note": "live from aviationweather.gov" if live else note}
 
 
 def station_info(station: str, fetch=_ask, offline=False, fg_root: str | None = None) -> dict:
@@ -673,7 +735,8 @@ WINDS_MODES = ("noaa", "flightgear", "custom")
 
 
 def default_plan() -> dict:
-    return {"version": 1, "apply": "off", "weather": "live", "metar": "", "winds": "noaa", "aloft": []}
+    return {"version": 1, "apply": "off", "weather": "live", "metar": "", "winds": "noaa", "aloft": [],
+            "taf_turbulence": False, "taf_station": ""}
 
 
 def plan_path() -> Path:
@@ -718,7 +781,65 @@ def validate_plan(p: dict) -> dict:
         if len({e["ft"] for e in aloft}) != len(aloft):
             raise ValueError("two winds aloft levels at the same height")
     out["aloft"] = aloft
+    if p.get("taf_turbulence"):
+        out["taf_turbulence"] = True
+        out["taf_station"] = check_station(str(p.get("taf_station") or ""))
     return out
+
+
+def taf_sim_args(station: str, now=None, fetch=_ask, offline=False) -> tuple[list[str], str]:
+    """FlightGear properties for the turbulence layers the station's TAF forecasts at `now` (its 5-groups,
+    prevailing conditions; TEMPO left out), for launcher/sky/mga-taf.nas, and one line saying what was used.
+    The TAF is fetched live (one request gives the text, position and field elevation), else the saved copy
+    if it is still valid."""
+    from datetime import datetime, timezone
+    from . import taf as T
+    st = check_station(station)
+    now = now or datetime.now(timezone.utc)
+    row, src = None, "live"
+    if not offline:
+        status, body = fetch(TAF_JSON_URL.format(id=st))
+        if status == 200:
+            try:
+                data = json.loads(body)
+                row = next((r for r in data if isinstance(r, dict) and r.get("rawTAF")), None) if isinstance(data, list) else None
+            except ValueError:
+                row = None
+            if row:
+                store.cache_put("taf-json-%s.json" % st, json.dumps(row))
+    if row is None:
+        text, age = store.cache_get("taf-json-%s.json" % st)
+        try:
+            row = json.loads(text) if text else None
+        except ValueError:
+            row = None
+        src = "saved copy (%s)" % store.age_text(age) if row else ""
+    if not row:
+        return [], "%s's TAF: none to be had, so no TAF turbulence" % st
+    d = T.decode_taf(str(row["rawTAF"]), now)
+    p = T.prevailing(d, now)
+    if p["note"]:
+        return [], "%s's TAF (%s): %s, so no TAF turbulence" % (st, src, p["note"])
+    layers = T.sim_turbulence(d, now)
+    try:
+        lat, lon = float(row["lat"]), float(row["lon"])
+        elev_ft = float(row["elev"]) * 3.28084 if row.get("elev") is not None else None
+    except (KeyError, TypeError, ValueError):
+        return [], "%s's TAF has no station position, so no TAF turbulence" % st
+    if not layers:
+        return [], "%s's TAF (%s): no turbulence layers forecast now" % (st, src)
+    args = ["--prop:string:/environment/mga-taf/station=%s" % st,
+            "--prop:string:/environment/mga-taf/issued=%s" % (d["issued"] or ""),
+            "--prop:double:/environment/mga-taf/lat=%.5f" % lat, "--prop:double:/environment/mga-taf/lon=%.5f" % lon,
+            "--prop:int:/environment/mga-taf/layer-count=%d" % len(layers)]
+    if elev_ft is not None:
+        args.append("--prop:double:/environment/mga-taf/elev-ft=%.0f" % elev_ft)
+    for i, L in enumerate(layers[:8]):
+        args += ["--prop:double:/environment/mga-taf/layer[%d]/base-agl-ft=%d" % (i, L["base_agl_ft"]),
+                 "--prop:double:/environment/mga-taf/layer[%d]/top-agl-ft=%d" % (i, L["top_agl_ft"]),
+                 "--prop:double:/environment/mga-taf/layer[%d]/magnitude-norm=%.3f" % (i, L["magnitude"])]
+    what = "; ".join(T.layer_text(L) for L in layers[:3])
+    return args, "%s's TAF turbulence (%s): %s" % (st, src, what)
 
 
 def save_plan(p: dict) -> dict:

@@ -29,6 +29,9 @@ def main():
     ap.add_argument("--aircraft-root", default=str(Path.home() / ".fgfs" / "Aircraft"))
     ap.add_argument("--fg-root", default=os.environ.get("FG_ROOT", ""))
     ap.add_argument("--set-file", default="")
+    ap.add_argument("--taf-fixtures", action="store_true",
+                    help="show the saved real TAFs in tests/fixtures (Ramstein's, and the military TAFs near KEZM) "
+                         "in the Weather tab, for a look without the network")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -127,9 +130,35 @@ def main():
         o = find(obj_name)
         return o.property("text") if o is not None else None
 
+    def feed_tafs():
+        import json as _json
+        from datetime import datetime as _dt, timezone as _tz
+        from backend.studios import taf as _taf, weather as _wx
+        fx = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+        rows = _json.loads((fx / "taf-json-2027-01-01.json").read_text())
+        etar = next(r for r in rows if r["icaoId"] == "ETAR")["rawTAF"]
+        wb = br["weatherBridge"]
+        wb._busy += 2
+        wb._done("taf", {"lines": _wx.taf_lines(etar, "ETAR"), "raw": etar, "source": "tests/fixtures", "age": 0.0,
+                         "live": True})
+        wb._done("near", _wx.fetch_tafs_near(32.2142, -82.9958, 150.0, fetch=lambda u: (200, _json.dumps(rows)),
+                                             now=_dt(2027, 1, 1, 3, 35, tzinfo=_tz.utc)))
+
+    def check_tafs():
+        if "Written against" not in (text_of("tafProblems") or "") and find("tafProblems") is None:
+            problems.append("TAF problems line missing")
+        if find("militaryTafs") is None:
+            problems.append("military TAF card missing")
+
     steps += [lambda: shot("panel"), tab("weather"),
               lambda: call("weatherStudio", "fillFromPreset", br["weatherBridge"].presets[1]), lambda: None,
               lambda: shot("weather")]
+    if a.taf_fixtures:
+        def scroll(y):
+            return lambda: find("weatherFlick").setProperty("contentY", y)
+        steps += [feed_tafs, lambda: None, lambda: None, check_tafs, lambda: shot("weather-tafs"),
+                  scroll(720), lambda: None, lambda: shot("weather-tafs-near"), scroll(1500), lambda: None,
+                  lambda: shot("weather-plan"), scroll(0)]
     if a.set_file:
         steps += [tab("model"), lambda: br["modelBridge"].runTest(a.set_file, "0 4 8 12 16", "", "")] + [lambda: None] * 6 + \
                  [lambda: shot("model")]

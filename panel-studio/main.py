@@ -107,7 +107,7 @@ def main() -> int:
     except Exception:
         web_engine = False
     app = QGuiApplication(sys.argv)
-    app.setApplicationName("MGA Studio 0.7.0")
+    app.setApplicationName("MGA Studio 0.7.1")
     app.setOrganizationName("Cosmic Industries")
     app.setFont(QFont("Inter", 10))
 
