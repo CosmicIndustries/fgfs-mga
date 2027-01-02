@@ -146,13 +146,16 @@ collect_addons() {
 }
 
 # Say which FlightGear this is, and whether it has the MGA launcher pages (their method names are in the binary).
+# The patch folder that goes with it: the version in its build path (flightgear-2024.1.8/...), else the newest.
+FGV="$(grep -o 'flightgear-2024\.1\.[0-9]*' <<<"$LAUNCHER_BIN" | head -1 | sed 's/^flightgear-//' || true)"
+[[ -n "$FGV" ]] || FGV=2024.1.8
 echo "fgfs-mga gui: $LAUNCHER_BIN" >&2
 if ! grep -aq startMgaTool "$LAUNCHER_BIN" 2>/dev/null; then
   echo "fgfs-mga gui: this FlightGear was built before the launcher menus and the Career page. To get them:" >&2
-  echo "  bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh && (cd ~/builds/fgfs-mga-repo/flightgear-2024.1.7 && bash build.sh fg-openal fg-aw)" >&2
+  echo "  bash ~/builds/fgfs-mga-repo/flightgear-$FGV/apply-launcher-menu.sh && (cd ~/builds/fgfs-mga-repo/flightgear-$FGV && bash build.sh fg-openal fg-aw)" >&2
 elif ! grep -aq requestMgaCareer "$LAUNCHER_BIN" 2>/dev/null; then
   echo "fgfs-mga gui: this FlightGear has the launcher menus but not the full Career page. To get it:" >&2
-  echo "  bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh && (cd ~/builds/fgfs-mga-repo/flightgear-2024.1.7 && bash build.sh fg-openal fg-aw)" >&2
+  echo "  bash ~/builds/fgfs-mga-repo/flightgear-$FGV/apply-launcher-menu.sh && (cd ~/builds/fgfs-mga-repo/flightgear-$FGV && bash build.sh fg-openal fg-aw)" >&2
 fi
 
 LAUNCH_ARGS=(--launcher "--config=$CONF")

@@ -11,9 +11,13 @@
 # Back to menu ends the flight. Started from the Board window (fgfs-mga sets /sim/mga-menu/back-to=board), the
 # window is still open and asks how the check went. Otherwise /sim/restart-launcher-on-exit makes FlightGear
 # open its own launcher again as it closes (FlightGear's --restart-launcher; needs a build with the Qt launcher).
+#
+# FlightGear's own reset (File > Reset, Shift-Esc, the launcher's "Reset after a crash") keeps /sim/menubar as it
+# was (NewGUI marks it PRESERVE) and does not add the add-on menus again, so after a reset the grouped menus are
+# already there. The MGA and group menus carry a <mga-menu-group> marker and are reused, never made twice.
 var GROUPS = [
     # [menu label, add-on ids or id fragments, lower case]
-    ["Training",      ["mga-lessons", "mga-checklist", "mga-fdlas", "mga-logbook", "logbook", "landing_rate", "landing-rate", "mga-career"]],
+    ["Training",      ["mga-lessons", "mga-checklist", "mga-fdlas", "mga-logbook", "logbook", "landing_rate", "landing-rate", "mga-career", "mga-oxygen"]],
     ["Avionics",      ["mga-gtn", "mga-wxradar", "mga-efb", "mga-lightbar"]],
     ["World",         ["mga-seasons", "mga-wildlife", "mga-ambient", "mga-carrier-live"]],
     ["ATC and radio", ["atc", "gca", "par", "runway", "radio", "chatter"]],
@@ -60,9 +64,19 @@ var item = func(menu, label, script, enabled = 1) {
 
 var backToMenu = func {
     var to = getprop("/sim/mga-menu/back-to") or "launcher";
-    logprint(LOG_INFO, "mga-menu: back to menu (" ~ to ~ ")");
+    print("mga-menu: back to menu (" ~ to ~ ")");
     if (to != "board") setprop("/sim/restart-launcher-on-exit", 1);
     fgcommand("exit");
+};
+
+# The menu this add-on made for a label, kept through a reset, or a new one.
+var group_menu = func(bar, label) {
+    foreach (var m; bar.getChildren("menu"))
+        if (m.getValue("mga-menu-group") == label) return [m, 1];
+    var m = bar.addChild("menu");
+    m.setValue("label", label);
+    m.setValue("mga-menu-group", label);
+    return [m, 0];
 };
 
 var regroup = func {
@@ -91,13 +105,12 @@ var regroup = func {
         }
     }
     var moved = 0;
-    var mga = bar.addChild("menu");
-    mga.setValue("label", "MGA");
-    item(mga, "Back to menu (ends this flight)", "mgaMenu.backToMenu();");
+    var mga = group_menu(bar, "MGA");
+    var kept = mga[1];
+    if (!kept) item(mga[0], "Back to menu (ends this flight)", "mgaMenu.backToMenu();");
     foreach (var g; [GROUPS[0][0], GROUPS[1][0], GROUPS[2][0], GROUPS[3][0], OTHER]) {
         if (groups[g] == nil) continue;
-        var m = bar.addChild("menu");
-        m.setValue("label", g);
+        var m = group_menu(bar, g)[0];
         foreach (var pair; groups[g]) {
             if (size(groups[g]) > 1) item(m, "-- " ~ pair[0] ~ " --", nil, 0);
             foreach (var it; pair[1].getChildren("item")) {
@@ -111,7 +124,13 @@ var regroup = func {
     }
     setprop("/sim/mga-menu/menus-moved", moved);
     fgcommand("gui-redraw");
-    logprint(LOG_INFO, "mga-menu: " ~ moved ~ " add-on menus grouped under " ~ size(order) ~ " menus, plus MGA > Back to menu");
+    if (kept) {
+        var n = 0;
+        foreach (var m; bar.getChildren("menu")) if (m.getValue("mga-menu-group") != nil) n += 1;
+        print("mga-menu: menus already grouped before FlightGear's reset, kept as they are (" ~ (n - 1)
+              ~ " group menus, plus MGA > Back to menu" ~ (moved ? "; " ~ moved ~ " more add-on menus moved in" : "") ~ ")");
+    } else
+        print("mga-menu: " ~ moved ~ " add-on menus grouped under " ~ size(order) ~ " menus, plus MGA > Back to menu");
     return moved;
 };
 

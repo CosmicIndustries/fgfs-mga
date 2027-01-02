@@ -956,14 +956,14 @@
     },
     {
       "id": "career-page",
-      "rev": 2,
+      "rev": 3,
       "title": "Launcher Career page: missions in order with a briefing and Fly",
       "args": [
         "gui"
       ],
       "look": [
-        "First the rebuild: Board window > Update, then bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh and the build.sh line it prints (about as long as the last FlightGear build)",
-        "The terminal's first line names the FlightGear it opens (~/builds/flightgear-2024.1.7/build-aeonwave/...). If it says this FlightGear was built before the launcher menus or the Career page, the rebuild hasn't happened yet; the line after it is the command",
+        "FlightGear 2024.1.8 on the board: its launcher bundle (flightgear-2024.1.8/apply-launcher-menu.sh, then build.sh) already has the Career page, so no extra step once that build is the one in ~/.config/fgfs-mga/config. Still on 2024.1.7: Board window > Update, then bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh and the build.sh line it prints",
+        "The terminal's first line names the FlightGear it opens (.../flightgear-2024.1.8/build-aeonwave/... on 2024.1.8). If it says this FlightGear was built before the launcher menus or the Career page, the line after it is the command, for that version's folder",
         "No 'config file not found: Path --prop:...' line any more",
         "Left bar: Career with a trophy under ACTIVITIES. The menu bar's Career drop-down has Career missions, which opens the same page",
         "The page: a big CAREER title over the Warrior's own picture, faded; four tiles (Balance, Hobbs, Home field, Missions done) and Owned underneath",
@@ -976,7 +976,9 @@
         "flightgear-2024.1.7/flightgear-launcher-career-page.patch",
         "launcher/tools/fgfs-mga-career",
         "launcher/tools/fg-rock5b",
-        "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch"
+        "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch",
+        "flightgear-2024.1.8/flightgear-launcher-career-page.patch",
+        "flightgear-2024.1.8/flightgear-launcher-mga-gui.patch"
       ]
     },
     {
@@ -1023,6 +1025,332 @@
         "flightgear-next/UPSTREAM.txt",
         "gpu-gl/fgdata-next-hdr-256-invocations.patch"
       ]
+    },
+    {
+      "id": "aeonwave-atc-voice",
+      "rev": 2,
+      "title": "AeonWave sound: Red Griffin ATC voices at normal speed",
+      "args": [
+        "warrior",
+        "--aeonwave",
+        "--ramp"
+      ],
+      "look": [
+        "Only after `bash ~/builds/fgfs-mga-repo/aeonwave/aeonwave-fixed-build.sh` ends with BUILT and `bash build.sh sg-aw fg-aw` in flightgear-2024.1.8 says `done fg-aw` (tail -3 ~/builds/fg-2024.1.8/status)",
+        "Make one Red Griffin radio call (its ATC dialog, tower on COM1 124.55): your voice and the tower's reply sound at normal speed and pitch, not slow and deep",
+        "No \"aaxBufferDestroy: Invalid or NULL handle type at release buffer\" lines in the terminal after the voices",
+        "The engine and other sounds play as before (no silence after the voice)",
+        "Same in the launcher window: pick the AeonWave sound, Fly!, one radio call"
+      ],
+      "from": "AeonWave rate fix (Dec 31 2026)",
+      "covers": [
+        "aeonwave/aeonwave-rate-fix.py",
+        "aeonwave/aeonwave-fixed-build.sh",
+        "flightgear-2024.1.8/simgear-aeonwave-buffer-once.patch"
+      ]
+    },
+    {
+      "id": "warrior-lawn-dart",
+      "rev": 1,
+      "title": "Warrior: a nose-first hit breaks the gear instead of bouncing",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.260",
+        "--lon",
+        "-83.140",
+        "--",
+        "--altitude=1300",
+        "--heading=200",
+        "--vc=90",
+        "--in-air"
+      ],
+      "look": [
+        "Fly a normal landing on runway 20 first: nothing breaks, and a firm one can still bounce a little",
+        "Then push the nose into the runway at speed: a red line says the nose gear broke, with the speed it hit at, and that the propeller struck the ground",
+        "The plane stays down and slides to a stop; it does not spring back up; the engine stops",
+        "PA28 > Utilities > Repair Aircraft puts it back on its wheels, and it does not break again when it drops back down"
+      ],
+      "from": "Warrior lawn-dart round (aircraft/warrior-cockpit 1.1.0, Jan 1 2027)",
+      "covers": [
+        "aircraft/warrior-cockpit/files/Systems/mga-gear-limits.xml",
+        "aircraft/warrior-cockpit/patch_warrior.py",
+        "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas"
+      ]
+    },
+    {
+      "id": "warrior-cockpit-ramp",
+      "rev": 2,
+      "title": "Warrior from the KEZM tie-down: chocks, ropes, walkaround, frost",
+      "args": [
+        "warrior",
+        "--ramp"
+      ],
+      "look": [
+        "Yellow chocks at both main wheels and a rope under each wing and the tail (outside view, V key)",
+        "PA28 Utilities > Walkaround and cabin opens; Pull chocks and Untie are refused while the engine runs",
+        "Engine at about 2,000 rpm with chocks in: the plane does not move and a tip says the chocks are still in",
+        "Start on the runway, engine off: Walkaround and cabin puts chocks in, but refuses tie-downs (no rings there)",
+        "The yoke won't move until Release on 'Seat belt around the control wheel'; then full travel",
+        "Hover over the switch panel: ANTI COLL FIN = beacon, ANTI COLL WING = strobes; hover over the carb heat lever and the breakers too",
+        "Master ON, then Lift it on the stall warning vane: the horn sounds",
+        "Ctrl-K checklist: Control Wheel, Pitot and Static Drain, Stall warning, Circuit Breakers, Seat Belts, Cabin Door turn green as you do them"
+      ],
+      "from": "Warrior cockpit round (aircraft/warrior-cockpit, Dec 31 2026)",
+      "covers": [
+        "aircraft/warrior-cockpit",
+        "launcher/addons/mga-checklist/checklists/PA28-161-160.xml"
+      ]
+    },
+    {
+      "id": "kezm-tower-landing",
+      "rev": 3,
+      "title": "KEZM tower clears you to land in its open hours (Red Griffin ATC on 124.55)",
+      "from": "KEZM tower round (world/airports, Dec 31 2026)",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.260",
+        "--lon",
+        "-83.140",
+        "--",
+        "--altitude=1300",
+        "--heading=200",
+        "--vc=90",
+        "--in-air",
+        "--start-date-lat=2027:01:06:12:00:00"
+      ],
+      "covers": [
+        "world/airports/scenery",
+        "world/airports/aptdat_to_fg.py",
+        "launcher/addons/mga-tower-hours"
+      ],
+      "look": [
+        "The sim starts on Wednesday Jan 6 2027 at noon, when the real tower is open",
+        "The terminal shows 'mga-tower-hours: KEZM radios FlightGear loaded: Ground 121.175, Tower 124.550, AWOS 3 119.425' (no ATLANTA APP/DEP)",
+        "Press \\ to open Red Griffin ATC; it names Heart Tower on COM1 124.55",
+        "Click Request Approach (no Request CTR needed): the tower gives pattern instructions for runway 20, no 'not approved in this CTR'",
+        "Click Airfield in Sight: 'Cleared to land runway 20' (runway may be 02 with a north wind)",
+        "If it refuses, paste the 'mga-tower-hours: call ...' lines from the terminal"
+      ]
+    },
+    {
+      "id": "kezm-tower-closed",
+      "rev": 1,
+      "title": "KEZM tower closed on Saturday: 124.55 is the CTAF, no clearances",
+      "from": "KEZM tower hours (launcher/addons/mga-tower-hours, Dec 31 2026)",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.260",
+        "--lon",
+        "-83.140",
+        "--",
+        "--altitude=1300",
+        "--heading=200",
+        "--vc=90",
+        "--in-air",
+        "--start-date-lat=2027:01:02:10:00:00"
+      ],
+      "covers": [
+        "launcher/addons/mga-tower-hours"
+      ],
+      "look": [
+        "The sim starts on Saturday Jan 2 2027 at 10 AM, when the real tower is closed",
+        "The terminal shows 'mga-tower-hours: Heart of Georgia Tower (KEZM) closed now (sim Sat 10:00 UTC-5 ...)'",
+        "Press \\ to open Red Griffin ATC and click Request CTR or Request Approach on 124.55",
+        "Instead of a clearance: 'Heart of Georgia Tower is closed (open Mon-Thu 0700-1800, Fri 0800-1200 local). 124.55 is the CTAF: no clearances. Self-announce: ...'",
+        "Red Griffin says nothing else on 124.55 while you fly (no squawk or altitude calls)"
+      ]
+    },
+    {
+      "id": "kezm-radio-quiet",
+      "rev": 1,
+      "title": "KEZM radios: COM2 on Ground, the AWOS waits on standby and doesn't repeat",
+      "from": "ATC that wouldn't stop talking on runway 02 (board, Jan 1 2027)",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.2091",
+        "--lon",
+        "-83.1310",
+        "--",
+        "--heading=15",
+        "--start-date-lat=2027:01:01:18:48:00"
+      ],
+      "covers": [
+        "launcher/src/fgfs-mga"
+      ],
+      "look": [
+        "The terminal's summary line shows 'COM1=124.550 COM2=121.175, COM2 standby=119.425'",
+        "Sit on runway 02 for a minute: no voice repeats (the tower is closed at this hour, so Red Griffin stays quiet)",
+        "Flip COM2 to 119.425: the AWOS broadcast plays and repeats, as a real one does; flip back and it stops"
+      ]
+    },
+    {
+      "id": "taf-turbulence",
+      "rev": 1,
+      "title": "Military TAFs in the Weather Studio, and a TAF's turbulence at Robins AFB",
+      "from": "Military TAFs (panel-studio/backend/studios/taf.py, launcher/sky/mga-taf.nas, Jan 1 2027)",
+      "args": [
+        "warrior",
+        "--airport",
+        "KWRB"
+      ],
+      "covers": [
+        "panel-studio/backend/studios/taf.py",
+        "launcher/sky/mga-taf.nas",
+        "panel-studio/tools/studio_args.py",
+        "panel-studio/qml/studios/WeatherStudio.qml"
+      ],
+      "look": [
+        "Before this flight: run fgfs-mga studio weather, switch Offline off and press Fetch",
+        "The card 'Military TAFs within 150 nm' lists bases near KEZM (Moody, Hunter, Fort Benning, Robins when its TAF is current) with the lowest altimeter, warmest and coldest",
+        "In Your next flights tick 'Fly a TAF's turbulence layers', TAF of KWRB, Use it for 'My next flight only', Save",
+        "Fly this check: the terminal's 'Weather Studio:' line says what KWRB's TAF gave (its turbulence layers, or 'no turbulence layers forecast now', or that none could be had)",
+        "Only if it gave layers: the terminal shows 'mga-taf: on: KWRB's TAF turbulence' and the plane bumps below the layer's top"
+      ]
+    },
+    {
+      "id": "fleet-checklists",
+      "rev": 1,
+      "title": "Archer's own MGA checklist on Ctrl-K (every fleet plane now has its own)",
+      "from": "Plane-specific checklists (launcher/addons/mga-checklist, Jan 1 2027)",
+      "args": [
+        "archer"
+      ],
+      "covers": [
+        "launcher/addons/mga-checklist/checklists",
+        "launcher/addons/mga-checklist/addon-main.nas"
+      ],
+      "look": [
+        "Ctrl-K opens 'Piper PA-28-181 Archer III' lists in MGA's words (Preflight, Before Start, Engine Start ...), not the Warrior's",
+        "Engine Start: Throttle, Mixture and Magnetos go green as you set them, and the blue value on the right follows the lever",
+        "Run-up line reads 2000 RPM with a 175 RPM max mag drop and 50 RPM difference (MGA's numbers)",
+        "The terminal's 'tied lines tick by hand' line names any switch this Archer doesn't have (that line is ticked by hand, nothing else breaks)",
+        "Optional, if time allows: fgfs-mga r44 or fgfs-mga citabria, Ctrl-K shows that plane's own list"
+      ]
+    },
+    {
+      "id": "b17-oxygen",
+      "rev": 1,
+      "title": "B-17 oxygen blinkers, regulators and crew oxygen checks",
+      "from": "B-17 oxygen system (launcher/addons/mga-oxygen, Jan 1 2027)",
+      "args": [
+        "b17",
+        "--lat",
+        "32.260",
+        "--lon",
+        "-83.140",
+        "--",
+        "--altitude=13000",
+        "--heading=200",
+        "--vc=150",
+        "--in-air",
+        "--prop:/sim/mga-oxygen/settings/check-interval-min=1"
+      ],
+      "covers": [
+        "launcher/addons/mga-oxygen/addon-main.nas",
+        "launcher/addons/mga-oxygen/Nasal/core.nas"
+      ],
+      "look": [
+        "If fgfs-mga says the B-17 isn't installed: FlightGear's launcher > Aircraft, search B-17, Install, then fly this check again",
+        "The B-17 oxygen window opens by itself: pilot and copilot gauges near 400 psi, the copilot's yellow blinking eye opens and shuts about every 4 seconds",
+        "Within a few seconds the copilot says 'Pilot, we're above twelve thousand. Your mask.' Press MASK OFF: it reads MASK ON and your own blinker starts",
+        "Within a minute the copilot calls 'Crew, oxygen check' and the eight crew answer OK, nose to tail; the list on the right fills in",
+        "The terminal shows 'mga-oxygen: ready 1.0.0' and no 'mga-oxygen: tick:' lines"
+      ]
+    },
+    {
+      "id": "warrior-panel-daylight",
+      "rev": 1,
+      "title": "Warrior: panel readable in daylight",
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=noon"
+      ],
+      "look": [
+        "Pilot's seat at noon, panel lights off: the panel face, its labels and the carb heat lever on the quadrant read without the flashlight",
+        "The wood panel still looks like dark wood, not lit up, and the gauges are not brighter than the view outside",
+        "Environment > Time Settings > Midnight: the panel goes dark again until you turn on the panel lights"
+      ],
+      "from": "Warrior panel round (aircraft/warrior-cockpit 1.3.0, Jan 1 2027)",
+      "covers": [
+        "aircraft/warrior-cockpit/patch_warrior.py",
+        "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas"
+      ]
+    },
+    {
+      "id": "warrior-cabin-lights",
+      "rev": 2,
+      "title": "Warrior at night: red map light, EL wire, underglow",
+      "args": [
+        "warrior",
+        "--",
+        "--timeofday=midnight"
+      ],
+      "look": [
+        "Master on. PA28 Utilities > Walkaround and cabin > Cabin lights: Red LED map light on: the cabin goes dim red; the slider dims it",
+        "EL-wire pinstripe on: one thin glowing line along the underside of the glareshield, following its curve, from any seat position; the colour list changes it",
+        "Nav lights and strobes on, Underglow on, outside view (V): a red glow on the ground under the left side and a green one under the right, brighter with each strobe flash",
+        "Master off: all three go out"
+      ],
+      "from": "Warrior cabin lights round (aircraft/warrior-cockpit 1.3.0, Jan 1 2027)",
+      "covers": [
+        "aircraft/warrior-cockpit/files/Models/mga-cabin",
+        "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas",
+        "aircraft/warrior-cockpit/files/gui/dialogs/mga-walkaround.xml",
+        "aircraft/warrior-cockpit/patch_warrior.py"
+      ]
+    },
+    {
+      "id": "warrior-taxiway-start",
+      "rev": 1,
+      "title": "Warrior parked on a KEZM taxiway: preflight to do",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.218313",
+        "--lon",
+        "-83.125898",
+        "--",
+        "--heading=20"
+      ],
+      "look": [
+        "Outside view (V): yellow chocks at both main wheels and no tie-down ropes (no rings on a taxiway)",
+        "Walkaround and cabin: the control wheel is secured, pitot and static drains and the stall warning are still to do, seat belts unfastened",
+        "Ctrl-K checklist: those lines are not ticked until you do them",
+        "Start on runway 20 instead (no --lat/--lon): the plane is ready to go as before, no chocks"
+      ],
+      "from": "Warrior off-ramp preflight (aircraft/warrior-cockpit 1.3.0, Jan 1 2027)",
+      "covers": [
+        "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas"
+      ]
+    },
+    {
+      "id": "b17-engines",
+      "rev": 1,
+      "title": "B-17 engines: levers, turbo dial, feathering and the copilot's start",
+      "from": "B-17 engines (aircraft/b17-engines, Jan 2 2027)",
+      "args": [
+        "b17"
+      ],
+      "covers": [
+        "aircraft/b17-engines/files/Dialogs/mga-b17-engines.xml",
+        "aircraft/b17-engines/files/Models/mga-engine-controls/engine-controls.xml",
+        "aircraft/b17-engines/files/Nasal/mga-b17-engines.nas",
+        "aircraft/b17-engines/patch_b17.py",
+        "aircraft/b17-engines/tools/make_controls.py",
+        "aircraft/b17-engines/tools/make_fdm.py"
+      ],
+      "look": [
+        "If fgfs-mga says the B-17 isn't installed: FlightGear's launcher > Aircraft, search B-17, Install, then Board Update, then fly this check again",
+        "Engines are stopped. Press } : the copilot starts 1, 2, 3, 4, about a minute each (30 s of energizing), and each settles near 1,000 to 1,200 rpm (Boeing B17 > Engines shows the steps)",
+        "Pedestal: the propeller levers on the ridge, the throttles on the aft hump and the red mixture levers on the copilot's side move with the Engines window's sliders; the turbo dial on the hump's aft face turns; four red feathering buttons are on the pilot's side",
+        "Set the turbo dial to 8 and open all four throttles with the brakes on: about 46 in and 2,500 rpm on the Engines window",
+        "Press Feather 1 in the Engines window: about 12 s later the blades read 1.00 and engine 1 slows under 100 rpm within a minute; tick Unfeather (hold), untick it at 800 rpm, and engine 1 comes back on its governor"
+      ]
     }
   ],
   "confirmed": [
@@ -1050,6 +1378,30 @@
       "note": "pass the user reported from the board in chat (log and screenshots, 13:16 ET run)",
       "checks": {
         "osm3d-eastman": 8
+      }
+    },
+    {
+      "commit": "8572d81",
+      "date": "2026-12-31",
+      "note": "pass the user reported from the board in chat: tower answered and gave pattern instructions",
+      "checks": {
+        "kezm-tower-landing": 3
+      }
+    },
+    {
+      "commit": "8572d81",
+      "date": "2026-12-31",
+      "note": "pass the user reported from the board in chat: flown at 10b95b6 (Sat 10:00, 'closed now', CTAF note at 35 s and 105 s, no clearance); 8572d81 leaves the closed-tower path as it was, bench rgE2 rerun at 8572d81 passed",
+      "checks": {
+        "kezm-tower-closed": 1
+      }
+    },
+    {
+      "commit": "e227f8d",
+      "date": "2027-01-01",
+      "note": "pass the user marked on the board (Board run 14:59 ET): both mains broke at the hit (9282 and 3967 fpm), no bounce, plane stopped on the ground; stock damage model hid wings, tail and nose",
+      "checks": {
+        "warrior-lawn-dart": 1
       }
     }
   ]

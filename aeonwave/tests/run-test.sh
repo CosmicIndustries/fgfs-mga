@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds one of the tests in this folder (testneondiff or testsignal) against an
+# Builds one of the tests in this folder (testneondiff, testsignal or testrate) against an
 # AeonWave source tree and runs it.
 # Usage: [XML_PREFIX=dir] run-test.sh TEST AEONWAVE_TREE BUILD_DIR
 #  XML_PREFIX: zeroxml install prefix (default ~/builds/aeonwave-prefix)
@@ -10,7 +10,7 @@
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 test="$1"; tree="$2"; build="$3"
-case "$test" in testneondiff|testsignal) ;; *) echo "unknown test: $test" >&2; exit 2 ;; esac
+case "$test" in testneondiff|testsignal|testrate) ;; *) echo "unknown test: $test" >&2; exit 2 ;; esac
 CC="${CC:-cc}"
 lib="$(find "$build" -maxdepth 2 -name 'libaax*.a' | head -1)"
 [[ -n "$lib" ]] || { echo "no static libaax in $build" >&2; exit 2; }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- fgfs-mga ramp item for the Warrior: the tail tie-down rope. Made by aircraft/warrior-cockpit/tools/make_ramp_models.py.
+     Click it to untie all three ropes. GPL-2.0-or-later. -->
+<PropertyList>
+	<path>tiedown-tail.ac</path>
+	<animation>
+		<type>pick</type>
+		<object-name>tie.rope</object-name>
+		<object-name>tie.anchor</object-name>
+		<action>
+			<button>0</button>
+			<repeatable>false</repeatable>
+			<binding><command>nasal</command><script>mgaCockpit.tiedown("all", 0);</script></binding>
+		</action>
+		<hovered><binding><command>set-tooltip</command><tooltip-id>mga-ramp</tooltip-id><label>Tail tie-down rope (click to untie)</label></binding></hovered>
+	</animation>
+</PropertyList>

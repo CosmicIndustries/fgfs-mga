@@ -13,12 +13,19 @@ COM1 was tuned to the wrong frequency. This folder fixes that with newer communi
 
 What the KEZM data gives you:
 
-- Taxiways A to I with hold-short points where C to H meet runway 02/20 (AI traffic and ATC add-ons use them).
+- Taxiways A to H with hold-short points where C to H meet runway 02/20 (AI traffic and ATC add-ons use them).
+  Checked against FAA airport diagram AL-5469, cycle 2613 (24 Dec 2026 to 21 Jan 2027): A and B within about
+  2 m; the Gateway's "I" (apron connector from B to the tower ramp) is unnamed there, so it is unnamed here too
+  (`TAXIWAY_NAMES` in the converter).
 - Nine ramp spots: GA1, GA2, GA3 and "New Ramp Start 94" to "New Ramp Start 99" (Gateway names).
   `fgfs-mga --ramp` starts at "New Ramp Start 97" (the tie-down nearest the terminal; `RAMP_SPOT` in the config),
   `fgfs-mga --ramp=GA1` at another. The launcher window's Location page should list them as parking spots too (checked on the board).
-- Tower/CTAF 124.55, ground 121.175, AWOS 119.425, Atlanta approach 124.2 and 119.6 (they match AirNav, Dec 2026),
-  so `fgfs-mga` tunes COM1 to 124.55 and Red Griffin ATC finds a tower.
+- Tower/CTAF 124.55, ground 121.175, AWOS 119.425 (they match AirNav, Dec 2026), so `fgfs-mga` tunes COM1 to
+  124.55, COM2 to ground 121.175 and COM2's standby side to the AWOS (flip to listen: FlightGear repeats it nonstop), and Red Griffin ATC finds a tower. The source also lists Atlanta Approach (124.2, 119.6);
+  the converter leaves those rows out (`LEAVE_OUT_ROWS`), because Red Griffin then sends every arrival to Atlanta and
+  its tower refuses landings from pilots who called the tower (bench test `tests/bench/check-rgatc.sh`, Dec 31 2026).
+  Real tower hours: Mon-Thu 0700-1800, Fri 0800-1200 local, CTAF 124.55 otherwise (add-on
+  `launcher/addons/mga-tower-hours` closes Red Griffin's tower on those hours).
 
 How FlightGear uses it: `NavData/apt/fgfs-mga-KEZM.dat` replaces fgdata's KEZM entry (same runway, within 5 m), and
 because that file's folder is first in the scenery list, FlightGear reads KEZM's `groundnet.xml` and `twr.xml` from

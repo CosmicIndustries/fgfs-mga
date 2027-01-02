@@ -18,7 +18,14 @@ DATA_C=7cf0276172b54ae1a3daf7570fdcc770550697e1
 mkdir -p "$W/src"
 LOG=$W/build.log
 st() { echo "$1 $(date '+%F %T')" >> "$W/status"; echo "######## $1 $(date +%T)" >> "$LOG"; }
-fail() { st "FAILED $1 (see $LOG)"; echo "FAILED $1 (see $LOG)" >&2; exit 1; }
+fail() {  # also shows why on the screen, so one paste back is enough
+  st "FAILED $1 (see $LOG)"
+  { echo "FAILED $1. The reason, from $LOG:"
+    local last; last=$(awk '/^######## start /{b=""} {b=b $0 "\n"} END{printf "%s", b}' "$LOG")   # this stage only
+    if grep -q "CMake Error" <<<"$last"; then grep -A8 "CMake Error" <<<"$last" | head -40; else tail -15 <<<"$last"; fi
+  } >&2
+  exit 1
+}
 fetch() {  # dir url commit [sparse patterns...]
   local d=$1 u=$2 c=$3; shift 3
   local try
@@ -40,7 +47,45 @@ fetch() {  # dir url commit [sparse patterns...]
       echo "fetch in $d failed (try $try of 3); trying again in 20 s" >> "$LOG"; sleep 20
     done
   fi
-  git -C "$d" checkout -q --detach "$c" >> "$LOG" 2>&1 || return 1
+  if (( WARM )); then warm_blobs "$d" "$c" || return 1; fi
+  for try in 1 2 3; do
+    git -C "$d" checkout -q --detach "$c" >> "$LOG" 2>&1 && break
+    (( try == 3 )) && return 1
+    echo "checkout in $d failed (try $try of 3); trying again in 20 s" >> "$LOG"; sleep 20
+  done
+}
+# FGData is a partial clone: its files (about 2 GB) download at checkout. In one piece, one dropped connection loses
+# it all ("GnuTLS recv error", "could not fetch ... from promisor remote", board Dec 31 2026). So fetch the missing
+# files a folder at a time first (the three biggest folders a sub-folder at a time), each tried 5 times; a rerun asks
+# only for what is still missing. The checkout after it then finds everything here.
+WARM=0
+warm_blobs() {  # dir commit
+  local d=$1 c=$2 mode type oid name q try n=0 miss
+  local -a ents=()
+  while IFS=$'\t' read -r mode name; do
+    case "$name" in
+      Aircraft) for q in ufo Generic Instruments Instruments-3d; do ents+=("$(git -C "$d" ls-tree "$c" "Aircraft/$q")"); done ;;
+      AI|Models|Textures) while IFS= read -r q; do ents+=("$q"); done < <(git -C "$d" ls-tree "$c" "$name/") ;;
+      *) ents+=("$mode"$'\t'"$name") ;;
+    esac
+  done < <(git -C "$d" ls-tree "$c")
+  for q in "${ents[@]}"; do
+    n=$((n+1))
+    read -r mode type oid <<<"${q%%$'\t'*}"; name=${q#*$'\t'}
+    [[ -n "$oid" ]] || continue
+    if [[ "$type" == tree ]]; then miss=$(git -C "$d" rev-list --objects --missing=print "$oid" | sed -n 's/^?//p')
+    else miss=$oid; fi
+    [[ -n "$miss" ]] || continue
+    for try in 1 2 3 4 5; do
+      git -C "$d" -c fetch.negotiationAlgorithm=noop -c gc.auto=0 -c http.version=HTTP/1.1 fetch -q --no-tags \
+        --no-write-fetch-head origin --stdin <<<"$miss" >> "$LOG" 2>&1 && break
+      (( try == 5 )) && { echo "could not download FGData $name after 5 tries" >> "$LOG"; return 1; }
+      echo "download of FGData $name broke off (try $try of 5); trying again in 20 s" >> "$LOG"; sleep 20
+    done
+    (( n % 20 == 0 )) && st "fgdata $n of ${#ents[@]} folders"
+  done
+  st "fgdata all ${#ents[@]} folders here"
+  return 0
 }
 cmake_build() {  # name src build [cmake args...]
   local n=$1 s=$2 b=$3; shift 3
@@ -88,12 +133,14 @@ stage() {
   fg)
     st "start fg"; fetch "$W/src/flightgear" https://gitlab.com/flightgear/flightgear.git $FG_C || fail "fetch fg"
     # BUILD_TESTING=OFF: test_positionedQueryNasal.cxx (a raw string inside a #define) does not compile with gcc 12
-    cmake_build fg "$W/src/flightgear" "$W/src/flightgear/build" -DENABLE_QT=OFF -DBUILD_TESTING=OFF -DENABLE_SWIFT=OFF -DENABLE_SENTRY=OFF \
+    # CMAKE_MODULE_PATH: SimGear's installed config asks for c-ares, and Debian 12's libc-ares-dev ships no CMake
+    # config for it, so FlightGear borrows SimGear's own Findc-ares.cmake (board, Dec 31 2026)
+    cmake_build fg "$W/src/flightgear" "$W/src/flightgear/build" "-DCMAKE_MODULE_PATH=$W/src/simgear/CMakeModules" -DENABLE_QT=OFF -DBUILD_TESTING=OFF -DENABLE_SWIFT=OFF -DENABLE_SENTRY=OFF \
       -DENABLE_VR=OFF -DFG_DATA_DIR="$W/fgdata"
     st "done fg" ;;
   data)
     st "start data"
-    fetch "$W/fgdata" https://gitlab.com/flightgear/fgdata.git $DATA_C '/*' '!/Aircraft/*' '/Aircraft/ufo/' '/Aircraft/Generic/' \
+    WARM=1 fetch "$W/fgdata" https://gitlab.com/flightgear/fgdata.git $DATA_C '/*' '!/Aircraft/*' '/Aircraft/ufo/' '/Aircraft/Generic/' \
       '/Aircraft/Instruments/' '/Aircraft/Instruments-3d/' || fail "fetch fgdata"
     git -C "$W/fgdata" reset -q --hard && git -C "$W/fgdata" apply "$HERE/../gpu-gl/fgdata-next-hdr-256-invocations.patch" \
       || fail "fgdata patch"

@@ -23,8 +23,12 @@ def solve(c, want=True):
     if tag == "equals":
         return {p: v if want else (v + 1)}
     if tag == "less-than":
+        if want and 0 < v <= 0.1:
+            return {p: 0}  # "< 0.05" is how a tie reads off on a bool switch (0.04 would read true)
         return {p: (v - 0.01 if v > 0.01 else v / 2) if want else v + 0.01}
     if tag == "greater-than":
+        if want and v == int(v) + 0.5:
+            return {p: int(v) + 1}  # "> 0.5" is how a tie reads an int switch (selector 1 or 2)
         return {p: (min(v + 0.02, 1.0) if v < 1 else v + 1) if want else (v - 0.01 if v > 0.01 else 0)}
     return None
 

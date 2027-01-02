@@ -1,0 +1,72 @@
+AC3Db
+MATERIAL "glow" rgb 0 0 0  amb 0 0 0  emis 0 0 0  spec 0 0 0  shi 0  trans 0
+OBJECT world
+kids 4
+OBJECT poly
+name "glow.left"
+texture "glow.png"
+numvert 4
+-2.500 -1.150 0.000
+1.000 -1.150 0.000
+1.000 -1.150 1.350
+-2.500 -1.150 1.350
+numsurf 1
+SURF 0x20
+mat 0
+refs 4
+0 0.000 0.500
+1 1.000 0.500
+2 1.000 1.000
+3 0.000 1.000
+kids 0
+OBJECT poly
+name "glow.right"
+texture "glow.png"
+numvert 4
+-2.500 -1.150 -1.350
+1.000 -1.150 -1.350
+1.000 -1.150 0.000
+-2.500 -1.150 0.000
+numsurf 1
+SURF 0x20
+mat 0
+refs 4
+0 0.000 0.000
+1 1.000 0.000
+2 1.000 0.500
+3 0.000 0.500
+kids 0
+OBJECT poly
+name "flash.left"
+texture "glow.png"
+numvert 4
+-2.500 -1.140 0.000
+1.000 -1.140 0.000
+1.000 -1.140 1.350
+-2.500 -1.140 1.350
+numsurf 1
+SURF 0x20
+mat 0
+refs 4
+0 0.000 0.500
+1 1.000 0.500
+2 1.000 1.000
+3 0.000 1.000
+kids 0
+OBJECT poly
+name "flash.right"
+texture "glow.png"
+numvert 4
+-2.500 -1.140 -1.350
+1.000 -1.140 -1.350
+1.000 -1.140 0.000
+-2.500 -1.140 0.000
+numsurf 1
+SURF 0x20
+mat 0
+refs 4
+0 0.000 0.000
+1 1.000 0.000
+2 1.000 0.500
+3 0.000 0.500
+kids 0

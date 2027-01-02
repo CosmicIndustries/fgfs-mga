@@ -1,6 +1,13 @@
-# MGA Studio v0.7.0 (Panel Studio) — one window for every studio: Panel, Weather, Model, Hangar, Demo, Sound and World
+# MGA Studio v0.7.1 (Panel Studio) — one window for every studio: Panel, Weather, Model, Hangar, Demo, Sound and World
 
 Panel Studio is a universal FlightGear cockpit engineering environment. PSIR remains the canonical panel project representation; source aircraft files are read-only unless the user deliberately applies an exported livery texture.
+
+## v0.7.1 (2027-01-01): military TAFs in the Weather Studio
+
+- **Your station's TAF, explained:** each line of the TAF gets its meaning underneath: the lowest altimeter (QNH ... INS), turbulence (5-groups) and icing (6-groups) with their heights above the field, low-level wind shear, and NSW. Below that, what the military groups add: the pressure trend, the day's warmest and coldest (TX/TN, with a frost note at or below freezing), the hazards in force now, and the limited-duty remarks (LAST NO AMDS ... NEXT, LIMITED or AUTOMATED SENSOR METWATCH). A TAF written against the code manual (a typo in a real one) is read the way the manual would have it and the card says what was wrong; a group the manual doesn't define is listed as not decoded.
+- **Military TAFs within 150 nm:** every current TAF in range from aviationweather.gov, military ones first, nearest first, each with its summary; "Show it above" puts one in the TAF card.
+- **Fly a TAF's turbulence:** in Your next flights, tick "Fly a TAF's turbulence layers" and name the field. At launch fgfs-mga reads that TAF fresh (or the saved copy while it's still valid), takes the 5-group layers in force (prevailing; TEMPO left out) and the sky overlay's `mga-taf.nas` sets FlightGear's own turbulence entries inside each layer, at FlightGear's own scale (light 1/3, moderate 2/3, severe 1), full over the field and fading out between 5 and 10 statute miles. Icing is shown but not flown (FlightGear has no general airframe icing).
+- Decoding follows AFMAN 15-124 "Meteorological Codes" chapter 1 (`backend/studios/taf.py`). Tests: `tests/test_taf.py` checks the manual's own example TAFs against the manual's own reading of them and 13 real military TAFs from Jan 1, 2027 (`tests/fixtures/`).
 
 ## v0.7.0 (2026-12-27): World Studio and community reuse integration
 

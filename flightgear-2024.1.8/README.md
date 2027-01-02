@@ -23,6 +23,7 @@ Vulkan/VSG is not in any FlightGear branch. Details: DECISIONS.md, 2026-12-31.
 |---|---|
 | `UPSTREAM.txt` | the upstream commits (tags 2024.1.8) and the FGData archive's checksums |
 | `prep.sh` | makes `~/builds/simgear-2024.1.8` and `~/builds/flightgear-2024.1.8` (git worktrees of the board's existing `~/builds/simgear` and `~/builds/flightgear`), applies the patches below and commits them on branch `mga-2024.1.8`. Never overwrites an existing tree. |
+| `simgear-aeonwave-buffer-once.patch`, `apply-aeonwave-buffer-once.sh` | SimGear's AeonWave sound manager frees each in-memory sound's buffer once (no "aaxBufferDestroy: Invalid or NULL handle" after ATC voices); `prep.sh` applies it to new trees, the script to the existing one, then `bash build.sh sg-aw fg-aw` |
 | `simgear-mga-on-2024.1.8.patch`, `simgear-sky-*.patch` | SimGear: sound fixes, sun colour, moon place (unchanged from 2024.1.7, they apply cleanly) |
 | `flightgear-mga-on-2024.1.8.patch` + `flightgear-new-files.tgz` | the MGA launcher pages and base changes, rebased on 2024.1.8 |
 | `flightgear-sky-*.patch` | sun/moon distance and sky texture path |

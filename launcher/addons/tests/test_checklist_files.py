@@ -54,14 +54,11 @@ class ChecklistFileTests(unittest.TestCase):
 
     def test_fleet_checklist_coverage_is_known(self):
         have = {f.stem for f in (ADDON / "checklists").glob("*.xml")}
-        # Use the checklist their own package ships: 182S/T (tied already), An-2; the MGA PA28
-        # variants get the PA28 package's Warrior list, the PA44-180 and its G1000 NXi variant
-        # (PA44-180-nxi-set.xml includes PA44-180-set.xml) the Seneca II's.
-        own = {"c182s", "an2", "PA28-181-MGA", "PA28-181-MGA-trainer", "PA28R-201", "PA44-180", "PA44-180-nxi"}
-        # Still without a checklist written for them (next round): the Cosmic-built Citabria,
-        # Decathlon, AT-502B and AT-802 ship none; the R44 wasn't in the Nov 25 survey; the Cabri G2
-        # (fleet round 4) has no checklist written yet, and the R22's would be wrong for it.
-        known_gaps = {"raven", "citabria", "decathlon", "at502b", "at802", "Cabri-G2"}
+        # Use the checklist their own package ships: the 182S/T (tied already) and the An-2.
+        # Every other fleet plane has a file here, written from its own handbook (see each
+        # file's header for the source).
+        own = {"c182s", "an2"}
+        known_gaps = set()
         self.assertEqual(fleet_ids() - have - own, known_gaps)
 
     def test_written_checklists_name_their_source(self):

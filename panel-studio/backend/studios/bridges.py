@@ -12,11 +12,12 @@ import subprocess
 import threading
 import time
 import traceback
+from datetime import datetime, timezone
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
 
-from . import store, weather, model, hangar, demos, world
+from . import store, weather, model, hangar, demos, world, taf
 
 TABS = ("panel", "weather", "model", "hangar", "demo", "sound", "world")
 
@@ -143,6 +144,7 @@ class WeatherBridge(QObject):
         self._station = (store.read_json(store.config_dir() / "studio.json", {}) or {}).get("station") or "KEZM"
         self._metar = {}
         self._taf = {}
+        self._near = {}
         self._winds = {}
         self._sat = {}
         self._info = {}
@@ -165,6 +167,10 @@ class WeatherBridge(QObject):
     @Property("QVariantMap", notify=changed)
     def taf(self):
         return self._taf
+
+    @Property("QVariantMap", notify=changed)
+    def tafsNear(self):
+        return self._near
 
     @Property("QVariantMap", notify=changed)
     def winds(self):
@@ -273,9 +279,23 @@ class WeatherBridge(QObject):
         elif key == "taf":
             res = dict(res)
             res["ageText"] = store.age_text(res.get("age"))
+            d = taf.decode_taf(res.get("raw") or "") if res.get("raw") else None
+            res["military"] = bool(d and d["military"])
+            res["extras"] = [x["extras"] for x in taf.segment_lines(d)] if d else []
+            res["summary"] = taf.military_summary(d) if d and d["military"] else []
+            res["problems"] = d["problems"] if d else []
+            res["unknown"] = d["unknown"] if d else []
+            res["turbulenceNow"] = [taf.layer_text(L) for L in taf.sim_turbulence(d, datetime.now(timezone.utc))] if d else []
             self._taf = res
+        elif key == "near":
+            res = dict(res)
+            res["ageText"] = store.age_text(res.get("age"))
+            self._near = res
         elif key == "info":
             self._info = res
+            self._busy += 1
+            self._w.run("near", weather.fetch_tafs_near, res.get("lat"), res.get("lon"), 150.0, weather._ask,
+                        self.studio.offline)
             self.refreshWinds()
             self.refreshSatellite("")
         elif key == "winds":
@@ -332,7 +352,11 @@ class WeatherBridge(QObject):
     @Slot("QVariantMap", result="QVariantList")
     def planArgs(self, p):
         try:
-            return weather.plan_args(dict(p, apply="always"))
+            plan = weather.validate_plan(dict(p, apply="always"))
+            args = weather.plan_args(plan)
+            if plan.get("taf_turbulence"):
+                args.append("(+ %s's TAF turbulence layers, read at launch)" % plan["taf_station"])
+            return args
         except (ValueError, KeyError, TypeError) as e:
             return ["(not valid: %s)" % e]
 

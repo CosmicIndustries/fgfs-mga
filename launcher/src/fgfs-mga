@@ -56,6 +56,7 @@
 #
 # Aircraft: warrior archer archer-trainer arrow seminole seminole-nxi seneca cabri r22 r44 citabria decathlon
 #           zlin c182 c182rg pa18 c337 dromader agcat at502b at802 an2   (or any aircraft id, e.g. c172p)
+#           b17 (FlightGear's B-17 by its own id; install it from the launcher's Aircraft page) flies with mga-oxygen
 # Presets:  fast balanced training high   (default: balanced)
 #           also accepted: low performance medium visual quality ultra lesson
 #
@@ -109,8 +110,9 @@
 #                           estimate, on FlightGear's own ground; every source checked live each launch.
 #                           Also plants the real trees and models the MGA campus from the lidar (below)
 #       --real-trees[=KM]   plant the trees the USGS lidar shows, one per measured crown, within KM of the start
-#                           (default by preset: fast 1.5, balanced/training 3, high 6; up to 15 on a fast
-#                           machine). On with --buildings; --no-real-trees leaves them out
+#                           (default by preset: fast and balanced/training 3, high 6; up to 15 on a fast
+#                           machine). Always on (the user flies the pattern by them, Jan 1 2027): every
+#                           preset keeps them; only raw leaves them out
 #       --no-fences         don't fetch or draw the real fences (OpenStreetMap) mga-wildlife uses
 #       --osm-download      first fetch the OSM 3D scenery for the tiles around the airport (OSM_RING tiles
 #                           each way; 1 = the 9 tiles around KEZM: Eastman, Cochran, Macon, Dublin, McRae)
@@ -127,7 +129,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.16.0"
+VERSION="1.16.5"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -166,7 +168,7 @@ ADDON_ROOT=""                       # old setting; if set, the only add-on folde
 ADDON_DIRS=""                       # empty = $FG_HOME_DIR/Addons $FG_ROOT_DIR/Addons $FG_HOME_DIR/FlightGear-2024.1-Addons-MGA $FG_HOME_DIR/fgfs-mga-addons
 # Searched in that order, so Logbook finds Logbook-v2.1.0 before the older 1.5.1 copy.
 # mga-logbook goes before Logbook, so the pilot column is set when the Logbook builds its window.
-ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lessons mga-career mga-wildlife mga-ambient mga-lightbar mga-airstart mga-menu mga-launcher-extras"
+ADDONS="mga-logbook Logbook ATCChatter SpokenATC SpokenGCA PAR RedGriffinATC mga-tower-hours landing_rate which-runway mga-checklist mga-seasons mga-carrier-live mga-fdlas mga-wxradar mga-efb mga-gtn mga-lessons mga-career mga-wildlife mga-ambient mga-lightbar mga-airstart mga-oxygen mga-menu mga-launcher-extras"
 INPUT_MODE="event"                  # event | joystick | both | off (this kernel has no joydev, so event)
 AUDIO_FIX=1                         # unmute the board's ES8316 codec and the fgfs stream once sound starts
 OUTPUT_WAKE=1                       # before each flight, reset any running sound output whose device has
@@ -177,7 +179,7 @@ OSM_LAYERS="auto"                   # FlightGear's OSM 3D scenery (osm2city) lay
 OSM_RING=1                          # --osm-download: tiles each way around the airport (1 = 3x3 tiles)
 BUILDINGS_KM=15                     # --buildings: add the buildings OpenStreetMap lacks this far around the start
 LIDAR_KM=6                          # --buildings: measure heights from USGS lidar this far around the start
-TREES_KM_FAST=1.5                   # --real-trees: how far around the start to plant the lidar's trees, by preset;
+TREES_KM_FAST=3                     # --real-trees: how far around the start to plant the lidar's trees, by preset;
 TREES_KM_BALANCED=3                 # the board draws balanced at about 4 to 8 fps over Eastman (Dec 23), so it
 TREES_KM_HIGH=6                     # gets 3 km; high takes the whole lidar area, --real-trees=KM goes further
 SITE_TEX_FAST=512                   # --buildings: pixels of the USDA aerial photo on the MGA campus roofs, by preset;
@@ -207,8 +209,11 @@ FFB="auto"                          # force feedback bridge: auto = on when the 
 CONTROLS_CHECK=1                    # before each flight: warn if a stick is unplugged or a core control (roll,
                                     #   pitch, rudder, throttle, brakes) isn't bound; from the menu it's a window
 COM_TUNE=1                          # tune COM1 to the start airport's tower (or CTAF/UNICOM) and COM2 to its
-                                    #   approach (or departure, ATIS/AWOS), from apt.dat. Red Griffin ATC only
-                                    #   finds a radio that is tuned to a station; the PA28 starts on 118.70/119.40
+                                    #   approach (or departure, or ground), from apt.dat, with the ATIS/AWOS on
+                                    #   COM2's standby side: FlightGear repeats an ATIS/AWOS broadcast for as long
+                                    #   as a radio is on it, as a real one does, so flip it over to listen and back.
+                                    #   Red Griffin ATC only finds a radio that is tuned to a station; the PA28
+                                    #   starts on 118.70/119.40
 LAUNCH_HOOKS="$HOME/.config/fgfs-mga/launch.d"  # your own add-ins: each *.sh here is sourced just before FlightGear
                                     #   starts; it may add options to ARGS and set KEEP_CONSOLE=FILE to keep a copy
                                     #   of the flight's console (--no-launch-hooks skips them for one launch)
@@ -1252,7 +1257,7 @@ while [[ "$MODE" == run && $# -gt 0 ]]; do
                    if ! [[ "$REAL_TREES" =~ ^[0-9]+(\.[0-9]+)?$ ]] || ! awk -v k="$REAL_TREES" 'BEGIN{exit !(k >= 0.2 && k <= 15)}'; then
                      die "--real-trees=KM: KM is 0.2 to 15"
                    fi ;;
-    --no-real-trees) REAL_TREES=0 ;;
+    --no-real-trees) warn "--no-real-trees: the lidar trees stay on (they're pattern landmarks, asked for always on)" ;;
     --no-launch-hooks) LAUNCH_HOOKS="" ;;
     --no-fences)   FENCES=0 ;;
     --aa)          need "$@"; AA="$2"; [[ "$AA" =~ ^(0|2|4|8)$ ]] || die "--aa takes 0, 2, 4 or 8"; shift ;;
@@ -1435,7 +1440,9 @@ elif [[ -n "$AA" ]]; then ARGS+=(--prop:/sim/rendering/multi-sample-buffers=true
 # scenery-path-suffix layers off (defaults.xml), so they were never drawn. Index = defaults.xml's n.
 osm_layers "$OSM_RUN" "$PRESET"
 # Real trees from the lidar: how far, by preset (or --real-trees=KM). They sit in FlightGear's Trees layer.
-[[ -z "$REAL_TREES" ]] && { (( BLD_FILL )) && REAL_TREES=on || REAL_TREES=0; }
+# Always on (Jan 1 2027: "i need those on all the time"; the user flies the KEZM pattern by the trees at MGA).
+# 3 km around the start covers the pattern: downwind is about 1.5 km abeam a 2 km runway.
+TREES_ASKED=1; [[ -z "$REAL_TREES" ]] && { REAL_TREES=on; (( BLD_FILL )) || TREES_ASKED=0; }
 TREES_KM=""
 if [[ "$REAL_TREES" != 0 ]]; then
   case "$(preset_alias "$PRESET")" in
@@ -1528,7 +1535,7 @@ fi
 # off, and/or the winds aloft (NOAA, FlightGear's own, or your own five levels). Left out when this flight
 # already sets its weather: the launcher window (its Environment page), a carrier start (live weather), a demo,
 # the training preset's fixed METAR, or weather options on the command line.
-STUDIO_NOTE=""
+STUDIO_NOTE=""; STUDIO_TAF=0; taf_note=""
 if (( STUDIO_WX )) && [[ "$MODE" != raw ]]; then
   why=""
   (( LAUNCHER )) && why="the launcher window's Environment page sets the weather"
@@ -1551,7 +1558,9 @@ if (( STUDIO_WX )) && [[ "$MODE" != raw ]]; then
       while IFS= read -r a; do
         case "$a" in
           --no-winds-aloft) WINDS_ALOFT="" ;;
+          --prop:*/environment/mga-taf/layer-count=*) PASS+=("$a"); STUDIO_TAF=1 ;;
           --metar=*|--disable-real-weather-fetch|--prop:*) PASS+=("$a") ;;
+          "# "*) taf_note="${a#\# }" ;;
           *) warn "Weather Studio gave '$a'; left out" ;;
         esac
       done <<<"$sw"
@@ -1559,9 +1568,10 @@ if (( STUDIO_WX )) && [[ "$MODE" != raw ]]; then
       STUDIO_NOTE="Weather Studio: ${m:-live weather}"
       [[ "$sw" == *aloft/entry* ]] && STUDIO_NOTE="$STUDIO_NOTE, your own winds aloft"
       [[ "$sw" == *--no-winds-aloft* && "$sw" != *aloft/entry* ]] && STUDIO_NOTE="$STUDIO_NOTE, FlightGear's own winds aloft"
+      [[ -n "$taf_note" ]] && STUDIO_NOTE="$STUDIO_NOTE; $taf_note"
     fi
   fi
-  unset why sw sw_err m
+  unset why sw sw_err m taf_note
 fi
 # Name the live carrier's scenario outright. FlightGear only adds it for --carrier at first start, so a
 # reset (respawn) dropped the ship and left the jet in the water; an --ai-scenario option is applied again.
@@ -1583,16 +1593,16 @@ ARGS+=("--prop:string:/sim/mga-logbook/home-base=${HOME_BASE:-$DEFAULT_AIRPORT}"
 radio_args() {   # RADIO_ARGS / RADIO_NOTE for the start airport, unless off or --com1/--com2 were given
   RADIO_ARGS=(); RADIO_NOTE=""
   [[ "$COM_TUNE" == 1 ]] && (( ! LAUNCHER )) || return 0   # the launcher window picks its own airport
-  local p f key cache line f1="" f2=""
+  local p f key cache line f1="" f2="" f3=""
   for p in "${PASS[@]}"; do case "$p" in --com1=*|--com2=*) return 0 ;; esac; done
   f="$FG_ROOT_DIR/Airports/apt.dat.gz"; [[ -f "$f" ]] || return 0
   # fgfs-mga's own airport file (newer data, e.g. KEZM's tower and ground) wins, as it does in FlightGear
   local own="$MGA_SCENERY/NavData/apt/fgfs-mga-${1^^}.dat"
   [[ ":$FG_SCENERY_DIRS:" == *":$MGA_SCENERY:"* && -f "$own" ]] && f="$own"
-  key="${1^^} $(stat -c %Y "$f" 2>/dev/null)"; cache="$SHARE/radio-cache"
-  line=$(grep -m1 "^$key " "$cache" 2>/dev/null) && read -r _ _ f1 f2 <<<"$line"
+  key="v2 ${1^^} $(stat -c %Y "$f" 2>/dev/null)"; cache="$SHARE/radio-cache"
+  line=$(grep -m1 "^$key " "$cache" 2>/dev/null) && read -r _ _ _ f1 f2 f3 <<<"$line"
   if [[ -z "$line" ]]; then
-    read -r f1 f2 < <(zcat -f "$f" 2>/dev/null | awk -v icao="${1^^}" '
+    read -r f1 f2 f3 < <(zcat -f "$f" 2>/dev/null | awk -v icao="${1^^}" '
       ($1=="1" || $1=="16" || $1=="17") && NF >= 5 { if (p) exit; p = ($5 == icao); next }
       !p { next }
       { c = $1 + 0; m = 0
@@ -1600,14 +1610,18 @@ radio_args() {   # RADIO_ARGS / RADIO_NOTE for the start airport, unless off or 
         else if (c >= 1050 && c <= 1056) { m = $2 / 1000; t = c - 1050 }
         if (m > 0 && !(t in fr)) fr[t] = sprintf("%.3f", m) }
       END { a = (4 in fr) ? fr[4] : (1 in fr) ? fr[1] : (3 in fr) ? fr[3] : "-"
-            b = (5 in fr) ? fr[5] : (6 in fr) ? fr[6] : (0 in fr) ? fr[0] : "-"
-            print a, b }')
+            b = (5 in fr) ? fr[5] : (6 in fr) ? fr[6] : (3 in fr && fr[3] != a) ? fr[3] : "-"
+            s = (0 in fr) ? fr[0] : "-"
+            print a, b, s }')
     [[ -n "$f1" ]] || return 0
-    (( DRY )) || { mkdir -p "$SHARE" 2>/dev/null && printf '%s %s %s\n' "$key" "$f1" "$f2" >> "$cache" 2>/dev/null; }
+    (( DRY )) || { mkdir -p "$SHARE" 2>/dev/null && printf '%s %s %s %s\n' "$key" "$f1" "$f2" "$f3" >> "$cache" 2>/dev/null; }
   fi
   [[ "$f1" != "-" ]] && RADIO_ARGS+=("--com1=$f1")
   [[ -n "$f2" && "$f2" != "-" ]] && RADIO_ARGS+=("--com2=$f2")
   (( ${#RADIO_ARGS[@]} )) && RADIO_NOTE=", ${RADIO_ARGS[*]//--com/COM}"
+  if [[ -n "$f3" && "$f3" != "-" ]]; then   # ATIS/AWOS ready on COM2's standby side, not playing
+    RADIO_ARGS+=("--prop:double:/instrumentation/comm[1]/frequencies/standby-mhz=$f3"); RADIO_NOTE="$RADIO_NOTE, COM2 standby=$f3"
+  fi
   return 0
 }
 radio_args "$AIRPORT"; ARGS+=("${RADIO_ARGS[@]}")
@@ -1668,9 +1682,17 @@ if (( SKY )) && [[ -f "$SKY_OVERLAY/Shaders/skydome-ALS.frag" ]]; then
         [[ "$wa" == *station-count=* ]] && PHOTO="$PHOTO, NOAA winds aloft"
       fi
     fi
+    # The Weather Studio's TAF turbulence: the 5-group layers of the station's TAF (AGL, FlightGear's own
+    # light/moderate/severe scale) on the boundary and aloft entries near the aerodrome (mga-taf.nas).
+    if (( STUDIO_TAF )) && [[ -f "$SKY_OVERLAY/mga-taf.nas" ]]; then
+      ARGS+=("--prop:/nasal/mgataf/file=$SKY_OVERLAY/mga-taf.nas")
+    fi
   else
     warn "sky overlay left out: made for another FlightGear data version (rebuild: python3 launcher/sky/make-sky-overlay.py)"
   fi
+fi
+if (( STUDIO_TAF )) && [[ " ${ARGS[*]} " != *"/nasal/mgataf/file="* ]]; then
+  warn "TAF turbulence left out: it needs the sky overlay with mga-taf.nas (not --no-sky; after an update run install.sh)"
 fi
 # Live weather source. FlightGear asks one fixed server (NWS tgftp) for METARs and flies set weather, without a
 # word, when that gives nothing (board, Dec 23-24: "live asked for, no report"). live-metar.py finds the first
@@ -1740,7 +1762,10 @@ osm_download() {
   say "fgfs-mga: downloading scenery and OSM 3D models around $lat $lon ($(( (2*OSM_RING+1)**2 )) tiles; checks each one and downloads only what changed)"
   python3 "$tool" "$lat" "$lon" "$OSM_RING" || warn "--osm-download: some tiles didn't download (see ~/.local/share/fgfs-mga/terrasync.log); TerraSync will keep trying in flight"
 }
-(( OSM_DL || BLD_FILL )) || [[ -n "$TREES_KM" ]] && osm_download
+# Trees on by default (not asked for) fetch the tiles only the first time: once planted they stay in the
+# scenery, and checking every tile each launch needs the network and slows every start.
+trees_need_tiles() { [[ -n "$TREES_KM" ]] && { (( TREES_ASKED )) || [[ ! -f "${FGFS_MGA_BUILDINGS_CACHE:-$HOME/.cache/fgfs-mga/buildings}/lidar-trees.csv" ]]; }; }
+(( OSM_DL || BLD_FILL )) || trees_need_tiles && osm_download
 # --buildings: real footprints where OpenStreetMap has none (needs the terrain and OSM tiles from above)
 # pixels of the campus roof photo for this preset
 site_tex() {
@@ -1793,7 +1818,10 @@ trees_plant() {
   python3 "$tool" trees "$OSM_LAT" "$OSM_LON" "$TREES_KM" --if-needed --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" \
     || warn "--real-trees: no lidar trees this time (see above)"
 }
-[[ -n "$TREES_KM" ]] && trees_plant
+if [[ -n "$TREES_KM" ]]; then
+  if trees_need_tiles; then trees_plant
+  else say "lidar trees: planted earlier and kept ($TREES_KM km; --real-trees plants again around this start)"; fi
+fi
 
 # mga-wildlife fences: OpenStreetMap barrier=fence/wall around the start, live each launch (the saved copy when
 # offline, and it says so), drawn only where mapped; the add-on keeps deer and coyotes out where they really are.

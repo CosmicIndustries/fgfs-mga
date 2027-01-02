@@ -52,6 +52,11 @@ The pattern speeds default to the PA-28-161 book numbers; set them for another a
   `EXTRA_PATCHES="flightgear-launcher-demos-sound-test.patch" bash tests/bench/setup-fg-bench.sh patch flightgear`
   in a fresh `BENCH` (patch only applies once per tree).
 - Test an aircraft: copy it into `~/fgbench/home/.fgfs/Aircraft/` and fly with `AIRCRAFT=`.
+- Test Red Griffin ATC calls at an airport: put Red Griffin (2.3.0, as on the board) in
+  `~/fgbench/home/.fgfs/Addons/RedGriffinATC`, then
+  `STEPS="t25:124.55:ctr;t50:124.55:approach;t80:124.55:insight" bash tests/bench/check-rgatc.sh RUN`.
+  The plane is held in the air (HOLD, default 3 nm north of KEZM), so no terrain is needed; every pilot and
+  ATC line lands in `RUN-rgatc.xml` and the screen. Calls: ready, approach, insight, ctr, taxi, radio.
 - Read a recording: the CSV is plain; `plot-pattern.py RUN.csv OUT.png` draws it again.
 
 ## How it differs from the board

@@ -11,7 +11,9 @@ var getnum = func(name) {
 };
 
 var report = [];
-var note = func(text) { append(report, text); logprint(LOG_INFO, "mga-launcher-extras: ", text); };
+# print(), not logprint(LOG_INFO, ...): FlightGear's default log level hides LOG_INFO, so these never reached the
+# board's terminal
+var note = func(text) { append(report, text); print("mga-launcher-extras: ", text); };
 
 var apply_fuel = func {
     var requested = getnum("fuel-fraction");
@@ -153,12 +155,14 @@ var apply_start = func {
 
 # reset the flight after a crash or structural damage
 var crash_pending = 0;
+var reset_by_us = 0;
 var crash_timer = nil;
 var crash_check = func(n) {
     if (!n.getBoolValue() or crash_pending or getprop(ROOT ~ "crash-reset") != 1) return;
     crash_pending = 1;
+    print("mga-launcher-extras: crash (", n.getPath(), "), resetting the flight in 3 seconds (launcher setting Reset after a crash)");
     screen.log.write("Crash: resetting the flight in 3 seconds");
-    crash_timer = maketimer(3, func { crash_pending = 0; fgcommand("reset"); });
+    crash_timer = maketimer(3, func { crash_pending = 0; reset_by_us = 1; fgcommand("reset"); });
     crash_timer.singleShot = 1;
     crash_timer.start();
 };
@@ -189,7 +193,27 @@ var watch_mixture = func {
 
 var timer = nil;   # kept here so the timer is not garbage-collected
 
+# One line when FlightGear starts a full reset (File > Reset, Shift-Esc, a change of aircraft, this add-on's crash
+# reset, or another add-on's fgcommand("reset")) or moves the flight (Location dialog, fgcommand("reposition")):
+# the board log of 2026-12-31 showed two resets with no clue why. /sim/signals/reinit turns true at the start of
+# both, while Nasal still runs. A full reset is the one followed by a new "Creating osgViewer::CompositeViewer".
+var damaged = func {
+    var out = [];
+    foreach (var part; ["nose", "lwing", "rwing", "htail", "vtail"])
+        if (getprop("/fdm/jsbsim/crash-stress/" ~ part ~ "-damaged")) append(out, part);
+    return size(out) ? string.join(" ", out) : "none";
+};
+var log_reset = func(n) {
+    if (!n.getBoolValue()) return;
+    var wow = getprop("/gear/gear[0]/wow") or getprop("/gear/gear[1]/wow") or getprop("/gear/gear[2]/wow");
+    print(sprintf("mga-launcher-extras: FlightGear reset or move of the flight; %s; /sim/crashed %s; damaged parts %s; %s at %d kt, %d ft",
+        reset_by_us ? "this add-on's crash reset asked for it" : "not this add-on's crash reset (File > Reset, Shift-Esc, aircraft change, Location dialog or another add-on)",
+        getprop("/sim/crashed") ? "yes" : "no", damaged(), wow ? "on the ground" : "in the air",
+        getprop("/velocities/groundspeed-kt") or 0, getprop("/position/altitude-ft") or 0));
+};
+
 var main = func(addon) {
+    setlistener("/sim/signals/reinit", log_reset, 0, 0);
     setlistener("/sim/signals/fdm-initialized", func(n) {
         if (!n.getBoolValue()) return;   # runs again after a reset, so the choices come back
         report = [];

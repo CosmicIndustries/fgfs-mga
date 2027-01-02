@@ -21,7 +21,8 @@ Rectangle {
             var it = aloftRepeater.itemAt(i)
             if (it.ftText !== "") aloft.push({ft: parseInt(it.ftText), dir: parseInt(it.dirText || "0"), kt: parseInt(it.ktText || "0")})
         }
-        return {apply: applyBox.currentValue, weather: w, metar: weatherBridge.builtMetar, winds: winds, aloft: aloft}
+        return {apply: applyBox.currentValue, weather: w, metar: weatherBridge.builtMetar, winds: winds, aloft: aloft,
+                taf_turbulence: tafTurb.checked, taf_station: tafStation.text.toUpperCase()}
     }
     function buildFromFields() {
         weatherBridge.build({station: weatherBridge.station, wind_dir: windDir.text === "VRB" ? "VRB" : Number(windDir.text || 0),
@@ -55,6 +56,7 @@ Rectangle {
     }
 
     Flickable {
+        objectName: "weatherFlick"
         anchors.fill: parent
         contentWidth: width
         contentHeight: page.implicitHeight + 50
@@ -113,8 +115,67 @@ Rectangle {
                                                     : "Saved forecast, " + weatherBridge.taf.ageText) : "No forecast for this station (small fields often have none)."
                     Repeater {
                         model: weatherBridge.taf.lines || []
-                        delegate: Text { text: modelData; color: index === 0 ? "#e5edf2" : "#adc0cb"; font.family: "monospace"; font.pixelSize: 11
-                                         wrapMode: Text.WrapAnywhere; Layout.fillWidth: true; leftPadding: index === 0 ? 0 : 14 }
+                        delegate: ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            readonly property var extras: (weatherBridge.taf.extras || [])[index] || []
+                            Text { text: modelData; color: index === 0 ? "#e5edf2" : "#adc0cb"; font.family: "monospace"; font.pixelSize: 11
+                                   wrapMode: Text.WrapAnywhere; Layout.fillWidth: true; leftPadding: index === 0 ? 0 : 14 }
+                            Repeater {
+                                model: parent.extras
+                                delegate: Text { text: "· " + modelData; color: "#81d1c4"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                                 Layout.fillWidth: true; leftPadding: 28 }
+                            }
+                        }
+                    }
+                    Text { visible: (weatherBridge.taf.summary || []).length > 0; text: "WHAT THE MILITARY GROUPS ADD"
+                           color: "#78909e"; font.pixelSize: 9; font.bold: true; topPadding: 4 }
+                    Repeater {
+                        model: weatherBridge.taf.summary || []
+                        delegate: Text { text: modelData; color: "#e5edf2"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    }
+                    Text { readonly property var p: weatherBridge.taf.problems || []
+                           visible: p.length > 0; objectName: "tafProblems"
+                           text: visible ? "Written against the code manual: " + p.join("; ") : ""
+                           color: "#d5a45d"; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Text { readonly property var u: weatherBridge.taf.unknown || []
+                           visible: u.length > 0
+                           text: visible ? "Not decoded (not in the code manual): " + u.join(" ") : ""
+                           color: "#d5a45d"; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                }
+            }
+
+            Card {
+                id: milCard
+                title: "MILITARY TAFS WITHIN 150 NM  ·  " + weatherBridge.station
+                Layout.fillWidth: true
+                objectName: "militaryTafs"
+                readonly property var mil: (weatherBridge.tafsNear.tafs || []).filter(function(t) { return t.military })
+                note: (weatherBridge.tafsNear.note ? weatherBridge.tafsNear.note + ". " : "") + "Military TAFs add the lowest altimeter (QNH ... INS), the day's " +
+                      "warmest and coldest (TX/TN), turbulence (5-groups) and icing (6-groups) not tied to thunderstorms, " +
+                      "decoded with the Air Force code manual (AFMAN 15-124). Heights are above each field. Limited-duty " +
+                      "bases stop their TAFs when the field closes; the remark says when the next one comes."
+                Text { visible: milCard.mil.length === 0
+                       text: "None current within 150 nm" + ((weatherBridge.tafsNear.tafs || []).length ? " (" + weatherBridge.tafsNear.tafs.length + " civilian TAFs)." : ".")
+                       color: "#adc0cb"; font.pixelSize: 11 }
+                Repeater {
+                    model: milCard.mil
+                    delegate: ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        RowLayout {
+                            spacing: 10
+                            Text { text: modelData.id; color: "#e5edf2"; font.bold: true; font.pixelSize: 12 }
+                            Text { text: modelData.nm + " nm  ·  " + modelData.name; color: "#8197a4"; font.pixelSize: 10 }
+                            Btn { text: "Show it above"; onClicked: weatherBridge.setStation(modelData.id) }
+                        }
+                        Repeater {
+                            model: modelData.summary
+                            delegate: Text { text: "· " + modelData; color: "#adc0cb"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                             Layout.fillWidth: true; leftPadding: 10 }
+                        }
+                        Text { visible: modelData.problems.length > 0; text: "Written against the code manual: " + modelData.problems.join("; ")
+                               color: "#d5a45d"; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true; leftPadding: 10 }
                     }
                 }
             }
@@ -273,6 +334,20 @@ Rectangle {
                                 TextField { id: f3; text: String(modelData.kt); Layout.preferredWidth: 50; color: "#e5edf2" }
                             }
                         }
+                    }
+                    ColumnLayout {
+                        spacing: 4
+                        Text { text: "TURBULENCE"; color: "#78909e"; font.pixelSize: 9; font.bold: true }
+                        CheckBox { id: tafTurb; text: "Fly a TAF's turbulence layers"; checked: weatherBridge.plan.taf_turbulence === true }
+                        RowLayout {
+                            enabled: tafTurb.checked
+                            spacing: 6
+                            Text { text: "TAF of"; color: "#8197a4"; font.pixelSize: 10 }
+                            TextField { id: tafStation; Layout.preferredWidth: 70; color: "#e5edf2"
+                                        text: weatherBridge.plan.taf_station || weatherBridge.station }
+                        }
+                        Text { text: "Its 5-groups in force at launch, near that field\n(FlightGear's light, moderate, severe)"
+                               color: "#6e8593"; font.pixelSize: 9 }
                     }
                     ColumnLayout {
                         spacing: 4

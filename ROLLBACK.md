@@ -4,6 +4,24 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| 2027-01-02 B-17 engines: turbos, governed feathering props, levers, the real start (aircraft/b17-engines 1.0.0) | `9ae43fe` | `git revert --no-edit 9ae43fe..5673a8f` (the three B-17 engine commits), then on the board `python3 -I ~/builds/fgfs-mga-repo/aircraft/b17-engines/patch_b17.py undo` (puts the six stock B-17 files back from `~/cosmic-fleet/backups`) |
+| 2027-01-01 KEZM COM2 on Ground, AWOS on standby (ATC that wouldn't stop, fgfs-mga 1.16.5) | `df60ebe` | `git revert` the commit, then Board Update |
+| 2027-01-01 Warrior EL wire along the glareshield (warrior-cockpit 1.3.1) | `7a8a65f` | `git revert` the commit, then Board Update |
+| 2027-01-01 Warrior daylight panel, cabin lights, underglow, parked starts off the runway (warrior-cockpit 1.3.0) | `63127e5` | `git revert` the commit, then Board Update |
+| 2027-01-01 B-17 oxygen system (add-on mga-oxygen 1.0.0, launcher 1.16.4) | `9e2c273` | `git revert` the commit, then Board Update; `rm -r ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-oxygen` |
+| 2027-01-01 Plane-specific checklists for the whole fleet (mga-checklist data) | `84a6d2a` | `git revert` the commit, then Board Update |
+| 2027-01-01 Lidar trees always on, KEZM taxiway names per FAA diagram (fgfs-mga 1.16.3) | `950b76e` | `git revert` the commit, then Board Update |
+| 2027-01-01 Military TAFs in the Weather Studio, TAF turbulence in the sim (MGA Studio 0.7.1, launcher 1.16.2) | `9486fff` | `git revert` the commit, then `bash install.sh` to rebuild the sky overlay without `mga-taf.nas`; or untick "Fly a TAF's turbulence layers" |
+| 2027-01-01 mga-tower-hours 1.1.0 (one call to the open tower) | `10b95b6` | `git revert` the commit, then `bash install.sh` on the board |
+| 2026-12-31 KEZM tower hours (mga-tower-hours, launcher 1.16.1) | `914c51d` | `git revert` the commit, then `bash install.sh` on the board |
+| 2026-12-31 KEZM without Atlanta Approach rows (Red Griffin tower clears landings) | `8993e06` | `git revert` the commit, then `bash install.sh` on the board |
+| 2026-12-31 AeonWave buffer freed once (SimGear 2024.1.8) | `af53f52` | `git revert` the commit; board: `git -C ~/builds/simgear-2024.1.8 apply -R ~/builds/fgfs-mga-repo/flightgear-2024.1.8/simgear-aeonwave-buffer-once.patch`, then `bash build.sh sg-aw fg-aw` |
+| 2027-01-01 Warrior tie-downs only on the ramp, damage message once (warrior-cockpit 1.2.0) | `c203ab6` | `git revert` the commit, then Board Update |
+| 2027-01-01 Warrior gear breaks past its certified limit (warrior-cockpit 1.1.0) | `f4a3b01` | `git revert` the commit, then Board Update; stock PA28: `python3 -I ~/builds/fgfs-mga-repo/aircraft/warrior-cockpit/patch_warrior.py undo` |
+| 2026-12-31 Warrior cockpit and walkaround items | `46de8be` | `git revert` the commit; board: `python3 -I ~/builds/fgfs-mga-repo/aircraft/warrior-cockpit/patch_warrior.py undo` |
+| 2026-12-31 AeonWave in-memory sound rate fix (slow ATC voices) | `9b975ff` | `git revert` the commit; board (FlightGear closed): copy the newest `~/builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu/libaax.so.4.0.0.before-<time>` back over `libaax.so.4.0.0` |
+| Before the menus-after-reset fix | `af53f521` | `main` before branch `menu-after-reset`; undo with `git revert -m 1 <merge>` |
+| Before the menu check log lines | `0eb993ba` | `main` before branch `menu-log-lines`; undo with `git revert -m 1 <merge>` |
 | 2026-12-31 FlightGear next build and `fgfs-mga --next` (launcher 1.16.0) | `b556126` | `git revert` the commit, then `bash install.sh` on the board; `rm -r ~/builds/fg-next` |
 | 2026-12-31 add-on given twice loads once (2024.1.8) | `fac8bb7` | `git revert` the commit; board: `git -C ~/builds/flightgear-2024.1.8 apply -R ~/builds/fgfs-mga-repo/flightgear-2024.1.8/flightgear-addon-once.patch`, then `bash build.sh fg-openal fg-aw` |
 | 2026-12-31 `gpu-gl/` (OpenGL probe, Mesa prefix) | `bc0bd6b` | `git revert` the commit; board: `rm -r ~/builds/gl-probe ~/opt/mesa-26.2.8 ~/builds/mesa-26.2.8` (only what exists) |

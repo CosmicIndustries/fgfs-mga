@@ -16,7 +16,7 @@ tools/authored.py (same tie format); those need no source file.
 usage:
   make-checklist.py pa28   ~/.fgfs/Aircraft/PA28/PA28-Checklists.xml  checklists/PA28-161-160.xml
   make-checklist.py seneca ~/.fgfs/Aircraft/SenecaII/SenecaII-base.xml checklists/SenecaII.xml
-  make-checklist.py r22 checklists/R22.xml          (authored: r22 c182rg pa18 z50lx c337 dromader agcat)
+  make-checklist.py r22 checklists/R22.xml          (keys: see tools/authored.py and authored_fleet.py)
   make-checklist.py --authored checklists           (every authored aircraft, as <aircraft id>.xml)
 """
 import os
@@ -102,6 +102,15 @@ IAS = "instrumentation/airspeed-indicator/indicated-speed-kt"
 FUEL_L = "consumables/fuel/tank[0]/level-gal_us"
 MAGL = {0: "OFF", 1: "R", 2: "L", 3: "BOTH", 4: "START"}
 TANKL = {0: "OFF", 1: "LEFT", 2: "RIGHT"}
+# fgfs-mga warrior-cockpit (aircraft/warrior-cockpit): walkaround and cabin items. Without that package these
+# properties don't exist, the add-on drops the tie and the line is ticked by hand.
+MGA = "controls/mga/"
+WCS = "sim/mga-cockpit/"
+DONE = {0: "NOT YET", 1: "DONE"}
+YOKE = MGA + "yoke-belted"
+LATCH = MGA + "door-latched"
+STORM = MGA + "storm-window-open"
+DEFROST = "controls/switches/defroster-cmd"
 SWITCHES_OFF_EXCEPT_BEACON = all_of(off(AVI), off(PUMP), off(PITOT), off(LAND), off(STROBE), lt(NAV, 0.05))
 
 
@@ -118,6 +127,32 @@ def rpm_near(rpm_props):
 
 
 PA28 = [
+    (r"^Control Wheel$", r"release belts", off(YOKE), now(YOKE, labels={0: "FREE", 1: "BELTED"})),
+    (r"^Control Wheel$", r"secure with belts", on(YOKE), now(YOKE, labels={0: "FREE", 1: "BELTED"})),
+    (r"^Pitot Drain$", r".", on(WCS + "pitot-drained"), now(WCS + "pitot-drained", labels=DONE)),
+    (r"^Static Drain$", r".", on(WCS + "static-drained"), now(WCS + "static-drained", labels=DONE)),
+    (r"^Windows$", r"check", all_of(lt(WCS + "glass/front-frost", 0.05), lt(WCS + "glass/side-frost", 0.05)),
+     now(WCS + "glass/front-frost", "frost %.0f%%", 100)),
+    (r"^Tow bar$", r".", on(MGA + "towbar-stowed"), now(MGA + "towbar-stowed", labels={0: "ON", 1: "STOWED"})),
+    (r"^Cockit Lighting$", r".", on(WCS + "cockpit-lighting-checked"), now("controls/switches/panel-lights-factor", PCT, 100)),
+    (r"^Stall warning$", r".", on(WCS + "stall-warning-checked"), now(WCS + "stall-warning-checked", labels=DONE)),
+    (r"^Annunciator Panel$", r"test", on(WCS + "annun-tested"), now(WCS + "annun-tested", labels=DONE)),
+    (r"^(Seat Belts and Harnesses|Belts and Harnesses)$", r".", on(MGA + "seat-belts"),
+     now(MGA + "seat-belts", labels={0: "LOOSE", 1: "FASTENED"})),
+    (r"^Seat Backs$", r"erect", on(MGA + "seat-backs-erect"), now(MGA + "seat-backs-erect", labels={0: "RECLINED", 1: "ERECT"})),
+    (r"^Circuit Breakers$", r".", on(WCS + "breakers-in"), now(WCS + "breakers-in", labels={0: "ONE OUT", 1: "ALL IN"})),
+    (r"^Chocks$", r"removed", off(MGA + "chocks"), now(MGA + "chocks", labels={0: "PULLED", 1: "IN"})),
+    (r"^Wheel Chocks$", r"in place", on(MGA + "chocks"), now(MGA + "chocks", labels={0: "PULLED", 1: "IN"})),
+    (r"^Tie Downs$", r"secure", all_of(on(MGA + "tiedown-left"), on(MGA + "tiedown-right"), on(MGA + "tiedown-tail")),
+     now(WCS + "tied-down", labels={0: "UNTIED", 1: "TIED"})),
+    (r"^Brakes$", r"check", on(WCS + "brakes-checked"), now(WCS + "brakes-checked", labels=DONE)),
+    (r"^Transponder$", r".", on(WCS + "transponder-checked"), now("instrumentation/transponder/inputs/knob-mode",
+     labels={0: "OFF", 1: "STBY", 2: "TEST", 3: "GND", 4: "ON", 5: "ALT"})),
+    (r"^(Flight Controls|Controls)$", r"free and correct", on(WCS + "controls-checked"), now(WCS + "controls-travel", "%s")),
+    (r"^Starter$", r"engage", on("engines/engine[0]/running"), now(RPM, "%.0f RPM")),
+    (r"^Defroster$", r"^OFF$", off(DEFROST), now(DEFROST, labels=ONOFF)),
+    (r"^Cabin Door$", r".", all_of(lt(DOOR, 0.02), on(LATCH)), now(LATCH, labels={0: "UNLATCHED", 1: "LATCHED"})),
+    (r"^Doors and Windows$", r".", all_of(lt(DOOR, 0.02), on(LATCH), off(STORM)), now(LATCH, labels={0: "UNLATCHED", 1: "LATCHED"})),
     (r"^Avionics Master$", r"^OFF", off(AVI), now(AVI, labels=ONOFF)),
     (r"^Avionics Master$", r"^ON", on(AVI), now(AVI, labels=ONOFF)),
     (r"^Master Switch$", r"^OFF", off(BATT), now(BATT, labels=ONOFF)),

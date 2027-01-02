@@ -6,6 +6,8 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 export HOME="$T/home"; export PATH="$HOME/.local/bin:/usr/bin:/bin"
+# trees are always on (Jan 1 2027); with them already planted a launch doesn't fetch tiles (no network in tests)
+mkdir -p "$HOME/.cache/fgfs-mga/buildings"; echo "# trees around 32.205 -83.129 3.0 km" > "$HOME/.cache/fgfs-mga/buildings/lidar-trees.csv"
 export FGFS_MGA_NO_LIDAR=1   # never pip-install the lidar reader from a test run
 FAIL=0; N=0
 ok()   { N=$((N+1)); echo "PASS  $*"; }
@@ -263,6 +265,12 @@ printf '%s\n' "1000 Version" "1      304 0 1 KEZM HEART OF GEORGIA RGNL" "50 119
   "1054 119300 TWR" "1053 121900 GND" "1055 119600 APP" "99" | gzip > "$R/Airports-apt.tmp"; mkdir -p "$R/Airports"; mv "$R/Airports-apt.tmp" "$R/Airports/apt.dat.gz"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "--com1=123.000" "COM1 tuned to KEZM CTAF"; has "$out" "--com2=119.600" "COM2 tuned to KEZM approach"; has "$out" "COM1=123.000 COM2=119.600" "radios in summary"
 out="$(fgfs-mga --airport KMCN -n 2>&1)"; has "$out" "--com1=119.300" "new-format apt.dat: tower first"; has "$out" "--com2=119.600" "new-format apt.dat: approach"
+has "$out" "standby-mhz=126.575" "ATIS on COM2 standby, not playing"; hasnt "$out" "--com2=126.575" "ATIS never on COM2 active (FlightGear repeats it forever)"
+printf '%s\n' "1000 Version" "1    999 0 1 KXGT GROUND AND AWOS ONLY" "1050 119425 AWOS 3" "1054 124550 TWR" "1053 121175 GND" "99" | gzip > "$R/Airports-apt.tmp"; mv "$R/Airports-apt.tmp" "$R/Airports/apt.dat.gz"
+out="$(fgfs-mga --airport KXGT -n 2>&1)"; has "$out" "--com2=121.175" "no approach: COM2 on ground"; has "$out" "standby-mhz=119.425" "AWOS on COM2 standby"; hasnt "$out" "--com2=119.425" "AWOS not on COM2 active"
+printf '%s\n' "1000 Version" "1      304 0 1 KEZM HEART OF GEORGIA RGNL" "50 11942 AWOS 3" "51 12300 CTAF/UNICOM" \
+  "55 11960 ATLANTA APP/DEP" "55 12420 ATLANTA APP/DEP" "1    1000 1 0 KMCN MIDDLE GEORGIA RGNL" "1050 126575 ATIS" \
+  "1054 119300 TWR" "1053 121900 GND" "1055 119600 APP" "99" | gzip > "$R/Airports-apt.tmp"; mv "$R/Airports-apt.tmp" "$R/Airports/apt.dat.gz"
 out="$(fgfs-mga --no-tune -n 2>&1)"; hasnt "$out" "--com1=" "--no-tune leaves radios alone"
 out="$(fgfs-mga --com1=122.8 -n 2>&1)"; hasnt "$out" "--com1=123.000" "own --com1 wins"; has "$out" "--com1=122.8" "own --com1 passed"
 before="$(snap)"; fgfs-mga -n >/dev/null 2>&1; [[ "$before" == "$(snap)" ]] && ok "radio lookup in a dry run writes no cache" || bad "dry run wrote the radio cache"
@@ -306,7 +314,7 @@ for pr in balanced high; do
 done
 out="$(fgfs-mga high -n --no-osm 2>&1)"; objs="$(tr ' ' '\n' <<<"$out" | grep -E -- '--(en|dis)able-random-objects' | tr '\n' ' ')"
 [[ "$objs" == "--enable-random-objects " ]] && ok "high --no-osm: random objects stay as the preset has them" || bad "high --no-osm: random objects changed ($objs)"
-out="$(fgfs-mga --no-osm -n 2>&1)"; hasnt "$out" "\\]/enabled=true" "--no-osm: every OSM layer off"; hasnt "$out" ", osm " "--no-osm: no OSM in the summary"
+out="$(fgfs-mga --no-osm -n 2>&1)"; hasnt "$out" "suffix\\[[0-4]\\]/enabled=true" "--no-osm: every OSM layer off but Trees"; has "$out" "suffix\\[5\\]/enabled=true" "--no-osm: the Trees layer stays on for the lidar trees (always on)"; hasnt "$out" ", osm " "--no-osm: no OSM in the summary"
 out="$(fgfs-mga --osm buildings,roads -n 2>&1)"; has "$out" "scenery-path-suffix\[1\]/enabled=true" "--osm LIST: roads on"; has "$out" "scenery-path-suffix\[0\]/enabled=false" "--osm LIST: pylons off"
 out="$(fgfs-mga --osm=bogus -n 2>&1)"; has "$out" "unknown layer(s): bogus" "--osm: unknown layer refused"
 out="$(fgfs-mga --osm-download -n 2>&1)"; has "$out" "fgfs-mga-terrasync isn't installed" "--osm-download without the tool says so"
@@ -325,15 +333,18 @@ out2="$(fgfs-mga fast --buildings -n 2>&1)"; has "$out2" "models 32.20500000 -83
 has "$out" "fgfs-mga-buildings trees 32.20500000 -83.12900000 3 --if-needed" "--buildings plants the lidar's trees, 3 km on balanced"
 has "$out" "scenery-path-suffix\\[5\\]/enabled=true" "real trees: FlightGear's Trees layer is drawn"
 out="$(fgfs-mga high --buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 6 --if-needed" "high plants trees over the whole lidar area (6 km)"
-out="$(fgfs-mga fast --buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 1.5 --if-needed" "fast plants 1.5 km"
+out="$(fgfs-mga fast --buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 3 --if-needed" "fast plants 3 km too (covers the KEZM pattern)"
 out="$(fgfs-mga --buildings --real-trees=10 --osm buildings -n 2>&1)"; has "$out" "trees 32.20500000 -83.12900000 10 --if-needed" "--real-trees=KM: a fast machine plants further"
 has "$out" "scenery-path-suffix\\[5\\]/enabled=true" "--osm without trees still draws the Trees layer for the lidar trees"
-out="$(fgfs-mga --buildings --no-real-trees -n 2>&1)"; grep -qF "plant the lidar's trees" <<<"$out" && bad "--no-real-trees still plants" || ok "--no-real-trees leaves the trees out"
+out="$(fgfs-mga --buildings --no-real-trees -n 2>&1)"; has "$out" "plant the lidar's trees" "--no-real-trees: the trees stay on (always on, Jan 1 2027)"; has "$out" "the lidar trees stay on" "--no-real-trees says the trees stay on"
 out="$(fgfs-mga --buildings -n 2>&1)"; has "$out" "vegetation-density=0" "lidar trees: random vegetation on at density 0, since FlightGear's tree effect draws nothing with it off (board, Dec 24)"
 has "$out" "enable-random-vegetation" "lidar trees: --enable-random-vegetation passed"
 grep -qF -- "--disable-random-vegetation" <<<"$out" && bad "lidar trees: balanced still passes --disable-random-vegetation (fgfs keeps the first)" || ok "lidar trees: only one random-vegetation option"
 out="$(fgfs-mga high --buildings -n 2>&1)"; grep -qF "vegetation-density=0" <<<"$out" && bad "high: random trees turned to density 0" || ok "high keeps FlightGear's random trees as well"
-out="$(fgfs-mga --buildings --no-real-trees -n 2>&1)"; grep -qF "vegetation-density=0" <<<"$out" && bad "no lidar trees: density 0 still set" || ok "no lidar trees: random vegetation left to the preset"
+for p in fast balanced training; do out="$(fgfs-mga $p -n 2>&1)"; has "$out" "vegetation-density=0" "$p: lidar trees drawn with no --buildings (random vegetation on at density 0)"; has "$out" "lidar trees: planted earlier and kept" "$p: trees already planted are kept without fetching tiles"; done
+out="$(fgfs-mga --no-trees -n 2>&1)"; has "$out" "vegetation-density=0" "--no-trees turns off only FlightGear's made-up trees; the lidar trees stay drawn"
+out="$(fgfs-mga raw -n 2>&1)"; grep -qF "vegetation-density=0" <<<"$out" && bad "raw changed vegetation" || ok "raw adds nothing, trees included"
+mv "$HOME/.cache/fgfs-mga/buildings/lidar-trees.csv" "$T/trees.csv"; out="$(fgfs-mga -n 2>&1)"; has "$out" "would plant the lidar's trees" "first launch with no trees yet plants them"; has "$out" "would first download scenery" "first launch fetches the tiles the trees need"; mv "$T/trees.csv" "$HOME/.cache/fgfs-mga/buildings/lidar-trees.csv"
 mkdir -p "$HOME/.fgfs/fgfs-mga-scenery/Objects"; echo '{"stamp": "models depth 8 x v-1 code 1 photo none", "sites": []}' > "$HOME/.fgfs/fgfs-mga-scenery/Objects/fgfs-mga-models.json"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "would take away site models made by an older version" "every launch checks for a campus model made by an older version (board, Dec 24)"
 rm -f "$HOME/.fgfs/fgfs-mga-scenery/Objects/fgfs-mga-models.json"

@@ -141,6 +141,13 @@ class KezmGroundnet(unittest.TestCase):
             q = self.nodes[idx + conv.NODE_OFFSET]
             self.assertLess(conv.dist_m(n.lat, n.lon, q["lat"], q["lon"]), 0.5)
 
+    def test_taxiway_names_match_faa_diagram(self):
+        # FAA airport diagram AL-5469, cycle 2613 (24 Dec 2026 to 21 Jan 2027): taxiways A to H only
+        names = {a.get("name") for a in self.root.iter("arc")}
+        self.assertEqual(names - {"", "02/20", "runway 02/20", "parking"}, set("ABCDEFGH"))
+        dat = (OUT / "NavData" / "apt" / "fgfs-mga-KEZM.dat").read_text(encoding="latin-1").splitlines()
+        self.assertFalse([l for l in dat if l.split()[:1] == ["1202"] and l.split()[5:] == ["I"]])
+
     def test_real_radio_frequencies(self):
         f = {e.tag: int(e.text) for e in self.root.find("frequencies")}
         self.assertEqual(f["TOWER"], 12455)    # Heart of Georgia Tower / CTAF 124.55 (AirNav, Dec 2026)
@@ -150,6 +157,10 @@ class KezmGroundnet(unittest.TestCase):
         self.assertTrue(re.match(r"^1[012]00 Version", dat[1]))
         self.assertEqual(dat[-1], "99")
         self.assertIn("1054 124550 Tower", dat)
+        # Atlanta Approach rows left out so Red Griffin's tower handles arrivals (LEAVE_OUT_ROWS)
+        self.assertFalse([l for l in dat if l.split()[:1] in (["1055"], ["1056"])])
+        self.assertNotIn("APPROACH", f)
+        self.assertNotIn("DEPARTURE", f)
         self.assertEqual(sum(1 for l in dat if l.split()[:1] == ["1"]), 1, "exactly one airport")
 
     def test_tower_view(self):

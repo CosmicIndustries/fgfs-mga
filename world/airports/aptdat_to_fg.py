@@ -31,6 +31,37 @@ JOIN_SNAP_M = 6.0          # reuse a taxi node this close to where a parking spo
 PARKING_RADIUS_M = 12.0    # tie-downs: singles and light twins up to ~24 m span
 NODE_OFFSET = 100          # taxi node indices start here; parking spots use 0..NODE_OFFSET-1
 
+# Radio rows left out of an airport's FlightGear entry, and why. Red Griffin ATC (2.3.0) takes any
+# approach/departure row of an airport as that airport's own controller: it then sends every arrival
+# there first and its tower refuses to clear anyone who called the tower directly ("You are not
+# approved in this CTR"). With no such row its tower handles the whole arrival, as a real Class D
+# tower does for VFR traffic. Bench test: tests/bench/check-rgatc.sh (2026-12-31).
+LEAVE_OUT_ROWS = {
+    # Atlanta Approach/Departure (119.60, 124.20) is the en-route radar facility for IFR and flight
+    # following, not part of Heart of Georgia; VFR pattern and arrival traffic talks to the tower.
+    "KEZM": {"1055", "1056"},
+}
+
+# Taxiway names checked against the FAA airport diagram. The Gateway's taxi network can name pavement the
+# FAA leaves unnamed; ATC add-ons then read out a taxiway that no controller would say. Old name -> new
+# name ("" = unnamed). KEZM: FAA diagram AL-5469, cycle 2613 (SE-4, 24 DEC 2026 to 21 JAN 2027) names
+# A to H only; the Gateway's "I" is the unnamed apron connector from B to the tower ramp north of E.
+# Positions of A and B matched the diagram within about 2 m (measured on the chart, 1.27 m per pixel).
+TAXIWAY_NAMES = {
+    "KEZM": {"I": ""},
+}
+
+
+def rename_taxiways(entry: list[str], icao: str) -> list[str]:
+    names = TAXIWAY_NAMES.get(icao, {})
+    out = []
+    for ln in entry:
+        f = ln.split()
+        if f[:1] == ["1202"] and len(f) > 5 and " ".join(f[5:]) in names:
+            ln = " ".join(f[:5] + ([names[" ".join(f[5:])]] if names[" ".join(f[5:])] else []))
+        out.append(ln)
+    return out
+
 
 @dataclass
 class Node:
@@ -285,7 +316,9 @@ def twr_xml(ap: Airport) -> str | None:
 
 def write_all(src: Path, icao: str, out: Path) -> dict:
     lines = read_lines(src)
-    entry = airport_entry(lines, icao)
+    entry = [ln for ln in airport_entry(lines, icao)
+             if ln.split()[:1] and ln.split()[0] not in LEAVE_OUT_ROWS.get(icao, set())]
+    entry = rename_taxiways(entry, icao)
     ap = parse(entry, icao)
     nodes, arcs, joins = build_network(ap)
     sub = out / "Airports" / icao[0] / icao[1] / icao[2]

@@ -15,7 +15,7 @@ ApplicationWindow {
     minimumWidth: Math.min(1180, Math.round(Screen.width * 0.90))
     minimumHeight: Math.min(760, Math.round(Screen.height * 0.88))
     visible: true
-    title: "MGA Studio 0.7.0  ·  " + studioTabTitle(studioBridge.tab)
+    title: "MGA Studio 0.7.1  ·  " + studioTabTitle(studioBridge.tab)
     color: "#0a1118"
 
     property string activePage: (typeof startPage !== "undefined" && startPage) ? startPage : "Overview"
@@ -473,7 +473,7 @@ ApplicationWindow {
                         Text { text: appBridge.selectedAircraftName; color: "#8198a6"; font.pixelSize: 9; elide: Text.ElideMiddle; Layout.fillWidth: true }
                     }
                 }
-                Text { text: "PANEL STUDIO  •  v0.7.0"; color: "#506572"; font.pixelSize: 8 }
+                Text { text: "PANEL STUDIO  •  v0.7.1"; color: "#506572"; font.pixelSize: 8 }
             }
         }
 

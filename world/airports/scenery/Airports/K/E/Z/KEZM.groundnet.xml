@@ -7,8 +7,6 @@
     <AWOS>11942</AWOS>
     <TOWER>12455</TOWER>
     <GROUND>12117</GROUND>
-    <DEPARTURE>11960</DEPARTURE>
-    <APPROACH>12420</APPROACH>
   </frequencies>
   <parkingList>
     <Parking index="0" type="ga" name="GA3" lat="N32 13.209420" lon="W83 7.480270" heading="286.4" radius="12" airlineCodes="" pushBackRoute="None"/>
@@ -64,12 +62,12 @@
     <node index="139" lat="N32 12.588552" lon="W83 7.719428" isOnRunway="0" holdPointType="none"/>
   </TaxiNodes>
   <TaxiWaySegments>
-    <arc begin="100" end="113" isPushBackRoute="0" name="I"/>
-    <arc begin="113" end="100" isPushBackRoute="0" name="I"/>
-    <arc begin="101" end="100" isPushBackRoute="0" name="I"/>
-    <arc begin="100" end="101" isPushBackRoute="0" name="I"/>
-    <arc begin="102" end="101" isPushBackRoute="0" name="I"/>
-    <arc begin="101" end="102" isPushBackRoute="0" name="I"/>
+    <arc begin="100" end="113" isPushBackRoute="0" name=""/>
+    <arc begin="113" end="100" isPushBackRoute="0" name=""/>
+    <arc begin="101" end="100" isPushBackRoute="0" name=""/>
+    <arc begin="100" end="101" isPushBackRoute="0" name=""/>
+    <arc begin="102" end="101" isPushBackRoute="0" name=""/>
+    <arc begin="101" end="102" isPushBackRoute="0" name=""/>
     <arc begin="103" end="125" isPushBackRoute="0" name="H"/>
     <arc begin="125" end="103" isPushBackRoute="0" name="H"/>
     <arc begin="104" end="103" isPushBackRoute="0" name="H"/>
