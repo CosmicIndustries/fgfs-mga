@@ -1,5 +1,8 @@
 # Decisions
 
+## 2027-01-01 ATIS/AWOS on COM2 standby, not active
+FlightGear loops an ATIS/AWOS broadcast while a radio is on it, as a real one repeats. A real pilot listens once and switches away. So the launcher tunes it to COM2's standby side and puts ground (or approach/departure) on COM2 active. Keeping the loop itself is the realistic part; leaving it on by default was not. Rejected: turning `/sim/atis/enabled` off (loses the broadcast), COM2 volume 0 (hides ground too).
+
 ## 2027-01-01: the daylight panel gets an eye-adaptation fill, not a new texture; fun lights stay optional
 - The Warrior's panel is dark because of the stock "wood" finish the owner picked, drawn in shade with the camera exposed for outside. The fix stands in for the pilot's eyes adapting to the panel: a fill that follows the daylight and is strongest on the dark finishes, zero at night, so the panel lights and the flashlight still matter. The wood still reads as dark wood (16 of 255 on the bench), not a lit panel ("dont make it disney world"). Repainting the texture was not done: it would change the owner's chosen finish.
 - The red map light goes through FlightGear's residual ambience (what the stock panel lights use), so it is invisible in daylight and shows at night, as a real one does. The EL wire and underglow are off by default, because a certified Warrior has neither.

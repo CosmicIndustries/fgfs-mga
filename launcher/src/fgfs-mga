@@ -129,7 +129,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.16.4"
+VERSION="1.16.5"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -209,8 +209,11 @@ FFB="auto"                          # force feedback bridge: auto = on when the 
 CONTROLS_CHECK=1                    # before each flight: warn if a stick is unplugged or a core control (roll,
                                     #   pitch, rudder, throttle, brakes) isn't bound; from the menu it's a window
 COM_TUNE=1                          # tune COM1 to the start airport's tower (or CTAF/UNICOM) and COM2 to its
-                                    #   approach (or departure, ATIS/AWOS), from apt.dat. Red Griffin ATC only
-                                    #   finds a radio that is tuned to a station; the PA28 starts on 118.70/119.40
+                                    #   approach (or departure, or ground), from apt.dat, with the ATIS/AWOS on
+                                    #   COM2's standby side: FlightGear repeats an ATIS/AWOS broadcast for as long
+                                    #   as a radio is on it, as a real one does, so flip it over to listen and back.
+                                    #   Red Griffin ATC only finds a radio that is tuned to a station; the PA28
+                                    #   starts on 118.70/119.40
 LAUNCH_HOOKS="$HOME/.config/fgfs-mga/launch.d"  # your own add-ins: each *.sh here is sourced just before FlightGear
                                     #   starts; it may add options to ARGS and set KEEP_CONSOLE=FILE to keep a copy
                                     #   of the flight's console (--no-launch-hooks skips them for one launch)
@@ -1590,16 +1593,16 @@ ARGS+=("--prop:string:/sim/mga-logbook/home-base=${HOME_BASE:-$DEFAULT_AIRPORT}"
 radio_args() {   # RADIO_ARGS / RADIO_NOTE for the start airport, unless off or --com1/--com2 were given
   RADIO_ARGS=(); RADIO_NOTE=""
   [[ "$COM_TUNE" == 1 ]] && (( ! LAUNCHER )) || return 0   # the launcher window picks its own airport
-  local p f key cache line f1="" f2=""
+  local p f key cache line f1="" f2="" f3=""
   for p in "${PASS[@]}"; do case "$p" in --com1=*|--com2=*) return 0 ;; esac; done
   f="$FG_ROOT_DIR/Airports/apt.dat.gz"; [[ -f "$f" ]] || return 0
   # fgfs-mga's own airport file (newer data, e.g. KEZM's tower and ground) wins, as it does in FlightGear
   local own="$MGA_SCENERY/NavData/apt/fgfs-mga-${1^^}.dat"
   [[ ":$FG_SCENERY_DIRS:" == *":$MGA_SCENERY:"* && -f "$own" ]] && f="$own"
-  key="${1^^} $(stat -c %Y "$f" 2>/dev/null)"; cache="$SHARE/radio-cache"
-  line=$(grep -m1 "^$key " "$cache" 2>/dev/null) && read -r _ _ f1 f2 <<<"$line"
+  key="v2 ${1^^} $(stat -c %Y "$f" 2>/dev/null)"; cache="$SHARE/radio-cache"
+  line=$(grep -m1 "^$key " "$cache" 2>/dev/null) && read -r _ _ _ f1 f2 f3 <<<"$line"
   if [[ -z "$line" ]]; then
-    read -r f1 f2 < <(zcat -f "$f" 2>/dev/null | awk -v icao="${1^^}" '
+    read -r f1 f2 f3 < <(zcat -f "$f" 2>/dev/null | awk -v icao="${1^^}" '
       ($1=="1" || $1=="16" || $1=="17") && NF >= 5 { if (p) exit; p = ($5 == icao); next }
       !p { next }
       { c = $1 + 0; m = 0
@@ -1607,14 +1610,18 @@ radio_args() {   # RADIO_ARGS / RADIO_NOTE for the start airport, unless off or 
         else if (c >= 1050 && c <= 1056) { m = $2 / 1000; t = c - 1050 }
         if (m > 0 && !(t in fr)) fr[t] = sprintf("%.3f", m) }
       END { a = (4 in fr) ? fr[4] : (1 in fr) ? fr[1] : (3 in fr) ? fr[3] : "-"
-            b = (5 in fr) ? fr[5] : (6 in fr) ? fr[6] : (0 in fr) ? fr[0] : "-"
-            print a, b }')
+            b = (5 in fr) ? fr[5] : (6 in fr) ? fr[6] : (3 in fr && fr[3] != a) ? fr[3] : "-"
+            s = (0 in fr) ? fr[0] : "-"
+            print a, b, s }')
     [[ -n "$f1" ]] || return 0
-    (( DRY )) || { mkdir -p "$SHARE" 2>/dev/null && printf '%s %s %s\n' "$key" "$f1" "$f2" >> "$cache" 2>/dev/null; }
+    (( DRY )) || { mkdir -p "$SHARE" 2>/dev/null && printf '%s %s %s %s\n' "$key" "$f1" "$f2" "$f3" >> "$cache" 2>/dev/null; }
   fi
   [[ "$f1" != "-" ]] && RADIO_ARGS+=("--com1=$f1")
   [[ -n "$f2" && "$f2" != "-" ]] && RADIO_ARGS+=("--com2=$f2")
   (( ${#RADIO_ARGS[@]} )) && RADIO_NOTE=", ${RADIO_ARGS[*]//--com/COM}"
+  if [[ -n "$f3" && "$f3" != "-" ]]; then   # ATIS/AWOS ready on COM2's standby side, not playing
+    RADIO_ARGS+=("--prop:double:/instrumentation/comm[1]/frequencies/standby-mhz=$f3"); RADIO_NOTE="$RADIO_NOTE, COM2 standby=$f3"
+  fi
   return 0
 }
 radio_args "$AIRPORT"; ARGS+=("${RADIO_ARGS[@]}")

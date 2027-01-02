@@ -265,6 +265,12 @@ printf '%s\n' "1000 Version" "1      304 0 1 KEZM HEART OF GEORGIA RGNL" "50 119
   "1054 119300 TWR" "1053 121900 GND" "1055 119600 APP" "99" | gzip > "$R/Airports-apt.tmp"; mkdir -p "$R/Airports"; mv "$R/Airports-apt.tmp" "$R/Airports/apt.dat.gz"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "--com1=123.000" "COM1 tuned to KEZM CTAF"; has "$out" "--com2=119.600" "COM2 tuned to KEZM approach"; has "$out" "COM1=123.000 COM2=119.600" "radios in summary"
 out="$(fgfs-mga --airport KMCN -n 2>&1)"; has "$out" "--com1=119.300" "new-format apt.dat: tower first"; has "$out" "--com2=119.600" "new-format apt.dat: approach"
+has "$out" "standby-mhz=126.575" "ATIS on COM2 standby, not playing"; hasnt "$out" "--com2=126.575" "ATIS never on COM2 active (FlightGear repeats it forever)"
+printf '%s\n' "1000 Version" "1    999 0 1 KXGT GROUND AND AWOS ONLY" "1050 119425 AWOS 3" "1054 124550 TWR" "1053 121175 GND" "99" | gzip > "$R/Airports-apt.tmp"; mv "$R/Airports-apt.tmp" "$R/Airports/apt.dat.gz"
+out="$(fgfs-mga --airport KXGT -n 2>&1)"; has "$out" "--com2=121.175" "no approach: COM2 on ground"; has "$out" "standby-mhz=119.425" "AWOS on COM2 standby"; hasnt "$out" "--com2=119.425" "AWOS not on COM2 active"
+printf '%s\n' "1000 Version" "1      304 0 1 KEZM HEART OF GEORGIA RGNL" "50 11942 AWOS 3" "51 12300 CTAF/UNICOM" \
+  "55 11960 ATLANTA APP/DEP" "55 12420 ATLANTA APP/DEP" "1    1000 1 0 KMCN MIDDLE GEORGIA RGNL" "1050 126575 ATIS" \
+  "1054 119300 TWR" "1053 121900 GND" "1055 119600 APP" "99" | gzip > "$R/Airports-apt.tmp"; mv "$R/Airports-apt.tmp" "$R/Airports/apt.dat.gz"
 out="$(fgfs-mga --no-tune -n 2>&1)"; hasnt "$out" "--com1=" "--no-tune leaves radios alone"
 out="$(fgfs-mga --com1=122.8 -n 2>&1)"; hasnt "$out" "--com1=123.000" "own --com1 wins"; has "$out" "--com1=122.8" "own --com1 passed"
 before="$(snap)"; fgfs-mga -n >/dev/null 2>&1; [[ "$before" == "$(snap)" ]] && ok "radio lookup in a dry run writes no cache" || bad "dry run wrote the radio cache"

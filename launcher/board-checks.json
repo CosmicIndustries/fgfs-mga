@@ -1164,6 +1164,30 @@
       ]
     },
     {
+      "id": "kezm-radio-quiet",
+      "rev": 1,
+      "title": "KEZM radios: COM2 on Ground, the AWOS waits on standby and doesn't repeat",
+      "from": "ATC that wouldn't stop talking on runway 02 (board, Jan 1 2027)",
+      "args": [
+        "warrior",
+        "--lat",
+        "32.2091",
+        "--lon",
+        "-83.1310",
+        "--",
+        "--heading=15",
+        "--start-date-lat=2027:01:01:18:48:00"
+      ],
+      "covers": [
+        "launcher/src/fgfs-mga"
+      ],
+      "look": [
+        "The terminal's summary line shows 'COM1=124.550 COM2=121.175, COM2 standby=119.425'",
+        "Sit on runway 02 for a minute: no voice repeats (the tower is closed at this hour, so Red Griffin stays quiet)",
+        "Flip COM2 to 119.425: the AWOS broadcast plays and repeats, as a real one does; flip back and it stops"
+      ]
+    },
+    {
       "id": "taf-turbulence",
       "rev": 1,
       "title": "Military TAFs in the Weather Studio, and a TAF's turbulence at Robins AFB",

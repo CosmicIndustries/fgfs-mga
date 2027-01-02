@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-01 (KEZM: ATC that wouldn't stop talking; COM2 on Ground, AWOS on standby, fgfs-mga 1.16.5)
+Rollback point: `df60ebe` (`main`). Owner report from the board: on KEZM runway 02 at night, "atc wont shut up", "keeps looping same directs".
+- **Cause**: since the KEZM radio list lost Atlanta Approach (914c51d, Dec 31), the launcher's radio tuning put COM2 on the next station in its order, the AWOS 119.425. FlightGear plays an ATIS/AWOS broadcast on a loop for as long as a radio is on it (`commradio.cxx`, `play_looped`), as a real AWOS repeats. Earlier flights started in the air and moved away; a parked start sits on it. Bench: COM2 on 119.425 carries a 400-character AWOS text (run rgH0). Red Griffin ATC and mga-tower-hours were quiet on runway 02 at the owner's time (Fri 18:48, tower closed, run rgG1).
+- **Change**: `radio_args` in `launcher/src/fgfs-mga`: COM2 active is approach, else departure, else ground (when it differs from COM1); the ATIS/AWOS goes on COM2's standby side (`--prop:double:/instrumentation/comm[1]/frequencies/standby-mhz`), so the pilot flips it over to listen once, as at a real field. Radio cache key now `v2` (old lines are ignored). Summary line shows `COM2 standby=`.
+- **Tests**: `launcher/tests/test.sh` 351 pass (new: ATIS on standby and never active, ground-only airport). Bench: KEZM now starts COM1 124.55, COM2 121.175, standby 119.425, no broadcast text on either radio (rgH1); Red Griffin still clears you from one call to the open tower (rgH2: Request Approach, Airfield in Sight, "Cleared to land runway 20").
+- **Board check** `kezm-radio-quiet` rev 1.
+- Rollback: `git revert` this commit, then Board Update.
+
 ## 2027-01-01 (Warrior EL wire follows the glareshield; warrior-cockpit 1.3.1)
 Rollback point: `7a8a65f` (`main`). Board night screenshots at 7a8a65f: the EL-wire pinstripe showed as two straight red lines crossing the gauges and the cabin.
 - **Cause**: the glareshield lip is arched (PA28-161.ac panel.main: underside at 0.284 m at the ends, 0.324 m in the middle); the 1.3.0 strips were straight at 0.293 m and 5 cm aft of the panel face, so from the pilot's seat they hung below the arch; the bottom strip floated over the yokes and quadrant.
