@@ -1,5 +1,21 @@
 # Changelog
 
+## 2027-01-02 (board kernel: the ~/linux GPU clock work ported to 7.4)
+Mandatory Change Documentation Protocol record. Rollback point: `46f54e7` (branch `board-kernel-7.4`). Asked for by the owner. Board read only, through Desktop Commander; nothing changed there.
+- **`board-kernel/patches-7.4/0003`**: the Dec 16 `~/linux` devfreq and panthor changes, unchanged on 7.4 (frequency changes wait while the GPU is suspended and run at resume; panthor starts devfreq suspended).
+- **`board-kernel/tests/run-devfreq-test.sh`**: emulator test of 0003, 39/39 pass. Build script checks each patch landed. README: plain 5B, so `rk3588-rock-5b.dtb`; remove the 7.2 test entry first; GPU clock check.
+- Tests: see `board-kernel/CHANGELOG.md`.
+- IP check before push: every changed file checked against the IP Ledger and the user's ideas: nothing from the ledger is in these files.
+- Rollback: `git revert` this commit.
+
+## 2026-12-31 (board kernel: survey, mainline 7.4 test kernel with the Evo Force in tree)
+Mandatory Change Documentation Protocol record. Rollback point: `0eb993b` (`main`). Asked for by the owner ("check on updating the kernel and porting our modifications"). Board not touched (offline).
+- **New `board-kernel/`**: read-only `kernel-survey.sh`; `build-cosmic-7.4.sh` (no sudo, `~/linux-7.4`); `patches-7.4/` (Evo Force `06a3:ffb5` in the in-tree `hid-universal-pidff`; RK3588 gamma LUT updates keep the other `LUT_PORT_SEL` fields); `cosmic-7.4.config`; `install-cosmic-kernel.sh` v3 (adds one boot entry, default unchanged; `DTB=`; `ttyS2` console for non-BSP kernels); own CHANGELOG/SYSTEM_STATE/DECISIONS/ROLLBACK.
+- **`ffb-driver/patch-evo-cyborg-mainline.py`**: cyborg v2 as `hid_cyborg_evo_ff`, Evo Force only, for kernels with their own `hid_universal_pidff`; `test-source-bootstrap.sh` checks it.
+- Tests: see `board-kernel/CHANGELOG.md` (7.4 build, board script end to end, emulator boot with both drivers loaded, BSP 6.1.84-11 driver builds, installer mock 12/12).
+- IP check before push: every changed file checked against the IP Ledger and the user's ideas: nothing from the ledger is in these files.
+- Rollback: `git revert` this commit.
+
 ## 2027-01-02 (B-17 engines: turbos, governed feathering props, engine levers, the real start; aircraft/b17-engines 1.0.0)
 Mandatory Change Documentation Protocol record. Rollback point: `9ae43fe` (`main`). The owner: "Fix the B-17 engines" (the oxygen round found no engine levers, no feathering and a B-17 that sinks at altitude).
 - **Before** (FGAddon B-17 r22056): fixed-pitch propellers (governor range commented out, no feathering), no throttle, propeller or mixture levers in the cockpit, an instant autostart on `}`, an engine model solved around 287 mph at 25,000 ft that lost about 5,000 ft in the first two minutes of an in-air start at 25,000 ft.

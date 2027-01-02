@@ -33,6 +33,18 @@ The generated source and build directories are ignored by Git:
 | `evo-cyborg/` | Universal wrapper using the Cyborg-specific PIDFF implementation |
 | `evo-cyborg-v2/` | Cyborg variant with probe-failure cleanup |
 
+## Kernels that ship their own `hid_universal_pidff` (mainline 6.15+, e.g. the 7.4 test kernel)
+
+Mainline carries `hid-universal-pidff` in tree. `../board-kernel/patches-7.4/`
+adds the Evo Force ID to it, so on that kernel the stick needs no out-of-tree
+module. The cyborg v2 code is kept as a fallback by
+`patch-evo-cyborg-mainline.py`, which makes `evo-cyborg-v2-mainline/` from
+`evo-cyborg-v2/`: module `hid_cyborg_evo_ff`, driver `hid-cyborg-evo-ff`,
+device table with the Evo Force only. `../board-kernel/build-cosmic-7.4.sh`
+builds it. Both load side by side; whichever binds the stick first wins, so to
+try the fallback the in-tree one has to be kept off the stick (a modprobe
+blacklist, a board setting that needs an OK first).
+
 ## Build prerequisites
 
 Install the normal kernel-module build tools for the distribution:

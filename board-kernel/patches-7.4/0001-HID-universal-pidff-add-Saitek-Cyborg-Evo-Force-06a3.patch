@@ -1,0 +1,40 @@
+From 1f43c6dd9fa875f3f5c30df84c78b1544e110fa1 Mon Sep 17 00:00:00 2001
+From: "Claude (for Cosmic Industries)" <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:44:13 +0000
+Subject: [PATCH] HID: universal-pidff: add Saitek Cyborg Evo Force (06a3:ffb5)
+
+Same device ID and quirk as the out-of-tree evo-universal build in
+fgfs-mga/ffb-driver (patch-evo.py), now against the in-tree driver.
+---
+ drivers/hid/hid-ids.h             | 1 +
+ drivers/hid/hid-universal-pidff.c | 2 ++
+ 2 files changed, 3 insertions(+)
+
+diff --git a/drivers/hid/hid-ids.h b/drivers/hid/hid-ids.h
+index 85902527f..1f8c679d2 100644
+--- a/drivers/hid/hid-ids.h
++++ b/drivers/hid/hid-ids.h
+@@ -1301,6 +1301,7 @@
+ 
+ #define USB_VENDOR_ID_SAITEK		0x06a3
+ #define USB_DEVICE_ID_SAITEK_RUMBLEPAD	0xff17
++#define USB_DEVICE_ID_SAITEK_CYBORG_EVO_FORCE	0xffb5
+ #define USB_DEVICE_ID_SAITEK_PS1000	0x0621
+ #define USB_DEVICE_ID_SAITEK_RAT7_OLD	0x0ccb
+ #define USB_DEVICE_ID_SAITEK_RAT7_CONTAGION	0x0ccd
+diff --git a/drivers/hid/hid-universal-pidff.c b/drivers/hid/hid-universal-pidff.c
+index f1854cfe4..5c61a6c22 100644
+--- a/drivers/hid/hid-universal-pidff.c
++++ b/drivers/hid/hid-universal-pidff.c
+@@ -166,6 +166,8 @@ static const struct hid_device_id universal_pidff_devices[] = {
+ 	  .driver_data = HID_PIDFF_QUIRK_FIX_CONDITIONAL_DIRECTION },
+ 	{ HID_USB_DEVICE(USB_VENDOR_ID_MOZA, USB_DEVICE_ID_MOZA_R16_R21_2),
+ 	  .driver_data = HID_PIDFF_QUIRK_FIX_CONDITIONAL_DIRECTION },
++	{ HID_USB_DEVICE(USB_VENDOR_ID_SAITEK, USB_DEVICE_ID_SAITEK_CYBORG_EVO_FORCE),
++	  .driver_data = HID_PIDFF_QUIRK_PERMISSIVE_CONTROL },
+ 	{ HID_USB_DEVICE(USB_VENDOR_ID_CAMMUS, USB_DEVICE_ID_CAMMUS_C5) },
+ 	{ HID_USB_DEVICE(USB_VENDOR_ID_CAMMUS, USB_DEVICE_ID_CAMMUS_C12) },
+ 	{ HID_USB_DEVICE(USB_VENDOR_ID_VRS, USB_DEVICE_ID_VRS_DFP),
+-- 
+2.43.0
+

@@ -1,0 +1,34 @@
+From 455d6bb1e915cf2c67c50c24467545340471a830 Mon Sep 17 00:00:00 2001
+From: "Claude (for Cosmic Industries)" <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 20:48:10 +0000
+Subject: [PATCH] drm/rockchip: vop2: keep the other LUT_PORT_SEL fields on
+ RK3588 gamma updates
+
+The RK3588 path wrote the whole LUT_PORT_SEL register just to pick which
+video port the gamma LUT write goes to. Update only GAMMA_AHB_WRITE_SEL
+so the rest of the register is left as it was. Asked for by the board's
+two-screen colour work; same intent as the dri-devel fix it named.
+---
+ drivers/gpu/drm/rockchip/rockchip_drm_vop2.c | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
+index bfb384142..20ed46ba7 100644
+--- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
++++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
+@@ -1561,8 +1561,10 @@ static void vop2_crtc_atomic_set_gamma_seamless(struct vop2 *vop2,
+ 						struct vop2_video_port *vp,
+ 						struct drm_crtc *crtc)
+ {
+-	vop2_writel(vop2, RK3568_LUT_PORT_SEL,
+-		    FIELD_PREP(RK3588_LUT_PORT_SEL__GAMMA_AHB_WRITE_SEL, vp->id));
++	/* Change only the gamma write select; keep the register's other fields. */
++	regmap_update_bits(vop2->map, RK3568_LUT_PORT_SEL,
++			   RK3588_LUT_PORT_SEL__GAMMA_AHB_WRITE_SEL,
++			   FIELD_PREP(RK3588_LUT_PORT_SEL__GAMMA_AHB_WRITE_SEL, vp->id));
+ 	vop2_vp_dsp_lut_enable(vp);
+ 	vop2_crtc_write_gamma_lut(vop2, crtc);
+ 	vop2_vp_dsp_lut_update_enable(vp);
+-- 
+2.43.0
+
