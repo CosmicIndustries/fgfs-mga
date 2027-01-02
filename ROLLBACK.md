@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| 2027-01-01 Warrior EL wire along the glareshield (warrior-cockpit 1.3.1) | `7a8a65f` | `git revert` the commit, then Board Update |
 | 2027-01-01 Warrior daylight panel, cabin lights, underglow, parked starts off the runway (warrior-cockpit 1.3.0) | `63127e5` | `git revert` the commit, then Board Update |
 | 2027-01-01 B-17 oxygen system (add-on mga-oxygen 1.0.0, launcher 1.16.4) | `9e2c273` | `git revert` the commit, then Board Update; `rm -r ~/.fgfs/FlightGear-2024.1-Addons-MGA/mga-oxygen` |
 | 2027-01-01 Plane-specific checklists for the whole fleet (mga-checklist data) | `84a6d2a` | `git revert` the commit, then Board Update |

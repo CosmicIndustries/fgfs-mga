@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-01 (Warrior EL wire follows the glareshield; warrior-cockpit 1.3.1)
+Rollback point: `7a8a65f` (`main`). Board night screenshots at 7a8a65f: the EL-wire pinstripe showed as two straight red lines crossing the gauges and the cabin.
+- **Cause**: the glareshield lip is arched (PA28-161.ac panel.main: underside at 0.284 m at the ends, 0.324 m in the middle); the 1.3.0 strips were straight at 0.293 m and 5 cm aft of the panel face, so from the pilot's seat they hung below the arch; the bottom strip floated over the yokes and quadrant.
+- **Change** (`aircraft/warrior-cockpit` 1.3.1): `Models/mga-cabin/elwire.ac` is now one 3 mm wire along the lip's underside, sampled from the model every 2 cm (43 points, lightly smoothed); the panel-bottom strip is gone. EL-wire dimmer starts at 0.5 (was 0.7).
+- **Tests**: bench `panel` at midnight with the view turned 20 degrees: the wire runs along the glareshield edge; bench `ground` 32 of 32; `test_patch_warrior.py` 2; launcher `test.sh` and `test-board.sh` pass.
+- **Board check** `warrior-cabin-lights` rev 2.
+- Rollback: `git revert` this commit, then Board Update.
+
 ## 2027-01-01 (Warrior panel readable in daylight, cabin lights, underglow, parked starts off the runway; warrior-cockpit 1.3.0)
 Mandatory Change Documentation Protocol record. Rollback point: `63127e5` (`main`). The owner sent a daylight panel screenshot (Robins, panel near black) and asked for cabin lights ("custom el wire or just a red led"), underglow "in sync with nav and strobe", and the walkaround chores at a taxiway start.
 - **Cause of the dark panel**: the board's PA28 uses the stock A/C Config "wood" panel finish (texture median 21 of 255). In the glareshield's shade it draws at 6 of 255 at noon on the bench; the "white" finish draws at 84. The sim exposes the cockpit for the bright view outside; a pilot's eyes adapt to the panel.

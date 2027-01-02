@@ -27,7 +27,7 @@ case "$MODE" in
   frost)  extra=(--timeofday=dawn "--metar=PHNL 010000Z 00000KT 9999 SKC M03/M04 A3010") ;;
   dart)   extra=(--timeofday=noon --in-air --altitude=250 --vc=90 --heading=80) ;;
   shot)   extra=(--timeofday=noon --prop:/systems/acconfig/options/welcome-skip=1 --prop:/systems/acconfig/options/no-rendering-warn=1 --prop:/sim/menubar/visibility=false); draw=(); export GALLIUM_OVERRIDE_CPU_CAPS=sse4.1 ;;
-  panel)  extra=("--timeofday=${TIMEOFDAY:-noon}" "--prop:/sim/wc-probe/cabin-lights=${CABIN_LIGHTS:-0}" "--prop:/sim/wc-probe/elwire-color=${ELWIRE_COLOR:-red}" --prop:/systems/acconfig/options/welcome-skip=1 --prop:/systems/acconfig/options/no-rendering-warn=1 --prop:/sim/menubar/visibility=false); draw=(); export GALLIUM_OVERRIDE_CPU_CAPS=sse4.1 ;;
+  panel)  extra=("--timeofday=${TIMEOFDAY:-noon}" "--prop:/sim/wc-probe/cabin-lights=${CABIN_LIGHTS:-0}" "--prop:/sim/wc-probe/elwire-color=${ELWIRE_COLOR:-red}" "--prop:/sim/wc-probe/view-heading=${VIEW_HEADING:-0}" --prop:/systems/acconfig/options/welcome-skip=1 --prop:/systems/acconfig/options/no-rendering-warn=1 --prop:/sim/menubar/visibility=false); draw=(); export GALLIUM_OVERRIDE_CPU_CAPS=sse4.1 ;;
   glow)   extra=(--timeofday=midnight "--prop:/sim/wc-probe/elwire-color=${ELWIRE_COLOR:-nav}" --prop:/systems/acconfig/options/welcome-skip=1 --prop:/systems/acconfig/options/no-rendering-warn=1 --prop:/sim/menubar/visibility=false); draw=(); export GALLIUM_OVERRIDE_CPU_CAPS=sse4.1 ;;
   *) echo "mode: ground, frost, dart, shot, panel or glow" >&2; exit 64 ;;
 esac

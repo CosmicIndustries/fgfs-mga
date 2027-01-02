@@ -84,8 +84,10 @@ printed them on every touch, ten times in one board crash (1.2.0, `Nasal/crash-s
   wood and leather, 0.025 on white (`Models/PA28-161-160.xml`, `/sim/mga-cockpit/daylight-fill`). Wood reads 16,
   white 90. The glareshield lip shares the texture and lifts too.
 - **Cabin lights** (Walkaround and cabin, main bus): red LED map light with a dimmer, through the stock residual
-  ambience (`Systems/libraries.xml`), so it only shows in the dark; EL-wire pinstripe under the glareshield lip and
-  along the bottom of the panel (`Models/mga-cabin/elwire.*`), red, amber, aqua or violet, off by default.
+  ambience (`Systems/libraries.xml`), so it only shows in the dark; EL-wire pinstripe along the underside of the
+  glareshield lip, following its arch (`Models/mga-cabin/elwire.*`, sampled from the PA28 model every 2 cm; 1.3.1:
+  1.3.0's straight strips hung in the air below the arch and crossed the gauges from the pilot's seat), red, amber,
+  aqua or violet, off by default.
 - **Underglow** (off by default, for fun): on with the nav lights, brighter on each strobe flash, "nav" (red left,
   green right) or one colour. A glow drawn on the ground under the belly, which works with FlightGear's dynamic
   lighting off (its default), plus four point lights for anyone who turns dynamic lighting on

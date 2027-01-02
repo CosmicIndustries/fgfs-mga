@@ -352,6 +352,7 @@ var main = func(addon) {
             }
             setprop("/sim/current-view/view-number", 0);
             setprop("/sim/current-view/pitch-offset-deg", -12);
+            setprop("/sim/current-view/heading-offset-deg", P.getValue("view-heading") or 0);
         });
         then(60, func {
             close();

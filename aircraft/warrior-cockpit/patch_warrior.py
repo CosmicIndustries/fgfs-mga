@@ -37,7 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = os.path.join(HERE, "files")
 MARK = "fgfs-mga warrior-cockpit"
 STATE_NAME = "warrior-cockpit-state.json"
-VERSION = "1.3.0"   # bump when an edit below changes: install then undoes the old one first
+VERSION = "1.3.1"   # bump when an edit below changes: install then undoes the old one first
 
 # Hover names: object-name -> what a pilot calls it. Only real Warrior II items; where the FlightGear model
 # has a knob that does nothing, the name says so.

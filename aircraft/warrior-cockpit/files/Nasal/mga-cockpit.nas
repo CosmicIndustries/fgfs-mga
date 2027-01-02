@@ -54,7 +54,7 @@ var cabin_lights = func {
 	setprop("/sim/mga-cockpit/maplight-norm", (getprop("/controls/mga/maplight") ? 1 : 0) * power * dim("/controls/mga/maplight-dim", 0.5));
 	var on = (getprop("/controls/mga/elwire") ? 1 : 0) * power;
 	var c = ELWIRE[getprop("/controls/mga/elwire-color") or "red"] or ELWIRE["red"];
-	var k = on * dim("/controls/mga/elwire-dim", 0.7);
+	var k = on * dim("/controls/mga/elwire-dim", 0.5);
 	setprop("/sim/mga-cockpit/elwire-on", on);
 	setprop("/sim/mga-cockpit/elwire-r", c[0] * k);
 	setprop("/sim/mga-cockpit/elwire-g", c[1] * k);
@@ -504,7 +504,7 @@ setlistener("/sim/signals/fdm-initialized", func {
 		checks_timer.start();
 		setlistener("/fdm/jsbsim/extra/door-main-cmd", door_closed_listener, 0, 0);
 		hook_gear();
-		foreach (var d; [["maplight", 0], ["maplight-dim", 0.5], ["elwire", 0], ["elwire-dim", 0.7], ["elwire-color", "red"],
+		foreach (var d; [["maplight", 0], ["maplight-dim", 0.5], ["elwire", 0], ["elwire-dim", 0.5], ["elwire-color", "red"],
 				["underglow", 0], ["underglow-color", "nav"]])
 			if (getprop("/controls/mga/" ~ d[0]) == nil) setprop("/controls/mga/" ~ d[0], d[1]);
 		foreach (var p; ["maplight", "maplight-dim", "elwire", "elwire-dim", "elwire-color", "underglow", "underglow-color"])

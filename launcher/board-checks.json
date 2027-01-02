@@ -1259,7 +1259,7 @@
     },
     {
       "id": "warrior-cabin-lights",
-      "rev": 1,
+      "rev": 2,
       "title": "Warrior at night: red map light, EL wire, underglow",
       "args": [
         "warrior",
@@ -1268,7 +1268,7 @@
       ],
       "look": [
         "Master on. PA28 Utilities > Walkaround and cabin > Cabin lights: Red LED map light on: the cabin goes dim red; the slider dims it",
-        "EL-wire pinstripe on: a thin glowing line under the glareshield lip and along the bottom of the panel; the colour list changes it",
+        "EL-wire pinstripe on: one thin glowing line along the underside of the glareshield, following its curve, from any seat position; the colour list changes it",
         "Nav lights and strobes on, Underglow on, outside view (V): a red glow on the ground under the left side and a green one under the right, brighter with each strobe flash",
         "Master off: all three go out"
       ],
