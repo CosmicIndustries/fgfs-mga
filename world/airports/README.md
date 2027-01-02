@@ -9,6 +9,8 @@ COM1 was tuned to the wrong frequency. This folder fixes that with newer communi
 | `source/KEZM.apt.dat` | KEZM's entry from FlightGear fgdata `next`, `Airports/apt.dat.ws3.gz` (the X-Plane Scenery Gateway export, GPL-2.0-or-later; sha256 of the .gz 82df60d7...cce, read 2026-12-17) |
 | `aptdat_to_fg.py` | turns an apt.dat entry into FlightGear's ground network, tower view and an apt.dat override (standard library only) |
 | `scenery/` | its output, installed by `install.sh` to `~/.fgfs/fgfs-mga-scenery`, which `fgfs-mga` puts first in `--fg-scenery` |
+| `pavement_overlay.py`, `earcut.py` | draws the taxiways, ramps, painted lines and signs of `source/KEZM.apt.dat` on FlightGear's own ground (below) |
+| `test_pavement_overlay.py` | its checks: tile number, counts, faces up, lies on the ground, signs, FlightGear's textures, taxiway A where the FAA diagram has it, grass only off the new pavement, nothing made with no tile |
 | `test_airports.py` | checks: regenerates byte for byte, every arc valid, every ramp spot taxis to both runway ends and back, a hold point before every runway entry, nothing crosses the runway, real tower/ground frequencies |
 
 What the KEZM data gives you:
@@ -37,3 +39,26 @@ positions are the Gateway author's; they were not checked against the airport di
 
 Regenerate after changing the source: `python3 world/airports/aptdat_to_fg.py world/airports/source/KEZM.apt.dat KEZM world/airports/scenery`.
 Undo: `bash install.sh --undo`, or delete `~/.fgfs/fgfs-mga-scenery` (fgfs-mga then leaves it out of the scenery list).
+
+## The taxiways and ramps on the ground (pavement_overlay.py, Jan 2 2027)
+
+The ground FlightGear draws at KEZM is TerraSync's `Terrain/w090n30/w084n32/KEZM.btg.gz`, built on 2013-10-18 from
+the 2013 data (board, Jan 2 2027: 25,875 bytes, sha256 0ea83aec...). It has one parallel taxiway about 32 m west of
+the FAA's taxiway A and one connector; no B, no C, D, E or G, no ramps, no T-hangar lanes. FlightGear builds that
+ground once on its servers, so the newer airport file can't change it.
+
+`pavement_overlay.py` adds the real layout on top, as one model in `~/.fgfs/fgfs-mga-scenery/Objects/w090n30/w084n32/`:
+
+- every asphalt and concrete area of the airport file (67 at KEZM: taxiways A to H, the terminal apron, the south
+  ramp, the T-hangar lanes), with curves and holes, in FlightGear's own runway textures (copied from fgdata);
+- every painted line (176: yellow centerlines and lead-ins, hold-short bars, edge lines, white ramp lines);
+- the 32 taxiway signs, as FlightGear's own `OBJECT_SIGN` lines in the tile's STG file (between the markers
+  `# fgfs-mga airport overlay begin/end`, other lines kept);
+- grass over the pieces of the 2013 taxiway that lie off the real pavement.
+
+Each point sits on FlightGear's own terrain (`fgelev`), 6 cm up for pavement and 9 cm for lines (no flicker on the
+cloud bench at 150 m or 1.5 km). FlightGear's line effect (`Effects/lfeat`) crashed FlightGear 2024.1.7 on a model,
+so the model uses the default effect. The launcher makes it on the first flight after the KEZM tile is downloaded,
+then only when the airport file, the 2013 ground or the tool change (`--if-needed`). With no tile yet it makes
+nothing and says so. Take it away:
+`python3 ~/.local/share/fgfs-mga/airports/pavement_overlay.py remove KEZM --out ~/.fgfs/fgfs-mga-scenery`

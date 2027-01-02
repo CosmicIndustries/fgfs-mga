@@ -129,7 +129,7 @@
 #
 # Settings live in ~/.config/fgfs-mga/config (paths, defaults, EXTRA_ARGS).
 
-VERSION="1.16.5"
+VERSION="1.17.0"
 CONF="${FGFS_MGA_CONF:-$HOME/.config/fgfs-mga/config}"
 SHARE="${FGFS_MGA_SHARE:-$HOME/.local/share/fgfs-mga}"
 
@@ -1806,6 +1806,24 @@ prune_models() {
   python3 "$tool" prune-models || warn "couldn't check the site models (see above)"
 }
 prune_models
+# The real taxiways, ramps, painted lines and signs (world/airports/pavement_overlay.py) drawn over FlightGear's
+# own airport ground, which at KEZM is from 2013: one taxiway 32 m off, no B, no C/D/E/G, no ramps (board,
+# Jan 2 2027). Made from the airport file on FlightGear's terrain the first time, then only when the file, the
+# ground or the tool change. Needs the TerraSync tile: a first flight there downloads it.
+airport_overlay() {
+  local tool="$SHARE/airports/pavement_overlay.py" src icao fe
+  [[ -f "$tool" ]] || tool="$(dirname "$(readlink -f "$0")")/../../world/airports/pavement_overlay.py"
+  [[ -f "$tool" && -n "$MGA_SCENERY" ]] || return 0
+  fe="$(dirname "$BIN")/../../utils/fgelev/fgelev"; [[ -x "$fe" ]] && export FGELEV="${FGELEV:-$fe}"
+  for src in "$(dirname "$tool")"/source/*.apt.dat; do
+    [[ -f "$src" ]] || continue
+    icao="$(basename "$src" .apt.dat)"
+    if (( DRY )); then say "would draw $icao's real taxiways and ramps: python3 $tool build $src $icao --if-needed"; continue; fi
+    python3 "$tool" build "$src" "$icao" --out "$MGA_SCENERY" --fg-root "$FG_ROOT_DIR" --fg-scenery "$FG_SCENERY_DIRS" --if-needed \
+      || warn "$icao taxiways and ramps: not drawn this flight (see above); FlightGear's own airport ground shows"
+  done
+}
+airport_overlay
 (( BLD_FILL )) && buildings_fill
 # --real-trees: one tree per crown the USGS lidar measured, at its measured height
 trees_plant() {

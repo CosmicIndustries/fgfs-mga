@@ -269,6 +269,10 @@ while IFS= read -r f; do
   sub="${f#"$HERE"/world/airports/scenery/}"
   place_or_die "$f" "$HOME/.fgfs/fgfs-mga-scenery/$sub"
 done < <(find "$HERE/world/airports/scenery" -type f | sort)
+# the real taxiway and ramp pavement, lines and signs drawn over FlightGear's 2013 KEZM ground: the launcher
+# makes it from these on FlightGear's own terrain (fgelev) the first time, then only when they change
+for f in pavement_overlay.py earcut.py; do place_or_die "$HERE/world/airports/$f" "$SHARE/airports/$f"; done
+for f in "$HERE"/world/airports/source/*.apt.dat; do place_or_die "$f" "$SHARE/airports/source/${f##*/}"; done
 
 say "== career mode add-on (Career menu, Ctrl-Q window, Ctrl-O mission photo)"
 while IFS= read -r f; do

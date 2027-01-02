@@ -4,6 +4,7 @@ Pick the point to return to, then either revert (keeps history, safe on a shared
 
 | Point | Commit | What it is |
 |---|---|---|
+| 2027-01-02 KEZM real taxiways, ramps, lines and signs on the ground (fgfs-mga 1.17.0) | `ce548b6` | `git revert` the commit, Board Update, then `python3 ~/.local/share/fgfs-mga/airports/pavement_overlay.py remove KEZM --out ~/.fgfs/fgfs-mga-scenery` |
 | 2027-01-02 B-17 engines: turbos, governed feathering props, levers, the real start (aircraft/b17-engines 1.0.0) | `9ae43fe` | `git revert --no-edit 9ae43fe..5673a8f` (the three B-17 engine commits), then on the board `python3 -I ~/builds/fgfs-mga-repo/aircraft/b17-engines/patch_b17.py undo` (puts the six stock B-17 files back from `~/cosmic-fleet/backups`) |
 | 2027-01-01 KEZM COM2 on Ground, AWOS on standby (ATC that wouldn't stop, fgfs-mga 1.16.5) | `df60ebe` | `git revert` the commit, then Board Update |
 | 2027-01-01 Warrior EL wire along the glareshield (warrior-cockpit 1.3.1) | `7a8a65f` | `git revert` the commit, then Board Update |

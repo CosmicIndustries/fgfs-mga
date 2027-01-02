@@ -1351,6 +1351,27 @@
         "Set the turbo dial to 8 and open all four throttles with the brakes on: about 46 in and 2,500 rpm on the Engines window",
         "Press Feather 1 in the Engines window: about 12 s later the blades read 1.00 and engine 1 slows under 100 rpm within a minute; tick Unfeather (hold), untick it at 800 rpm, and engine 1 comes back on its governor"
       ]
+    },
+    {
+      "id": "kezm-taxiways-ramps",
+      "rev": 1,
+      "title": "KEZM taxiways, ramps, lines and signs as the FAA diagram shows them",
+      "args": [
+        "warrior",
+        "--ramp"
+      ],
+      "look": [
+        "The terminal says \"KEZM overlay: 67 pavement areas ...\" (the first time) or \"already made ... nothing to do\"",
+        "From the ramp: the terminal apron, the T-hangar lanes and the south ramp are paved, with yellow lead-in lines",
+        "Two parallel taxiways east of the runway, A nearer it and B further east, joined by C, D, E and F; north of G only A goes on to H",
+        "Yellow centerlines, hold-short bars where C to H meet the runway, and taxiway signs (yellow on black, black on yellow)",
+        "No stray strip of pavement between the runway and taxiway A (the 2013 one is grassed over)",
+        "Nothing flickers or sinks into the ground as you taxi, and the frame rate is about what it was"
+      ],
+      "from": "scenery round, Jan 2 2027",
+      "covers": [
+        "world/airports"
+      ]
     }
   ],
   "confirmed": [

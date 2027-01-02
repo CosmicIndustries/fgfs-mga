@@ -1,5 +1,12 @@
 # Decisions
 
+## 2027-01-02: KEZM's real pavement as an overlay model on FlightGear's ground, not a rebuilt airport
+- FlightGear's airport ground is built once on its servers (TerraSync KEZM.btg, 2013); rebuilding the tile here would need terragear and the whole tile, and a TerraSync update could overwrite it. A model on top of it, in fgfs-mga's own scenery folder, changes nothing of FlightGear's and comes off with one command.
+- Made on the board from the airport file and FlightGear's own terrain (fgelev), not shipped as a finished model, so it sits on whatever ground the board has and is made again when that ground changes (`--if-needed` keys on the source, the 2013 ground and the tool version).
+- The 2013 stray taxiway is grassed over, not cut out, because the ground file can't be edited; the grass is drawn only where the real pavement isn't.
+- No `Effects/lfeat` (FlightGear's airport-line effect with its polygon offset): it crashed FlightGear 2024.1.7 on a model on the bench. The lift (6 cm pavement, 9 cm lines) showed no flicker at 150 m or 1.5 km; if it flickers on the board, the lift goes up, not back to that effect.
+- With no KEZM tile downloaded, nothing is made: fgelev answers sea level there, and pavement under the ground would be made, marked done and never drawn.
+
 ## 2027-01-02: B-17 engines as a patch to FGAddon's B-17, from the period manuals, YASim's limits worked around in the aircraft
 - A patch (`aircraft/b17-engines/patch_b17.py`, Board Update step 4f), not an add-on, because the engines live in the aircraft's own YASim file, Nasal and pedestal; it backs up the six stock files outside the aircraft folder and undoes byte for byte. An install builds from the stock copy every time, so a newer package replaces the old edits, and a launcher update of the B-17 gets patched again.
 - Fix the plane, not FlightGear ("fly the plane not the ship"): three YASim behaviours are worked around in the aircraft, not patched in FlightGear. The solver reads min/max-rpm as engine rpm while flight reads them as propeller rpm, so the reduction gear is folded into an equivalent propeller (gear 1, radius and moment x 0.5625). YASim starts every engine at 0.01 rad/s even in the air, which spins the propellers to 20,000+ rpm for a moment (stock too), so an in-air start holds the propellers at zero thrust until that dies down. YASim's governor runs backwards with a dead engine (it fines the blades), so the Nasal sets the governor the way that coarsens while feathering.

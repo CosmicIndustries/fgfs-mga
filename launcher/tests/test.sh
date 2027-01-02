@@ -347,6 +347,8 @@ out="$(fgfs-mga raw -n 2>&1)"; grep -qF "vegetation-density=0" <<<"$out" && bad 
 mv "$HOME/.cache/fgfs-mga/buildings/lidar-trees.csv" "$T/trees.csv"; out="$(fgfs-mga -n 2>&1)"; has "$out" "would plant the lidar's trees" "first launch with no trees yet plants them"; has "$out" "would first download scenery" "first launch fetches the tiles the trees need"; mv "$T/trees.csv" "$HOME/.cache/fgfs-mga/buildings/lidar-trees.csv"
 mkdir -p "$HOME/.fgfs/fgfs-mga-scenery/Objects"; echo '{"stamp": "models depth 8 x v-1 code 1 photo none", "sites": []}' > "$HOME/.fgfs/fgfs-mga-scenery/Objects/fgfs-mga-models.json"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "would take away site models made by an older version" "every launch checks for a campus model made by an older version (board, Dec 24)"
+OVL="$HOME/.local/share/fgfs-mga/airports"; mkdir -p "$OVL/source"; cp "$ROOT/../world/airports/pavement_overlay.py" "$ROOT/../world/airports/earcut.py" "$OVL/"; cp "$ROOT/../world/airports/source/KEZM.apt.dat" "$OVL/source/"
+out="$(fgfs-mga -n 2>&1)"; has "$out" "would draw KEZM's real taxiways and ramps" "every launch draws KEZM's real taxiways and ramps from the airport file (made once, remade when it changes)"
 rm -f "$HOME/.fgfs/fgfs-mga-scenery/Objects/fgfs-mga-models.json"
 hk="$HOME/.config/fgfs-mga/launch.d"; mkdir -p "$hk"; printf 'ARGS+=("--prop:/sim/test/launch-hook=1"); say "test hook ran"\n' > "$hk/10-test.sh"
 out="$(fgfs-mga -n 2>&1)"; has "$out" "launch-hook=1" "a launch hook in ~/.config/fgfs-mga/launch.d can add options"
