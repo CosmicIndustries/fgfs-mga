@@ -463,6 +463,21 @@ def install(repo, dry):
         sh(sys.executable, "-I", tool, "install", dst)
         return "Warrior cockpit items in place (undo: python3 -I %s undo)" % tool
     step("4e. Warrior cockpit and walkaround items (chocks, tie-downs, belts, drains, frost, hover names)", warrior_cockpit)
+
+    def b17_engines():
+        # FGAddon B-17 (installed from the launcher's Aircraft page, in a catalog folder or ~/.fgfs/Aircraft/B-17):
+        # R-1820-97 engines with turbos, governed feathering props, levers, inertia start. A launcher update of the
+        # B-17 puts its stock files back; this step puts the engines back in.
+        tool = os.path.join(repo, "aircraft/b17-engines/patch_b17.py")
+        found = subprocess.run([sys.executable, "-I", tool, "find"], capture_output=True, text=True)
+        if found.returncode != 0:
+            raise Stop("FlightGear's B-17 isn't installed (launcher > Aircraft > B-17 > Install); skipped")
+        if dry:
+            return "[dry-run] " + subprocess.run([sys.executable, "-I", tool, "check"],
+                                                 capture_output=True, text=True).stdout.strip().splitlines()[-1]
+        sh(sys.executable, "-I", tool, "install")
+        return "B-17 engines in place (undo: python3 -I %s undo)" % tool
+    step("4f. B-17 engines: turbos, governed feathering props, engine levers, the real start", b17_engines)
     if not dry:
         step("5. real engine sounds", lambda: sh("bash", "aircraft/real-sounds/install.sh"))
         step("5b. ambient sound recordings (rain, wind, birds, insects, frogs, traffic)", ambient)

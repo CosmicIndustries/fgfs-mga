@@ -1327,6 +1327,30 @@
       "covers": [
         "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas"
       ]
+    },
+    {
+      "id": "b17-engines",
+      "rev": 1,
+      "title": "B-17 engines: levers, turbo dial, feathering and the copilot's start",
+      "from": "B-17 engines (aircraft/b17-engines, Jan 2 2027)",
+      "args": [
+        "b17"
+      ],
+      "covers": [
+        "aircraft/b17-engines/files/Dialogs/mga-b17-engines.xml",
+        "aircraft/b17-engines/files/Models/mga-engine-controls/engine-controls.xml",
+        "aircraft/b17-engines/files/Nasal/mga-b17-engines.nas",
+        "aircraft/b17-engines/patch_b17.py",
+        "aircraft/b17-engines/tools/make_controls.py",
+        "aircraft/b17-engines/tools/make_fdm.py"
+      ],
+      "look": [
+        "If fgfs-mga says the B-17 isn't installed: FlightGear's launcher > Aircraft, search B-17, Install, then Board Update, then fly this check again",
+        "Engines are stopped. Press } : the copilot starts 1, 2, 3, 4, about a minute each (30 s of energizing), and each settles near 1,000 to 1,200 rpm (Boeing B17 > Engines shows the steps)",
+        "Pedestal: the propeller levers on the ridge, the throttles on the aft hump and the red mixture levers on the copilot's side move with the Engines window's sliders; the turbo dial on the hump's aft face turns; four red feathering buttons are on the pilot's side",
+        "Set the turbo dial to 8 and open all four throttles with the brakes on: about 46 in and 2,500 rpm on the Engines window",
+        "Press Feather 1 in the Engines window: about 12 s later the blades read 1.00 and engine 1 slows under 100 rpm within a minute; tick Unfeather (hold), untick it at 800 rpm, and engine 1 comes back on its governor"
+      ]
     }
   ],
   "confirmed": [
