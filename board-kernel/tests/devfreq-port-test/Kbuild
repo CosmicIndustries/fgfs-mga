@@ -1,0 +1,1 @@
+obj-m += devfreq_port_test.o

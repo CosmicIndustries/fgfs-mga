@@ -32,7 +32,11 @@ for p in "$HERE"/patches-7.4/*.patch; do
   if git log --format=%s -20 | grep -qF "$subj"; then echo "already applied: $subj"; continue; fi
   git -c user.name="Cosmic board build" -c user.email=board@localhost am "$p"
 done
-git log --oneline -2
+git log --oneline -4
+# each patch really landed
+grep -q USB_DEVICE_ID_SAITEK_CYBORG_EVO_FORCE drivers/hid/hid-ids.h || { echo "patch 0001 missing"; exit 1; }
+grep -q "regmap_update_bits(vop2->map, RK3568_LUT_PORT_SEL" drivers/gpu/drm/rockchip/rockchip_drm_vop2.c || { echo "patch 0002 missing"; exit 1; }
+grep -q "struct mutex suspend_lock;" include/linux/devfreq.h || { echo "patch 0003 missing"; exit 1; }
 
 say "config: arm64 defconfig + cosmic-7.4.config"
 make ARCH=arm64 defconfig

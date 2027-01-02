@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-02 (board kernel: the ~/linux GPU clock work ported to 7.4)
+Mandatory Change Documentation Protocol record. Rollback point: `46f54e7` (branch `board-kernel-7.4`). Asked for by the owner. Board read only, through Desktop Commander; nothing changed there.
+- **`board-kernel/patches-7.4/0003`**: the Dec 16 `~/linux` devfreq and panthor changes, unchanged on 7.4 (frequency changes wait while the GPU is suspended and run at resume; panthor starts devfreq suspended).
+- **`board-kernel/tests/run-devfreq-test.sh`**: emulator test of 0003, 39/39 pass. Build script checks each patch landed. README: plain 5B, so `rk3588-rock-5b.dtb`; remove the 7.2 test entry first; GPU clock check.
+- Tests: see `board-kernel/CHANGELOG.md`.
+- IP check before push: every changed file checked against the IP Ledger and the user's ideas: nothing from the ledger is in these files.
+- Rollback: `git revert` this commit.
+
 ## 2026-12-31 (board kernel: survey, mainline 7.4 test kernel with the Evo Force in tree)
 Mandatory Change Documentation Protocol record. Rollback point: `0eb993b` (`main`). Asked for by the owner ("check on updating the kernel and porting our modifications"). Board not touched (offline).
 - **New `board-kernel/`**: read-only `kernel-survey.sh`; `build-cosmic-7.4.sh` (no sudo, `~/linux-7.4`); `patches-7.4/` (Evo Force `06a3:ffb5` in the in-tree `hid-universal-pidff`; RK3588 gamma LUT updates keep the other `LUT_PORT_SEL` fields); `cosmic-7.4.config`; `install-cosmic-kernel.sh` v3 (adds one boot entry, default unchanged; `DTB=`; `ttyS2` console for non-BSP kernels); own CHANGELOG/SYSTEM_STATE/DECISIONS/ROLLBACK.
