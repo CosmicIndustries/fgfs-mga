@@ -154,6 +154,58 @@ has "$out" "Arrow gear-up horn" "confirmed at another rev doesn't count"
 out="$("$FG" board checks 2>&1)"; has "$out" "182S in MGA paint" "a problem since outranks a confirmed pass"
 out="$("$FG" board fly 99 2>&1)"; has "$out" "no check '99'" "unknown check refused"
 "$FG" board reset >/dev/null 2>&1; out="$("$FG" board checks 2>&1)"; has "$out" "0 with a problem, 1 passed" "reset clears results (a confirmed pass stays)"
+# --- guided session (Jan 2 2027, "Bundle the checks"): busy board, lock, update stop, skips, results file, resume
+mkdir -p "$T/bin"
+printf '#!/bin/bash\necho "fgfs-mga: flying $*"\necho "summary: COM1=124.550 COM2=121.175"\necho "mga-wildlife: test flock 9.1 m/s"\nexit 0\n' > "$T/bin/fake-fgfs-mga"
+chmod +x "$T/bin/fake-fgfs-mga"
+export FGFS_MGA="$T/bin/fake-fgfs-mga" FGFS_MGA_BOARD_LOCK="$T/board.lock" FGFS_MGA_RESULTS="$T/results.txt"
+SESS="python3 $TOOL session"
+cp "$(command -v sleep)" "$T/bin/cc1"; "$T/bin/cc1" 30 & CC=$!; sleep 0.3
+out="$($SESS --no-update --only kezm-radio-quiet </dev/null 2>&1)"; kill $CC 2>/dev/null; wait $CC 2>/dev/null
+has "$out" "a build is running" "session waits while a compile (the kernel build) runs"
+exec 9>"$T/board.lock"; flock 9
+out="$($SESS --no-update --force --only kezm-radio-quiet 9>&- </dev/null 2>&1)"; flock -u 9; exec 9>&-
+has "$out" "is held by another run" "session waits while another run holds the board lock"
+# the scratch copy has commits GitHub (its origin) lacks: the session offers the reset, q leaves it alone
+H0="$(git -C "$S" rev-parse HEAD)"
+out="$(printf 'q\n' | $SESS --force --fresh --only kezm-radio-quiet 2>&1)"
+has "$out" "Put the board copy on GitHub's main?" "session offers to put a diverged board copy on GitHub's main"
+has "$out" "Nothing was changed" "q leaves the board copy as it was"
+[[ "$(git -C "$S" rev-parse HEAD)" == "$H0" ]] && ok "board copy not moved" || bad "board copy moved"
+# a 2024.1.8 tree whose launcher check can't run: the rebuild is skipped, so its checks are skipped too
+mkdir -p "$HOME/builds/flightgear-2024.1.8/src/GUI"
+ans=$'\np\nradio quiet\n\nx\nno birds seen\ns\n'
+out="$(printf '%s' "$ans" | $SESS --force --fresh --no-update --no-rebuild --only kezm-radio-quiet,wildlife,aeonwave-atc-voice,santa-plane 2>&1)"
+has "$out" "Step 3 of 3: 4 checks" "session lists its checks"
+has "$out" "fgfs-mga: flying warrior --lat 32.2091" "session flies a check through fgfs-mga"
+has "$out" "skipped: it needs the rebuild" "a check that needs the skipped rebuild is skipped"
+R="$(cat "$T/results.txt")"
+has "$R" "PASS     KEZM radios" "results: pass"; has "$R" "note: radio quiet" "results: note"
+has "$R" "| summary: COM1=124.550 COM2=121.175" "results: the check's own log line"
+has "$R" "PROBLEM  Birds where they live" "results: problem"; has "$R" "| mga-wildlife: test flock 9.1 m/s" "results: wildlife line"
+has "$R" "SKIPPED  AeonWave sound" "results: rebuild check skipped"; has "$R" "SKIPPED  Santa's plane" "results: skipped by hand"
+has "$R" "Rebuild: skipped" "results: says the rebuild was skipped"
+out="$(FGFS_MGA_REPO="$S" python3 "$TOOL" report 2>&1)"; has "$out" "Birds where they live: problem (no birds seen)" "session results reach the Board's own results"
+# stop part-way, then resume
+out="$(printf '\nq\n' | $SESS --force --fresh --no-update --only kezm-radio-quiet,b17-oxygen 2>&1)"
+has "$(cat "$T/results.txt")" "Checks: 0 of 2 done" "stopped session: results file still written"
+has "$out" "run the same command again to go on" "stopped session says how to go on"
+out="$(printf '\n\np\n\n\np\n\n' | $SESS --force --no-update 2>&1)"
+has "$out" "stopped with 2 of 2 checks left" "session offers to resume"
+has "$(cat "$T/results.txt")" "Checks: 2 of 2 done (2 passed)" "resumed session finishes"
+# right after an Update of the same commit, the session doesn't run it again; the due AeonWave library is named
+mkdir -p "$HOME/builds/aeonwave"
+out="$(printf 'q\n' | FGFS_MGA_REPO="$B" $SESS --force --fresh --no-rebuild --only kezm-radio-quiet 2>&1)"
+has "$out" "(not run again)" "session skips an Update that already installed this commit"
+has "$out" "the AeonWave library is older than the repo's AeonWave fixes" "session names the AeonWave library rebuild"
+rm -rf "$HOME/builds/aeonwave"
+# the bundled queue exists, in the check list, and adds nothing unknown
+python3 - "$REPO/launcher/board-checks.json" <<'PY' && ok "session queue names real checks" || bad "session queue"
+import json, sys
+d = json.load(open(sys.argv[1])); ids = {c["id"] for c in d["checks"]}
+q = d["session"]["checks"]; assert q and len(q) == len(set(q)) and set(q) <= ids, set(q) - ids
+PY
+unset FGFS_MGA FGFS_MGA_BOARD_LOCK FGFS_MGA_RESULTS
 unset FGFS_MGA_REPO
 # --- check file: ids unique, every check flies through known fgfs-mga words
 python3 - "$REPO" <<'PY' && ok "board-checks.json is well formed" || bad "board-checks.json"

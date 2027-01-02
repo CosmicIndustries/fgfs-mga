@@ -1,5 +1,5 @@
 {
-  "_about": "The 2-minute board checks shown by `fgfs-mga board`. Each check flies through fgfs-mga with `args`. Bump `rev` when a change needs the check flown again; a result counts only for the rev it was flown at. Add new checks at the end. A check that passed is hidden from the list until a file under its `covers` paths changes after the commit it passed at (or its rev is bumped); a check with no `covers` stays hidden until its rev is bumped. `confirmed` lists passes the user reported in chat, by commit and rev.",
+  "_about": "The 2-minute board checks shown by `fgfs-mga board`. Each check flies through fgfs-mga with `args`. Bump `rev` when a change needs the check flown again; a result counts only for the rev it was flown at. Add new checks at the end. A check that passed is hidden from the list until a file under its `covers` paths changes after the commit it passed at (or its rev is bumped); a check with no `covers` stays hidden until its rev is bumped. `confirmed` lists passes the user reported in chat, by commit and rev. `session` is the queue `fgfs-mga board session` walks through, in order (checks that already passed are left out). A check's `needs_rebuild` means it only makes sense after the session's rebuild step; `log` lists text whose lines go into the session's results file first; `before` is a line the session shows before that flight.",
   "checks": [
     {
       "id": "warrior-lesson",
@@ -317,6 +317,9 @@
       "covers": [
         "launcher/addons/mga-wildlife",
         "aircraft/wildlife"
+      ],
+      "log": [
+        "mga-wildlife: test flock"
       ]
     },
     {
@@ -375,6 +378,9 @@
         "launcher/addons/mga-wildlife/Models/wild-turkey.ac",
         "launcher/src/fgfs-mga-fences",
         "launcher/addons/mga-wildlife/Models/eastern-cottontail.ac"
+      ],
+      "log": [
+        "mga-wildlife"
       ]
     },
     {
@@ -394,6 +400,9 @@
       "covers": [
         "launcher/addons/mga-wildlife/Nasal/santa.nas",
         "launcher/addons/mga-wildlife/Models/santa-plane.ac"
+      ],
+      "log": [
+        "mga-wildlife"
       ]
     },
     {
@@ -662,6 +671,9 @@
         "Drag the window by any empty spot or its title: it moves with the mouse",
         "Engine off on the ground, outside view: no steady hiss now (the Warrior's own wind and fan sounds were the white noise); in the cockpit with the radios on you hear the avionics fan faintly",
         "Tell me if anything clicks, gaps, repeats in an obvious way, or sounds wrong for the weather, time or place"
+      ],
+      "log": [
+        "mga-ambient"
       ]
     },
     {
@@ -774,6 +786,10 @@
         "The F-47 starts in the air at 40,000 ft, Mach 1.3, gear up, and the throttle already set (before Dec 24 it started at idle here because the trim failed, then slowed to about Mach 0.9)",
         "Hands off for a minute: the speed stays near Mach 1.3 (about 1.28 to 1.31) and the altitude within about 1,000 ft",
         "Push the throttle all the way: past the last bit of travel the burner grows smoothly, not in one jump, and the speed climbs"
+      ],
+      "log": [
+        "Trim",
+        "trim"
       ]
     },
     {
@@ -796,6 +812,10 @@
         "The SR-72 starts at 80,000 ft, about Mach 5.9, gear up",
         "Push the throttle all the way (Page Up until it stops) and hold the altitude gently with the stick",
         "Within the 2 minutes the speed climbs to about Mach 6.0 to 6.1 and stops climbing (before Dec 24 it kept going past Mach 6.9)"
+      ],
+      "log": [
+        "Trim",
+        "trim"
       ]
     },
     {
@@ -817,6 +837,11 @@
         "Press B: the parking brake comes off and stays off",
         "Throttle all the way: the burner lights after the engines reach full dry power, and the jet rolls straight",
         "Ease back at 145 kt: it lifts off at roughly 180 to 190 kt without the tail touching"
+      ],
+      "log": [
+        "Trim",
+        "trim",
+        "brake"
       ]
     },
     {
@@ -918,7 +943,7 @@
         "gui"
       ],
       "look": [
-        "First the rebuild: Board window > Update, then bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh and the build.sh line it prints. The terminal's first line names the FlightGear it opens (.../flightgear-2024.1.7/build-aeonwave/...)",
+        "First the rebuild: on FlightGear 2024.1.8, `fgfs-mga board session` does it in its step 2 (or by hand: bash ~/builds/fgfs-mga-repo/flightgear-2024.1.8/apply-launcher-menu.sh, then bash build.sh fg-openal fg-aw in that folder); still on 2024.1.7: Board window > Update, then bash ~/builds/fgfs-mga-repo/flightgear-2024.1.7/apply-launcher-menu.sh and the build.sh line it prints. The terminal's first line names the FlightGear it opens (.../build-aeonwave/...)",
         "No 'Failed to load the built-in launcher fallback translation (English)' and no 'config file not found' in the terminal",
         "A menu bar across the top: Flight, Career, Training, Sound, Setup, Help, each a drop-down (click a title, click an item; click away to close). The page you're on shows at the right end",
         "Career > Career missions opens the Career page; Career > Career window... opens the career window. Sound > Test sound plays the test; Sound > Sound settings opens Settings",
@@ -934,7 +959,13 @@
         "flightgear-2024.1.7/apply-launcher-menu.sh",
         "launcher/tools/fg-rock5b",
         "flightgear-2024.1.7/build.sh"
-      ]
+      ],
+      "log": [
+        "FlightGear",
+        "translation",
+        "config file not found"
+      ],
+      "needs_rebuild": true
     },
     {
       "id": "launcher-engen",
@@ -979,7 +1010,13 @@
         "flightgear-2024.1.7/flightgear-launcher-mga-gui.patch",
         "flightgear-2024.1.8/flightgear-launcher-career-page.patch",
         "flightgear-2024.1.8/flightgear-launcher-mga-gui.patch"
-      ]
+      ],
+      "log": [
+        "FlightGear",
+        "config file not found",
+        "mga-career"
+      ],
+      "needs_rebuild": true
     },
     {
       "id": "mga-addon-menu",
@@ -1003,6 +1040,11 @@
         "launcher/addons/mga-wildlife/addon-main.nas",
         "launcher/addons/mga-ambient/addon-main.nas",
         "launcher/addons/mga-seasons/addon-main.nas"
+      ],
+      "log": [
+        "mga-menu:",
+        "mga-launcher-extras: FlightGear reset",
+        "mga-wildlife: ready"
       ]
     },
     {
@@ -1047,7 +1089,12 @@
         "aeonwave/aeonwave-rate-fix.py",
         "aeonwave/aeonwave-fixed-build.sh",
         "flightgear-2024.1.8/simgear-aeonwave-buffer-once.patch"
-      ]
+      ],
+      "log": [
+        "aaxBuffer",
+        "AeonWave"
+      ],
+      "needs_rebuild": true
     },
     {
       "id": "warrior-lawn-dart",
@@ -1185,6 +1232,10 @@
         "The terminal's summary line shows 'COM1=124.550 COM2=121.175, COM2 standby=119.425'",
         "Sit on runway 02 for a minute: no voice repeats (the tower is closed at this hour, so Red Griffin stays quiet)",
         "Flip COM2 to 119.425: the AWOS broadcast plays and repeats, as a real one does; flip back and it stops"
+      ],
+      "log": [
+        "COM1=",
+        "COM2"
       ]
     },
     {
@@ -1209,6 +1260,10 @@
         "In Your next flights tick 'Fly a TAF's turbulence layers', TAF of KWRB, Use it for 'My next flight only', Save",
         "Fly this check: the terminal's 'Weather Studio:' line says what KWRB's TAF gave (its turbulence layers, or 'no turbulence layers forecast now', or that none could be had)",
         "Only if it gave layers: the terminal shows 'mga-taf: on: KWRB's TAF turbulence' and the plane bumps below the layer's top"
+      ],
+      "log": [
+        "Weather Studio:",
+        "mga-taf"
       ]
     },
     {
@@ -1229,6 +1284,10 @@
         "Run-up line reads 2000 RPM with a 175 RPM max mag drop and 50 RPM difference (MGA's numbers)",
         "The terminal's 'tied lines tick by hand' line names any switch this Archer doesn't have (that line is ticked by hand, nothing else breaks)",
         "Optional, if time allows: fgfs-mga r44 or fgfs-mga citabria, Ctrl-K shows that plane's own list"
+      ],
+      "log": [
+        "tied lines",
+        "mga-checklist"
       ]
     },
     {
@@ -1259,6 +1318,9 @@
         "Within a few seconds the copilot says 'Pilot, we're above twelve thousand. Your mask.' Press MASK OFF: it reads MASK ON and your own blinker starts",
         "Within a minute the copilot calls 'Crew, oxygen check' and the eight crew answer OK, nose to tail; the list on the right fills in",
         "The terminal shows 'mga-oxygen: ready 1.0.0' and no 'mga-oxygen: tick:' lines"
+      ],
+      "log": [
+        "mga-oxygen"
       ]
     },
     {
@@ -1279,6 +1341,9 @@
       "covers": [
         "aircraft/warrior-cockpit/patch_warrior.py",
         "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas"
+      ],
+      "log": [
+        "mga-cockpit"
       ]
     },
     {
@@ -1302,6 +1367,9 @@
         "aircraft/warrior-cockpit/files/Nasal/mga-cockpit.nas",
         "aircraft/warrior-cockpit/files/gui/dialogs/mga-walkaround.xml",
         "aircraft/warrior-cockpit/patch_warrior.py"
+      ],
+      "log": [
+        "mga-cockpit"
       ]
     },
     {
@@ -1350,6 +1418,11 @@
         "Pedestal: the propeller levers on the ridge, the throttles on the aft hump and the red mixture levers on the copilot's side move with the Engines window's sliders; the turbo dial on the hump's aft face turns; four red feathering buttons are on the pilot's side",
         "Set the turbo dial to 8 and open all four throttles with the brakes on: about 46 in and 2,500 rpm on the Engines window",
         "Press Feather 1 in the Engines window: about 12 s later the blades read 1.00 and engine 1 slows under 100 rpm within a minute; tick Unfeather (hold), untick it at 800 rpm, and engine 1 comes back on its governor"
+      ],
+      "log": [
+        "b17",
+        "B-17",
+        "B17"
       ]
     },
     {
@@ -1371,6 +1444,61 @@
       "from": "scenery round, Jan 2 2027",
       "covers": [
         "world/airports"
+      ],
+      "log": [
+        "KEZM overlay",
+        "overlay"
+      ],
+      "before": "If you're recording this flight, start your screen recording in another terminal now, then come back here and press Enter"
+    },
+    {
+      "id": "carrier-launch",
+      "rev": 1,
+      "title": "Fury off the Nimitz's catapult: nose-up launch trim, climbs hands off",
+      "from": "PR #29 (carrier launch trim, Dec 18 2026; the check was promised there but never added to this list)",
+      "args": [
+        "carrier",
+        "fury",
+        "cat"
+      ],
+      "covers": [
+        "aircraft/next-gen/built/Cosmic-YFQ44",
+        "launcher/addons/mga-carrier-live"
+      ],
+      "look": [
+        "The Fury (YFQ-44A) starts on the Nimitz's catapult 1 (the ship can take up to a minute to appear)",
+        "Full power and flaps down, then fire the shot the way the jet's carrier tip says and let go of the stick",
+        "It leaves the bow nose-up, about 12 to 14 degrees, and climbs on its own; a message says to retrim in the climb",
+        "It does not leave the bow level and settle into the sea (what happened before Dec 18)"
+      ],
+      "log": [
+        "catapult",
+        "carrier",
+        "Carrier"
+      ]
+    },
+    {
+      "id": "f22-carrier-start",
+      "rev": 1,
+      "title": "F-22 parked on the Nimitz's deck, not inside the hull",
+      "from": "PR #29 (carrier start check, Dec 18 2026; the check was promised there but never added to this list)",
+      "args": [
+        "f22-cosmic",
+        "--carrier-deck"
+      ],
+      "covers": [
+        "launcher/addons/mga-carrier-live"
+      ],
+      "look": [
+        "If fgfs-mga says f22-cosmic isn't installed: skip this one (it needs the FGAddon F-22 and Board update step 4c)",
+        "The F-22 sits on the deck with its wheels down, not inside the ship at water level (the ship can take up to a minute to load)",
+        "If it started low, the live-carrier add-on places it again and it ends up on the deck; after that it stays where it is",
+        "No 'Failed to locate aircraft carrier' in the terminal"
+      ],
+      "log": [
+        "carrier",
+        "Carrier",
+        "reposition"
       ]
     }
   ],
@@ -1425,5 +1553,33 @@
         "warrior-lawn-dart": 1
       }
     }
-  ]
+  ],
+  "session": {
+    "title": "Board checks bundled on Jan 2 2027",
+    "checks": [
+      "kezm-taxiways-ramps",
+      "kezm-radio-quiet",
+      "warrior-panel-daylight",
+      "warrior-cabin-lights",
+      "mga-addon-menu",
+      "ambient-sound",
+      "santa-plane",
+      "wildlife",
+      "eastman-wildlife",
+      "fleet-checklists",
+      "fleet-detail",
+      "fleet-detail-seminole",
+      "b17-oxygen",
+      "b17-engines",
+      "f47-takeoff",
+      "f47-supersonic-hold",
+      "sr72-mach6",
+      "carrier-launch",
+      "f22-carrier-start",
+      "taf-turbulence",
+      "aeonwave-atc-voice",
+      "launcher-menus",
+      "career-page"
+    ]
+  }
 }

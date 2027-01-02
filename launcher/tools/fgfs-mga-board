@@ -8,6 +8,10 @@
   fgfs-mga board mark ID pass|problem [NOTE]
   fgfs-mga board report          the results as text to paste
   fgfs-mga board reset           forget the results
+  fgfs-mga board session [--fresh] [--only ID,ID] [--force]
+                                 one guided run: update, the rebuilds that are due, then every waiting check in turn,
+                                 pass/problem/skip with one key, stop and resume any time; all results in one file
+                                 (~/fgfs-mga-board-results.txt) to paste
 
 The board copy is FGFS_MGA_REPO, else REPO_DIR in ~/.config/fgfs-mga/config, else ~/builds/fgfs-mga-repo.
 `update` never deletes anything: it stops if the board copy has changes of its own, and backs up every file
@@ -490,6 +494,7 @@ def install(repo, dry):
     say("\n== Not done by this button (each needs a FlightGear rebuild; ask Claude when you want it):")
     say("  - the launcher window's Demos page and Test sound button")
     say("  - the AeonWave sound library fixes (aeonwave/aeonwave-fixed-build.sh)")
+    say("  (fgfs-mga board session finds the rebuilds that are due and runs them before the checks that need them)")
     say("\n== Done." if not problems else "\n== Done, with %d note(s):\n  - %s" % (len(problems), "\n  - ".join(problems)))
     say("Next: the 2-minute checks (the Board window's list, or: fgfs-mga board checks).")
     say("To undo: bash install.sh --undo in the board copy, each aircraft installer with --undo, "
@@ -506,7 +511,24 @@ def update(dry, after_pull=False):
         me = os.path.join(repo, "launcher/tools/fgfs-mga-board")
         args = [sys.executable, me, "update", "--after-pull"] + (["-n"] if dry else [])
         return subprocess.run(args).returncode
-    return install(repo, dry)
+    rc = install(repo, dry)
+    if not dry:
+        note_update(repo, rc)
+    return rc
+
+
+UPDATED = os.path.join(SHARE, "board-updated.json")
+
+
+def note_update(repo, rc):
+    """Remember which commit the last Update installed, so a session right after one doesn't run it again."""
+    try:
+        os.makedirs(SHARE, exist_ok=True)
+        with open(UPDATED, "w", encoding="utf-8") as f:
+            json.dump({"commit": git(repo, "rev-parse", "HEAD", check=False), "rc": rc,
+                       "at": datetime.datetime.now().isoformat(timespec="minutes")}, f)
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------- checks
@@ -655,6 +677,534 @@ def text_menu():
                 fly(a, False)
         except Stop as e:
             say("STOP: %s" % e)
+
+
+# ---------------------------------------------------------------- guided session
+# 2027-01-02, the user: "Bundle the checks". One run in a terminal: the Update, the FlightGear rebuilds that are due,
+# then every waiting check back to back with one key for the result, stop any time and pick up where it stopped.
+# Every result and the log lines that matter go into one file to paste (RESULTS). Results are also marked the usual way,
+# so the Board window and `fgfs-mga board report` agree with the session.
+SESSION = os.path.join(SHARE, "board-session.json")
+SESSION_LOGS = os.path.join(SHARE, "session-logs")
+RESULTS = os.environ.get("FGFS_MGA_RESULTS", os.path.join(HOME, "fgfs-mga-board-results.txt"))
+LOCK = os.environ.get("FGFS_MGA_BOARD_LOCK", "/tmp/fgfs-board.lock")   # the lock every board test run shares
+FG18 = {"fg": os.path.join(HOME, "builds/flightgear-2024.1.8"), "sg": os.path.join(HOME, "builds/simgear-2024.1.8"),
+        "work": os.path.join(HOME, "builds/fg-2024.1.8")}
+AAX_FIXED = os.path.join(HOME, "builds/aeonwave-fixed-prefix/lib/aarch64-linux-gnu/libaax.so.4.0.0")
+# Lines worth pasting from a flight's console and fgfs.log; a check's own "log" list comes first.
+LOG_KEEP = re.compile(r"mga-|fgfs-mga|Weather Studio|COM1=|\bPASS\b|\bPROBLEM\b|aaxBuffer|FAILED|Segmentation|"
+                      r"Aborted|core dumped|Unable to|not installed|\bERROR\b|Error:|crash", re.I)
+ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07|\r")
+
+
+def ask(prompt, keys, default=None):
+    """One answer from keys (first letters). Enter gives default. End of input counts as q."""
+    while True:
+        try:
+            a = input(prompt).strip().lower()
+        except EOFError:
+            return "q"
+        if not a and default:
+            return default
+        if a[:1] in keys:
+            return a[:1]
+        say("  (one of: %s)" % ", ".join(keys))
+
+
+def line_in(prompt):
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        return ""
+
+
+def pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def busy_reasons():
+    """What keeps the board from flying now: a running FlightGear, a compile (the kernel build), the board lock."""
+    why = []
+    if subprocess.run(["pgrep", "-x", "fgfs"], capture_output=True).returncode == 0:
+        why.append("FlightGear is running: close it first")
+    comp = subprocess.run(["pgrep", "-x", "-d", ",", "cc1|cc1plus|ld|ld.bfd|ld.gold|ninja|make"],
+                          capture_output=True, text=True).stdout.strip()
+    if comp:
+        why.append("a build is running (compiler processes %s), most likely the kernel build: FlightGear must stay "
+                   "closed until it ends" % comp)
+    return why
+
+
+def take_lock():
+    """Hold the shared board lock for the whole session, so no other test run starts FlightGear meanwhile.
+    Returns the open file (keep it) or raises Stop when someone else holds it."""
+    import fcntl
+    existed = os.path.exists(LOCK)
+    f = open(LOCK, "a+")
+    try:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        raise Stop("the board lock %s is held by another run (the kernel build or a test), so FlightGear must stay "
+                   "closed. Run this again when that run has finished." % LOCK)
+    f.seek(0)
+    old = f.read().strip()
+    if existed and old.isdigit() and int(old) not in (os.getpid(), os.getppid()) and pid_alive(int(old)):
+        f.close()
+        raise Stop("the board lock %s belongs to process %s, which is still running. Run this again when it ends."
+                   % (LOCK, old))
+    f.seek(0)
+    f.truncate()
+    f.write(str(os.getpid()))
+    f.flush()
+    return f
+
+
+def free_mb():
+    try:
+        for l in open("/proc/meminfo"):
+            if l.startswith("MemAvailable:"):
+                return int(l.split()[1]) // 1024
+    except OSError:
+        pass
+    return None
+
+
+def load_session():
+    try:
+        with open(SESSION, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def save_session(s):
+    os.makedirs(SHARE, exist_ok=True)
+    tmp = SESSION + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(s, f, indent=1)
+    os.replace(tmp, SESSION)
+
+
+def keep_lines(text, own=()):
+    """The lines of a log worth pasting: the check's own patterns first, then the general ones; no repeats."""
+    lines = [ANSI.sub("", l).rstrip() for l in text.splitlines()]
+    lines = [l for l in lines if l.strip() and not re.match(r"Script (started|done) on ", l)]
+    mine = [l for l in lines if any(p in l for p in own)]
+    rest = [l for l in lines if LOG_KEEP.search(l) and l not in mine]
+    out, seen = [], set()
+    for l in mine[-25:] + rest[-25:]:
+        k = re.sub(r"^\s*\d+(\.\d+)?\s+", "", l)[:200]
+        if k not in seen:
+            seen.add(k)
+            out.append(l[:300])
+    return out[:40]
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def write_results(repo, s):
+    """The one file to paste: written again after every step, so a stop part-way still leaves it complete."""
+    board = load_board(repo)
+    by_id = {c["id"]: c for c in board["checks"]}
+    L = ["fgfs-mga board session %s, board copy at %s" % (s["started"], git(repo, "rev-parse", "--short", "HEAD", check=False)),
+         "Board: kernel %s, %s MB memory free at the start" % (os.uname().release, s.get("free_mb", "?"))]
+    for k in ("update", "rebuild"):
+        if s.get(k):
+            L.append("%s: %s" % (k.capitalize(), s[k]))
+    done = s["results"]
+    L.append("")
+    L.append("Checks: %d of %d done (%s)" % (
+        sum(1 for i in s["queue"] if done.get(i, {}).get("result") in ("pass", "problem")), len(s["queue"]),
+        ", ".join("%d %s" % (n, w) for w, n in (
+            ("passed", sum(1 for r in done.values() if r.get("result") == "pass")),
+            ("with a problem", sum(1 for r in done.values() if r.get("result") == "problem")),
+            ("skipped", sum(1 for r in done.values() if r.get("result") == "skipped"))) if n) or "none yet"))
+    for n, i in enumerate(s["queue"], 1):
+        c = by_id.get(i, {"title": i, "rev": "?"})
+        r = done.get(i)
+        word = {"pass": "PASS", "problem": "PROBLEM", "skipped": "SKIPPED"}.get((r or {}).get("result"), "not flown yet")
+        L.append("%2d. %-8s %s (%s rev %s)" % (n, word, c["title"], i, c["rev"]))
+        if r and r.get("note"):
+            L.append("      note: " + r["note"])
+        for l in (r or {}).get("lines", [])[:25]:
+            L.append("      | " + l)
+    extra = [c for c in s.get("left_out", [])]
+    if extra:
+        L.append("")
+        L.append("Not in this session (%d): %s" % (len(extra), "; ".join(extra)))
+    L.append("")
+    L.append("Full logs: %s" % s["logdir"])
+    txt = "\n".join(L) + "\n"
+    tmp = RESULTS + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(txt)
+    os.replace(tmp, RESULTS)
+    return txt
+
+
+def run_logged(cmd, log, cwd=None, env=None):
+    """Run cmd, show its output and keep a copy in log. Returns the exit code."""
+    say("  $ " + " ".join(shlex.quote(c) for c in cmd))
+    with open(log, "a", encoding="utf-8") as lf:
+        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                             errors="replace", bufsize=1)
+        for l in p.stdout:
+            sys.stdout.write(l)
+            sys.stdout.flush()
+            lf.write(l)
+        return p.wait()
+
+
+# ---- step 1: the Update
+def session_update(repo, s, opts):
+    if opts.get("no_update"):
+        s["update"] = "not run (--no-update)"
+        return True
+    say("\n== Step 1 of 3: update the board copy from GitHub")
+    git(repo, "fetch", "origin", "main")
+    head, gh = git(repo, "rev-parse", "HEAD"), git(repo, "rev-parse", "origin/main")
+    try:
+        last = json.load(open(UPDATED, encoding="utf-8"))
+    except (OSError, ValueError):
+        last = {}
+    if head == gh and last.get("commit") == head:     # its notes (an aircraft not installed) don't go away by running it again
+        s["update"] = "already up to date at %s, installed %s (not run again)" % (head[:7], last.get("at", "?"))
+        say("  " + s["update"])
+        return True
+    try:
+        pull(repo, False)
+    except Stop as e:
+        msg = str(e)
+        if "aren't on GitHub" not in msg:
+            raise
+        # After the Dec 24 and Dec 25 history clean-ups, an older board copy holds commits GitHub no longer has.
+        say("  " + msg)
+        keep = "before-reset-" + STAMP
+        a = ask("  Put the board copy on GitHub's main? Its own commits stay on branch %s, nothing is deleted. "
+                "[y]es / [q]uit: " % keep, "yq")
+        if a != "y":
+            raise Stop("the board copy was left as it is. Nothing was changed.")
+        git(repo, "branch", keep)
+        git(repo, "reset", "--hard", "origin/main")
+        say("  board copy now at %s; its old commits are on branch %s" % (git(repo, "rev-parse", "--short", "HEAD"), keep))
+    rc = run_logged([sys.executable, os.path.join(repo, "launcher/tools/fgfs-mga-board"), "update", "--after-pull"],
+                    os.path.join(s["logdir"], "update.log"))
+    notes = [l.strip() for l in read_text(os.path.join(s["logdir"], "update.log")).splitlines()
+             if re.match(r"\s*(NOTE|PROBLEM):|\s*- .*: ", l)]
+    s["update"] = "%s at %s%s" % ("installed" if rc == 0 else "installed with notes",
+                                 git(repo, "rev-parse", "--short", "HEAD"),
+                                 ("; " + " | ".join(notes[:8])) if notes else "")
+    return True
+
+
+# ---- step 2: rebuilds that are due (FlightGear 2024.1.8 and the AeonWave library)
+def mtime(p):
+    try:
+        return os.path.getmtime(p)
+    except OSError:
+        return 0
+
+
+def newest(root, subdir):
+    t = 0
+    for r, _, fs in os.walk(os.path.join(root, subdir)):
+        for f in fs:
+            t = max(t, mtime(os.path.join(r, f)))
+    return t
+
+
+def rebuild_plan(repo):
+    """What has to be built before the checks that need it, with the reason. ([(part, reason)], stages)"""
+    plan, stages = [], []
+    here = os.path.join(repo, "flightgear-2024.1.8")
+    fg, sg = FG18["fg"], FG18["sg"]
+    if not os.path.isdir(os.path.join(fg, "src/GUI")):
+        return [], [], "no FlightGear 2024.1.8 source tree at %s, so nothing to rebuild there" % fg
+    aw_bin = os.path.join(fg, "build-aeonwave/src/Main/fgfs")
+    oal_bin = os.path.join(fg, "build/src/Main/fgfs")
+    # AeonWave library with the repo's fixes (ATC voice speed); only if the AeonWave source is on the board
+    if os.path.isdir(os.path.join(HOME, "builds/aeonwave")):
+        fix_t = int(git(repo, "log", "-1", "--format=%ct", "--", "aeonwave/aeonwave-fixed-build.sh", "aeonwave/*.py",
+                         check=False) or 0)
+        if mtime(AAX_FIXED) < fix_t:
+            plan.append(("aeonwave-lib", "the AeonWave library is older than the repo's AeonWave fixes"))
+    # SimGear: the AeonWave double-free fix
+    patch = os.path.join(here, "simgear-aeonwave-buffer-once.patch")
+    src = os.path.join(sg, "simgear/sound/soundmgr_aeonwave.cxx")
+    if os.path.isfile(src) and os.path.isfile(patch):
+        inplace = subprocess.run(["git", "-C", sg, "apply", "--reverse", "--check", patch], capture_output=True).returncode == 0
+        if not inplace:
+            plan.append(("sg-patch", "SimGear lacks the AeonWave buffer fix (simgear-aeonwave-buffer-once.patch)"))
+            stages += ["sg-aw", "fg-aw"]
+        elif mtime(src) > mtime(aw_bin):
+            plan.append(("sg-aw", "the AeonWave FlightGear was built before the AeonWave buffer fix"))
+            stages += ["sg-aw", "fg-aw"]
+    # the launcher window: the bundle of launcher patches
+    chk = subprocess.run(["bash", os.path.join(here, "apply-launcher-menu.sh"), "--check"], capture_output=True, text=True)
+    if "would change" in chk.stdout:
+        plan.append(("launcher-patch", "the launcher source lacks some of the repo's launcher changes"))
+        stages += ["fg-openal", "fg-aw"]
+    elif chk.returncode == 0:
+        gui = newest(fg, "src/GUI")
+        if gui > mtime(aw_bin) or gui > mtime(oal_bin):
+            plan.append(("launcher-build", "a FlightGear build is older than its launcher source"))
+            stages += ["fg-openal", "fg-aw"]
+    else:
+        plan.append(("launcher-check", "the launcher check stopped: " + " ".join((chk.stderr or chk.stdout).split())[:200]))
+    order = ["sg-openal", "fg-openal", "sg-aw", "fg-aw"]
+    return plan, [x for x in order if x in stages], ""
+
+
+def wait_build(proc, status, label):
+    """Wait for build.sh, showing its new status lines every 30 s."""
+    import time
+    seen = len(read_text(status).splitlines())
+    while proc.poll() is None:
+        time.sleep(30)
+        lines = read_text(status).splitlines()
+        for l in lines[seen:]:
+            say("  %s: %s" % (label, l))
+        seen = len(lines)
+    lines = read_text(status).splitlines()
+    for l in lines[seen:]:
+        say("  %s: %s" % (label, l))
+    return proc.returncode, (lines[-1] if lines else "")
+
+
+def session_rebuild(repo, s, opts):
+    say("\n== Step 2 of 3: FlightGear rebuilds that are due")
+    plan, stages, none = rebuild_plan(repo)
+    if none or not plan:
+        s["rebuild"] = none or "nothing to rebuild"
+        s["rebuilt"] = True
+        say("  " + s["rebuild"])
+        return True
+    for part, why in plan:
+        say("  - " + why)
+    if opts.get("no_rebuild"):
+        a = "s"
+    else:
+        a = ask("  This is long (about 30 minutes to 2 hours) and FlightGear stays closed meanwhile. No sudo.\n"
+                "  [b]uild now / [s]kip it (the checks that need it are skipped) / [q]uit for now: ", "bsq")
+    if a == "q":
+        raise Stop("stopped before the rebuild; run the same command again to go on.")
+    if a == "s":
+        s["rebuild"] = "skipped: " + "; ".join(w for _, w in plan)
+        s["rebuilt"] = False
+        return True
+    here = os.path.join(repo, "flightgear-2024.1.8")
+    log = os.path.join(s["logdir"], "rebuild.log")
+    parts = [p for p, _ in plan]
+    if "aeonwave-lib" in parts:
+        say("  AeonWave library (log: ~/builds/aeonwave-fixed-build.log)")
+        rc = run_logged(["bash", os.path.join(repo, "aeonwave/aeonwave-fixed-build.sh")], log)
+        tail = read_text(os.path.join(HOME, "builds/aeonwave-fixed-build.log")).strip().splitlines()[-1:]
+        if rc or tail != ["BUILT"]:
+            s["rebuild"] = "FAILED: AeonWave library (%s)" % (tail[0] if tail else "rc %d" % rc)
+            s["rebuilt"] = False
+            return True
+    if "sg-patch" in parts and run_logged(["bash", os.path.join(here, "apply-aeonwave-buffer-once.sh")], log):
+        s["rebuild"] = "FAILED: apply-aeonwave-buffer-once.sh (see %s)" % log
+        s["rebuilt"] = False
+        return True
+    if "launcher-patch" in parts and run_logged(["bash", os.path.join(here, "apply-launcher-menu.sh")], log):
+        s["rebuild"] = "FAILED: apply-launcher-menu.sh (see %s)" % log
+        s["rebuilt"] = False
+        return True
+    if stages:
+        status = os.path.join(FG18["work"], "status")
+        say("  build.sh %s (it prints to %s; progress every 30 s here)" % (" ".join(stages), os.path.join(FG18["work"], "build.log")))
+        proc = subprocess.Popen(["bash", os.path.join(here, "build.sh")] + stages, cwd=here)
+        rc, last = wait_build(proc, status, "build")
+        if rc or "ALL DONE" not in last:
+            s["rebuild"] = "FAILED: build.sh %s (%s)" % (" ".join(stages), last or "rc %d" % rc)
+            s["rebuilt"] = False
+            return True
+    s["rebuild"] = "done: " + "; ".join(w for _, w in plan) + ((" (build.sh %s)" % " ".join(stages)) if stages else "")
+    s["rebuilt"] = True
+    return True
+
+
+# ---- step 3: the checks
+def session_fly(repo, c, logdir):
+    """Fly one check with its helper; console and fgfs.log copied to logdir. Returns (rc, lines to paste)."""
+    console = os.path.join(logdir, c["id"] + ".console.txt")
+    env = dict(os.environ, KEEP_CONSOLE=console)
+    helper = watch_cmd(repo, c)
+    hp = subprocess.Popen(helper) if helper else None
+    cmd = fly_cmd(repo, c, False)
+    if sys.stdin.isatty() and shutil.which("script"):
+        say("  $ " + " ".join(shlex.quote(a) for a in cmd))
+        # script keeps a terminal for fgfs-mga (its own lines, like the radio summary, land in the copy too)
+        full = os.path.join(logdir, c["id"] + ".terminal.txt")
+        rc = subprocess.run(["script", "-q", "-e", "-c", " ".join(shlex.quote(a) for a in cmd), full], env=env).returncode
+    else:
+        # no terminal (the Board window, a test): copy what it prints on the way past
+        full = os.path.join(logdir, c["id"] + ".terminal.txt")
+        rc = run_logged(cmd, full, env=env)
+    if hp is not None and hp.poll() is None:
+        hp.terminate()
+    fglog = os.path.join(os.environ.get("FG_HOME", os.path.join(HOME, ".fgfs")), "fgfs.log")
+    if os.path.isfile(fglog) and mtime(fglog) > mtime(os.path.join(logdir, "started")):
+        shutil.copy2(fglog, os.path.join(logdir, c["id"] + ".fgfs.log"))
+    text = read_text(full)
+    text += "\n" + read_text(console) + "\n" + read_text(os.path.join(logdir, c["id"] + ".fgfs.log"))
+    return rc, keep_lines(text, c.get("log", ()))
+
+
+def session_queue(repo, st_board, opts):
+    board = load_board(repo)
+    ids = {c["id"] for c in board["checks"]}
+    if opts.get("only"):
+        q = [i for i in opts["only"] if i in ids]
+        bad = [i for i in opts["only"] if i not in ids]
+        if bad:
+            raise Stop("no check %s (see fgfs-mga board checks --all)" % ", ".join(bad))
+        return q, [], []
+    q = [i for i in board.get("session", {}).get("checks", []) if i in ids]
+    by = {c["id"]: c for c in board["checks"]}
+    passed = [i for i in q if standing(repo, st_board, by[i], board.get("confirmed"))[0] == "passed"]
+    q = [i for i in q if i not in passed]
+    others = [c["title"] for c in board["checks"] if c["id"] not in q and c["id"] not in passed
+              and standing(repo, st_board, c, board.get("confirmed"))[0] in (None, "changed", "problem")]
+    return q, passed, others
+
+
+def session(argv):
+    opts = {"fresh": "--fresh" in argv, "force": "--force" in argv, "no_update": "--no-update" in argv,
+            "no_rebuild": "--no-rebuild" in argv, "after_update": "--after-update" in argv}
+    if "--only" in argv:
+        i = argv.index("--only")
+        opts["only"] = [x for x in (argv[i + 1] if i + 1 < len(argv) else "").split(",") if x]
+    repo = find_repo()
+    why = busy_reasons()
+    if why and not opts["force"]:
+        raise Stop("the board isn't free yet:\n  - " + "\n  - ".join(why) + "\nRun the same command again when it is.")
+    lock = take_lock()
+    s = load_session()
+    if s and not s.get("finished") and not opts["fresh"] and not opts["after_update"]:
+        left = [i for i in s["queue"] if i not in s["results"]]
+        a = ask("A session from %s stopped with %d of %d checks left. [r]esume / [s]tart over / [q]uit: "
+                % (s["started"], len(left), len(s["queue"])), "rsq", "r")
+        if a == "q":
+            return 0
+        if a == "s":
+            s = None
+    if not s or opts["fresh"] or (s.get("finished") and not opts["after_update"]):
+        s = {"started": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "queue": [], "results": {},
+             "logdir": os.path.join(SESSION_LOGS, STAMP), "free_mb": free_mb(), "step": "update",
+             "only": opts.get("only") or []}
+    elif not opts.get("only") and s.get("only"):
+        opts["only"] = s["only"]
+    os.makedirs(s["logdir"], exist_ok=True)
+    save_session(s)
+    say("fgfs-mga board session: results go to %s after every step" % RESULTS)
+    if s["step"] == "update":
+        session_update(repo, s, opts)
+        s["step"] = "rebuild"
+        save_session(s)
+        if not opts["no_update"]:
+            # go on with the copy that was just pulled, so new checks and new session code apply
+            lock.close()
+            me = os.path.join(repo, "launcher/tools/fgfs-mga-board")
+            keep = [a for a in argv if a in ("--force", "--no-rebuild")]
+            return subprocess.run([sys.executable, me, "session", "--after-update"] + keep).returncode
+    if s["step"] == "rebuild":
+        session_rebuild(repo, s, opts)
+        s["step"] = "checks"
+        save_session(s)
+        write_results(repo, s)
+    st_board = load_state()
+    if not s["queue"]:
+        q, passed, others = session_queue(repo, st_board, opts)
+        s["queue"], s["left_out"] = q, others
+        if passed:
+            say("  already passed, left out: %s" % ", ".join(passed))
+        save_session(s)
+    by = {c["id"]: c for c in load_board(repo)["checks"]}
+    open(os.path.join(s["logdir"], "started"), "a").close()
+    say("\n== Step 3 of 3: %d checks, about 2 minutes each. Close FlightGear (or MGA > Back to menu) when a check is done."
+        % len(s["queue"]))
+    say("   Keys after each flight: p = passed, x = problem, s = skip, r = fly it again, q = stop for now.")
+    stopped = False
+    for n, i in enumerate(s["queue"], 1):
+        if i in s["results"]:
+            continue
+        c = by[i]
+        say("\n---- Check %d of %d: %s (%s)" % (n, len(s["queue"]), c["title"], i))
+        if c.get("needs_rebuild") and not s.get("rebuilt"):
+            s["results"][i] = {"result": "skipped", "note": "needs the FlightGear rebuild, which wasn't done (%s)"
+                               % s.get("rebuild", "")}
+            say("  skipped: it needs the rebuild from step 2")
+            save_session(s)
+            write_results(repo, s)
+            continue
+        for l in c["look"]:
+            say("  - " + l)
+        if c.get("before"):
+            say("  >> " + c["before"])
+        a = ask("  Enter = fly it, s = skip, q = stop for now: ", "fsq", "f")
+        while a == "f":
+            why = busy_reasons()
+            if why and not opts["force"]:
+                say("  not now: " + "; ".join(why))
+                a = ask("  Enter = try again, s = skip, q = stop for now: ", "fsq", "f")
+                continue
+            rc, lines = session_fly(repo, c, s["logdir"])
+            if rc:
+                say("  (fgfs-mga ended with code %d)" % rc)
+            a = ask("  How did it go? p = passed, x = problem, s = skip, r = fly it again, q = stop for now: ", "pxsrq")
+            if a == "r":
+                a = "f"
+                continue
+            note = line_in("  Note for Claude (Enter for none): ") if a in "px" else ""
+            if a in "px":
+                mark(i, "pass" if a == "p" else "problem", note)
+                s["results"][i] = {"result": "pass" if a == "p" else "problem", "note": note, "lines": lines,
+                                   "rc": rc, "at": datetime.datetime.now().isoformat(timespec="minutes")}
+            elif a == "s":
+                s["results"][i] = {"result": "skipped", "note": note, "lines": lines}
+            break
+        if a == "s" and i not in s["results"]:
+            s["results"][i] = {"result": "skipped", "note": ""}
+        save_session(s)
+        write_results(repo, s)
+        if a == "q":
+            stopped = True
+            break
+    if not stopped:
+        left = s.get("left_out") or []
+        if left and not opts.get("only"):
+            say("\n%d more checks wait outside this session: %s" % (len(left), "; ".join(left)))
+        s["finished"] = True
+        save_session(s)
+    txt = write_results(repo, s)
+    say("\n" + txt)
+    say("That's %s. Paste it to Claude: cat %s" % ("everything" if not stopped else "where it stopped (run the same "
+        "command again to go on)", RESULTS))
+    for cp in (["wl-copy"], ["xclip", "-selection", "clipboard"]):
+        if shutil.which(cp[0]) and (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+            try:
+                subprocess.run(cp, input=txt, text=True, timeout=5)
+                say("(also copied to the clipboard)")
+            except (OSError, subprocess.SubprocessError):
+                pass
+            break
+    lock.close()
+    return 0
 
 
 # ---------------------------------------------------------------- window
@@ -867,6 +1417,8 @@ def main(argv):
             return 0
         if cmd == "reset":
             return reset()
+        if cmd == "session":
+            return session(argv[1:])
         if cmd in ("-h", "--help", "help"):
             say(__doc__.strip())
             return 0

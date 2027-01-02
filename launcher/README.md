@@ -162,6 +162,7 @@ then ag spraying (March to November). `fgfs-mga career list` (`--json` for the l
 - **Update from GitHub** pulls fgfs-mga `main` into `~/builds/fgfs-mga-repo` and installs everything in it: the launcher and add-ons, the Seminole files, the PA28 glass script, real sounds, the Cabri G2 and the MGA liveries, and adds new default add-ons to your own `ADDONS=` line. It stops without changing anything if the board copy has changes or commits of its own, and backs up what it replaces (`.bak-YYYYMMDD`).
 - **2-minute checks**: the list in `launcher/board-checks.json`. Fly starts the check through `fgfs-mga`; afterwards say Passed or Problem (with a note). **Copy results for Claude** puts the list on the clipboard.
 - Without a screen or Qt it's a text menu; `fgfs-mga board update|checks|fly N|report` do the same from a terminal.
+- **`fgfs-mga board session`**: one guided run in a terminal. It updates (unless the last Update already installed this commit), runs the FlightGear rebuilds that are due (after you press b), then walks through the checks in `board-checks.json`'s `session` list: Enter flies one, then p passed / x problem / s skip / r again / q stop for now. Every result, note and the log lines that matter go into `~/fgfs-mga-board-results.txt` after each step; run the same command to resume. It waits while FlightGear, a compile or another run holding `/tmp/fgfs-board.lock` is busy.
 
 ## 1.5.0 (Dec 17): lessons
 `fgfs-mga --lesson ID` starts a scored lesson from the `mga-lessons` add-on when the sim is ready

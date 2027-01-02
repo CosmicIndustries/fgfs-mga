@@ -1,5 +1,13 @@
 # Decisions
 
+## 2027-01-02: one guided board session in the terminal, built on the Board tool, rebuilds found by looking
+- The session is a command of `fgfs-mga board`, not a new tool: it reuses its update, fly, mark and `board-checks.json`, so the Board window and the session share one set of results.
+- Rebuilds run only when a look shows them due (patch not in the tree, build older than its source, library older than the repo's fixes), and only after the owner presses b. Nothing needs sudo. FlightGear's own `build.sh` stays the one that builds.
+- A terminal session, not a window: rebuilds print for minutes to hours and a window would hide them; `script` keeps a terminal for fgfs-mga so its own lines land in the results.
+- The session never kills FlightGear after two minutes: the owner ends each flight, because several checks need him to finish a step first.
+- A board copy with its own commits is moved to GitHub's main only on a typed y, with its commits kept on a branch, so nothing is lost.
+- Private work (the owner's IP builds) and tools outside fgfs-mga are not in the session queue; they keep their own install steps.
+
 ## 2027-01-02: KEZM's real pavement as an overlay model on FlightGear's ground, not a rebuilt airport
 - FlightGear's airport ground is built once on its servers (TerraSync KEZM.btg, 2013); rebuilding the tile here would need terragear and the whole tile, and a TerraSync update could overwrite it. A model on top of it, in fgfs-mga's own scenery folder, changes nothing of FlightGear's and comes off with one command.
 - Made on the board from the airport file and FlightGear's own terrain (fgelev), not shipped as a finished model, so it sits on whatever ground the board has and is made again when that ground changes (`--if-needed` keys on the source, the 2013 ground and the tool version).
