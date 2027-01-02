@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- B-17 engines window (fgfs-mga b17-engines, GPL-2.0-or-later). Written by tools/make_controls.py. -->
+<PropertyList>
+  <name>mga-b17-engines</name>
+  <layout>vbox</layout>
+  <resizable>true</resizable>
+  <group><layout>hbox</layout><empty><stretch>1</stretch></empty><text><label>B-17 engines: start, turbos, propellers</label></text><empty><stretch>1</stretch></empty><button><pref-width>16</pref-width><pref-height>16</pref-height><legend/><keynum>27</keynum><border>2</border><binding><command>dialog-close</command></binding></button></group>
+  <hrule/>
+  <group><layout>table</layout>
+    <text><row>0</row><col>0</col><label> </label></text>
+    <text><row>0</row><col>1</col><label>Engine 1</label></text>
+    <text><row>0</row><col>2</col><label>Engine 2</label></text>
+    <text><row>0</row><col>3</col><label>Engine 3</label></text>
+    <text><row>0</row><col>4</col><label>Engine 4</label></text>
+    <text><row>1</row><col>0</col><halign>left</halign><label>-- start (copilot's panel) --</label></text>
+    <text><row>2</row><col>0</col><halign>left</halign><label>Ignition (0 off, 1 L, 2 R, 3 both)</label></text>
+    <group><row>2</row><col>1</col><layout>hbox</layout><button><legend>-</legend><pref-width>22</pref-width><binding><command>property-adjust</command><property>/controls/engines/engine[0]/magnetos</property><step>-1</step><min>0</min><max>3</max></binding></button><text><label>X</label><format>%d</format><property>/controls/engines/engine[0]/magnetos</property><live>true</live></text><button><legend>+</legend><pref-width>22</pref-width><binding><command>property-adjust</command><property>/controls/engines/engine[0]/magnetos</property><step>1</step><min>0</min><max>3</max></binding></button></group>
+    <group><row>2</row><col>2</col><layout>hbox</layout><button><legend>-</legend><pref-width>22</pref-width><binding><command>property-adjust</command><property>/controls/engines/engine[1]/magnetos</property><step>-1</step><min>0</min><max>3</max></binding></button><text><label>X</label><format>%d</format><property>/controls/engines/engine[1]/magnetos</property><live>true</live></text><button><legend>+</legend><pref-width>22</pref-width><binding><command>property-adjust</command><property>/controls/engines/engine[1]/magnetos</property><step>1</step><min>0</min><max>3</max></binding></button></group>
+    <group><row>2</row><col>3</col><layout>hbox</layout><button><legend>-</legend><pref-width>22</pref-width><binding><command>property-adjust</command><property>/controls/engines/engine[2]/magnetos</property><step>-1</step><min>0</min><max>3</max></binding></button><text><label>X</label><format>%d</format><property>/controls/engines/engine[2]/magnetos</property><live>true</live></text><button><legend>+</legend><pref-width>22</pref-width><binding><command>property-adjust</command><property>/controls/engines/engine[2]/magnetos</property><step>1</step><min>0</min><max>3</max></binding></button></group>
+    <group><row>2</row><col>4</col><layout>hbox</layout><button><legend>-</legend><pref-width>22</pref-width><binding><command>property-adjust</command><property>/controls/engines/engine[3]/magnetos</property><step>-1</step><min>0</min><max>3</max></binding></button><text><label>X</label><format>%d</format><property>/controls/engines/engine[3]/magnetos</property><live>true</live></text><button><legend>+</legend><pref-width>22</pref-width><binding><command>property-adjust</command><property>/controls/engines/engine[3]/magnetos</property><step>1</step><min>0</min><max>3</max></binding></button></group>
+    <text><row>3</row><col>0</col><halign>left</halign><label>Booster pump</label></text>
+    <checkbox><row>3</row><col>1</col><property>/controls/engines/engine[0]/fuel-pump</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>3</row><col>2</col><property>/controls/engines/engine[1]/fuel-pump</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>3</row><col>3</col><property>/controls/engines/engine[2]/fuel-pump</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>3</row><col>4</col><property>/controls/engines/engine[3]/fuel-pump</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <text><row>4</row><col>0</col><halign>left</halign><label>Primer (on while priming)</label></text>
+    <checkbox><row>4</row><col>1</col><property>/controls/engines/engine[0]/mga-primer</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>4</row><col>2</col><property>/controls/engines/engine[1]/mga-primer</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>4</row><col>3</col><property>/controls/engines/engine[2]/mga-primer</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>4</row><col>4</col><property>/controls/engines/engine[3]/mga-primer</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <text><row>5</row><col>0</col><halign>left</halign><label>START, energize (s key)</label></text>
+    <checkbox><row>5</row><col>1</col><property>/controls/engines/engine[0]/starter</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>5</row><col>2</col><property>/controls/engines/engine[1]/starter</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>5</row><col>3</col><property>/controls/engines/engine[2]/starter</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>5</row><col>4</col><property>/controls/engines/engine[3]/starter</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <text><row>6</row><col>0</col><halign>left</halign><label>MESH</label></text>
+    <checkbox><row>6</row><col>1</col><property>/controls/engines/engine[0]/mga-mesh</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>6</row><col>2</col><property>/controls/engines/engine[1]/mga-mesh</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>6</row><col>3</col><property>/controls/engines/engine[2]/mga-mesh</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>6</row><col>4</col><property>/controls/engines/engine[3]/mga-mesh</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <text><row>7</row><col>0</col><halign>left</halign><label>Flywheel</label></text>
+    <text><row>7</row><col>1</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[0]/flywheel-norm</property><live>true</live></text>
+    <text><row>7</row><col>2</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[1]/flywheel-norm</property><live>true</live></text>
+    <text><row>7</row><col>3</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[2]/flywheel-norm</property><live>true</live></text>
+    <text><row>7</row><col>4</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[3]/flywheel-norm</property><live>true</live></text>
+    <text><row>8</row><col>0</col><halign>left</halign><label>Primer charge</label></text>
+    <text><row>8</row><col>1</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[0]/prime-norm</property><live>true</live></text>
+    <text><row>8</row><col>2</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[1]/prime-norm</property><live>true</live></text>
+    <text><row>8</row><col>3</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[2]/prime-norm</property><live>true</live></text>
+    <text><row>8</row><col>4</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[3]/prime-norm</property><live>true</live></text>
+    <text><row>9</row><col>0</col><halign>left</halign><label>-- quadrant --</label></text>
+    <text><row>10</row><col>0</col><halign>left</halign><label>Throttle</label></text>
+    <slider><row>10</row><col>1</col><pref-width>90</pref-width><min>0</min><max>1</max><property>/controls/engines/engine[0]/throttle</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <slider><row>10</row><col>2</col><pref-width>90</pref-width><min>0</min><max>1</max><property>/controls/engines/engine[1]/throttle</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <slider><row>10</row><col>3</col><pref-width>90</pref-width><min>0</min><max>1</max><property>/controls/engines/engine[2]/throttle</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <slider><row>10</row><col>4</col><pref-width>90</pref-width><min>0</min><max>1</max><property>/controls/engines/engine[3]/throttle</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <text><row>11</row><col>0</col><halign>left</halign><label>Propeller (1,150 to 2,500 rpm)</label></text>
+    <slider><row>11</row><col>1</col><pref-width>90</pref-width><min>0</min><max>1</max><property>/controls/engines/engine[0]/propeller-pitch</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <slider><row>11</row><col>2</col><pref-width>90</pref-width><min>0</min><max>1</max><property>/controls/engines/engine[1]/propeller-pitch</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <slider><row>11</row><col>3</col><pref-width>90</pref-width><min>0</min><max>1</max><property>/controls/engines/engine[2]/propeller-pitch</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <slider><row>11</row><col>4</col><pref-width>90</pref-width><min>0</min><max>1</max><property>/controls/engines/engine[3]/propeller-pitch</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <text><row>12</row><col>0</col><halign>left</halign><label>Mixture (cut-off, lean, rich)</label></text>
+    <slider><row>12</row><col>1</col><pref-width>90</pref-width><min>0</min><max>1</max><step>0.5</step><property>/controls/engines/engine[0]/mixture</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <slider><row>12</row><col>2</col><pref-width>90</pref-width><min>0</min><max>1</max><step>0.5</step><property>/controls/engines/engine[1]/mixture</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <slider><row>12</row><col>3</col><pref-width>90</pref-width><min>0</min><max>1</max><step>0.5</step><property>/controls/engines/engine[2]/mixture</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <slider><row>12</row><col>4</col><pref-width>90</pref-width><min>0</min><max>1</max><step>0.5</step><property>/controls/engines/engine[3]/mixture</property><live>true</live><binding><command>dialog-apply</command></binding></slider>
+    <text><row>13</row><col>0</col><halign>left</halign><label>Mixture position</label></text>
+    <text><row>13</row><col>1</col><label>XXXXXXXXXXXX</label><format>%s</format><property>/sim/mga-b17/engine[0]/mixture-position</property><live>true</live></text>
+    <text><row>13</row><col>2</col><label>XXXXXXXXXXXX</label><format>%s</format><property>/sim/mga-b17/engine[1]/mixture-position</property><live>true</live></text>
+    <text><row>13</row><col>3</col><label>XXXXXXXXXXXX</label><format>%s</format><property>/sim/mga-b17/engine[2]/mixture-position</property><live>true</live></text>
+    <text><row>13</row><col>4</col><label>XXXXXXXXXXXX</label><format>%s</format><property>/sim/mga-b17/engine[3]/mixture-position</property><live>true</live></text>
+    <text><row>14</row><col>0</col><halign>left</halign><label>-- feathering (buttons on the pedestal front) --</label></text>
+    <text><row>15</row><col>0</col><halign>left</halign><label>Feathering button (press)</label></text>
+    <button><row>15</row><col>1</col><legend>Feather 1</legend><binding><command>property-assign</command><property>/controls/engines/engine[0]/mga-feather-button</property><value>1</value></binding><binding><command>nasal</command><script>var t = maketimer(0.3, func setprop("/controls/engines/engine[0]/mga-feather-button", 0)); t.singleShot = 1; t.start();</script></binding></button>
+    <button><row>15</row><col>2</col><legend>Feather 2</legend><binding><command>property-assign</command><property>/controls/engines/engine[1]/mga-feather-button</property><value>1</value></binding><binding><command>nasal</command><script>var t = maketimer(0.3, func setprop("/controls/engines/engine[1]/mga-feather-button", 0)); t.singleShot = 1; t.start();</script></binding></button>
+    <button><row>15</row><col>3</col><legend>Feather 3</legend><binding><command>property-assign</command><property>/controls/engines/engine[2]/mga-feather-button</property><value>1</value></binding><binding><command>nasal</command><script>var t = maketimer(0.3, func setprop("/controls/engines/engine[2]/mga-feather-button", 0)); t.singleShot = 1; t.start();</script></binding></button>
+    <button><row>15</row><col>4</col><legend>Feather 4</legend><binding><command>property-assign</command><property>/controls/engines/engine[3]/mga-feather-button</property><value>1</value></binding><binding><command>nasal</command><script>var t = maketimer(0.3, func setprop("/controls/engines/engine[3]/mga-feather-button", 0)); t.singleShot = 1; t.start();</script></binding></button>
+    <text><row>16</row><col>0</col><halign>left</halign><label>Unfeather (hold on; off at 800 rpm)</label></text>
+    <checkbox><row>16</row><col>1</col><property>/controls/engines/engine[0]/mga-unfeather-hold</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>16</row><col>2</col><property>/controls/engines/engine[1]/mga-unfeather-hold</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>16</row><col>3</col><property>/controls/engines/engine[2]/mga-unfeather-hold</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <checkbox><row>16</row><col>4</col><property>/controls/engines/engine[3]/mga-unfeather-hold</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox>
+    <text><row>17</row><col>0</col><halign>left</halign><label>Blades (1 = feathered)</label></text>
+    <text><row>17</row><col>1</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[0]/blade-feather-norm</property><live>true</live></text>
+    <text><row>17</row><col>2</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[1]/blade-feather-norm</property><live>true</live></text>
+    <text><row>17</row><col>3</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[2]/blade-feather-norm</property><live>true</live></text>
+    <text><row>17</row><col>4</col><label>XXXXXXXXXXXX</label><format>%.2f</format><property>/sim/mga-b17/engine[3]/blade-feather-norm</property><live>true</live></text>
+    <text><row>18</row><col>0</col><halign>left</halign><label>-- engine --</label></text>
+    <text><row>19</row><col>0</col><halign>left</halign><label>RPM</label></text>
+    <text><row>19</row><col>1</col><label>XXXXXXXXXXXX</label><format>%.0f</format><property>/engines/engine[0]/rpm</property><live>true</live></text>
+    <text><row>19</row><col>2</col><label>XXXXXXXXXXXX</label><format>%.0f</format><property>/engines/engine[1]/rpm</property><live>true</live></text>
+    <text><row>19</row><col>3</col><label>XXXXXXXXXXXX</label><format>%.0f</format><property>/engines/engine[2]/rpm</property><live>true</live></text>
+    <text><row>19</row><col>4</col><label>XXXXXXXXXXXX</label><format>%.0f</format><property>/engines/engine[3]/rpm</property><live>true</live></text>
+    <text><row>20</row><col>0</col><halign>left</halign><label>Manifold (in Hg)</label></text>
+    <text><row>20</row><col>1</col><label>XXXXXXXXXXXX</label><format>%.1f</format><property>/engines/engine[0]/mp-inhg</property><live>true</live></text>
+    <text><row>20</row><col>2</col><label>XXXXXXXXXXXX</label><format>%.1f</format><property>/engines/engine[1]/mp-inhg</property><live>true</live></text>
+    <text><row>20</row><col>3</col><label>XXXXXXXXXXXX</label><format>%.1f</format><property>/engines/engine[2]/mp-inhg</property><live>true</live></text>
+    <text><row>20</row><col>4</col><label>XXXXXXXXXXXX</label><format>%.1f</format><property>/engines/engine[3]/mp-inhg</property><live>true</live></text>
+    <text><row>21</row><col>0</col><halign>left</halign><label>Fuel flow (gal/h)</label></text>
+    <text><row>21</row><col>1</col><label>XXXXXXXXXXXX</label><format>%.0f</format><property>/engines/engine[0]/fuel-flow-gph</property><live>true</live></text>
+    <text><row>21</row><col>2</col><label>XXXXXXXXXXXX</label><format>%.0f</format><property>/engines/engine[1]/fuel-flow-gph</property><live>true</live></text>
+    <text><row>21</row><col>3</col><label>XXXXXXXXXXXX</label><format>%.0f</format><property>/engines/engine[2]/fuel-flow-gph</property><live>true</live></text>
+    <text><row>21</row><col>4</col><label>XXXXXXXXXXXX</label><format>%.0f</format><property>/engines/engine[3]/fuel-flow-gph</property><live>true</live></text>
+  </group>
+  <hrule/>
+  <group><layout>hbox</layout><text><label>Turbo boost dial (8 takeoff, 9-10 emergency)</label></text><slider><pref-width>200</pref-width><min>0</min><max>10</max><step>0.5</step><property>/controls/engines/mga-turbo-dial</property><live>true</live><binding><command>dialog-apply</command></binding></slider><text><label>XXXXX</label><format>%.1f</format><property>/controls/engines/mga-turbo-dial</property><live>true</live></text></group>
+  <group><layout>hbox</layout><checkbox><label>Battery</label><property>/controls/electric/battery-switch</property><live>true</live><binding><command>dialog-apply</command></binding></checkbox><text><label>XXXXXXXXXX</label><format>bus %.1f V</format><property>/systems/electrical/volts</property><live>true</live></text><empty><stretch>1</stretch></empty><button><legend>Copilot: start or stop the engines (})</legend><binding><command>nasal</command><script>mgaB17.copilot();</script></binding></button></group>
+  <group><layout>hbox</layout><text><label>XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</label><format>%s</format><property>/sim/mga-b17/last-message</property><live>true</live></text></group>
+</PropertyList>

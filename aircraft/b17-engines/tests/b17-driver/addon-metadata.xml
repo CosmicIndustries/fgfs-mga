@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bench driver for aircraft/b17-engines (fgfs-mga tests, GPL-2.0-or-later) -->
+<PropertyList>
+    <meta><file-type type="string">FlightGear add-on metadata</file-type><format-version type="int">1</format-version></meta>
+    <addon>
+        <identifier type="string">org.cosmicindustries.b17-engines-driver</identifier>
+        <name type="string">B-17 engines bench driver</name>
+        <version type="string">1.0.0</version>
+        <authors><author><name type="string">Cosmic Industries LLC</name></author></authors>
+        <short-description type="string">Test only: flies the B-17 engine scenarios in the cloud bench and exits.</short-description>
+        <license><designation type="string">GPL-2.0-or-later</designation></license>
+        <min-FG-version type="string">2020.3.0</min-FG-version>
+        <max-FG-version type="string">none</max-FG-version>
+    </addon>
+</PropertyList>
